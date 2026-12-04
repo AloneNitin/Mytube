@@ -189,6 +189,13 @@ service cloud.firestore {
             'text', 'image', 'voice', 'video_share', 'story_reply', 'call'
           ] && request.resource.data.read == false);
       }
+      function validInitialReadState() {
+        return (request.resource.data.type in ['request_accepted', 'request_ignored']
+            && request.resource.data.read == true)
+          || (request.resource.data.type in [
+            'text', 'image', 'voice', 'video_share', 'story_reply', 'call'
+          ] && request.resource.data.read == false);
+      }
       allow read: if isParticipant(resource.data);
       allow create: if signedIn()
         && request.resource.data.from == request.auth.uid
