@@ -182,6 +182,22 @@ service cloud.firestore {
             && request.resource.data.duration >= 1
             && request.resource.data.duration <= 300);
       }
+      function validSharePayload() {
+        return (request.resource.data.type == 'video_share'
+            && request.resource.data.share is map
+            && request.resource.data.share.keys().hasOnly(['id', 'title', 'owner', 'url', 'thumb'])
+            && request.resource.data.share.id is string
+            && request.resource.data.share.title is string
+            && request.resource.data.share.owner is string
+            && request.resource.data.share.url is string
+            && request.resource.data.share.thumb is string)
+          || (request.resource.data.type == 'story_reply'
+            && request.resource.data.share is map
+            && request.resource.data.share.keys().hasOnly(['url', 'type'])
+            && request.resource.data.share.url is string
+            && request.resource.data.share.type in ['image', 'video'])
+          || !(request.resource.data.type in ['video_share', 'story_reply']);
+      }
       function validInitialReadState() {
         return (request.resource.data.type in ['request_accepted', 'request_ignored']
             && request.resource.data.read == true)
@@ -195,6 +211,7 @@ service cloud.firestore {
         && request.resource.data.to is string
         && validMessageType()
         && validVoiceDuration()
+        && validSharePayload()
         && validInitialReadState()
         && request.resource.data.text is string
         && request.resource.data.created is number
