@@ -193,6 +193,58 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     await assertSucceeds(getDoc(doc(malloryDb, "users/aliceDoc")));
   });
 
+  it("documents that current story creation payload with audience fields is rejected", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(
+      addDoc(collection(aliceDb, "stories"), {
+        url: "https://example.invalid/story.jpg",
+        type: "image",
+        owner: "Alice",
+        ownerUid: "alice",
+        ownerPic: "https://example.invalid/alice.jpg",
+        created: Date.now(),
+        visibility: "closeFriends",
+        closeFriendsUids: ["bob"]
+      })
+    );
+  });
+
+  it("documents that current story owner rename update is rejected", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "stories/story1"), {
+        url: "https://example.invalid/story.jpg",
+        type: "image",
+        owner: "Old name",
+        ownerUid: "alice",
+        ownerPic: "https://example.invalid/alice.jpg",
+        created: Date.now()
+      });
+    });
+
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(
+      updateDoc(doc(aliceDb, "stories/story1"), { owner: "New name" })
+    );
+  });
+
+  it("documents that current user rules reject the app's Close Friends list update", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/aliceDoc"), {
+        uid: "alice",
+        name: "Alice",
+        coins: 1,
+        isAdmin: false,
+        isBlocked: false,
+        verified: false
+      });
+    });
+
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(
+      updateDoc(doc(aliceDb, "users/aliceDoc"), { closeFriendsUids: ["bob"] })
+    );
+  });
+
   it("documents that current message rules reject the app's voice duration field", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertFails(
