@@ -16,6 +16,54 @@ before(async () => {
 beforeEach(async () => env.clearFirestore());
 after(async () => { if (env) await env.cleanup(); });
 
+describe("Isolated candidate rules: public/private profile split", () => {
+  it("allows an owner to create a public profile without private account fields", async () => {
+    const alice = env.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(alice, "public_profiles/alice"), {
+      uid: "alice", name: "Alice", username: "alice", pic: "https://example.com/a.png",
+      bio: "Creator", isPrivate: true, verified: false, created: 100
+    }));
+    await assertFails(setDoc(doc(alice, "public_profiles/alice"), {
+      uid: "alice", name: "Alice", username: "alice", pic: "https://example.com/a.png",
+      bio: "Creator", isPrivate: true, verified: false, email: "alice@example.com",
+      coins: 500, created: 100
+    }));
+  });
+
+  it("allows signed-in creator discovery but prevents clients from self-verifying", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice", isPrivate: false,
+        verified: false, created: 100
+      });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    const alice = env.authenticatedContext("alice").firestore();
+    await assertSucceeds(getDoc(doc(bob, "public_profiles/alice")));
+    await assertFails(updateDoc(doc(alice, "public_profiles/alice"), { verified: true }));
+    await assertFails(setDoc(doc(bob, "public_profiles/bob"), {
+      uid: "bob", name: "Bob", isPrivate: false, verified: true, created: 101
+    }));
+  });
+
+  it("keeps private account fields and Close Friends membership owner-only", async () => {
+    const alice = env.authenticatedContext("alice").firestore();
+    const bob = env.authenticatedContext("bob").firestore();
+    await assertSucceeds(setDoc(doc(alice, "private_users/alice"), {
+      uid: "alice", email: "alice@example.com", closeFriendsUids: ["bob"], created: 100
+    }));
+    await assertSucceeds(getDoc(doc(alice, "private_users/alice")));
+    await assertFails(getDoc(doc(bob, "private_users/alice")));
+    await assertSucceeds(updateDoc(doc(alice, "private_users/alice"), {
+      closeFriendsUids: ["bob", "carol"]
+    }));
+    await assertFails(updateDoc(doc(bob, "private_users/alice"), {
+      closeFriendsUids: ["bob"]
+    }));
+    await assertFails(updateDoc(doc(alice, "private_users/alice"), { email: "new@example.com" }));
+  });
+});
+
 describe("Isolated candidate rules: messages", () => {
   it("allows a normal text message", async () => {
     const db = env.authenticatedContext("alice").firestore();
