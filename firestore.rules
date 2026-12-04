@@ -31,7 +31,7 @@ service cloud.firestore {
         && request.resource.data.coins == 1
         && request.resource.data.keys().hasOnly([
           'uid', 'name', 'username', 'pic', 'email', 'bio',
-          'isBlocked', 'verified', 'isAdmin', 'coins', 'created'
+          'isBlocked', 'verified', 'isAdmin', 'coins', 'created', 'isPrivate'
         ]);
 
       // Users may edit only their own public profile/presence fields.
@@ -40,7 +40,7 @@ service cloud.firestore {
         (resource.data.uid == request.auth.uid
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt'
+            'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt', 'isPrivate'
           ]))
         || (isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -104,6 +104,18 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if signedIn() &&
         (resource.data.follower == request.auth.uid || isAdmin());
+    }
+
+    match /follow_requests/{docId} {
+      allow read: if signedIn() &&
+        (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'created']);
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.to == request.auth.uid;
     }
 
     match /notifications/{docId} {
