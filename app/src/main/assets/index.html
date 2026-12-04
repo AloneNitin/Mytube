@@ -1469,7 +1469,7 @@ function postActionsHTML(v){
 }
 
 function renderFeed(vidsToRender){
-    let html='';let vids=vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type);
+    let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type)).filter(v=>{let owner=allUsers.find(u=>u.uid===v.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&v.ownerUid===currentUser.uid)||myFollowingIds.includes(v.ownerUid);});
     if(vids.length===0)html='<p style="text-align:center;padding:20px">Koi video nahi mili.</p>';
     vids.forEach(v=>{
         let timeAgo=new Date(v.created).toLocaleDateString();
@@ -1762,7 +1762,7 @@ async function loadCommentCount(vid){
 async function loadStories(){
     try{
         let s=await getDocs(query(collection(db,"stories"),orderBy("created","desc"),limit(50)));
-        let stories=s.docs.map(d=>({id:d.id,...d.data()}));
+        let stories=s.docs.map(d=>({id:d.id,...d.data()})).filter(st=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&st.ownerUid===currentUser.uid)||myFollowingIds.includes(st.ownerUid);});
         let groups={};
         stories.forEach(st=>{
             let key=st.ownerUid||st.owner||'unknown';
