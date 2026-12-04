@@ -293,6 +293,43 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     );
   });
 
+  it("documents that message creation currently accepts an unrecognized message type", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(
+      addDoc(collection(aliceDb, "messages"), {
+        from: "alice",
+        to: "bob",
+        type: "unrecognized_privileged_event",
+        text: "payload",
+        created: Date.now(),
+        read: false,
+        reaction: null,
+        replyTo: null
+      })
+    );
+  });
+
+  it("documents that a recipient can currently accept a call after it has ended", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "calls/call1"), {
+        from: "alice",
+        to: "bob",
+        type: "video",
+        status: "ended",
+        offer: { type: "offer", sdp: "test-offer" },
+        created: Date.now()
+      });
+    });
+
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(
+      updateDoc(doc(bobDb, "calls/call1"), {
+        status: "accepted",
+        answer: { type: "answer", sdp: "test-answer" }
+      })
+    );
+  });
+
 describe("Release-blocking privacy tests — activate after secure schema migration", () => {
   it.skip("denies unrelated users from reading private user-account documents");
   it.skip("denies non-followers from reading private creator videos");
