@@ -7,7 +7,7 @@ Last reviewed: 2026-12-05 (latest CI review)
 - Latest Firestore Emulator Test #22 passed on commit `055f84f1`.
 - Current-rule suite: 17 passing, 7 pending (the 7 pending tests are release blockers, not approvals).
 - Isolated candidate message/call rules suite: 16 passing.
-- Latest Android Build #110 passed on commit `055f84f1`.
+- Latest Android Build #122 passed on commit `57515409`.
 - The isolated candidate suite is a prototype and does not yet constitute a complete app-wide replacement ruleset.
 - CI confirms compilation and the enabled emulator tests only; it is not a production security certification or physical-device test.
 - No production Firebase rules have been deployed or changed by this work.
@@ -16,10 +16,20 @@ Last reviewed: 2026-12-05 (latest CI review)
 
 - Commit: `055f84f1`
 - Firestore Emulator Test #22: passed; isolated candidate suite reports 16 passing tests.
-- Android Build #110: passed.
+- Android Build #122: passed; WebView navigation and camera/microphone origin restrictions are included.
 - Candidate tests cover supported message types, read/reaction updates, participant-only reads, sender-only message deletion, call state transitions, participant-only call reads, and caller-only call deletion.
 - These tests run against `firestore.rules.candidate`; they do not deploy or alter production rules.
 - Physical Android device testing has not been performed by CI.
+
+## Workstreams 1–5: implementation status at 2026-12-05
+
+The following were re-audited against the current client source. These are not complete migrations:
+
+- Profile privacy: `users` documents still combine public profile fields with `email`, `coins`, `isAdmin`, and `closeFriendsUids`; the client queries `users` by `uid` for the creator directory and reads account data from that same document. A split public/private profile schema and client migration are still required before private-field rules can be tightened safely.
+- Private videos and stories: `canViewerSeeVideo()` and story filtering enforce visibility only in the client. `videos` and `stories` remain publicly readable in the live rules. Story uploads write `visibility` and `closeFriendsUids`, which the live story create allowlist currently rejects. No server-side audience enforcement has been deployed.
+- Messages and voice: the client sends voice messages with `duration`; live create rules omit this field. The isolated candidate accepts a bounded duration and validates message types, but it is not the production ruleset and broader client payload compatibility still needs validation.
+- Coins/referrals: client code still writes coin increments directly to the user document. Do not loosen rules to permit client-controlled balances. A trusted backend ledger/operation is required; no such backend migration is deployed.
+- Follow requests/calls/notifications: follow-request acceptance currently attempts to create a follow edge as the recipient, while live follow rules require the creator to be the follower. Notifications are client-created, and call signalling remains client-driven. A trusted acceptance operation and stricter notification/call validation are still required.
 
 ## Known current-rule gaps
 
