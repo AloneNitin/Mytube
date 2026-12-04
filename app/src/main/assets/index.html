@@ -434,7 +434,8 @@ button img{pointer-events:none}
   button:active{transform:none}
 }
 
-\n/* Network status notice */\n#klyroNetworkNotice{position:fixed;top:0;left:0;right:0;z-index:100000;padding:11px 16px;text-align:center;font-size:13px;font-weight:600;background:#7f1d1d;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none}#klyroNetworkNotice.is-online{background:#166534}#klyroNetworkNotice button{margin-left:10px;color:inherit;text-decoration:underline;font-weight:700}\n</style>
+\n/* Network status notice */\n#klyroNetworkNotice{position:fixed;top:0;left:0;right:0;z-index:100000;padding:11px 16px;text-align:center;font-size:13px;font-weight:600;background:#7f1d1d;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none}#klyroNetworkNotice.is-online{background:#166534}#klyroNetworkNotice button{margin-left:10px;color:inherit;text-decoration:underline;font-weight:700}
+</style>
 </head>
 <body>
 
@@ -802,7 +803,8 @@ button img{pointer-events:none}
 <div id="uploadChoice" class="sheet">
     <div class="sheet-header">Create <span class="sheet-close" onclick="closeUpload()">✕</span></div>
     <div class="sheet-content" style="display:flex;flex-direction:column;gap:15px">
-        <button onclick="startCameraStudio()" style="padding:20px;background:#fff0f5;border:1px solid #f4c7d8;border-radius:12px;text-align:left;font-size:16px;font-weight:600">✨ Open Camera Studio · Filters</button>\n        <button onclick="openFileUpload()" style="padding:20px;background:#fafafa;border:1px solid #dbdbdb;border-radius:12px;text-align:left;font-size:16px;font-weight:600">🎥 Upload Video</button>
+        <button onclick="startCameraStudio()" style="padding:20px;background:#fff0f5;border:1px solid #f4c7d8;border-radius:12px;text-align:left;font-size:16px;font-weight:600">✨ Open Camera Studio · Filters</button>
+        <button onclick="openFileUpload()" style="padding:20px;background:#fafafa;border:1px solid #dbdbdb;border-radius:12px;text-align:left;font-size:16px;font-weight:600">🎥 Upload Video</button>
         <button onclick="openStoryUpload()" style="padding:20px;background:#fafafa;border:1px solid #dbdbdb;border-radius:12px;text-align:left;font-size:16px;font-weight:600">📸 Add to Story</button>
         <button onclick="openStatusMaker()" style="padding:20px;background:#fafafa;border:1px solid #dbdbdb;border-radius:12px;text-align:left;font-size:16px;font-weight:600">🎨 Status Maker</button>
     </div>
@@ -974,7 +976,8 @@ const RENDER_URL="https://mytube-bot.fadehost.app";
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function escAttrJs(s){return String(s??'').replace(/&/g,'&amp;').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'\\n').replace(/\r/g,'\\r');}
 
-let isPrivateAccount=false;\nlet currentUser=null,currentUserDocId=null,currentName="User",currentPic="https://i.pravatar.cc/100",currentUsername="",currentBio="",isAdmin=false,allVideos=[],allUsers=[],coins=0,storyTimer=null,dmUnsubscribe=null,chatUnsubscribe=null,notifUnsubscribe=null;
+let isPrivateAccount=false;
+let currentUser=null,currentUserDocId=null,currentName="User",currentPic="https://i.pravatar.cc/100",currentUsername="",currentBio="",isAdmin=false,allVideos=[],allUsers=[],coins=0,storyTimer=null,dmUnsubscribe=null,chatUnsubscribe=null,notifUnsubscribe=null;
 let likedIds=JSON.parse(localStorage.getItem('liked')||'[]');
 let viewedIds=JSON.parse(localStorage.getItem('viewed')||'{}');
 let bookmarkIds=JSON.parse(localStorage.getItem('mytube_bookmarks')||'[]');
@@ -1513,7 +1516,8 @@ onAuthStateChanged(auth,async(u)=>{
             let d=snap.docs[0].data();
             if(d.isBlocked){alert("🚫 Tera account block hai!");signOut(auth);return;}
             currentUsername=d.username||currentName;
-            currentBio=d.bio||"";\n            isPrivateAccount=d.isPrivate===true;updatePrivateAccountUI();
+            currentBio=d.bio||"";
+            isPrivateAccount=d.isPrivate===true;updatePrivateAccountUI();
             if(d.name)currentName=d.name;
             if(d.pic)currentPic=d.pic;
             coins=typeof d.coins==='number'?d.coins:0;
@@ -3061,7 +3065,8 @@ window.toggleCameraRecord=async function(){
    <span style="font-size:12px;color:#ccc">Record video</span>
   </div>
  </div>
-</div>\n<div id="klyroNetworkNotice" role="status" aria-live="polite"><span id="klyroNetworkNoticeText">You are offline. Some Klyro features may not work.</span><button type="button" id="klyroNetworkNoticeDismiss" aria-label="Dismiss network notice">Dismiss</button></div>
+</div>
+<div id="klyroNetworkNotice" role="status" aria-live="polite"><span id="klyroNetworkNoticeText">You are offline. Some Klyro features may not work.</span><button type="button" id="klyroNetworkNoticeDismiss" aria-label="Dismiss network notice">Dismiss</button></div>
 <script>
 (function(){
   var notice=document.getElementById('klyroNetworkNotice');
