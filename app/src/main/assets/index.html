@@ -669,9 +669,15 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
       <img id="msgChatPic" class="chat-avatar" src="https://i.pravatar.cc/100" onclick="__dm.openPeerProfile()" style="cursor:pointer">
       <div class="chat-info" onclick="__dm.openPeerProfile()" style="cursor:pointer"><b id="msgChatWith">Chat</b><small id="msgChatStatus"></small></div>
       <div class="call-actions">
+        <button onclick="__dm.toggleChatSearch()" title="Search messages">⌕</button>
         <button onclick="__dm.call('audio')"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-phone"/></svg></button>
         <button onclick="__dm.call('video')"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-video"/></svg></button>
       </div>
+    </div>
+    <div id="dmChatSearchBar" style="display:none;padding:8px 12px;border-bottom:1px solid #eee;background:#fafafa;gap:8px;align-items:center">
+      <input id="dmChatSearchInput" type="search" placeholder="Search in this chat..." oninput="__dm.searchChat(this.value)" style="flex:1;min-width:0;padding:9px 11px;border:1px solid #ddd;border-radius:10px;outline:none">
+      <span id="dmChatSearchCount" style="font-size:12px;color:#777;white-space:nowrap"></span>
+      <button onclick="__dm.toggleChatSearch(false)" style="padding:6px 9px">✕</button>
     </div>
     <div class="msg-chat" id="msgChatMessages"></div>
     <div id="replyBar" style="display:none;padding:8px 14px;border-top:1px solid #dbdbdb;font-size:13px;background:#fafafa;align-items:center;gap:8px">
@@ -2422,7 +2428,15 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         catch(e){toast('Could not accept request: '+e.message);}
     }
     // ---------- CHAT ----------
-    function stopChat(){chatUnsubs.forEach(u=>u());chatUnsubs=[];clearInterval(statusTimer);peer=null;peerData=null;replyTo=null;curMsgs=[];}
+    let chatSearchOpen=false,chatSearchTerm='';
+    function toggleChatSearch(force){
+        chatSearchOpen=typeof force==='boolean'?force:!chatSearchOpen;
+        let bar=$('dmChatSearchBar');if(bar)bar.style.display=chatSearchOpen?'flex':'none';
+        if(!chatSearchOpen){chatSearchTerm='';$('dmChatSearchInput').value='';$('dmChatSearchCount').innerText='';renderChat();}
+        else $('dmChatSearchInput').focus();
+    }
+    function searchChat(value){chatSearchTerm=(value||'').trim().toLowerCase();renderChat();}
+    function stopChat(){chatUnsubs.forEach(u=>u());chatUnsubs=[];clearInterval(statusTimer);peer=null;peerData=null;replyTo=null;curMsgs=[];chatSearchOpen=false;chatSearchTerm='';if($('dmChatSearchBar'))$('dmChatSearchBar').style.display='none';if($('dmChatSearchInput'))$('dmChatSearchInput').value='';}
     function openChat(uid){
         if(!currentUser)return toast('Login karo!');
         stopChat();peer=uid;firstRender=true;wasTyping=false;
@@ -2459,9 +2473,11 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         let c=$('msgChatMessages');if(!c||!peer)return;
         if(!curMsgs.length&&!wasTyping){c.innerHTML='<div class="msg-empty"><div class="msg-empty-icon">👋</div><b>Say hi!</b><p>Pehla message bhejo</p></div>';return;}
         let nearBottom=c.scrollHeight-c.scrollTop-c.clientHeight<160;
-        let lastMine=-1;curMsgs.forEach((m,i)=>{if(m.from===ME()&&m.type!=='call')lastMine=i;});
+        let visible=chatSearchTerm?curMsgs.filter(m=>m.type!=='request_accepted'&&[m.text,m.type,m.share&&m.share.title].filter(Boolean).join(' ').toLowerCase().includes(chatSearchTerm)):curMsgs;
+        if(chatSearchTerm){$('dmChatSearchCount').innerText=visible.length+' found';if(!visible.length){c.innerHTML='<div class="msg-empty"><div class="msg-empty-icon">🔎</div><b>No messages found</b><p>Try another word</p></div>';return;}}
+        let lastMine=-1;visible.forEach((m,i)=>{if(m.from===ME()&&m.type!=='call')lastMine=i;});
         let html='',day='';
-        curMsgs.forEach((m,i)=>{
+        visible.forEach((m,i)=>{
             if(m.type==='request_accepted')return;
             let d=new Date(m.created||0).toDateString();if(d!==day){day=d;html+=`<div class="msg-day-sep">${dayLbl(m.created)}</div>`;}
             if(m.type==='call'){html+=`<div class="msg-sys">${esc(m.text)} · ${tod(m.created)}</div>`;return;}
@@ -2724,7 +2740,7 @@ function autoHideCallUI(){
     document.addEventListener('click',e=>{let p=$('emojiPicker');if(p&&p.classList.contains('open')&&!p.contains(e.target)&&!e.target.closest('.msg-emoji-btn'))p.classList.remove('open');});
 
     window.__dm={newChat:()=>openPicker('chat'),openChat,back,send,sendImage,toggleVoiceNote,onInput,insertEmoji,toggleEmoji,react,unsend,copy:copyMsg,reply:setReply,cancelReply,closeActions,
-        renderList,switchInbox,acceptRequest,renderPick,pick,shareToDM,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile};
+        renderList,switchInbox,acceptRequest,renderPick,pick,shareToDM,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile,toggleChatSearch,searchChat};
     window.openMessagesPage=openPage;window.closeMessagesPage=closePage;
     window.openChatWithCurrentProfile=()=>{
         if(!currentUser)return toast('Login karo!');if(!currentProfileUid)return toast('User nahi mila!');
