@@ -1,14 +1,25 @@
 # Klyro Firestore Security Release Gate
 
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-05 (latest CI review)
 
 ## Current status
 
-- Firestore Emulator Test #5 passed on commit 9885bd5d.
-- Current suite result: 13 passing, 7 pending.
-- Android Build #84 passed on the same commit.
+- Latest Firestore Emulator Test #22 passed on commit `055f84f1`.
+- Current-rule suite: 17 passing, 7 pending (the 7 pending tests are release blockers, not approvals).
+- Isolated candidate message/call rules suite: 16 passing.
+- Latest Android Build #110 passed on commit `055f84f1`.
+- The isolated candidate suite is a prototype and does not yet constitute a complete app-wide replacement ruleset.
 - CI confirms compilation and the enabled emulator tests only; it is not a production security certification or physical-device test.
 - No production Firebase rules have been deployed or changed by this work.
+
+## Latest verified CI checkpoint
+
+- Commit: `055f84f1`
+- Firestore Emulator Test #22: passed; isolated candidate suite reports 16 passing tests.
+- Android Build #110: passed.
+- Candidate tests cover supported message types, read/reaction updates, participant-only reads, sender-only message deletion, call state transitions, participant-only call reads, and caller-only call deletion.
+- These tests run against `firestore.rules.candidate`; they do not deploy or alter production rules.
+- Physical Android device testing has not been performed by CI.
 
 ## Known current-rule gaps
 
