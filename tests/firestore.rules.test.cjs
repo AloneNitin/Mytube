@@ -209,7 +209,7 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     );
   });
 
-  it("documents that current story owner rename update is rejected", async () => {
+  it("allows the story owner to update the displayed owner name", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "stories/story1"), {
         url: "https://example.invalid/story.jpg",
@@ -222,7 +222,7 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     });
 
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
-    await assertFails(
+    await assertSucceeds(
       updateDoc(doc(aliceDb, "stories/story1"), { owner: "New name" })
     );
   });
