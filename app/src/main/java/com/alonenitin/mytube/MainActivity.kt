@@ -142,6 +142,17 @@ class MainActivity : ComponentActivity() {
         }
         top.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(close)
+        val icon = ImageView(this).apply {
+            setImageDrawable(ad.icon?.drawable)
+            visibility = if (ad.icon == null) View.GONE else View.VISIBLE
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }
+        val advertiser = TextView(this).apply {
+            text = ad.advertiser ?: ""
+            textSize = 12f
+            setTextColor(Color.GRAY)
+            visibility = if (ad.advertiser.isNullOrBlank()) View.GONE else View.VISIBLE
+        }
         val headline = TextView(this).apply {
             text = ad.headline ?: ""
             textSize = 16f
@@ -169,11 +180,15 @@ class MainActivity : ComponentActivity() {
             }
         }
         column.addView(top)
+        column.addView(icon, LinearLayout.LayoutParams(52, 52))
         column.addView(headline)
+        column.addView(advertiser)
         column.addView(body)
         column.addView(cta)
         card.addView(column)
         card.headlineView = headline
+        card.advertiserView = advertiser
+        card.iconView = icon
         card.bodyView = body
         card.callToActionView = cta
         card.registerNativeAd(ad, null)
