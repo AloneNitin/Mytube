@@ -293,6 +293,53 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#1a1a1a}
 .msg-bubble.hl{outline:2px solid #0095f6}
 body.dark #msgPage,body.dark #msgListView,body.dark #msgChatView,body.dark .msg-list-header,body.dark .msg-input-bar,body.dark .msg-chat-header{background:#000!important;color:#f5f5f5}
 body.dark .msg-search{background:#2a2a2a;color:#fff}body.dark #msgActionsBox,body.dark #replyBar{background:#1a1a1a!important;color:#f5f5f5!important}
+
+/* MyTube visual refresh — polished social UI */
+:root{--mt-accent:#e1306c;--mt-orange:#f77737;--mt-purple:#833ab4;--mt-ink:#171717;--mt-muted:#8e8e8e;--mt-line:#efefef}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:-.12px;background:#f7f7f8;color:var(--mt-ink)}
+header{backdrop-filter:saturate(180%) blur(18px);background:rgba(255,255,255,.94);border-bottom:1px solid rgba(0,0,0,.07);padding:12px 16px}
+.logo{background:linear-gradient(110deg,#833ab4 0%,#e1306c 48%,#f77737 100%);-webkit-background-clip:text}
+.main-tabs{position:sticky;top:0;z-index:80;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);border-bottom:1px solid var(--mt-line)}
+.main-tab{font-weight:650;letter-spacing:-.25px;padding:13px 18px;transition:color .2s}
+.main-tab.active{color:var(--mt-ink);border-bottom:2px solid var(--mt-ink)}
+.stories-wrap{gap:13px;padding:14px 10px 12px;background:#fff;border-bottom:1px solid var(--mt-line);scroll-snap-type:x proximity}
+.story-item{min-width:76px;padding:0 4px;gap:2px;scroll-snap-align:start}
+.story-ring{width:70px;height:70px;padding:2.5px;background:conic-gradient(from 210deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5,#feda75);box-shadow:0 2px 8px rgba(214,41,118,.13);transition:transform .2s,filter .2s}
+.story-item:active .story-ring{transform:scale(.94)}
+.story-ring img{border:2px solid #fff;background:#f3f3f3}
+.story-name{font-size:11.5px;font-weight:500;color:#333;letter-spacing:0;max-width:76px}
+.post{border:1px solid var(--mt-line);border-radius:12px;margin:10px 8px 14px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.025)}
+.post-header{padding:12px 13px}
+.post-header img{width:36px;height:36px;border:2px solid #fff;outline:2px solid #e1306c}
+.post-actions{padding:10px 12px}
+.post-actions button,.header-icons button,.nav-item{transition:transform .16s,color .16s}
+.post-actions button:active,.header-icons button:active,.nav-item:active{transform:scale(.9)}
+.bottom-nav{padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);backdrop-filter:blur(18px);border-top:1px solid rgba(0,0,0,.07);box-shadow:0 -5px 20px rgba(0,0,0,.035)}
+.nav-item{width:48px;height:42px;border-radius:14px}
+.nav-item:active{background:#f6edf2}
+.nav-item.nav-add{background:linear-gradient(135deg,#833ab4,#e1306c,#f77737);color:#fff;border-radius:14px;width:42px;height:36px}
+.category-bar{gap:8px;padding:10px 12px}
+.cat-btn{border-radius:20px;padding:8px 14px;background:#f4f4f5;font-weight:600}
+.cat-btn.active{background:#202024;color:#fff}
+#storyViewer{background:#080808}
+#storyViewer>div:nth-child(2){padding:14px 16px;background:linear-gradient(180deg,rgba(0,0,0,.48),transparent)}
+#storyViewerContent{padding:0!important;overflow:hidden}
+#storyViewerContent img,#storyViewerContent video{width:100%;height:100%;max-width:100%!important;max-height:100%!important;object-fit:contain;border-radius:8px}
+#svProgressBars{padding:12px 12px 0!important;gap:4px!important}
+#svProgressBars>div{height:3px!important;background:rgba(255,255,255,.34)!important;border-radius:8px!important}
+#svProgressBars>div>div{background:#fff!important;border-radius:8px!important}
+#storyViewer input{backdrop-filter:blur(14px);border-color:rgba(255,255,255,.55)!important}
+#storyViewer button{transition:opacity .15s,transform .15s}
+#storyViewer button:active{transform:scale(.94)}
+.toast{backdrop-filter:blur(12px);box-shadow:0 8px 30px rgba(0,0,0,.2)}
+@media(min-width:700px){.feed-container{border-left:1px solid var(--mt-line);border-right:1px solid var(--mt-line)}.stories-wrap{border-radius:0 0 14px 14px}}
+body.dark{background:#09090b;color:#f5f5f5}
+body.dark header,body.dark .bottom-nav,body.dark .stories-wrap,body.dark .main-tabs{background:rgba(18,18,20,.96);border-color:#29292e}
+body.dark .story-name{color:#eee}
+body.dark .post{background:#121214;border-color:#29292e;box-shadow:none}
+body.dark .cat-btn{background:#252529;color:#eee}
+body.dark .cat-btn.active{background:#f5f5f5;color:#111}
+
 </style>
 </head>
 <body>
