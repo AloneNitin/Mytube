@@ -1125,6 +1125,15 @@ function videoOwnerUid(v){
     return u ? u.uid : '';
 }
 
+// Shared visibility rule for feed, Shorts and search results.
+function canViewerSeeVideo(v){
+    const uid=videoOwnerUid(v);
+    if(uid&&(blockedUids.includes(uid)||hiddenCreatorUids.includes(uid)))return false;
+    const owner=uid?allUsers.find(u=>u.uid===uid):null;
+    if(owner?.isPrivate===true&&(!currentUser||currentUser.uid!==uid)&&!myFollowingIds.includes(uid))return false;
+    return true;
+}
+
 // ===== CATEGORIES =====
 
 function renderTopicDiscovery(){
@@ -1635,7 +1644,7 @@ function feedRelevanceScore(v){
     return freshness+views+likes+followed+own+watched;
 }
 function renderFeed(vidsToRender){
-    let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type)).filter(v=>{if(blockedUids.includes(v.ownerUid||'')||hiddenCreatorUids.includes(v.ownerUid||''))return false;let owner=allUsers.find(u=>u.uid===v.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&v.ownerUid===currentUser.uid)||myFollowingIds.includes(v.ownerUid);});
+    let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type)).filter(canViewerSeeVideo);
     if(!vidsToRender&&currentFeedTab==='foryou')vids=vids.slice().sort((a,b)=>feedRelevanceScore(b)-feedRelevanceScore(a));
     else if(!vidsToRender&&currentFeedTab==='latest')vids=vids.slice().sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
     if(vids.length===0)html='<div class="feed-empty"><div class="feed-empty-icon">✨</div><b>Your next favourite creator is waiting</b><p>Explore topics, watch videos and follow creators to personalise your feed.</p></div>';
@@ -1654,7 +1663,7 @@ function renderFeed(vidsToRender){
 window.deleteVideo=async(id)=>{if(!confirm('Video delete karni hai?'))return;try{await deleteDoc(doc(db,"videos",id));toast("Delete! 🗑️");allVideos=allVideos.filter(v=>v.id!==id);renderFeed();renderShorts();if(!document.getElementById('profilePage').classList.contains('hidden'))renderProfileGrid(currentProfileName);}catch(e){toast("Error: "+e.message);}};
 
 function renderShorts(){
-    shortsList=allVideos.filter(v=>v.type==='short'&&!blockedUids.includes(v.ownerUid||'')&&!hiddenCreatorUids.includes(v.ownerUid||''));
+    shortsList=allVideos.filter(v=>v.type==='short'&&canViewerSeeVideo(v));
     let el=document.getElementById('shortsWrap'),cont=document.getElementById('shortsFeedContainer');
     if(shortsList.length>0){el.style.display='block';cont.innerHTML=shortsList.map((v,i)=>{let th=getThumb(v);let idJs=escAttrJs(v.id||'');let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'');return`<div style="min-width:120px;height:200px;border-radius:12px;overflow:hidden;background:#000;position:relative" onclick="openShortsPlayer(${i})"><video src="${urlH}" ${thH?`poster="${thH}"`:''} muted preload="metadata" data-vid="${idJs}" style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;bottom:0;left:0;right:0;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,0.8));color:#fff;font-size:12px"><b>${tH}</b><br><small>❤️ ${esc(v.likes||0)} • 👁️ ${esc(v.views||0)}</small></div></div>`;}).join('');}else{el.style.display='none';}
 }
@@ -1665,7 +1674,7 @@ window.handleSearch=(q)=>{
     document.getElementById('storiesWrap').style.display='none';document.getElementById('shortsWrap').style.display='none';
     let isTag=q.startsWith('#');
     let tagClean=q.replace('#','');
-    let fV=allVideos.filter(v=>{let t=((v.title||'')+'').toLowerCase();let o=((v.owner||'')+'').toLowerCase();if(isTag)return t.includes('#'+tagClean)||t.includes(tagClean);return t.includes(q)||o.includes(q);});
+    let fV=allVideos.filter(v=>canViewerSeeVideo(v)).filter(v=>{let t=((v.title||'')+'').toLowerCase();let o=((v.owner||'')+'').toLowerCase();if(isTag)return t.includes('#'+tagClean)||t.includes(tagClean);return t.includes(q)||o.includes(q);});
     let fU=isTag?[]:allUsers.filter(u=>((u.name||'')+'').toLowerCase().includes(q)||((u.username||'')+'').toLowerCase().includes(q));
     let html='';
     if(fU.length>0){html+='<h3 style="padding:10px">Users</h3>';fU.forEach(u=>{let nJs=escAttrJs(u.name||'');let picH=esc(u.pic||'https://i.pravatar.cc/100'),nH=esc(u.name||''),unH=esc(u.username||'');html+=`<div class="msg-user" onclick="openProfile('${nJs}')"><img src="${picH}" loading="lazy"><div><b>${nH}</b><br><small>@${unH}</small></div></div>`;});}
@@ -2626,13 +2635,17 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         let v=$('msgInput').value.trim();$('msgSendBtn').innerText=v?'Send':'❤️';
         if(v&&peer&&currentUserDocId&&Date.now()-lastTyping>2500){lastTyping=Date.now();updateDoc(doc(db,'users',currentUserDocId),{typingTo:peer,typingAt:Date.now()}).catch(()=>{});}
     }
+    let sendInProgress=false;
     async function send(){
-        if(!currentUser)return toast('Login karo!');if(!peer)return;
+        if(!currentUser)return toast('Login karo!');if(!peer||sendInProgress)return;
         let inp=$('msgInput'),t=inp.value.trim()||'❤️';
+        if(t.length>2000)return toast('Message is too long. Maximum 2,000 characters');
+        sendInProgress=true;
         inp.value='';let rt=replyTo;cancelReply();onInput();
         if(currentUserDocId)updateDoc(doc(db,'users',currentUserDocId),{typingTo:null}).catch(()=>{});
         try{await push(peer,{text:t,replyTo:rt?{id:rt.id,text:rt.type==='image'?'📷 Photo':rt.text||'',from:rt.from}:null});}
         catch(e){toast('Send fail: '+e.message);inp.value=t;}
+        finally{sendInProgress=false;}
     }
     let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceBusy=false;
     async function toggleVoiceNote(){
