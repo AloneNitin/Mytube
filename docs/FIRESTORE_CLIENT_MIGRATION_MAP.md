@@ -98,3 +98,16 @@ Current status: no trusted follow-acceptance backend is deployed. The client sti
 - Do not weaken rules to preserve client-side coin/referral writes or client-controlled likes/views. Those need trusted operations.
 - Never describe client-side filtering as private-content protection.
 - A green Android build proves compilation/package creation, not data-security correctness or device-level behaviour.
+
+
+## Additional source verification — 2026-12-05
+
+A second pass against the current client source confirms these concrete migration blockers:
+
+- **Registration is still a legacy write.** The sign-up handler creates an Auth account, updates the Auth display name/photo, then uses `addDoc(collection(db,"users"), ...)` with a random document ID. The payload includes `email`, `isBlocked`, `verified`, `isAdmin`, and `coins: 1`. A replacement must create deterministic `public_profiles/{uid}` and owner-only `private_users/{uid}` records, with trusted moderation/verification/balance fields initialized only by trusted code. Auth account creation must be rolled back or surfaced clearly if profile provisioning fails.
+- **Creator directory is a full-document read.** `loadUsers()` executes `getDocs(query(collection(db,"users"),limit(100)))` and places every returned field in `allUsers`. This is the central source for creator cards, profile privacy, and Close Friends selection. It must become a public-profile-only query before private account documents can be denied.
+- **Chat status performs a legacy peer lookup.** The DM listener queries `users` by `uid == peerUid` to read the peer's `lastActive` and typing fields. Move these fields to a deliberately public, minimal presence/profile document or a separate presence path with explicit access rules; do not reopen private account documents for chat status.
+- **Close Friends membership is read from the global user cache.** `openCloseFriends()` takes `closeFriendsUids` from the current user's object in `allUsers`, and the save handler writes that field to the legacy user document. Move membership to an owner-only private document and ensure story authorization uses that trusted membership rather than story-supplied arrays.
+- **Referral rewards are performed in the signup client.** The client queries users by referral UID and increments both the referrer's and new user's `coins`. This must be replaced with an idempotent trusted operation that validates referral ownership/eligibility; the client must never set either balance.
+
+These are source-confirmed dependencies, not evidence that the migration is complete. The production rules and client remain on the legacy schema. No production rules were changed by this audit.
