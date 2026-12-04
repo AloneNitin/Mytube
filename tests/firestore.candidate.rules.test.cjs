@@ -35,6 +35,30 @@ describe("Isolated candidate rules: messages", () => {
     }
   });
 
+  it("accepts the app's image and completed-call message payloads with correct initial read state", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "image",
+      text: "https://example.invalid/photo.jpg",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+    await assertSucceeds(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "call",
+      text: "📞 Audio call · 00:30",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "image",
+      text: "https://example.invalid/photo.jpg",
+      created: Date.now(), read: true, reaction: null, replyTo: null
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "request_accepted",
+      text: "", created: Date.now(), read: false,
+      reaction: null, replyTo: null
+    }));
+  });
+
   it("rejects unknown message types", async () => {
     const db = env.authenticatedContext("alice").firestore();
     await assertFails(addDoc(collection(db, "messages"), {
