@@ -347,6 +347,8 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#111}
 /* Relationship sheet and upgraded DM surfaces */
 #relationshipSheet{position:fixed;inset:0;z-index:6200;background:rgba(10,8,15,.5);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(5px)}#relationshipSheet.open{display:flex}#relationshipPanel{width:100%;max-width:560px;height:78vh;background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 45px rgba(0,0,0,.2)}.rel-tabs{display:flex;border-bottom:1px solid #eee}.rel-tabs button{flex:1;padding:14px;font-weight:650;color:#888}.rel-tabs button.active{color:#d62976;border-bottom:2px solid #d62976}.rel-list{overflow:auto;flex:1;padding:10px}.rel-user{display:flex;align-items:center;gap:12px;padding:10px}.rel-user img{width:48px;height:48px;border-radius:50%;object-fit:cover}.rel-user-main{flex:1}.rel-user-main b{display:block}.rel-user-main small{color:#888}.rel-search{margin:12px;padding:12px;border:0;border-radius:12px;background:#f4f4f5;width:calc(100% - 24px)}.rel-empty{text-align:center;padding:30px;color:#888}body.dark #relationshipPanel{background:#111;color:#fff}body.dark .rel-search{background:#262626;color:#fff}
 .msg-list-header{padding:16px;border-bottom:1px solid #f0edf1}.msg-list-header h2{font-size:21px;letter-spacing:-.5px}.msg-user{padding:13px 15px;gap:13px}.msg-user-avatar img{width:56px;height:56px;border:0;box-shadow:0 0 0 1px #eee}.msg-chat-header{padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.035)}.msg-chat-header .call-actions button{width:40px;height:40px;border:1px solid #f0edf1;background:#faf9fb;color:#d62976}.msg-chat-header .call-actions button:active{transform:scale(.92);background:#fceaf1}.msg-input-bar{padding:10px 12px calc(10px + env(safe-area-inset-bottom));}.msg-input-bar input{border-radius:24px;background:#f5f4f6}.msg-me .msg-bubble{background:linear-gradient(135deg,#833ab4,#d62976,#f77737)}
+
+.voice-bubble{min-width:210px;padding:10px 12px!important;background:#f2f3f5!important;color:#222!important}.voice-bubble audio{display:block;width:220px;max-width:65vw;height:38px;margin-top:6px}.voice-head{font-size:12px;font-weight:700;margin-bottom:3px}
 </style>
 </head>
 <body>
@@ -633,6 +635,7 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#111}
       <button onclick="__dm.cancelReply()" style="font-size:18px">✕</button>
     </div>
     <div class="msg-input-bar">
+      <button class="msg-emoji-btn" id="voiceNoteBtn" onclick="__dm.toggleVoiceNote()" title="Tap to record, tap again to send">🎙️</button>
       <button class="msg-emoji-btn" onclick="__dm.toggleEmoji()">😊</button>
       <button class="msg-emoji-btn" onclick="document.getElementById('dmImg').click()">📷</button>
       <input type="file" id="dmImg" accept="image/*" style="display:none" onchange="__dm.sendImage(this)">
@@ -2252,6 +2255,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
     function bubble(m){
         let q=m.replyTo?`<div class="msg-quote" data-jump="${esc(m.replyTo.id||'')}"><b>${m.replyTo.from===ME()?'You':esc(user(m.replyTo.from).name||'User')}</b><br>${esc((m.replyTo.text||'').slice(0,80))}</div>`:'';
+        if(m.type==='voice')return `<div class="msg-bubble voice-bubble" data-id="${esc(m.id)}"><div class="voice-head">🎙️ Voice message</div><audio controls preload="metadata" src="${esc(m.text)}"></audio></div>`;
         if(m.type==='image')return `<div class="msg-bubble img" data-id="${esc(m.id)}"><img src="${esc(m.text)}" loading="lazy"></div>`;
         if(m.type==='video_share'){let s=m.share||{};let v=allVideos.find(x=>x.id===s.id)||s;let th=getThumb(v)||s.thumb||'';return `<div class="msg-bubble" data-id="${esc(m.id)}" style="padding:0;background:transparent!important"><div class="msg-share" style="margin:0" data-openvid="${esc(s.id||'')}"><div class="th" style="${th?`background-image:url('${esc(th)}')`:''}">${th?'':'▶️'}</div><div class="tt"><b>${esc(v.owner||'')}</b><br>${esc((v.title||'Video').slice(0,60))}</div></div></div>`;}
         if(m.type==='story_reply'){let s=m.share||{};return `<div class="msg-bubble" data-id="${esc(m.id)}">${q}<div style="font-size:11px;opacity:.8;margin-bottom:4px">↩️ ${m.from===ME()?'You replied to their story':'Replied to your story'}</div>${s.url&&s.type!=='video'?`<img src="${esc(s.url)}" style="width:70px;height:110px;object-fit:cover;border-radius:10px;display:block;margin-bottom:5px">`:''}${linkify(m.text)}</div>`;}
@@ -2294,6 +2298,39 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(currentUserDocId)updateDoc(doc(db,'users',currentUserDocId),{typingTo:null}).catch(()=>{});
         try{await push(peer,{text:t,replyTo:rt?{id:rt.id,text:rt.type==='image'?'📷 Photo':rt.text||'',from:rt.from}:null});}
         catch(e){toast('Send fail: '+e.message);inp.value=t;}
+    }
+    let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceBusy=false;
+    async function toggleVoiceNote(){
+        if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();return;}
+        if(voiceBusy)return;
+        if(!peer)return toast('Pehle chat open karo');
+        if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')return toast('Voice recording is not supported on this device');
+        try{
+            voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+            let mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
+            voiceRecorder=new MediaRecorder(voiceStream,mime?{mimeType:mime}:undefined);
+            voiceChunks=[];voiceStartedAt=Date.now();
+            voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data);};
+            voiceRecorder.onstop=async()=>{
+                const stream=voiceStream;voiceStream=null;if(stream)stream.getTracks().forEach(t=>t.stop());
+                const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'});
+                const seconds=Math.max(1,Math.round((Date.now()-voiceStartedAt)/1000));
+                voiceRecorder=null;voiceChunks=[];
+                if(blob.size<1000){toast('Voice message too short');return;}
+                voiceBusy=true;toast('Sending voice message…');
+                try{
+                    const ext=(blob.type||'').includes('mp4')?'m4a':'webm';
+                    const file=new File([blob],`voice-${Date.now()}.${ext}`,{type:blob.type||'audio/webm'});
+                    const fd=new FormData();fd.append('file',file);fd.append('upload_preset',UPLOAD_PRESET);
+                    const res=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`,{method:'POST',body:fd});
+                    const data=await res.json();if(!data.secure_url)throw new Error(data.error?.message||'Audio upload failed');
+                    await push(peer,{type:'voice',text:data.secure_url,duration:seconds});
+                    toast('Voice message sent 🎙️');
+                }catch(err){toast('Voice message failed: '+err.message);}
+                finally{voiceBusy=false;}
+            };
+            voiceRecorder.start();toast('Recording… tap 🎙️ again to send');
+        }catch(err){if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;toast('Microphone unavailable: '+err.message);}
     }
     async function sendImage(inp){
         let f=inp.files&&inp.files[0];inp.value='';if(!f||!peer)return;
@@ -2491,7 +2528,7 @@ function autoHideCallUI(){
     initGestures();
     document.addEventListener('click',e=>{let p=$('emojiPicker');if(p&&p.classList.contains('open')&&!p.contains(e.target)&&!e.target.closest('.msg-emoji-btn'))p.classList.remove('open');});
 
-    window.__dm={newChat:()=>openPicker('chat'),openChat,back,send,sendImage,onInput,insertEmoji,toggleEmoji,react,unsend,copy:copyMsg,reply:setReply,cancelReply,closeActions,
+    window.__dm={newChat:()=>openPicker('chat'),openChat,back,send,sendImage,toggleVoiceNote,onInput,insertEmoji,toggleEmoji,react,unsend,copy:copyMsg,reply:setReply,cancelReply,closeActions,
         renderList,renderPick,pick,shareToDM,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile};
     window.openMessagesPage=openPage;window.closeMessagesPage=closePage;
     window.openChatWithCurrentProfile=()=>{
