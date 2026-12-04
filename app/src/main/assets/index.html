@@ -580,6 +580,7 @@ button img{pointer-events:none}
 <div class="settings-row" onclick="closeSettings();openTrending()"><span class="ico">🔥</span><span class="settings-label">Trending</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openStatusMaker()"><span class="ico">🎨</span><span class="settings-label">Status maker</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openBlockedList()"><span class="ico">🚫</span><span class="settings-label">Blocked accounts</span><span class="settings-chevron">›</span></div>
+<div class="settings-row" onclick="closeSettings();openHiddenCreators()"><span class="ico">🙈</span><span class="settings-label">Hidden creators</span><span class="settings-chevron">›</span></div>
 <div class="settings-section-title">App preferences</div><label class="settings-row language-setting"><span class="ico">🌐</span><span class="settings-label">App language</span><select id="appLanguage" onchange="setAppLanguage(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option><option value="pa">ਪੰਜਾਬੀ</option><option value="es">Español</option><option value="fr">Français</option><option value="ar">العربية</option><option value="bn">বাংলা</option><option value="ur">اردو</option><option value="pt">Português</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option><option value="id">Bahasa Indonesia</option><option value="tr">Türkçe</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="fa">فارسی</option><option value="ne">नेपाली</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="ml">മലയാളം</option><option value="or">ଓଡ଼ିଆ</option><option value="sw">Kiswahili</option><option value="nl">Nederlands</option><option value="pl">Polski</option></select></label><p id="languageNote" class="language-note">Choose your preferred language. More translations will be added progressively.</p>
 <div class="settings-section-title">Account actions</div><div class="settings-row logout-setting" onclick="doLogout()"><span class="ico">🚪</span><span class="settings-label">Log out</span><span class="settings-chevron">›</span></div><div class="settings-row danger-setting" onclick="deleteAccount()"><span class="ico">⚠️</span><span class="settings-label">Delete account</span><span class="settings-chevron">›</span></div></div></div>
 
@@ -673,6 +674,12 @@ button img{pointer-events:none}
 <div id="blockedPage" class="full-page hidden">
     <div class="page-topbar"><h2>🚫 Blocked Users</h2><button onclick="closeBlockedList()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div id="blockedList" class="saved-list"></div>
+</div>
+
+<div id="hiddenCreatorsPage" class="full-page hidden">
+    <div class="page-topbar"><h2>🙈 Hidden creators</h2><button onclick="closeHiddenCreators()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <p style="padding:12px 16px;color:#858b99;font-size:13px">Creators hidden on this device. Their posts and Shorts are removed from your feed. This does not block or report them.</p>
+    <div id="hiddenCreatorsList" class="saved-list"></div>
 </div>
 
 <div id="statusMakerPage" class="full-page hidden">
@@ -1279,6 +1286,31 @@ function renderBlockedList(){
     el.innerHTML=blockedUids.map(uid=>{let u=allUsers.find(x=>x.uid===uid);let nH=esc(u?u.name:'Unknown User'),unH=esc(u?u.username:'');return`<div class="saved-card"><div class="saved-info"><b>${nH}</b><small>@${unH}</small></div><div class="saved-actions"><button class="saved-btn" onclick="unblockUser('${escAttrJs(uid)}')">Unblock</button></div></div>`;}).join('');
 }
 window.unblockUser=(uid)=>{blockedUids=blockedUids.filter(x=>x!==uid);localStorage.setItem('mytube_blocked_uids',JSON.stringify(blockedUids));renderBlockedList();toast("Unblocked ✅");};
+window.openHiddenCreators=()=>{
+    if(!currentUser)return toast('Login to manage hidden creators');
+    ['mainFeed','profilePage','savedPage','trendingPage','watchLaterPage','blockedPage','statusMakerPage','msgPage','coinPage'].forEach(id=>{let e=document.getElementById(id);if(e)e.classList.add('hidden');});
+    document.getElementById('hiddenCreatorsPage').classList.remove('hidden');
+    renderHiddenCreators();
+};
+window.closeHiddenCreators=()=>{
+    document.getElementById('hiddenCreatorsPage').classList.add('hidden');
+    document.getElementById('mainFeed').classList.remove('hidden');
+};
+function renderHiddenCreators(){
+    const el=document.getElementById('hiddenCreatorsList');if(!el)return;
+    if(!hiddenCreatorUids.length){el.innerHTML='<div class="feed-empty"><div class="feed-empty-icon">✨</div><b>No hidden creators</b><p>Creators you hide from the feed will appear here.</p></div>';return;}
+    el.innerHTML=hiddenCreatorUids.map(uid=>{
+        const u=allUsers.find(x=>x.uid===uid),name=esc(u?.name||'Unknown creator'),username=esc(u?.username||'');
+        const pic=esc(u?.pic||'https://i.pravatar.cc/100');
+        return '<div class="saved-card"><img src="'+pic+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover"><div class="saved-info"><b>'+name+'</b><small>@'+username+'</small><small>Hidden on this device</small></div><div class="saved-actions"><button class="saved-btn" onclick="unhideCreator(\''+escAttrJs(uid)+'\')">Unhide</button></div></div>';
+    }).join('');
+}
+window.unhideCreator=uid=>{
+    hiddenCreatorUids=hiddenCreatorUids.filter(x=>x!==uid);
+    localStorage.setItem('klyro_hidden_creators',JSON.stringify(hiddenCreatorUids));
+    renderHiddenCreators();renderFeed();renderShorts();toast('Creator restored to your feed');
+};
+
 window.blockCurrentVideoOwner=async()=>{
     if(!vvCurrentVideo)return;
     let ownerUid=vvCurrentVideo.ownerUid;
@@ -1697,7 +1729,7 @@ window.openMyProfile=()=>{if(!currentUser)return toast("Login karo!");showProfil
 window.openProfile=(name)=>{if(!name)return;let u=allUsers.find(x=>x.name===name);if(u)showProfileData(u.name,u.pic,u.bio,u.username,u.uid===currentUser?.uid,u.uid);else toast("User not found");};
 window.hideCreator=uid=>{if(!currentUser)return toast('Login to manage your feed');if(!uid||uid===currentUser.uid)return toast('You cannot hide your own account');if(!confirm('Hide this creator? Their posts and Shorts will be removed from your feed on this device.'))return;if(!hiddenCreatorUids.includes(uid))hiddenCreatorUids.push(uid);localStorage.setItem('klyro_hidden_creators',JSON.stringify(hiddenCreatorUids));renderFeed();renderShorts();toast('Creator hidden on this device');};
 function showProfileData(name,pic,bio,username,isMe,uid){
-    ['mainFeed','savedPage','statusMakerPage','trendingPage','watchLaterPage','blockedPage'].forEach(id=>{let e=document.getElementById(id);if(e)e.classList.add('hidden');});
+    ['mainFeed','savedPage','statusMakerPage','trendingPage','watchLaterPage','blockedPage','hiddenCreatorsPage'].forEach(id=>{let e=document.getElementById(id);if(e)e.classList.add('hidden');});
     document.getElementById('profilePage').classList.remove('hidden');
     document.getElementById('pName').innerHTML=esc(name)+' <span class="verTick">✔</span>';
     document.getElementById('pUsername').innerText='@'+(username||name);
