@@ -747,6 +747,7 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
     <div class="sheet-header">Upload Video <span class="sheet-close" onclick="closeUpload()">✕</span></div>
     <div class="sheet-content">
         <input type="text" id="vTitle" placeholder="Title (+ #hashtags)" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:8px">
+        <div style="margin-bottom:12px;padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px"><label for="storyVisibility" style="display:block;font-weight:700;margin-bottom:6px">Story audience</label><select id="storyVisibility" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px"><option value="public">Everyone (account privacy applies)</option><option value="closeFriends">💚 Close Friends only</option></select><button type="button" onclick="openCloseFriends()" style="margin-top:8px;color:#15803d;font-weight:700">Manage Close Friends →</button></div>
         <label style="display:block;padding:20px;background:#fafafa;border:2px dashed #dbdbdb;border-radius:8px;text-align:center;margin-bottom:10px;cursor:pointer">
             🎥 Select Video <input type="file" id="vFile" accept="video/*" hidden onchange="previewVideo(this)">
         </label>
@@ -874,6 +875,7 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
     </div>
 </div>
 
+<div id="closeFriendsPanel" style="display:none;position:fixed;inset:0;z-index:3200;background:#f7f8fc;overflow-y:auto;"><div style="position:sticky;top:0;background:#fff;padding:16px;display:flex;justify-content:space-between;border-bottom:1px solid #e5e7eb;"><b>💚 Close Friends</b><button onclick="closeCloseFriends()" style="font-size:22px">×</button></div><p style="padding:12px 16px;color:#666;font-size:13px">Choose people who can see stories shared with Close Friends.</p><div id="closeFriendsList" style="padding:8px 14px 90px"></div><div style="position:fixed;bottom:0;left:0;right:0;padding:12px 16px;background:#fff"><button class="auth-btn" onclick="saveCloseFriends()">Save Close Friends</button></div></div>
 <div id="storyArchivePanel" style="display:none;position:fixed;inset:0;z-index:3100;background:#f7f8fc;overflow-y:auto;"><div style="position:sticky;top:0;background:#fff;padding:16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e7eb;"><b style="font-size:18px;">📦 Story Archive</b><button onclick="closeStoryArchive()" style="font-size:22px;padding:4px 10px;">×</button></div><div id="storyArchiveList" style="padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;"></div></div>
 
 <div id="dailyRewardPopup">
@@ -1869,7 +1871,7 @@ async function loadCommentCount(vid){
 async function loadStories(){
     try{
         let s=await getDocs(query(collection(db,"stories"),orderBy("created","desc"),limit(50)));
-        let stories=s.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived!==true&&(()=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&st.ownerUid===currentUser.uid)||myFollowingIds.includes(st.ownerUid);})());
+        let stories=s.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived!==true&&(()=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);let follows=!owner||owner.isPrivate!==true||(currentUser&&st.ownerUid===currentUser.uid)||myFollowingIds.includes(st.ownerUid);let allowed=st.visibility!=='closeFriends'||(currentUser&&(st.ownerUid===currentUser.uid||(Array.isArray(st.closeFriendsUids)&&st.closeFriendsUids.includes(currentUser.uid))));return follows&&allowed;})());
         let groups={};
         stories.forEach(st=>{
             let key=st.ownerUid||st.owner||'unknown';
@@ -2060,6 +2062,10 @@ window.sendStoryReply=async()=>{
         toast("Reply bhej ditta! 💬");
     }catch(e){toast("Error: "+e.message);}
 };
+let closeFriendsDraft=[];
+window.openCloseFriends=()=>{if(!currentUser)return toast('Login first');const me=allUsers.find(u=>u.uid===currentUser.uid)||{};closeFriendsDraft=Array.isArray(me.closeFriendsUids)?[...me.closeFriendsUids]:[];const box=document.getElementById('closeFriendsList');const people=allUsers.filter(u=>u.uid&&u.uid!==currentUser.uid);box.innerHTML=people.length?people.map(u=>{const uid=String(u.uid).replace(/&/g,'&amp;').replace(/"/g,'&quot;');return '<label style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-radius:12px;margin-bottom:8px"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" style="width:42px;height:42px;border-radius:50%;object-fit:cover"><span style="flex:1;font-weight:600">'+esc(u.name||u.username||'User')+'</span><input type="checkbox" data-close-friend="'+uid+'" '+(closeFriendsDraft.includes(u.uid)?'checked':'')+' style="width:20px;height:20px;accent-color:#16a34a"></label>';}).join(''):'<p style="padding:20px;text-align:center;color:#777">No other users are available yet.</p>';document.getElementById('closeFriendsPanel').style.display='block';};
+window.closeCloseFriends=()=>document.getElementById('closeFriendsPanel').style.display='none';
+window.saveCloseFriends=async()=>{if(!currentUser||!currentUserDocId)return toast('Account profile is still loading');const selected=[...document.querySelectorAll('#closeFriendsList input[data-close-friend]:checked')].map(x=>x.getAttribute('data-close-friend'));try{await updateDoc(doc(db,'users',currentUserDocId),{closeFriendsUids:selected});const me=allUsers.find(u=>u.uid===currentUser.uid);if(me)me.closeFriendsUids=selected;closeCloseFriends();toast('Close Friends list saved 💚');}catch(e){toast('Could not save list: '+e.message);}};
 window.openStoryUpload=()=>{
     if(!currentUser)return toast("Login karo!");
     document.getElementById('uploadChoice').classList.remove('open');
@@ -2080,7 +2086,7 @@ window.uploadStory=async()=>{
         let d=await r.json();
         if(!d.secure_url)throw new Error('Upload failed');
         let type=f.type.startsWith('video')?'video':'image';
-        await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created:Date.now()});
+        await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created:Date.now(),visibility:(document.getElementById('storyVisibility')?.value||'public'),closeFriendsUids:(document.getElementById('storyVisibility')?.value==='closeFriends'?(allUsers.find(u=>u.uid===currentUser.uid)?.closeFriendsUids||[]):[])});
         toast("Story upload ho gayi! 📸");
         closeStoryUpload();
         document.getElementById('sFile').value='';
