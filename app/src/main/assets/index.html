@@ -2573,7 +2573,7 @@ window.answerFollowRequest=async function(id,accept){
  }catch(e){toast('Could not process request');console.error(e);}
 };
 
-let studioStream=null,studioRecorder=null,studioChunks=[],studioFacing='user',studioFilter='none',studioCanvas=null,studioDrawFrame=0,studioRecordStarted=0,studioTimer=null;
+let studioCancelled=false,studioStream=null,studioRecorder=null,studioChunks=[],studioFacing='user',studioFilter='none',studioCanvas=null,studioDrawFrame=0,studioRecordStarted=0,studioTimer=null;
 const STUDIO_FILTERS={none:'none',warm:'saturate(1.15) sepia(.18)',cool:'saturate(1.1) hue-rotate(12deg)',mono:'grayscale(1) contrast(1.08)',vintage:'sepia(.35) contrast(.92) saturate(.8)',vivid:'saturate(1.55) contrast(1.08)',soft:'brightness(1.08) saturate(.85)'};
 window.startCameraStudio=async function(){
  const el=document.getElementById('cameraStudio');el.style.display='flex';
@@ -2581,7 +2581,7 @@ window.startCameraStudio=async function(){
  catch(e){el.style.display='none';toast('Camera/microphone permission required');console.error(e);}
 };
 window.closeCameraStudio=function(){
- if(studioRecorder&&studioRecorder.state!=='inactive')studioRecorder.stop();
+ if(studioRecorder&&studioRecorder.state!=='inactive'){studioCancelled=true;studioRecorder.stop();}
  cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);
  if(studioStream)studioStream.getTracks().forEach(t=>t.stop());
  studioStream=null;studioRecorder=null;document.getElementById('cameraStudio').style.display='none';
@@ -2615,11 +2615,13 @@ window.toggleCameraRecord=async function(){
   const canvasStream=studioCanvas.captureStream(30);
   studioStream.getAudioTracks().forEach(t=>canvasStream.addTrack(t));
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
-  studioChunks=[];studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);
+  studioChunks=[];studioCancelled=false;studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);
   studioRecorder.ondataavailable=e=>{if(e.data&&e.data.size)studioChunks.push(e.data);};
   studioRecorder.onstop=()=>{
    cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);
    document.getElementById('cameraRecordTimer').style.display='none';btn.style.background='#e11d48';
+   if(studioCancelled){canvasStream.getTracks().forEach(t=>t.stop());return;}
+   canvasStream.getTracks().forEach(t=>t.stop());
    const blob=new Blob(studioChunks,{type:studioRecorder.mimeType||'video/webm'});
    const file=new File([blob],'mytube-camera-'+Date.now()+'.webm',{type:blob.type});
    const dt=new DataTransfer();dt.items.add(file);const input=document.getElementById('vFile');input.files=dt.files;previewVideo(input);
