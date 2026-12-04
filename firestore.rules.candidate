@@ -212,8 +212,10 @@ service cloud.firestore {
         ])
         && (
           (resource.data.to == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']))
-          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reaction'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+            && request.resource.data.read == true)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reaction'])
+            && (request.resource.data.reaction == null || request.resource.data.reaction is string))
         );
       allow delete: if signedIn() && resource.data.from == request.auth.uid;
     }
