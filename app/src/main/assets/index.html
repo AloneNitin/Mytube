@@ -387,6 +387,53 @@ body.dark .mt-comments,body.dark .mt-post-meta{color:#a5aabb}
 .topic-chips button{flex:none;border:1px solid #e7e3f6;background:#fff;border-radius:12px;padding:8px 11px;color:#6551a5;font-size:12px;font-weight:700}
 .topic-chips small{margin-left:5px;color:#a1a1b2;font-weight:500}
 body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .topic-title{color:#f4f5fa}body.dark .topic-chips button{background:#222638;border-color:#343951;color:#c9b9ff}
+
+/* Klyro unified button and icon polish */
+button{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease,background-color .16s ease,border-color .16s ease,color .16s ease;
+}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid rgba(65,112,255,.38);outline-offset:2px}
+button:disabled{opacity:.48;cursor:not-allowed;filter:saturate(.55);transform:none;box-shadow:none}
+button svg,button .ic,button .ic-sm{flex-shrink:0;transition:transform .16s ease,opacity .16s ease}
+button:active svg{transform:scale(.92)}
+.header-icons button,.nav-item,.post-actions button,.msg-chat-header button{
+  min-width:40px;min-height:40px;border-radius:13px;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.header-icons button:hover,.post-actions button:hover,.msg-chat-header button:hover{
+  background:rgba(80,95,130,.09);
+}
+.bottom-nav{padding:8px 0 max(8px,env(safe-area-inset-bottom))}
+.nav-item{width:44px;height:44px;border-radius:14px}
+.nav-item:active{background:rgba(90,105,145,.12)}
+.profile-action-btn,.auth-btn,.cat-btn,.main-tab,.pt-tab,.send-btn,.sheet-close{
+  transition:all .18s ease;
+}
+.profile-action-btn{min-height:38px;border:1px solid rgba(100,110,140,.12)}
+.profile-action-btn:active,.auth-btn:active,.cat-btn:active{filter:brightness(.94)}
+.auth-btn{box-shadow:0 5px 14px rgba(0,149,246,.18)}
+.auth-btn:hover{filter:brightness(1.04);box-shadow:0 7px 18px rgba(0,149,246,.24)}
+.cat-btn{min-height:36px}
+.cat-btn.active{box-shadow:0 4px 12px rgba(36,40,58,.18)}
+.msg-input-bar button{min-width:38px;min-height:38px;border-radius:13px}
+.msg-input-bar .send-btn{min-width:48px;border-radius:13px;background:linear-gradient(135deg,#087df0,#6858ed);color:#fff;padding:9px 13px;box-shadow:0 4px 12px rgba(45,110,230,.2)}
+.msg-input-bar .msg-emoji-btn{background:#f2f4f8}
+.msg-input-bar .msg-emoji-btn:hover{background:#e9edf5}
+.msg-chat-header .call-actions button{min-width:38px;min-height:38px}
+.msg-list-header button,.sheet-close{width:40px;height:40px;border-radius:13px;background:#f3f5f9}
+.topic-chips button{min-height:36px;box-shadow:0 2px 8px rgba(20,25,40,.04)}
+button img{pointer-events:none}
+@media(hover:hover){
+  button:hover{filter:brightness(.98)}
+}
+@media(prefers-reduced-motion:reduce){
+  button,button svg{transition:none!important}
+  button:active{transform:none}
+}
+
 </style>
 </head>
 <body>
