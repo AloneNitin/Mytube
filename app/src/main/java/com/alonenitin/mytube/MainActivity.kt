@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.webkit.JavascriptInterface
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.PermissionRequest
@@ -21,11 +22,96 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
+import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
+import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
+import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        private const val ADMOB_APP_ID = "ca-app-pub-4030574237628522~2356671204"
+        private const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-4030574237628522/3342395813"
+    }
     private lateinit var webView: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermission: PermissionRequest? = null
+    private var interstitialAd: InterstitialAd? = null
+    private var adSdkReady = false
+    private var adShowing = false
+    private var lastAdShownAt = 0L
+
+    private inner class AdsBridge {
+        @JavascriptInterface
+        fun onContentMilestone() {
+            runOnUiThread { showInterstitialIfReady() }
+        }
+    }
+
+    private fun initializeAds() {
+        Thread {
+            try {
+                MobileAds.initialize(
+                    this,
+                    InitializationConfig.Builder(ADMOB_APP_ID).build()
+                ) {
+                    runOnUiThread {
+                        adSdkReady = true
+                        loadInterstitialAd()
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("MyTubeAds", "Ad SDK initialization failed", e)
+            }
+        }.start()
+    }
+
+    private fun loadInterstitialAd() {
+        if (!adSdkReady || isFinishing || isDestroyed) return
+        InterstitialAd.load(
+            AdRequest.Builder(INTERSTITIAL_AD_UNIT_ID).build(),
+            object : AdLoadCallback<InterstitialAd> {
+                override fun onAdLoaded(ad: InterstitialAd) {
+                    interstitialAd = ad
+                    android.util.Log.d("MyTubeAds", "Interstitial ad loaded")
+                }
+                override fun onAdFailedToLoad(adError: LoadAdError) {
+                    interstitialAd = null
+                    android.util.Log.w("MyTubeAds", "Interstitial load failed: ${adError.message}")
+                }
+            }
+        )
+    }
+
+    private fun showInterstitialIfReady() {
+        val now = System.currentTimeMillis()
+        if (adShowing || now - lastAdShownAt < 120_000L) return
+        val ad = interstitialAd ?: return
+        interstitialAd = null
+        adShowing = true
+        lastAdShownAt = now
+        ad.adEventCallback = object : InterstitialAdEventCallback {
+            override fun onAdDismissedFullScreenContent() {
+                adShowing = false
+                loadInterstitialAd()
+            }
+            override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) {
+                adShowing = false
+                android.util.Log.w("MyTubeAds", "Interstitial show failed: ${error.message}")
+                loadInterstitialAd()
+            }
+        }
+        try {
+            ad.show(this)
+        } catch (e: Exception) {
+            adShowing = false
+            android.util.Log.e("MyTubeAds", "Interstitial show error", e)
+            loadInterstitialAd()
+        }
+    }
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
@@ -53,6 +139,8 @@ class MainActivity : ComponentActivity() {
 
         webView = WebView(this)
         setContentView(webView)
+        webView.addJavascriptInterface(AdsBridge(), "AndroidAds")
+        initializeAds()
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -158,6 +246,8 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         fileCallback?.onReceiveValue(null)
         pendingWebPermission?.deny()
+        interstitialAd = null
+        webView.removeJavascriptInterface("AndroidAds")
         webView.destroy()
         super.onDestroy()
     }
