@@ -6,6 +6,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-4030574237628522~2356671204" />
         android:allowBackup="false"
         android:label="MyTube"
         android:icon="@drawable/ic_mytube"
