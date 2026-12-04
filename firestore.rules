@@ -1,0 +1,228 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Admin authority must come from a trusted Firebase Auth custom claim.
+    // Never trust users/{randomDocumentId}.isAdmin.
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function isParticipant(data) {
+      return signedIn() &&
+        (data.from == request.auth.uid || data.to == request.auth.uid);
+    }
+
+    match /users/{docId} {
+      // The current app loads a public creator directory after login.
+      // Keep reads authenticated; split public profile/private account fields
+      // before making user documents publicly readable.
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.isAdmin == false
+        && request.resource.data.isBlocked == false
+        && request.resource.data.verified == false
+        && request.resource.data.coins == 1
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'username', 'pic', 'email', 'bio',
+          'isBlocked', 'verified', 'isAdmin', 'coins', 'created'
+        ]);
+
+      // Users may edit only their own public profile/presence fields.
+      // Coins, admin, verified and blocked flags are server/admin controlled.
+      allow update: if signedIn() && (
+        (resource.data.uid == request.auth.uid
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt'
+          ]))
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'verified', 'isBlocked'
+          ]))
+      );
+
+      allow delete: if signedIn() &&
+        (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    match /videos/{docId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasAll([
+          'title', 'url', 'type', 'ownerUid', 'created'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'title', 'url', 'thumb', 'type', 'category', 'owner',
+          'ownerUid', 'ownerPic', 'likes', 'views', 'created', 'boostUntil'
+        ]);
+
+      // View/like counters are currently updated by signed-in clients.
+      // Owners may also edit presentation fields and boostUntil.
+      allow update: if signedIn() && (
+        (resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'title', 'thumb', 'category', 'owner', 'ownerPic',
+            'likes', 'views', 'boostUntil'
+          ]))
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'likes', 'views'
+        ])
+      );
+
+      allow delete: if signedIn() &&
+        (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /comments/{docId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'videoId', 'authorUid', 'name', 'text', 'created'
+        ]);
+      allow update: if false;
+      allow delete: if signedIn() &&
+        (resource.data.authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /follows/{docId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.follower == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'follower', 'following', 'created'
+        ]);
+      allow update: if false;
+      allow delete: if signedIn() &&
+        (resource.data.follower == request.auth.uid || isAdmin());
+    }
+
+    match /notifications/{docId} {
+      allow read: if signedIn() && resource.data.to == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.keys().hasOnly([
+          'to', 'from', 'fromUid', 'type', 'message', 'read', 'created'
+        ]);
+      allow update: if signedIn()
+        && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if signedIn() &&
+        (resource.data.to == request.auth.uid || isAdmin());
+    }
+
+    match /stories/{docId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created'
+        ]);
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'url', 'type', 'owner', 'ownerPic'
+        ]);
+      allow delete: if signedIn() &&
+        (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Legacy collections are denied until their schemas and access patterns
+    // are verified. This prevents the old public-read chat exposure.
+    match /chats/{docId} {
+      allow read, write: if false;
+    }
+
+    match /dms/{docId} {
+      allow read: if isParticipant(resource.data);
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string;
+      allow update: if isParticipant(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'read', 'reaction'
+        ]);
+      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+    }
+
+    match /messages/{docId} {
+      allow read: if isParticipant(resource.data);
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.keys().hasOnly([
+          'from', 'to', 'type', 'text', 'created', 'read',
+          'reaction', 'replyTo', 'share', 'image', 'url'
+        ]);
+      allow update: if isParticipant(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'read', 'reaction'
+        ])
+        && (
+          (resource.data.to == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']))
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reaction'])
+        );
+      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+    }
+
+    match /calls/{docId} {
+      allow read: if isParticipant(resource.data);
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.status == 'ringing'
+        && request.resource.data.keys().hasOnly([
+          'from', 'to', 'type', 'status', 'offer', 'answer', 'created'
+        ]);
+      // Receiver may accept/reject and attach the answer.
+      // Either participant may end/miss the call.
+      allow update: if isParticipant(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'answer'
+        ])
+        && (
+          (resource.data.to == request.auth.uid
+            && request.resource.data.status in ['accepted', 'rejected']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answer']))
+          || (request.resource.data.status in ['ended', 'missed']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        );
+      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+    }
+
+    // No verified client implementation currently uses these collections.
+    // Keep them closed rather than permitting arbitrary public writes.
+    match /lives/{docId} {
+      allow read, write: if false;
+      match /chat/{chatId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /live_chat/{docId} {
+      allow read, write: if false;
+    }
+
+    // Payment records must be created/read by trusted server code only.
+    match /payments/{docId} {
+      allow read, write: if false;
+    }
+
+    // Default-deny for every collection not explicitly listed above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
