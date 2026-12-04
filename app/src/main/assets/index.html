@@ -1791,7 +1791,7 @@ function renderProfileGrid(name){
         document.getElementById('pVideosGrid').innerHTML='<div style="grid-column:span 3;text-align:center;padding:55px 18px;color:#777"><div style="font-size:42px;margin-bottom:12px">🔒</div><b style="display:block;color:#222;font-size:16px;margin-bottom:7px">This account is private</b><span>Follow this account and wait for approval to see their posts</span></div>';
         document.getElementById('pVideosCount').innerText='—';return;
     }
-    let allMine=allVideos.filter(v=>{
+    let allMine=allVideos.filter(canViewerSeeVideo).filter(v=>{
         if(v.ownerUid&&currentProfileUid)return v.ownerUid===currentProfileUid;
         return v.owner===name;
     });
