@@ -1,0 +1,118 @@
+const fs = require("node:fs");
+const {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails
+} = require("@firebase/rules-unit-testing");
+const { doc, setDoc, addDoc, collection, updateDoc } = require("firebase/firestore");
+
+let env;
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: "demo-klyro-candidate",
+    firestore: { rules: fs.readFileSync("firestore.rules.candidate", "utf8") }
+  });
+});
+beforeEach(async () => env.clearFirestore());
+after(async () => { if (env) await env.cleanup(); });
+
+describe("Isolated candidate rules: messages", () => {
+  it("allows a normal text message", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "text", text: "Hi",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
+  it("rejects unknown message types", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "admin_event", text: "bad",
+      created: Date.now(), read: false
+    }));
+  });
+
+  it("allows voice messages only with a bounded duration", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "voice",
+      text: "https://example.invalid/audio.webm", duration: 30,
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "voice",
+      text: "https://example.invalid/audio.webm", duration: 9999,
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
+  it("prevents participants from changing message identity fields", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "messages/m1"), {
+        from: "alice", to: "bob", type: "text", text: "Hi",
+        created: 123, read: false, reaction: null, replyTo: null
+      });
+    });
+    const db = env.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(db, "messages/m1"), { to: "mallory" }));
+  });
+});
+
+describe("Isolated candidate rules: calls", () => {
+  const offer = { type: "offer", sdp: "v=0 candidate-offer" };
+  const answer = { type: "answer", sdp: "v=0 candidate-answer" };
+
+  it("allows a valid audio/video call invitation", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "calls"), {
+      from: "alice", to: "bob", type: "video", status: "ringing",
+      offer, created: Date.now()
+    }));
+  });
+
+  it("rejects a call with an invalid type or malformed offer", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "calls"), {
+      from: "alice", to: "bob", type: "chat", status: "ringing",
+      offer, created: Date.now()
+    }));
+    await assertFails(addDoc(collection(db, "calls"), {
+      from: "alice", to: "bob", type: "audio", status: "ringing",
+      offer: { type: "answer", sdp: "" }, created: Date.now()
+    }));
+  });
+
+  it("allows the recipient to accept only a ringing call", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "calls/ringing"), {
+        from: "alice", to: "bob", type: "audio", status: "ringing",
+        offer, created: 100
+      });
+      await setDoc(doc(ctx.firestore(), "calls/ended"), {
+        from: "alice", to: "bob", type: "audio", status: "ended",
+        offer, created: 101
+      });
+    });
+    const db = env.authenticatedContext("bob").firestore();
+    await assertSucceeds(updateDoc(doc(db, "calls/ringing"), {
+      status: "accepted", answer
+    }));
+    await assertFails(updateDoc(doc(db, "calls/ended"), {
+      status: "accepted", answer
+    }));
+  });
+
+  it("prevents call participants from changing caller, recipient, or call type", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "calls/c1"), {
+        from: "alice", to: "bob", type: "audio", status: "ringing",
+        offer, created: 100
+      });
+    });
+    const db = env.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(db, "calls/c1"), {
+      to: "mallory", status: "rejected"
+    }));
+  });
+});
