@@ -1,0 +1,156 @@
+const fs = require("node:fs");
+const {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails
+} = require("@firebase/rules-unit-testing");
+const {
+  doc,
+  setDoc,
+  updateDoc,
+  getDoc,
+  addDoc,
+  collection
+} = require("firebase/firestore");
+
+let testEnv;
+
+before(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId: "demo-klyro",
+    firestore: {
+      rules: fs.readFileSync("firestore.rules", "utf8")
+    }
+  });
+});
+
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+});
+
+after(async () => {
+  if (testEnv) await testEnv.cleanup();
+});
+
+describe("Klyro Firestore baseline security rules", () => {
+  it("allows an owner to update permitted profile fields", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/aliceDoc"), {
+        uid: "alice",
+        name: "Alice",
+        coins: 1,
+        isAdmin: false,
+        isBlocked: false,
+        verified: false
+      });
+    });
+
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, "users/aliceDoc"), { name: "Alice Creator" })
+    );
+  });
+
+  it("denies a user from changing their own coin balance", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/aliceDoc"), {
+        uid: "alice",
+        name: "Alice",
+        coins: 1,
+        isAdmin: false,
+        isBlocked: false,
+        verified: false
+      });
+    });
+
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(
+      updateDoc(doc(db, "users/aliceDoc"), { coins: 999999 })
+    );
+  });
+
+  it("allows a sender to create a one-to-one message", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(
+      addDoc(collection(db, "messages"), {
+        from: "alice",
+        to: "bob",
+        type: "text",
+        text: "Hello",
+        created: Date.now(),
+        read: false,
+        reaction: null,
+        replyTo: null
+      })
+    );
+  });
+
+  it("allows a message recipient to read the message", async () => {
+    let messageId;
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const ref = doc(context.firestore(), "messages/testMessage");
+      await setDoc(ref, {
+        from: "alice",
+        to: "bob",
+        type: "text",
+        text: "Hello",
+        created: Date.now(),
+        read: false,
+        reaction: null,
+        replyTo: null
+      });
+      messageId = ref.id;
+    });
+
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(getDoc(doc(bobDb, "messages", messageId)));
+  });
+
+  it("denies an unrelated user from reading a private message", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "messages/testMessage"), {
+        from: "alice",
+        to: "bob",
+        type: "text",
+        text: "Private",
+        created: Date.now(),
+        read: false,
+        reaction: null,
+        replyTo: null
+      });
+    });
+
+    const malloryDb = testEnv.authenticatedContext("mallory").firestore();
+    await assertFails(getDoc(doc(malloryDb, "messages/testMessage")));
+  });
+
+  it("allows the recipient to mark a message as read", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "messages/testMessage"), {
+        from: "alice",
+        to: "bob",
+        type: "text",
+        text: "Hello",
+        created: Date.now(),
+        read: false,
+        reaction: null,
+        replyTo: null
+      });
+    });
+
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(
+      updateDoc(doc(bobDb, "messages/testMessage"), { read: true })
+    );
+  });
+});
+
+describe("Release-blocking privacy tests — activate after secure schema migration", () => {
+  it.skip("denies unrelated users from reading private user-account documents");
+  it.skip("denies non-followers from reading private creator videos");
+  it.skip("denies non-Close-Friends users from reading Close Friends stories");
+  it.skip("denies client writes to video likes and views counters");
+  it.skip("denies client writes to balances and referral rewards");
+  it.skip("accepts follow requests only through a validated trusted operation");
+  it.skip("validates voice message duration and all message type payloads");
+});
