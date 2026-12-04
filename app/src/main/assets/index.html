@@ -379,6 +379,14 @@ body{background:var(--mt-bg)}
 body.dark .mt-post,body.dark .feed-empty{background:#171923!important;border-color:#292d3b!important}
 body.dark .mt-caption,body.dark .mt-post-meta b{color:#f4f5fa}
 body.dark .mt-comments,body.dark .mt-post-meta{color:#a5aabb}
+
+.topic-discovery{padding:10px 14px 14px;background:linear-gradient(120deg,#fff,#f7f5ff);border-top:1px solid #eeeef5;border-bottom:1px solid #eeeef5}
+.topic-title{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#303449;margin-bottom:9px}
+.topic-title span{font-size:9px;letter-spacing:1px;color:#8b69e8}
+.topic-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.topic-chips::-webkit-scrollbar{display:none}
+.topic-chips button{flex:none;border:1px solid #e7e3f6;background:#fff;border-radius:12px;padding:8px 11px;color:#6551a5;font-size:12px;font-weight:700}
+.topic-chips small{margin-left:5px;color:#a1a1b2;font-weight:500}
+body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .topic-title{color:#f4f5fa}body.dark .topic-chips button{background:#222638;border-color:#343951;color:#c9b9ff}
 </style>
 </head>
 <body>
@@ -453,6 +461,7 @@ body.dark .mt-comments,body.dark .mt-post-meta{color:#a5aabb}
         <button id="tabFollowing" class="main-tab" onclick="switchFeedTab('following')">Following</button>
     </div>
     <div class="category-bar" id="categoryBar"></div>
+    <div id="topicDiscovery" class="topic-discovery" style="display:none"></div>
     <div class="stories-wrap" id="storiesWrap"></div>
     <div id="trendingStrip" style="display:none; padding:12px 16px; background:#fff; border-bottom:1px solid #dbdbdb; overflow-x:auto; white-space:nowrap;">
         <h4 style="margin-bottom:8px; font-size:13px; color:#ff3d00;">🔥 Trending Now</h4>
@@ -1044,6 +1053,17 @@ function videoOwnerUid(v){
 }
 
 // ===== CATEGORIES =====
+
+function renderTopicDiscovery(){
+    const el=document.getElementById('topicDiscovery');if(!el)return;
+    const counts={};
+    allVideos.forEach(v=>{const text=(v.title||'').toLowerCase();let m;const re=/#([a-z0-9_]{2,30})/g;while((m=re.exec(text))!==null)counts[m[1]]=(counts[m[1]]||0)+1;});
+    const topics=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    if(!topics.length){el.style.display='none';return;}
+    el.style.display='block';
+    el.innerHTML='<div class="topic-title">Explore what people are watching <span>LIVE TOPICS</span></div><div class="topic-chips">'+topics.map(([tag,count])=>`<button onclick="filterByHashtag('${escAttrJs(tag)}')">#${esc(tag)} <small>${count}</small></button>`).join('')+'</div>';
+}
+
 window.renderCategories = () => {
     let bar = document.getElementById('categoryBar');
     if(!bar) return;
@@ -1460,7 +1480,7 @@ async function loadVideos(){
         _fbVids=s.docs.map(d=>({id:d.id,...d.data()}));
     }catch(e){console.error(e);_fbVids=[];}
     allVideos=mergeVideos(_fbVids,allVideos.filter(v=>v.fromBot));
-    renderFeed();renderShorts();renderCategories();renderTrendingStrip();
+    renderFeed();renderShorts();renderCategories();renderTopicDiscovery();renderTrendingStrip();
     setTimeout(()=>{renderSuggested();fillThumbnails();},800);
     // Telegram bot videos load in background (fadehost can be slow / cold start)
     fetchBotVideos().then(bot=>{
@@ -1469,7 +1489,7 @@ async function loadVideos(){
         const playing=[...document.querySelectorAll('#postsContainer video')].some(v=>!v.paused);
         if(playing){toast('Nave videos aa gaye — feed refresh karo');return;}
         if(currentFeedTab==='foryou')filterByCategory(currentCategory);else renderFeed();
-        renderShorts();renderTrendingStrip();fillThumbnails();
+        renderShorts();renderTopicDiscovery();renderTrendingStrip();fillThumbnails();
     });
 }
 function refreshPost(id){
@@ -1512,7 +1532,7 @@ function feedRelevanceScore(v){
     return freshness+views+likes+followed+own+watched;
 }
 function renderFeed(vidsToRender){
-    let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type)).filter(v=>{let owner=allUsers.find(u=>u.uid===v.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&v.ownerUid===currentUser.uid)||myFollowingIds.includes(v.ownerUid);});
+    let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type)).filter(v=>{if(blockedUids.includes(v.ownerUid||''))return false;let owner=allUsers.find(u=>u.uid===v.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&v.ownerUid===currentUser.uid)||myFollowingIds.includes(v.ownerUid);});
     if(!vidsToRender&&currentFeedTab==='foryou')vids=vids.slice().sort((a,b)=>feedRelevanceScore(b)-feedRelevanceScore(a));
     if(vids.length===0)html='<div class="feed-empty"><div class="feed-empty-icon">✨</div><b>Your next favourite creator is waiting</b><p>Explore topics, watch videos and follow creators to personalise your feed.</p></div>';
     vids.forEach(v=>{
