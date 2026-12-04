@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - 'firestore.rules'
+      - 'firestore.rules.candidate'
       - 'firebase.json'
       - 'package.json'
       - 'tests/**'
@@ -39,4 +40,4 @@ jobs:
       - name: Install test dependencies
         run: npm install --no-audit --no-fund
       - name: Run Firestore Emulator rules tests
-        run: npm run test:rules
+        run: npm run test:all:rules
