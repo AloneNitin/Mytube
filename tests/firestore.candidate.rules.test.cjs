@@ -153,6 +153,36 @@ describe("Isolated candidate rules: calls", () => {
     }));
   });
 
+  it("supports recipient rejection and participant end/missed transitions only from active calls", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "calls/reject"), {
+        from: "alice", to: "bob", type: "audio", status: "ringing",
+        offer, created: 100
+      });
+      await setDoc(doc(db, "calls/end"), {
+        from: "alice", to: "bob", type: "video", status: "accepted",
+        offer, answer, created: 101
+      });
+      await setDoc(doc(db, "calls/missed"), {
+        from: "alice", to: "bob", type: "audio", status: "ringing",
+        offer, created: 102
+      });
+      await setDoc(doc(db, "calls/closed"), {
+        from: "alice", to: "bob", type: "audio", status: "ended",
+        offer, created: 103
+      });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    const alice = env.authenticatedContext("alice").firestore();
+    const mallory = env.authenticatedContext("mallory").firestore();
+    await assertSucceeds(updateDoc(doc(bob, "calls/reject"), { status: "rejected" }));
+    await assertSucceeds(updateDoc(doc(bob, "calls/end"), { status: "ended" }));
+    await assertSucceeds(updateDoc(doc(alice, "calls/missed"), { status: "missed" }));
+    await assertFails(updateDoc(doc(bob, "calls/closed"), { status: "missed" }));
+    await assertFails(updateDoc(doc(mallory, "calls/end"), { status: "ended" }));
+  });
+
   it("prevents call participants from changing caller, recipient, or call type", async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       await setDoc(doc(ctx.firestore(), "calls/c1"), {
