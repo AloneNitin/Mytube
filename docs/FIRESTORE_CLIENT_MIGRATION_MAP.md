@@ -58,3 +58,43 @@ The current client is coupled to the legacy `users` collection in multiple featu
 - No Firebase production rules were edited or published.
 - No live users or documents were modified.
 - No claim is made that private content is currently protected from direct Firestore reads.
+
+
+## Consolidated execution review — five requested security workstreams
+
+Reviewed against the current client and current production rules on 2026-12-05. This section is an implementation contract, not a claim that the migration has shipped.
+
+### 1. Public/private profile split
+Target documents:
+- `public_profiles/{uid}`: `uid`, `name`, `username`, `pic`, `bio`, `isPrivate`, and server-managed `verified` only.
+- `private_users/{uid}`: owner-only `email`, `closeFriendsUids`, private settings, and account preferences. Never put admin/moderation claims or balances in client-writable fields.
+- `users/{randomId}`: legacy read-only during migration, then removed only after every client path and record is reconciled.
+
+Required client touchpoints: auth bootstrap, registration, loadUsers/creator directory, profile/search/suggestions, settings, Close Friends manager, and any feature reading `coins`, `email`, `isBlocked`, or `isAdmin`. The current app has not yet been migrated; the global `loadUsers()` still downloads complete legacy user documents.
+
+### 2. Private videos
+A server-side authorization decision must use the creator's public profile privacy flag and a trusted follow edge. The existing random-ID `follows` documents are not a safe deterministic lookup for a per-document rule. Before enabling private-video reads, migrate follow edges to a deterministic UID-keyed representation and verify that list/query shapes satisfy Firestore rules. A private-video URL stored in a third-party media host must also not be treated as protected merely because its Firestore metadata is private; media delivery needs an access-control design.
+
+Current status: client helper `canViewerSeeVideo()` is presentation filtering only; production rules still allow public reads of every video document. No private-video server enforcement has shipped.
+
+### 3. Stories and Close Friends
+Story access must check owner, public/private account relationship, expiry, and the authoritative Close Friends membership stored under the owner's private document. A client-supplied `closeFriendsUids` array on a story is not an authorization source. Do not return the membership list to other clients. Story queries must be redesigned to be compatible with Firestore's rules-as-query-constraints behaviour; a broad collection query cannot rely on rules to silently filter unauthorized stories.
+
+Current status: client story filtering is presentation-only. Production rules still allow public story reads and reject the app's current audience fields on create. No server enforcement has shipped.
+
+### 4. Message and voice schema
+The candidate message rules are a separate test prototype. They currently cover the eight observed message types and bounded voice duration, plus video-share/story-reply payload validation. Before migration, inventory every sender and receiver rendering branch, attachment shape, message request marker, read receipt, reaction, and call-summary payload. Preserve the current sender/recipient read patterns and test every type against actual client payloads.
+
+Current status: candidate message/call suite passes 16 tests, but the production rules still omit voice `duration` and do not strictly validate types. Do not deploy candidate rules as a drop-in replacement.
+
+### 5. Follow requests and calls
+Follow acceptance must be performed by trusted code or by a transaction model that cannot let the recipient forge an arbitrary follower edge. The existing recipient-side follow-edge creation conflicts with the current `follows` rule. Notifications should be created by the trusted acceptance operation, not by accepting a client-supplied recipient/actor identity. Call signalling needs strict participant identity, SDP shape/size, and state transitions; the candidate call rules have a tested prototype but remain isolated from production.
+
+Current status: no trusted follow-acceptance backend is deployed. The client still creates notifications and call documents directly. Candidate call rules pass their current emulator tests, but production compatibility and physical-device calling tests remain outstanding.
+
+### Execution guardrails
+- Keep `firestore.rules` unchanged until all client migrations, query-shape tests, emulator allow/deny tests, and Android regression tests pass.
+- Do not enable billing or deploy paid infrastructure as part of this migration.
+- Do not weaken rules to preserve client-side coin/referral writes or client-controlled likes/views. Those need trusted operations.
+- Never describe client-side filtering as private-content protection.
+- A green Android build proves compilation/package creation, not data-security correctness or device-level behaviour.
