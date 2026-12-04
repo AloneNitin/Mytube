@@ -145,6 +145,72 @@ describe("Klyro Firestore baseline security rules", () => {
   });
 });
 
+describe("Known current-rule gaps — these tests document exposure, not approval", () => {
+  it("documents that video documents are currently readable without authentication", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "videos/privateVideo"), {
+        ownerUid: "alice",
+        title: "Private creator upload",
+        url: "https://example.invalid/private.mp4",
+        type: "video",
+        created: Date.now()
+      });
+    });
+
+    const anonymousDb = testEnv.unauthenticatedContext().firestore();
+    await assertSucceeds(getDoc(doc(anonymousDb, "videos/privateVideo")));
+  });
+
+  it("documents that story documents are currently readable without authentication", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "stories/privateStory"), {
+        ownerUid: "alice",
+        owner: "Alice",
+        url: "https://example.invalid/story.jpg",
+        type: "image",
+        created: Date.now()
+      });
+    });
+
+    const anonymousDb = testEnv.unauthenticatedContext().firestore();
+    await assertSucceeds(getDoc(doc(anonymousDb, "stories/privateStory")));
+  });
+
+  it("documents that signed-in users can currently read other users' account documents", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/aliceDoc"), {
+        uid: "alice",
+        name: "Alice",
+        email: "alice@example.invalid",
+        coins: 1,
+        isAdmin: false,
+        isBlocked: false,
+        verified: false
+      });
+    });
+
+    const malloryDb = testEnv.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(malloryDb, "users/aliceDoc")));
+  });
+
+  it("documents that current message rules reject the app's voice duration field", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(
+      addDoc(collection(aliceDb, "messages"), {
+        from: "alice",
+        to: "bob",
+        type: "voice",
+        text: "https://example.invalid/voice.webm",
+        duration: 12,
+        created: Date.now(),
+        read: false,
+        reaction: null,
+        replyTo: null
+      })
+    );
+  });
+});
+
 describe("Release-blocking privacy tests — activate after secure schema migration", () => {
   it.skip("denies unrelated users from reading private user-account documents");
   it.skip("denies non-followers from reading private creator videos");
