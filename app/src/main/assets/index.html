@@ -1646,7 +1646,7 @@ function renderShort(){
     loadCommentCount(v.id);
     attachShortGestures(wrap, vid);
 }
-window.nextShort=()=>{if(shortsList.length===0)return;shortIdx=(shortIdx+1)%shortsList.length;renderShort();};
+window.nextShort=()=>{if(shortsList.length===0)return;shortIdx=(shortIdx+1)%shortsList.length;renderShort();countNativeAdContent();};
 window.prevShort=()=>{if(shortsList.length===0)return;shortIdx=(shortIdx-1+shortsList.length)%shortsList.length;renderShort();};
 window.toggleMute=()=>{spMuted=!spMuted;let vid=document.querySelector('#spVideoWrap video');if(vid)vid.muted=spMuted;document.getElementById('spMuteBtn').innerText=spMuted?'🔇':'🔊';};
 window.likeCurrentShort=()=>{if(!shortsList[shortIdx])return;likeVideo(shortsList[shortIdx].id);};
@@ -1752,10 +1752,18 @@ function renderStoryViewer(){
     if(vid){ vid.onended=()=>nextStory(); vid.play().catch(()=>{}); }
     else { storyTimer=setTimeout(()=>nextStory(), 5000); }
 }
+let nativeAdContentCount=0;
+function countNativeAdContent(){
+    nativeAdContentCount++;
+    if(nativeAdContentCount>=6){
+        nativeAdContentCount=0;
+        if(window.AndroidAds && typeof window.AndroidAds.onContentMilestone==='function') window.AndroidAds.onContentMilestone();
+    }
+}
 window.nextStory=()=>{
     let g=storyGroups[currentGroupIdx];if(!g)return closeStoryViewer();
-    if(currentStoryIdx<g.stories.length-1){currentStoryIdx++;renderStoryViewer();}
-    else if(currentGroupIdx<storyGroups.length-1){currentGroupIdx++;currentStoryIdx=0;renderStoryViewer();}
+    if(currentStoryIdx<g.stories.length-1){currentStoryIdx++;renderStoryViewer();countNativeAdContent();}
+    else if(currentGroupIdx<storyGroups.length-1){currentGroupIdx++;currentStoryIdx=0;renderStoryViewer();countNativeAdContent();}
     else closeStoryViewer();
 };
 window.prevStory=()=>{
