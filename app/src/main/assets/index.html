@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>MyTube Social</title>
+<title>Klyro</title>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://api.cloudinary.com">
@@ -19,7 +19,7 @@ button{cursor:pointer;font-family:inherit;border:none;outline:none;background:no
 svg.ic{width:24px;height:24px;vertical-align:middle}
 svg.ic-sm{width:20px;height:20px;vertical-align:middle}
 header{background:#fff;padding:10px 16px;border-bottom:1px solid #dbdbdb;position:sticky;top:0;z-index:100;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
-.logo{font-size:24px;font-weight:800;letter-spacing:-1px;background:-webkit-linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo{font-size:24px;font-weight:850;letter-spacing:-1px;background:linear-gradient(110deg,#00cfe8,#326bff 48%,#bd35e8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .header-icons{display:flex;gap:14px;align-items:center}
 .header-icons button{display:flex;align-items:center;justify-content:center}
 .header-icons img{width:28px;height:28px;border-radius:50%;border:1px solid #dbdbdb}
@@ -62,7 +62,7 @@ header{background:#fff;padding:10px 16px;border-bottom:1px solid #dbdbdb;positio
 .sheet-close{position:absolute;right:14px;top:14px;font-size:20px;cursor:pointer}
 .sheet-content{flex:1;overflow-y:auto;padding:12px}
 .auth-container{max-width:350px;margin:40px auto;background:#fff;border:1px solid #dbdbdb;padding:30px 20px;text-align:center}
-.auth-logo{font-size:36px;font-weight:800;margin-bottom:20px;background:-webkit-linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.auth-logo{font-size:36px;font-weight:800;margin-bottom:20px;background:linear-gradient(110deg,#00cfe8,#326bff 48%,#bd35e8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .auth-input{width:100%;padding:12px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:4px;background:#fafafa;font-size:14px}
 .auth-btn{width:100%;padding:12px;background:#0095f6;color:#fff;border-radius:8px;font-weight:600;font-size:14px;margin-top:10px}
 .auth-link{font-size:14px;margin-top:20px;display:block;color:#0095f6}
@@ -294,7 +294,7 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#1a1a1a}
 body.dark #msgPage,body.dark #msgListView,body.dark #msgChatView,body.dark .msg-list-header,body.dark .msg-input-bar,body.dark .msg-chat-header{background:#000!important;color:#f5f5f5}
 body.dark .msg-search{background:#2a2a2a;color:#fff}body.dark #msgActionsBox,body.dark #replyBar{background:#1a1a1a!important;color:#f5f5f5!important}
 
-/* MyTube visual refresh — polished social UI */
+/* Klyro visual refresh — polished social UI */
 :root{--mt-accent:#e1306c;--mt-orange:#f77737;--mt-purple:#833ab4;--mt-ink:#171717;--mt-muted:#8e8e8e;--mt-line:#efefef}
 body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:-.12px;background:#f7f7f8;color:var(--mt-ink)}
 header{backdrop-filter:saturate(180%) blur(18px);background:rgba(255,255,255,.94);border-bottom:1px solid rgba(0,0,0,.07);padding:12px 16px}
@@ -350,7 +350,7 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#111}
 
 .voice-bubble{min-width:210px;padding:10px 12px!important;background:#f2f3f5!important;color:#222!important}.voice-bubble audio{display:block;width:220px;max-width:65vw;height:38px;margin-top:6px}.voice-head{font-size:12px;font-weight:700;margin-bottom:3px}
 
-/* MyTube creator-first feed refresh */
+/* Klyro creator-first feed refresh */
 :root{--mt-accent:#ff4d6d;--mt-purple:#7457ff;--mt-bg:#f4f5f9;--mt-card:#fff}
 body{background:var(--mt-bg)}
 .feed-container{max-width:760px;margin:0 auto;padding-bottom:88px}
@@ -423,7 +423,7 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
 
 <header>
     <div style="display:flex;justify-content:space-between;width:100%;align-items:center">
-        <div class="logo">MyTube</div>
+        <div class="logo">Klyro</div>
         <div class="header-icons">
             <button onclick="toggleSearch()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-search"/></svg></button>
             <button onclick="openSavedPage()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bookmark"/></svg></button>
@@ -438,7 +438,7 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
 </header>
 
 <div id="authBox" class="auth-container hidden">
-    <div class="auth-logo">MyTube</div>
+    <div class="auth-logo">Klyro</div>
     <input type="email" id="loginEmail" class="auth-input" placeholder="Email">
     <input type="password" id="loginPassword" class="auth-input" placeholder="Password">
     <button class="auth-btn" onclick="doLogin()">Log In</button>
@@ -446,7 +446,7 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
 </div>
 
 <div id="signupBox" class="auth-container hidden">
-    <div class="auth-logo">MyTube</div>
+    <div class="auth-logo">Klyro</div>
     <input type="text" id="displayName" class="auth-input" placeholder="Full Name">
     <input type="text" id="usernameId" class="auth-input" placeholder="Username">
     <input type="email" id="signupEmail" class="auth-input" placeholder="Email">
@@ -527,7 +527,7 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
 <div class="settings-row" onclick="openEditProfile();closeSettings()"><span class="ico">✏️</span><span class="settings-label">Edit profile</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="openCoinPage();closeSettings()"><span class="ico">🪙</span><span class="settings-label">Coins and rewards</span><span class="settings-chevron">›</span></div>
-<div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use MyTube</div>
+<div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
 <div class="settings-row" onclick="closeSettings();openSavedPage()"><span class="ico">🔖</span><span class="settings-label">Saved</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openWatchLater()"><span class="ico">⏰</span><span class="settings-label">Watch later</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openTrending()"><span class="ico">🔥</span><span class="settings-label">Trending</span><span class="settings-chevron">›</span></div>
@@ -998,7 +998,7 @@ function makePlaceholderThumb(text) {
         ctx.fillStyle = '#dc2743'; ctx.fill();
         ctx.fillStyle = '#fff'; ctx.font = 'bold 26px -apple-system, Segoe UI, Roboto, sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        let words = String(text || 'MyTube Video').split(' ');
+        let words = String(text || 'Klyro Video').split(' ');
         let lines = [], line = '';
         words.forEach(w => {
             if ((line + ' ' + w).trim().length > 26) { lines.push(line.trim()); line = w; }
@@ -1244,7 +1244,7 @@ window.drawStatus=()=>{
     else{let c=smSwatches[smBgIndex]||smSwatches[0];let g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
     let text=document.getElementById('smText').value.trim();
     if(text){let size=parseInt(document.getElementById('smFontSize').value);let color=document.getElementById('smTextColor').value;ctx.font=`bold ${size}px -apple-system, Segoe UI, Roboto, Arial`;ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';let lines=wrapText(ctx,text,W*0.85);let totalH=lines.length*size*1.25;let startY=(H-totalH)/2+size*0.6;ctx.shadowColor='rgba(0,0,0,0.6)';ctx.shadowBlur=20;lines.forEach((line,i)=>{ctx.fillText(line,W/2,startY+i*size*1.25);});}
-    ctx.shadowColor='transparent';ctx.font='30px -apple-system, Segoe UI, Roboto, Arial';ctx.fillStyle='rgba(255,255,255,0.55)';ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('MyTube',W-40,H-40);
+    ctx.shadowColor='transparent';ctx.font='30px -apple-system, Segoe UI, Roboto, Arial';ctx.fillStyle='rgba(255,255,255,0.55)';ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('Klyro',W-40,H-40);
 };
 window.downloadStatus=()=>{let c=document.getElementById('smCanvas');if(!c)return;let a=document.createElement('a');a.download='mytube-status-'+Date.now()+'.png';a.href=c.toDataURL('image/png');a.click();toast("Downloaded! 🎨");};
 
@@ -1280,8 +1280,8 @@ window.doSignup=async()=>{
 window.showInvitePopup = async () => {
     if(!currentUser) return toast("Pehla Login karo!");
     let link = window.location.origin + "?ref=" + currentUser.uid;
-    let text = `Join MyTube and get 100 free coins! Use my link: ${link}`;
-    if(navigator.share) { try { await navigator.share({ title: 'Join MyTube', text: text, url: link }); } catch(e) {} }
+    let text = `Join Klyro and get 100 free coins! Use my link: ${link}`;
+    if(navigator.share) { try { await navigator.share({ title: 'Join Klyro', text: text, url: link }); } catch(e) {} }
     else { navigator.clipboard.writeText(link); alert("Invite link copy ho gaya! Link: " + link); }
 };
 
@@ -1668,7 +1668,7 @@ function renderCreatorInsights(uid){
     const top=mine.slice().sort((a,b)=>(Number(b.views)||0)-(Number(a.views)||0))[0];
     const topReel=mine.filter(v=>v.type==='short').slice().sort((a,b)=>(Number(b.views)||0)-(Number(a.views)||0))[0];
     const panelHtml=`<section id="creatorInsightsPanel" style="margin:14px 0 18px;padding:16px;border:1px solid var(--border-color,#e5e7eb);border-radius:18px;background:var(--card-bg,#fff);color:var(--text-color,inherit);box-shadow:0 5px 18px rgba(0,0,0,.05)">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px"><div><b style="font-size:16px">📊 Creator insights</b><div style="font-size:11px;opacity:.65;margin-top:3px">Based on content currently loaded in MyTube</div></div><span style="font-size:11px;padding:5px 9px;border-radius:20px;background:rgba(255,90,50,.12);color:#f05b3d">Your account</span></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px"><div><b style="font-size:16px">📊 Creator insights</b><div style="font-size:11px;opacity:.65;margin-top:3px">Based on content currently loaded in Klyro</div></div><span style="font-size:11px;padding:5px 9px;border-radius:20px;background:rgba(255,90,50,.12);color:#f05b3d">Your account</span></div>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
         <div style="padding:12px;border-radius:13px;background:rgba(128,128,128,.09)"><div style="font-size:11px;opacity:.7">Posts</div><b style="font-size:21px">${mine.length}</b></div>
         <div style="padding:12px;border-radius:13px;background:rgba(128,128,128,.09)"><div style="font-size:11px;opacity:.7">Total views</div><b style="font-size:21px">${views.toLocaleString()}</b></div>
@@ -2739,7 +2739,7 @@ async function loadRelationshipRows(){
  try{
   const snap=await getDocs(query(collection(db,'follows'),where(followers?'following':'follower','==',uid)));
   const ids=snap.docs.map(d=>d.data()[followers?'follower':'following']).filter(Boolean);
-  relationshipRows=ids.map(id=>allUsers.find(u=>u.uid===id)||{uid:id,name:'MyTube user',username:'',pic:''});
+  relationshipRows=ids.map(id=>allUsers.find(u=>u.uid===id)||{uid:id,name:'Klyro user',username:'',pic:''});
   filterRelationshipList();
  }catch(e){document.getElementById('relList').innerText='Unable to load list';}
 }
@@ -2771,7 +2771,7 @@ window.openFollowRequests=async function(){
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==='pending');
   const badge=document.getElementById('followRequestBadge');if(badge)badge.innerText=rows.length?String(rows.length):'';
   if(!rows.length){root.innerHTML='<div style="text-align:center;padding:35px;color:#888">No pending follow requests</div>';return;}
-  root.innerHTML=rows.map(x=>{const u=allUsers.find(v=>v.uid===x.from)||{};return '<div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eee"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.name||'MyTube user')+'</b><div style="font-size:12px;color:#888">@'+esc(u.username||'user')+'</div></div><button onclick="answerFollowRequest(\''+x.id+'\',true)" style="background:#d62976;color:white;padding:8px 12px;border-radius:8px">Accept</button><button onclick="answerFollowRequest(\''+x.id+'\',false)" style="background:#eee;padding:8px 12px;border-radius:8px">Delete</button></div>';}).join('');
+  root.innerHTML=rows.map(x=>{const u=allUsers.find(v=>v.uid===x.from)||{};return '<div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eee"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.name||'Klyro user')+'</b><div style="font-size:12px;color:#888">@'+esc(u.username||'user')+'</div></div><button onclick="answerFollowRequest(\''+x.id+'\',true)" style="background:#d62976;color:white;padding:8px 12px;border-radius:8px">Accept</button><button onclick="answerFollowRequest(\''+x.id+'\',false)" style="background:#eee;padding:8px 12px;border-radius:8px">Delete</button></div>';}).join('');
  }catch(e){root.innerHTML='<div style="padding:20px;color:#b33">Could not load requests. Check Firestore permissions.</div>';console.error(e);}
 };
 window.closeFollowRequests=function(){document.getElementById('followRequestsSheet').classList.remove('open');};
@@ -2850,7 +2850,7 @@ window.toggleCameraRecord=async function(){
 </script>
 <div id="relationshipSheet" onclick="if(event.target===this)closeRelationshipList()"><section id="relationshipPanel"><div style="padding:16px;text-align:center;border-bottom:1px solid #eee"><b id="relTitle">Followers</b><button onclick="closeRelationshipList()" style="float:right">×</button></div><div class="rel-tabs"><button id="relFollowersTab" class="active" onclick="switchRelationshipList('followers')">Followers</button><button id="relFollowingTab" onclick="switchRelationshipList('following')">Following</button></div><input id="relSearch" class="rel-search" placeholder="Search people" oninput="filterRelationshipList()"><div id="relList" class="rel-list">Loading…</div></section></div><div id="followRequestsSheet" class="sheet" style="z-index:6300"><div class="sheet-header">Follow requests <span class="sheet-close" onclick="closeFollowRequests()">×</span></div><div class="sheet-content" id="followRequestsList" style="padding:14px">Loading…</div></div>
 <div id="cameraStudio" style="display:none;position:fixed;inset:0;z-index:7000;background:#090909;color:white;flex-direction:column">
- <div style="display:flex;align-items:center;justify-content:space-between;padding:14px"><button onclick="closeCameraStudio()" style="font-size:24px;color:white">×</button><b>MyTube Camera Studio</b><button onclick="flipCamera()" style="font-size:20px;color:white">🔄</button></div>
+ <div style="display:flex;align-items:center;justify-content:space-between;padding:14px"><button onclick="closeCameraStudio()" style="font-size:24px;color:white">×</button><b>Klyro Camera Studio</b><button onclick="flipCamera()" style="font-size:20px;color:white">🔄</button></div>
  <div style="position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden">
   <video id="studioVideo" autoplay muted playsinline style="width:100%;height:100%;object-fit:contain"></video>
   <div id="cameraRecordTimer" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);background:#e11d48;padding:6px 12px;border-radius:20px;display:none;font-size:12px">● REC</div>
