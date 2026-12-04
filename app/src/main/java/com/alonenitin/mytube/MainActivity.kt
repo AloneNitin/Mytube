@@ -17,6 +17,20 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.ImageView
+import android.view.View
+import android.view.Gravity
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
+import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
@@ -27,19 +41,17 @@ import com.google.android.libraries.ads.mobile.sdk.initialization.Initialization
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
-import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
-import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
-import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
 
 class MainActivity : ComponentActivity() {
     companion object {
         private const val ADMOB_APP_ID = "ca-app-pub-4030574237628522~2356671204"
-        private const val INTERSTITIAL_AD_UNIT_ID = "ca-app-pub-4030574237628522/3342395813"
+        private const val NATIVE_AD_UNIT_ID = "ca-app-pub-4030574237628522/3342395813"
     }
     private lateinit var webView: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermission: PermissionRequest? = null
-    private var interstitialAd: InterstitialAd? = null
+    private lateinit var rootLayout: FrameLayout
+    private var nativeAd: NativeAd? = null
     private var adSdkReady = false
     private var adShowing = false
     private var lastAdShownAt = 0L
@@ -47,7 +59,7 @@ class MainActivity : ComponentActivity() {
     private inner class AdsBridge {
         @JavascriptInterface
         fun onContentMilestone() {
-            runOnUiThread { showInterstitialIfReady() }
+            runOnUiThread { showNativeAdIfReady() }
         }
     }
 
@@ -60,7 +72,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     runOnUiThread {
                         adSdkReady = true
-                        loadInterstitialAd()
+                        loadNativeAd()
                     }
                 }
             } catch (e: Exception) {
@@ -69,48 +81,108 @@ class MainActivity : ComponentActivity() {
         }.start()
     }
 
-    private fun loadInterstitialAd() {
+    private fun loadNativeAd() {
         if (!adSdkReady || isFinishing || isDestroyed) return
-        InterstitialAd.load(
-            AdRequest.Builder(INTERSTITIAL_AD_UNIT_ID).build(),
-            object : AdLoadCallback<InterstitialAd> {
-                override fun onAdLoaded(ad: InterstitialAd) {
-                    interstitialAd = ad
-                    android.util.Log.d("MyTubeAds", "Interstitial ad loaded")
-                }
-                override fun onAdFailedToLoad(adError: LoadAdError) {
-                    interstitialAd = null
-                    android.util.Log.w("MyTubeAds", "Interstitial load failed: ${adError.message}")
+        val request = NativeAdRequest.Builder(
+            NATIVE_AD_UNIT_ID,
+            listOf(NativeAd.NativeAdType.NATIVE)
+        ).build()
+        NativeAdLoader.load(request, object : NativeAdLoaderCallback {
+            override fun onNativeAdLoaded(ad: NativeAd) {
+                runOnUiThread {
+                    nativeAd?.destroy()
+                    nativeAd = ad
+                    android.util.Log.d("MyTubeAds", "Native ad loaded")
                 }
             }
-        )
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                android.util.Log.w("MyTubeAds", "Native ad load failed: ${error.message}")
+            }
+        })
     }
 
-    private fun showInterstitialIfReady() {
+    private fun showNativeAdIfReady() {
         val now = System.currentTimeMillis()
         if (adShowing || now - lastAdShownAt < 120_000L) return
-        val ad = interstitialAd ?: return
-        interstitialAd = null
+        val ad = nativeAd ?: return
+        nativeAd = null
         adShowing = true
         lastAdShownAt = now
-        ad.adEventCallback = object : InterstitialAdEventCallback {
-            override fun onAdDismissedFullScreenContent() {
-                adShowing = false
-                loadInterstitialAd()
-            }
-            override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) {
-                adShowing = false
-                android.util.Log.w("MyTubeAds", "Interstitial show failed: ${error.message}")
-                loadInterstitialAd()
+        val card = NativeAdView(this)
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(18, 14, 18, 14)
+            background = GradientDrawable().apply {
+                setColor(Color.WHITE)
+                cornerRadius = 18f
+                setStroke(1, Color.LTGRAY)
             }
         }
-        try {
-            ad.show(this)
-        } catch (e: Exception) {
-            adShowing = false
-            android.util.Log.e("MyTubeAds", "Interstitial show error", e)
-            loadInterstitialAd()
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
+        val label = TextView(this).apply {
+            text = "Ad"
+            textSize = 11f
+            setTextColor(Color.DKGRAY)
+            setPadding(6, 3, 6, 3)
+            background = GradientDrawable().apply {
+                setColor(0xFFEDEDED.toInt())
+                cornerRadius = 5f
+            }
+        }
+        val close = TextView(this).apply {
+            text = "✕"
+            textSize = 20f
+            setTextColor(Color.DKGRAY)
+            gravity = Gravity.CENTER
+            setPadding(16, 4, 4, 4)
+            setOnClickListener { rootLayout.removeView(card); adShowing = false; ad.destroy(); loadNativeAd() }
+        }
+        top.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(close)
+        val headline = TextView(this).apply {
+            text = ad.headline ?: ""
+            textSize = 16f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.BLACK)
+            setPadding(0, 10, 0, 4)
+        }
+        val body = TextView(this).apply {
+            text = ad.body ?: ad.advertiser ?: ""
+            textSize = 13f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, 0, 0, 10)
+            visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
+        }
+        val cta = TextView(this).apply {
+            text = ad.callToAction ?: "Learn more"
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(18, 12, 18, 12)
+            background = GradientDrawable().apply {
+                setColor(0xFF1877F2.toInt())
+                cornerRadius = 10f
+            }
+        }
+        column.addView(top)
+        column.addView(headline)
+        column.addView(body)
+        column.addView(cta)
+        card.addView(column)
+        card.headlineView = headline
+        card.bodyView = body
+        card.callToActionView = cta
+        card.registerNativeAd(ad, null)
+        rootLayout.addView(card, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM
+        ).apply { setMargins(12, 0, 12, 18) })
+        android.util.Log.d("MyTubeAds", "Native ad displayed")
     }
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -137,8 +209,10 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = android.graphics.Color.rgb(255, 61, 0)
         window.navigationBarColor = android.graphics.Color.BLACK
 
+        rootLayout = FrameLayout(this)
         webView = WebView(this)
-        setContentView(webView)
+        rootLayout.addView(webView, FrameLayout.LayoutParams(-1, -1))
+        setContentView(rootLayout)
         webView.addJavascriptInterface(AdsBridge(), "AndroidAds")
         initializeAds()
 
@@ -246,7 +320,8 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         fileCallback?.onReceiveValue(null)
         pendingWebPermission?.deny()
-        interstitialAd = null
+        nativeAd?.destroy()
+        nativeAd = null
         webView.removeJavascriptInterface("AndroidAds")
         webView.destroy()
         super.onDestroy()
