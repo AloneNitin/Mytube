@@ -434,7 +434,7 @@ button img{pointer-events:none}
   button:active{transform:none}
 }
 
-</style>
+\n/* Network status notice */\n#klyroNetworkNotice{position:fixed;top:0;left:0;right:0;z-index:100000;padding:11px 16px;text-align:center;font-size:13px;font-weight:600;background:#7f1d1d;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none}#klyroNetworkNotice.is-online{background:#166534}#klyroNetworkNotice button{margin-left:10px;color:inherit;text-decoration:underline;font-weight:700}\n</style>
 </head>
 <body>
 
@@ -3061,5 +3061,25 @@ window.toggleCameraRecord=async function(){
    <span style="font-size:12px;color:#ccc">Record video</span>
   </div>
  </div>
-</div>\n</body>
+</div>\n<div id="klyroNetworkNotice" role="status" aria-live="polite"><span id="klyroNetworkNoticeText">You are offline. Some Klyro features may not work.</span><button type="button" id="klyroNetworkNoticeDismiss" aria-label="Dismiss network notice">Dismiss</button></div>
+<script>
+(function(){
+  var notice=document.getElementById('klyroNetworkNotice');
+  var message=document.getElementById('klyroNetworkNoticeText');
+  var dismiss=document.getElementById('klyroNetworkNoticeDismiss');
+  if(!notice||!message||!dismiss)return;
+  function showNetworkState(){
+    var online=navigator.onLine!==false;
+    message.textContent=online?'Connection restored.':'You are offline. Some Klyro features may not work.';
+    notice.classList.toggle('is-online',online);
+    notice.style.display='block';
+  }
+  function hideNotice(){notice.style.display='none';}
+  window.addEventListener('offline',showNetworkState);
+  window.addEventListener('online',showNetworkState);
+  dismiss.addEventListener('click',hideNotice);
+  if(navigator.onLine===false)showNetworkState();
+})();
+</script>
+</body>
 </html>
