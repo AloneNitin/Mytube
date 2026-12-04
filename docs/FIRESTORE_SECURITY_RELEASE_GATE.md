@@ -4,10 +4,10 @@ Last reviewed: 2026-12-05
 
 ## Current status
 
-- The Firestore Emulator workflow completed successfully on commit 1927f496.
-- Current suite result: 10 passing, 7 pending.
-- The Android Build workflow completed successfully on the same commit.
-- These results confirm the CI build and the currently enabled emulator tests. They are not a production security certification.
+- Firestore Emulator Test #5 passed on commit 9885bd5d.
+- Current suite result: 13 passing, 7 pending.
+- Android Build #84 passed on the same commit.
+- CI confirms compilation and the enabled emulator tests only; it is not a production security certification or physical-device test.
 - No production Firebase rules have been deployed or changed by this work.
 
 ## Known current-rule gaps
@@ -18,6 +18,7 @@ The enabled emulator tests intentionally document current behaviour that must no
 - Story documents can currently be read without authentication.
 - Any signed-in user can currently read another user's user document.
 - Current message validation rejects the voice-message duration field used by the client.
+- Current story create rules reject the app's audience fields, and current user rules reject the app's Close Friends list update.
 
 These are tracked gaps, not desired product behaviour. Client-side filtering is not a substitute for Firestore authorization.
 
