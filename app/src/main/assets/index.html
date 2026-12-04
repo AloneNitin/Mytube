@@ -1972,7 +1972,7 @@ async function loadCommentCount(vid){
 async function loadStories(){
     try{
         let s=await getDocs(query(collection(db,"stories"),orderBy("created","desc"),limit(50)));
-        let stories=s.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived!==true&&(()=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);let follows=!owner||owner.isPrivate!==true||(currentUser&&st.ownerUid===currentUser.uid)||myFollowingIds.includes(st.ownerUid);let allowed=st.visibility!=='closeFriends'||(currentUser&&(st.ownerUid===currentUser.uid||(Array.isArray(st.closeFriendsUids)&&st.closeFriendsUids.includes(currentUser.uid))));return follows&&allowed;})());
+        let stories=s.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived!==true&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);let follows=!owner||owner.isPrivate!==true||(currentUser&&st.ownerUid===currentUser.uid)||myFollowingIds.includes(st.ownerUid);let allowed=st.visibility!=='closeFriends'||(currentUser&&(st.ownerUid===currentUser.uid||(Array.isArray(st.closeFriendsUids)&&st.closeFriendsUids.includes(currentUser.uid))));return follows&&allowed;})());
         let groups={};
         stories.forEach(st=>{
             let key=st.ownerUid||st.owner||'unknown';
