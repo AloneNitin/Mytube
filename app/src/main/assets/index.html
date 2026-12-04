@@ -3081,5 +3081,23 @@ window.toggleCameraRecord=async function(){
   if(navigator.onLine===false)showNetworkState();
 })();
 </script>
+<div id="klyroRuntimeErrorNotice" role="alert" aria-live="assertive" style="display:none;position:fixed;left:12px;right:12px;bottom:76px;z-index:100001;background:#7f1d1d;color:#fff;padding:13px 15px;border-radius:12px;box-shadow:0 5px 22px rgba(0,0,0,.24);font-size:13px;line-height:1.45"><span id="klyroRuntimeErrorText">Something went wrong. Please try again.</span><button id="klyroRuntimeErrorDismiss" type="button" style="float:right;color:#fff;font-weight:700;padding-left:12px" aria-label="Dismiss error notice">Dismiss</button></div>
+<script>
+(function(){
+  var box=document.getElementById('klyroRuntimeErrorNotice');
+  var close=document.getElementById('klyroRuntimeErrorDismiss');
+  if(!box||!close)return;
+  var lastShown=0;
+  function report(){
+    var now=Date.now();
+    if(now-lastShown<8000)return;
+    lastShown=now;
+    box.style.display='block';
+  }
+  close.addEventListener('click',function(){box.style.display='none';});
+  window.addEventListener('error',function(){report();});
+  window.addEventListener('unhandledrejection',function(){report();});
+})();
+</script>
 </body>
 </html>
