@@ -57,6 +57,21 @@ describe("Isolated candidate rules: messages", () => {
     }));
   });
 
+  it("allows recipient read receipts and participant reactions only", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "messages/m2"), {
+        from: "alice", to: "bob", type: "text", text: "Hi",
+        created: 124, read: false, reaction: null, replyTo: null
+      });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    const alice = env.authenticatedContext("alice").firestore();
+    await assertSucceeds(updateDoc(doc(bob, "messages/m2"), { read: true }));
+    await assertFails(updateDoc(doc(alice, "messages/m2"), { read: false }));
+    await assertSucceeds(updateDoc(doc(alice, "messages/m2"), { reaction: "❤️" }));
+    await assertFails(updateDoc(doc(alice, "messages/m2"), { reaction: { admin: true } }));
+  });
+
   it("prevents participants from changing message identity fields", async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       await setDoc(doc(ctx.firestore(), "messages/m1"), {
