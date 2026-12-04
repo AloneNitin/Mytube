@@ -138,13 +138,14 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.keys().hasOnly([
-          'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created'
+          'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created',
+          'archived', 'highlighted', 'title'
         ]);
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'url', 'type', 'owner', 'ownerPic'
+          'url', 'type', 'owner', 'ownerPic', 'archived', 'highlighted', 'title'
         ]);
       allow delete: if signedIn() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
