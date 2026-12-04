@@ -263,6 +263,36 @@ describe("Known current-rule gaps — these tests document exposure, not approva
   });
 });
 
+  it("documents that an unrelated signed-in client can currently alter video likes and views", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "videos/video1"), {
+        ownerUid: "alice",
+        title: "Creator video",
+        url: "https://example.invalid/video.mp4",
+        type: "video",
+        created: Date.now(),
+        likes: 2,
+        views: 10
+      });
+    });
+
+    const malloryDb = testEnv.authenticatedContext("mallory").firestore();
+    await assertSucceeds(
+      updateDoc(doc(malloryDb, "videos/video1"), { likes: 999999, views: 999999 })
+    );
+  });
+
+  it("documents that a recipient cannot currently create the follow edge when accepting a request", async () => {
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(
+      setDoc(doc(bobDb, "follows/alice_bob"), {
+        follower: "alice",
+        following: "bob",
+        created: Date.now()
+      })
+    );
+  });
+
 describe("Release-blocking privacy tests — activate after secure schema migration", () => {
   it.skip("denies unrelated users from reading private user-account documents");
   it.skip("denies non-followers from reading private creator videos");
