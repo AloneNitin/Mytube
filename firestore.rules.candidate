@@ -17,6 +17,44 @@ service cloud.firestore {
         (data.from == request.auth.uid || data.to == request.auth.uid);
     }
 
+    // Isolated public/private profile migration prototype. This is NOT live rules.
+    match /public_profiles/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.verified == false
+        && request.resource.data.isPrivate is bool
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified', 'created'
+        ]);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'username', 'pic', 'bio', 'isPrivate'
+        ]);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /private_users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email is string
+        && request.resource.data.closeFriendsUids is list
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'closeFriendsUids', 'created'
+        ]);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'closeFriendsUids'
+        ])
+        && request.resource.data.closeFriendsUids is list;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     match /users/{docId} {
       // The current app loads a public creator directory after login.
       // Keep reads authenticated; split public profile/private account fields
