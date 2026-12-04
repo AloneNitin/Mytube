@@ -481,7 +481,7 @@ body.dark .msg-search{background:#2a2a2a;color:#fff}body.dark #msgActionsBox,bod
         <h1 style="font-size:48px;margin:0" id="coinBalPage">0</h1>
         <p style="margin:5px 0 0 0">Total Balance</p>
     </div>
-    <h3>🛍️ Coins Kharido (UPI)</h3>
+    <h3>🛍️ Coin purchases (not available yet)</h3>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
         <div style="background:#fff;padding:15px;border-radius:12px;text-align:center;border:1px solid #ddd">
             <b style="font-size:18px">10,000 Coins</b><br><small style="color:#666">₹100</small><br>
@@ -1961,9 +1961,9 @@ window.closeCoinPage=()=>{
 };
 window.buyCoins=async(amount,price)=>{
     if(!currentUser)return toast("Login karo!");
-    if(!confirm(`Demo mode: ₹${price} pay karke ${amount} coins milenge. OK?`))return;
-    awardCoins(amount);
-    toast(`+${amount} coins! 🎉`);
+    // Purchases stay disabled until a secure payment provider and server-side
+    // receipt verification are configured. Never award paid coins from the client.
+    toast("Coin purchases are not available yet. No payment has been taken.");
 };
 window.boostVideo=async(cost,days)=>{
     if(!currentUser)return toast("Login karo!");
