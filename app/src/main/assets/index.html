@@ -1638,6 +1638,29 @@ function showProfileData(name,pic,bio,username,isMe,uid){
     if(uid){updateFollowBtn();getFollowCounts(uid).then(c=>{document.getElementById('pFollowers').innerText=c.followers;document.getElementById('pFollowing').innerText=c.following;});}
     else{document.getElementById('pFollowers').innerText='0';document.getElementById('pFollowing').innerText='0';document.getElementById('followBtn').style.display='none';}
     renderProfileGrid(name);
+    renderCreatorInsights(uid);
+}
+
+function renderCreatorInsights(uid){
+    const grid=document.getElementById('pVideosGrid');if(!grid)return;
+    let panel=document.getElementById('creatorInsightsPanel');if(panel)panel.remove();
+    if(!currentUser||uid!==currentUser.uid)return;
+    const mine=allVideos.filter(v=>videoOwnerUid(v)===uid||(!videoOwnerUid(v)&&v.owner===currentProfileName));
+    const views=mine.reduce((n,v)=>n+(Number(v.views)||0),0);
+    const likes=mine.reduce((n,v)=>n+(Number(v.likes)||0),0);
+    const reels=mine.filter(v=>v.type==='short').length;
+    const top=mine.slice().sort((a,b)=>(Number(b.views)||0)-(Number(a.views)||0))[0];
+    const panelHtml=`<section id="creatorInsightsPanel" style="margin:14px 0 18px;padding:16px;border:1px solid var(--border-color,#e5e7eb);border-radius:18px;background:var(--card-bg,#fff);color:var(--text-color,inherit);box-shadow:0 5px 18px rgba(0,0,0,.05)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px"><div><b style="font-size:16px">📊 Creator insights</b><div style="font-size:11px;opacity:.65;margin-top:3px">Based on content currently loaded in MyTube</div></div><span style="font-size:11px;padding:5px 9px;border-radius:20px;background:rgba(255,90,50,.12);color:#f05b3d">Your account</span></div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
+        <div style="padding:12px;border-radius:13px;background:rgba(128,128,128,.09)"><div style="font-size:11px;opacity:.7">Posts</div><b style="font-size:21px">${mine.length}</b></div>
+        <div style="padding:12px;border-radius:13px;background:rgba(128,128,128,.09)"><div style="font-size:11px;opacity:.7">Total views</div><b style="font-size:21px">${views.toLocaleString()}</b></div>
+        <div style="padding:12px;border-radius:13px;background:rgba(128,128,128,.09)"><div style="font-size:11px;opacity:.7">Total likes</div><b style="font-size:21px">${likes.toLocaleString()}</b></div>
+        <div style="padding:12px;border-radius:13px;background:rgba(128,128,128,.09)"><div style="font-size:11px;opacity:.7">Shorts / Reels</div><b style="font-size:21px">${reels}</b></div>
+      </div>
+      ${top?`<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border-color,#e5e7eb);font-size:12px"><span style="opacity:.7">🏆 Most-viewed post</span><div style="font-weight:700;margin-top:4px;overflow-wrap:anywhere">${esc(top.title||'Untitled')}</div><div style="opacity:.7;margin-top:3px">👁️ ${(Number(top.views)||0).toLocaleString()} views · ❤️ ${(Number(top.likes)||0).toLocaleString()} likes</div></div>`:''}
+    </section>`;
+    grid.insertAdjacentHTML('beforebegin',panelHtml);
 }
 
 function renderProfileGrid(name){
