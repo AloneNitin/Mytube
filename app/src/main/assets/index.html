@@ -2412,20 +2412,24 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         let c=$('msgListContainer');if(!c)return;
         let q=($('msgSearch').value||'').toLowerCase();
         const groups=requestGroups();
-        const requests=groups.filter(e=>e.incoming&&!e.accepted&&!e.messages.some(m=>m.from===ME()&&m.type!=='request_accepted'));
+        const requests=groups.filter(e=>e.incoming&&!e.accepted&&!e.ignored&&!e.messages.some(m=>m.from===ME()&&!['request_accepted','request_ignored'].includes(m.type)));
         $('dmRequestsCount').innerText=requests.length?'('+requests.length+')':'';
-        let chats=groups.filter(e=>!requests.some(r=>r.uid===e.uid)).map(e=>({...e,unread:e.messages.filter(m=>m.from===e.uid&&!m.read).length})).filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)).sort((x,y)=>(y.last.created||0)-(x.last.created||0));
+        let chats=groups.filter(e=>!e.ignored&&!requests.some(r=>r.uid===e.uid)).map(e=>({...e,unread:e.messages.filter(m=>m.from===e.uid&&!m.read&&!['request_accepted','request_ignored'].includes(m.type)).length})).filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)).sort((x,y)=>(y.last.created||0)-(x.last.created||0));
         let rows=inboxMode==='requests'?requests.filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)):chats;
         if(!rows.length){c.innerHTML=inboxMode==='requests'?'<div class="msg-empty"><div class="msg-empty-icon">📨</div><b>No message requests</b><p>Messages from new people will appear here</p></div>':'<div class="msg-empty"><div class="msg-empty-icon">💬</div><b>No messages yet</b><p>Tap <b>New</b> or visit a profile to start chatting</p></div>';return;}
         c.innerHTML=rows.map(e=>{
             let on=e.u.lastActive&&Date.now()-e.u.lastActive<100000;
-            if(inboxMode==='requests')return `<div class="msg-user"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}"></div><div class="msg-user-info"><b>${esc(e.u.name||'User')}</b><div class="msg-preview">${esc(preview(e.last))}</div><small style="color:#888">Message request · ${ago(e.last.created)}</small></div><button onclick="__dm.acceptRequest('${escAttrJs(e.uid)}')" style="background:#1877f2;color:white;padding:8px 11px;border-radius:8px;font-weight:700">Accept</button></div>`;
+            if(inboxMode==='requests')return `<div class="msg-user"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}"></div><div class="msg-user-info"><b>${esc(e.u.name||'User')}</b><div class="msg-preview">${esc(preview(e.last))}</div><small style="color:#888">Message request · ${ago(e.last.created)}</small></div><button onclick="__dm.acceptRequest('${escAttrJs(e.uid)}')" style="background:#1877f2;color:white;padding:8px 11px;border-radius:8px;font-weight:700">Accept</button><button onclick="__dm.ignoreRequest('${escAttrJs(e.uid)}')" style="background:#f1f2f4;color:#444;padding:8px 10px;border-radius:8px;font-weight:700;margin-left:5px">Ignore</button></div>`;
             return `<div class="msg-user" onclick="__dm.openChat('${escAttrJs(e.uid)}')"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}">${on?'<span class="online-dot"></span>':''}</div><div class="msg-user-info"><b style="${e.unread?'font-weight:800':''}">${esc(e.u.name||'User')}</b><div class="msg-preview ${e.unread?'unread':''}">${esc(preview(e.last))} · ${ago(e.last.created)}</div></div>${e.unread?'<span class="unread-dot"></span>':''}</div>`;
         }).join('');
     }
     async function acceptRequest(uid){
         try{await push(uid,{type:'request_accepted',text:'',read:true});toast('Request accepted');switchInbox('primary');openChat(uid);}
         catch(e){toast('Could not accept request: '+e.message);}
+    }
+    async function ignoreRequest(uid){
+        try{await push(uid,{type:'request_ignored',text:'',read:true});toast('Request ignored');renderList();}
+        catch(e){toast('Could not ignore request: '+e.message);}
     }
     // ---------- CHAT ----------
     let chatSearchOpen=false,chatSearchTerm='';
@@ -2463,7 +2467,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
     function bubble(m){
         let q=m.replyTo?`<div class="msg-quote" data-jump="${esc(m.replyTo.id||'')}"><b>${m.replyTo.from===ME()?'You':esc(user(m.replyTo.from).name||'User')}</b><br>${esc((m.replyTo.text||'').slice(0,80))}</div>`:'';
-        if(m.type==='request_accepted')return '';\n        if(m.type==='voice')return `<div class="msg-bubble voice-bubble" data-id="${esc(m.id)}"><div class="voice-head">🎙️ Voice message</div><audio controls preload="metadata" src="${esc(m.text)}"></audio></div>`;
+        if(['request_accepted','request_ignored'].includes(m.type))return '';\n        if(m.type==='voice')return `<div class="msg-bubble voice-bubble" data-id="${esc(m.id)}"><div class="voice-head">🎙️ Voice message</div><audio controls preload="metadata" src="${esc(m.text)}"></audio></div>`;
         if(m.type==='image')return `<div class="msg-bubble img" data-id="${esc(m.id)}"><img src="${esc(m.text)}" loading="lazy"></div>`;
         if(m.type==='video_share'){let s=m.share||{};let v=allVideos.find(x=>x.id===s.id)||s;let th=getThumb(v)||s.thumb||'';return `<div class="msg-bubble" data-id="${esc(m.id)}" style="padding:0;background:transparent!important"><div class="msg-share" style="margin:0" data-openvid="${esc(s.id||'')}"><div class="th" style="${th?`background-image:url('${esc(th)}')`:''}">${th?'':'▶️'}</div><div class="tt"><b>${esc(v.owner||'')}</b><br>${esc((v.title||'Video').slice(0,60))}</div></div></div>`;}
         if(m.type==='story_reply'){let s=m.share||{};return `<div class="msg-bubble" data-id="${esc(m.id)}">${q}<div style="font-size:11px;opacity:.8;margin-bottom:4px">↩️ ${m.from===ME()?'You replied to their story':'Replied to your story'}</div>${s.url&&s.type!=='video'?`<img src="${esc(s.url)}" style="width:70px;height:110px;object-fit:cover;border-radius:10px;display:block;margin-bottom:5px">`:''}${linkify(m.text)}</div>`;}
@@ -2479,7 +2483,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         let lastMine=-1;visible.forEach((m,i)=>{if(m.from===ME()&&m.type!=='call')lastMine=i;});
         let html='',day='';
         visible.forEach((m,i)=>{
-            if(m.type==='request_accepted')return;
+            if(['request_accepted','request_ignored'].includes(m.type))return;
             let d=new Date(m.created||0).toDateString();if(d!==day){day=d;html+=`<div class="msg-day-sep">${dayLbl(m.created)}</div>`;}
             if(m.type==='call'){html+=`<div class="msg-sys">${esc(m.text)} · ${tod(m.created)}</div>`;return;}
             let me=m.from===ME();
@@ -2741,7 +2745,7 @@ function autoHideCallUI(){
     document.addEventListener('click',e=>{let p=$('emojiPicker');if(p&&p.classList.contains('open')&&!p.contains(e.target)&&!e.target.closest('.msg-emoji-btn'))p.classList.remove('open');});
 
     window.__dm={newChat:()=>openPicker('chat'),openChat,back,send,sendImage,toggleVoiceNote,onInput,insertEmoji,toggleEmoji,react,unsend,copy:copyMsg,reply:setReply,cancelReply,closeActions,
-        renderList,switchInbox,acceptRequest,renderPick,pick,shareToDM,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile,toggleChatSearch,searchChat};
+        renderList,switchInbox,acceptRequest,ignoreRequest,renderPick,pick,shareToDM,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile,toggleChatSearch,searchChat};
     window.openMessagesPage=openPage;window.closeMessagesPage=closePage;
     window.openChatWithCurrentProfile=()=>{
         if(!currentUser)return toast('Login karo!');if(!currentProfileUid)return toast('User nahi mila!');
