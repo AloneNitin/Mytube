@@ -670,6 +670,7 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
       <div class="chat-info" onclick="__dm.openPeerProfile()" style="cursor:pointer"><b id="msgChatWith">Chat</b><small id="msgChatStatus"></small></div>
       <div class="call-actions">
         <button onclick="__dm.toggleChatSearch()" title="Search messages">⌕</button>
+        <button onclick="__dm.blockPeer()" title="Block user">🚫</button>
         <button onclick="__dm.call('audio')"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-phone"/></svg></button>
         <button onclick="__dm.call('video')"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-video"/></svg></button>
       </div>
@@ -2501,6 +2502,16 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
     function back(){showList();}
     function openPeerProfile(){if(!peer)return;let u=user(peer);closePage();openProfile(u.name);}
+    function blockPeer(){
+        if(!peer||!currentUser)return;
+        const uid=peer,u=user(uid),label=u.name||'this user';
+        if(blockedUids.includes(uid))return toast('This user is already blocked');
+        if(!confirm('Block '+label+'? Their content will be hidden on this device.'))return;
+        blockedUids=[...new Set([...blockedUids,uid])];
+        localStorage.setItem('mytube_blocked_uids',JSON.stringify(blockedUids));
+        toast('User blocked on this device');
+        showList();renderFeed();renderShorts();
+    }
 
     // ---------- SEND ----------
     function onInput(){
@@ -2745,7 +2756,7 @@ function autoHideCallUI(){
     document.addEventListener('click',e=>{let p=$('emojiPicker');if(p&&p.classList.contains('open')&&!p.contains(e.target)&&!e.target.closest('.msg-emoji-btn'))p.classList.remove('open');});
 
     window.__dm={newChat:()=>openPicker('chat'),openChat,back,send,sendImage,toggleVoiceNote,onInput,insertEmoji,toggleEmoji,react,unsend,copy:copyMsg,reply:setReply,cancelReply,closeActions,
-        renderList,switchInbox,acceptRequest,ignoreRequest,renderPick,pick,shareToDM,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile,toggleChatSearch,searchChat};
+        renderList,switchInbox,acceptRequest,ignoreRequest,renderPick,pick,shareToDM,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile,toggleChatSearch,searchChat,blockPeer};
     window.openMessagesPage=openPage;window.closeMessagesPage=closePage;
     window.openChatWithCurrentProfile=()=>{
         if(!currentUser)return toast('Login karo!');if(!currentProfileUid)return toast('User nahi mila!');
