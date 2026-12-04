@@ -2487,8 +2487,27 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     function switchInbox(mode){inboxMode=mode;$('dmPrimaryTab').style.background=mode==='primary'?'#eaf2ff':'#f3f3f3';$('dmPrimaryTab').style.color=mode==='primary'?'#1769e0':'#555';$('dmRequestsTab').style.background=mode==='requests'?'#eaf2ff':'#f3f3f3';$('dmRequestsTab').style.color=mode==='requests'?'#1769e0':'#555';renderList();}
     function requestGroups(){
         const by={};
-        lastList.forEach(m=>{const other=m.from===ME()?m.to:m.from;if(!other)return;const e=by[other]||(by[other]={uid:other,messages:[],last:m,incoming:false,accepted:false});e.messages.push(m);if((m.created||0)>(e.last.created||0))e.last=m;if(m.from===ME()&&m.type==='request_accepted')e.accepted=true;if(m.from!==ME())e.incoming=true;});
-        return Object.values(by).map(e=>({...e,u:user(e.uid)}));
+        lastList.forEach(m=>{
+            const other=m.from===ME()?m.to:m.from;
+            if(!other)return;
+            const e=by[other]||(by[other]={uid:other,messages:[],last:m,lastIncomingAt:0,lastActionAt:0,lastAction:'',incoming:false});
+            e.messages.push(m);
+            if((m.created||0)>(e.last.created||0))e.last=m;
+            if(m.from!==ME()&&!['request_accepted','request_ignored'].includes(m.type)){
+                e.incoming=true;
+                e.lastIncomingAt=Math.max(e.lastIncomingAt,m.created||0);
+            }
+            if(m.from===ME()&&['request_accepted','request_ignored'].includes(m.type)&&(m.created||0)>=e.lastActionAt){
+                e.lastActionAt=m.created||0;
+                e.lastAction=m.type;
+            }
+        });
+        return Object.values(by).map(e=>({
+            ...e,
+            accepted:e.lastAction==='request_accepted'&&e.lastActionAt>=e.lastIncomingAt,
+            ignored:e.lastAction==='request_ignored'&&e.lastActionAt>=e.lastIncomingAt,
+            u:user(e.uid)
+        }));
     }
     function renderList(){
         let c=$('msgListContainer');if(!c)return;
