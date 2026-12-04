@@ -57,6 +57,31 @@ describe("Isolated candidate rules: messages", () => {
     }));
   });
 
+  it("validates video-share and story-reply payloads", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "video_share", text: "🎬 Clip",
+      share: { id: "v1", title: "Clip", owner: "alice",
+        url: "https://example.invalid/video.mp4", thumb: "https://example.invalid/thumb.jpg" },
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+    await assertSucceeds(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "story_reply", text: "Nice story",
+      share: { url: "https://example.invalid/story.jpg", type: "image" },
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "video_share", text: "Bad share",
+      share: { id: "v2", title: "Clip", owner: "alice", url: "x", thumb: "y", admin: true },
+      created: Date.now(), read: false
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "story_reply", text: "Bad story",
+      share: { url: "x", type: "document" },
+      created: Date.now(), read: false
+    }));
+  });
+
   it("allows recipient read receipts and participant reactions only", async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       await setDoc(doc(ctx.firestore(), "messages/m2"), {
