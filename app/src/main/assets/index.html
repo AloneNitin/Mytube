@@ -349,6 +349,36 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#111}
 .msg-list-header{padding:16px;border-bottom:1px solid #f0edf1}.msg-list-header h2{font-size:21px;letter-spacing:-.5px}.msg-user{padding:13px 15px;gap:13px}.msg-user-avatar img{width:56px;height:56px;border:0;box-shadow:0 0 0 1px #eee}.msg-chat-header{padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.035)}.msg-chat-header .call-actions button{width:40px;height:40px;border:1px solid #f0edf1;background:#faf9fb;color:#d62976}.msg-chat-header .call-actions button:active{transform:scale(.92);background:#fceaf1}.msg-input-bar{padding:10px 12px calc(10px + env(safe-area-inset-bottom));}.msg-input-bar input{border-radius:24px;background:#f5f4f6}.msg-me .msg-bubble{background:linear-gradient(135deg,#833ab4,#d62976,#f77737)}
 
 .voice-bubble{min-width:210px;padding:10px 12px!important;background:#f2f3f5!important;color:#222!important}.voice-bubble audio{display:block;width:220px;max-width:65vw;height:38px;margin-top:6px}.voice-head{font-size:12px;font-weight:700;margin-bottom:3px}
+
+/* MyTube creator-first feed refresh */
+:root{--mt-accent:#ff4d6d;--mt-purple:#7457ff;--mt-bg:#f4f5f9;--mt-card:#fff}
+body{background:var(--mt-bg)}
+.feed-container{max-width:760px;margin:0 auto;padding-bottom:88px}
+.mt-post{margin:14px 12px 20px!important;border:1px solid rgba(20,25,40,.07)!important;border-radius:20px!important;overflow:hidden;background:var(--mt-card)!important;box-shadow:0 8px 28px rgba(25,30,55,.055)}
+.mt-post-head{padding:13px 14px!important;min-height:64px}
+.mt-post-head img{width:43px!important;height:43px!important;border:2px solid #ff6b83!important;padding:2px}
+.mt-post-head .post-header-info b{font-size:14px;letter-spacing:-.2px}
+.mt-post-head .post-header-info small{font-size:11px;color:#9297a5;margin-top:3px}
+.mt-more{margin-left:auto;font-size:20px;color:#7c8290;padding:8px}
+.mt-media{background:#10131b!important;position:relative}
+.mt-media video{display:block;width:100%;max-height: min(68vh,620px);aspect-ratio:16/9;object-fit:contain;background:#090b10}
+.mt-media-label{position:absolute;top:12px;left:12px;padding:5px 8px;border-radius:7px;background:rgba(0,0,0,.55);color:#fff;font-size:9px;font-weight:800;letter-spacing:1px;pointer-events:none}
+.mt-post-actions{padding:12px 14px 5px!important}
+.mt-post-meta{display:flex;align-items:center;gap:12px;padding:0 15px 7px;font-size:12px;color:#858b99}
+.mt-post-meta b{color:#202432;font-size:13px}
+.mt-caption{padding:2px 15px 8px!important;font-size:14px;line-height:1.5;color:#343949}
+.mt-caption b{margin-right:5px;color:#171b27}
+.mt-comments{margin:0 15px 14px!important;padding:8px 0!important;border-top:1px solid #f0f1f5;color:#818797!important;font-size:12px!important}
+.feed-empty{margin:22px 14px;padding:36px 22px;text-align:center;background:#fff;border:1px solid #eceef3;border-radius:20px;color:#555;box-shadow:0 8px 24px rgba(25,30,55,.04)}
+.feed-empty-icon{font-size:34px;margin-bottom:12px}.feed-empty b{display:block;font-size:17px;color:#202432;margin-bottom:7px}.feed-empty p{font-size:13px;line-height:1.5;color:#818797}
+.category-bar{gap:8px!important;padding:12px 14px!important;background:transparent!important;border:0!important}
+.cat-btn{border:1px solid #e8eaf0!important;background:#fff!important;border-radius:999px!important;padding:8px 15px!important;color:#5d6372!important;box-shadow:0 2px 8px rgba(20,25,40,.035)}
+.cat-btn.active{background:#24283a!important;border-color:#24283a!important;color:#fff!important}
+.main-tabs{margin:0 12px;border-radius:0 0 14px 14px;overflow:hidden}
+@media(min-width:700px){.mt-post{margin:18px auto 24px!important;max-width:620px}.mt-media video{max-height:620px}}
+body.dark .mt-post,body.dark .feed-empty{background:#171923!important;border-color:#292d3b!important}
+body.dark .mt-caption,body.dark .mt-post-meta b{color:#f4f5fa}
+body.dark .mt-comments,body.dark .mt-post-meta{color:#a5aabb}
 </style>
 </head>
 <body>
@@ -1471,15 +1501,28 @@ function postActionsHTML(v){
         ${isOwner?`<button onclick="deleteVideo('${idJs}')">${IC.trash}</button>`:''}`;
 }
 
+function feedRelevanceScore(v){
+    const now=Date.now(),age=Math.max(0,(now-(v.created||now))/3600000);
+    const freshness=Math.exp(-age/96)*34;
+    const views=Math.log1p(Math.max(0,Number(v.views)||0))*2.2;
+    const likes=Math.log1p(Math.max(0,Number(v.likes)||0))*7;
+    const ownerUid=videoOwnerUid(v),followed=ownerUid&&myFollowingIds.includes(ownerUid)?18:0;
+    const own=currentUser&&ownerUid===currentUser.uid?8:0;
+    const watched=watchLaterIds.includes(v.id)?-18:0;
+    return freshness+views+likes+followed+own+watched;
+}
 function renderFeed(vidsToRender){
     let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type)).filter(v=>{let owner=allUsers.find(u=>u.uid===v.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&v.ownerUid===currentUser.uid)||myFollowingIds.includes(v.ownerUid);});
-    if(vids.length===0)html='<p style="text-align:center;padding:20px">Koi video nahi mili.</p>';
+    if(!vidsToRender&&currentFeedTab==='foryou')vids=vids.slice().sort((a,b)=>feedRelevanceScore(b)-feedRelevanceScore(a));
+    if(vids.length===0)html='<div class="feed-empty"><div class="feed-empty-icon">✨</div><b>Your next favourite creator is waiting</b><p>Explore topics, watch videos and follow creators to personalise your feed.</p></div>';
     vids.forEach(v=>{
-        let timeAgo=new Date(v.created).toLocaleDateString();
+        let timeAgo=v.created?new Date(v.created).toLocaleDateString():'Recently';
         let th=getThumb(v);
         let idJs=escAttrJs(v.id||'');let oJs=escAttrJs(v.owner||'');
-        let picH=esc(v.ownerPic||'https://i.pravatar.cc/100'),thH=esc(th||''),urlH=esc(v.url||''),oH=esc(v.owner||''),timeH=esc(timeAgo);
-        html+=`<div class="post" data-pid="${esc(v.id||'')}"><div class="post-header"><img src="${picH}" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} <span class="verTick">✔</span></b><small>${timeH}</small></div></div><div class="post-video-wrap"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="metadata" controls playsinline data-vid="${idJs}" onplay="incrementView('${idJs}')"></video></div><div class="post-actions">${postActionsHTML(v)}</div><div class="post-likes">${esc(v.likes||0)} likes</div><div class="post-caption"><b>${oH}</b> ${renderCaption(v.title)}</div><div class="post-time">👁️ ${esc(v.views||0)} views</div><div class="post-add-comment" onclick="openComments('${idJs}')">View all comments</div></div>`;
+        let picH=esc(v.ownerPic||'https://i.pravatar.cc/100'),thH=esc(th||''),urlH=esc(v.url||''),oH=esc(v.owner||'User'),timeH=esc(timeAgo);
+        let verified=allUsers.find(u=>u.uid===videoOwnerUid(v))?.verified===true;
+        let titleH=renderCaption(v.title||'');
+        html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="openProfile('${oJs}')" aria-label="Creator profile">•••</button></div><div class="post-video-wrap mt-media"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="metadata" controls playsinline data-vid="${idJs}" onplay="incrementView('${idJs}')"></video><div class="mt-media-label">▶ MYTUBE VIDEO</div></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div><div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
     });
     document.getElementById('postsContainer').innerHTML=html;
 }
