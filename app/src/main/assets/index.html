@@ -2529,8 +2529,16 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         catch(e){toast('Could not accept request: '+e.message);}
     }
     async function ignoreRequest(uid){
-        try{await push(uid,{type:'request_ignored',text:'',read:true});toast('Request ignored');renderList();}
-        catch(e){toast('Could not ignore request: '+e.message);}
+        try{
+            const incoming=lastList.filter(m=>m.from===uid&&m.to===ME()&&!m.read&&!['request_accepted','request_ignored'].includes(m.type));
+            for(const m of incoming){
+                try{await updateDoc(doc(db,'messages',m.id),{read:true});}
+                catch(markError){console.warn('Could not mark ignored request as read',markError);}
+            }
+            await push(uid,{type:'request_ignored',text:'',read:true});
+            toast('Request ignored');
+            renderList();
+        }catch(e){toast('Could not ignore request: '+e.message);}
     }
     // ---------- CHAT ----------
     let chatSearchOpen=false,chatSearchTerm='';
