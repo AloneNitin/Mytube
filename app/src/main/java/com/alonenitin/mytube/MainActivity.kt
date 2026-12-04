@@ -258,10 +258,23 @@ class MainActivity : ComponentActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
-                return if (uri.scheme == "https" && uri.host != "appassets.androidplatform.net") {
-                    try { startActivity(Intent(Intent.ACTION_VIEW, uri)); true }
-                    catch (_: Exception) { false }
-                } else false
+                val isTrustedAppAsset = uri.scheme == "https" &&
+                    uri.host == "appassets.androidplatform.net" &&
+                    (uri.port == -1 || uri.port == 443) &&
+                    uri.path?.startsWith("/assets/") == true
+                if (isTrustedAppAsset) return false
+
+                if (uri.scheme == "https") {
+                    return try {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        true
+                    } catch (_: Exception) {
+                        true
+                    }
+                }
+
+                // Block cleartext, file, intent, and unknown navigation schemes.
+                return true
             }
         }
 
@@ -284,6 +297,20 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun onPermissionRequest(request: PermissionRequest) {
+                val origin = request.origin
+                val trustedOrigin = origin.scheme == "https" &&
+                    origin.host == "appassets.androidplatform.net" &&
+                    (origin.port == -1 || origin.port == 443)
+                val supportedResources = setOf(
+                    PermissionRequest.RESOURCE_VIDEO_CAPTURE,
+                    PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                )
+                if (!trustedOrigin || request.resources.isEmpty() ||
+                    !request.resources.all { it in supportedResources }
+                ) {
+                    request.deny()
+                    return
+                }
                 runOnUiThread {
                     val needed = mutableListOf<String>()
                     if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) &&
