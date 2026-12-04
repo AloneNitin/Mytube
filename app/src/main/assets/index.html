@@ -434,7 +434,9 @@ button img{pointer-events:none}
   button:active{transform:none}
 }
 
-\n/* Network status notice */\n#klyroNetworkNotice{position:fixed;top:0;left:0;right:0;z-index:100000;padding:11px 16px;text-align:center;font-size:13px;font-weight:600;background:#7f1d1d;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none}#klyroNetworkNotice.is-online{background:#166534}#klyroNetworkNotice button{margin-left:10px;color:inherit;text-decoration:underline;font-weight:700}
+
+/* Network status notice */
+#klyroNetworkNotice{position:fixed;top:0;left:0;right:0;z-index:100000;padding:11px 16px;text-align:center;font-size:13px;font-weight:600;background:#7f1d1d;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none}#klyroNetworkNotice.is-online{background:#166534}#klyroNetworkNotice button{margin-left:10px;color:inherit;text-decoration:underline;font-weight:700}
 </style>
 </head>
 <body>
@@ -2589,7 +2591,8 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
     function bubble(m){
         let q=m.replyTo?`<div class="msg-quote" data-jump="${esc(m.replyTo.id||'')}"><b>${m.replyTo.from===ME()?'You':esc(user(m.replyTo.from).name||'User')}</b><br>${esc((m.replyTo.text||'').slice(0,80))}</div>`:'';
-        if(['request_accepted','request_ignored'].includes(m.type))return '';\n        if(m.type==='voice')return `<div class="msg-bubble voice-bubble" data-id="${esc(m.id)}"><div class="voice-head">🎙️ Voice message</div><audio controls preload="metadata" src="${esc(m.text)}"></audio></div>`;
+        if(['request_accepted','request_ignored'].includes(m.type))return '';
+        if(m.type==='voice')return `<div class="msg-bubble voice-bubble" data-id="${esc(m.id)}"><div class="voice-head">🎙️ Voice message</div><audio controls preload="metadata" src="${esc(m.text)}"></audio></div>`;
         if(m.type==='image')return `<div class="msg-bubble img" data-id="${esc(m.id)}"><img src="${esc(m.text)}" loading="lazy"></div>`;
         if(m.type==='video_share'){let s=m.share||{};let v=allVideos.find(x=>x.id===s.id)||s;let th=getThumb(v)||s.thumb||'';return `<div class="msg-bubble" data-id="${esc(m.id)}" style="padding:0;background:transparent!important"><div class="msg-share" style="margin:0" data-openvid="${esc(s.id||'')}"><div class="th" style="${th?`background-image:url('${esc(th)}')`:''}">${th?'':'▶️'}</div><div class="tt"><b>${esc(v.owner||'')}</b><br>${esc((v.title||'Video').slice(0,60))}</div></div></div>`;}
         if(m.type==='story_reply'){let s=m.share||{};return `<div class="msg-bubble" data-id="${esc(m.id)}">${q}<div style="font-size:11px;opacity:.8;margin-bottom:4px">↩️ ${m.from===ME()?'You replied to their story':'Replied to your story'}</div>${s.url&&s.type!=='video'?`<img src="${esc(s.url)}" style="width:70px;height:110px;object-fit:cover;border-radius:10px;display:block;margin-bottom:5px">`:''}${linkify(m.text)}</div>`;}
