@@ -1374,7 +1374,7 @@ onAuthStateChanged(auth,async(u)=>{
                 document.getElementById('coinBal').innerText=coins;
             }
         }
-        await loadUsers();await loadVideos();loadStories();loadMyFollowing();checkDailyReward();loadNotifications();
+        await loadUsers();await loadMyFollowing();await loadVideos();loadStories();checkDailyReward();loadNotifications();
         notifUnsubscribe=onSnapshot(query(collection(db,"notifications"),where("to","==",u.uid)),()=>loadNotifications());
     }else{
         currentUser=null;currentUserDocId=null;
