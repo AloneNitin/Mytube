@@ -1262,6 +1262,7 @@ onAuthStateChanged(auth,async(u)=>{
         currentName=u.displayName||u.email.split('@')[0];
         currentPic=u.photoURL||"https://i.pravatar.cc/100";
         isAdmin=false;
+        try { const tokenInfo=await u.getIdTokenResult(); isAdmin=tokenInfo.claims.admin===true; } catch(e) { console.warn("Could not load admin claim",e); }
         document.getElementById('headerPic').src=currentPic;document.getElementById('headerPic').style.display='block';
         document.getElementById('navPic').src=currentPic;document.getElementById('navPic').style.display='block';
         document.getElementById('navDefaultIcon').style.display='none';
@@ -1277,7 +1278,6 @@ onAuthStateChanged(auth,async(u)=>{
             if(d.name)currentName=d.name;
             if(d.pic)currentPic=d.pic;
             coins=typeof d.coins==='number'?d.coins:0;
-            isAdmin=!!d.isAdmin;
             document.getElementById('coinBal').innerText=coins;
         }else{
             await addDoc(collection(db,"users"),{
@@ -1297,7 +1297,6 @@ onAuthStateChanged(auth,async(u)=>{
                 if(d.name)currentName=d.name;
                 if(d.pic)currentPic=d.pic;
                 coins=typeof d.coins==='number'?d.coins:1;
-                isAdmin=!!d.isAdmin;
                 document.getElementById('coinBal').innerText=coins;
             }
         }
@@ -1470,7 +1469,7 @@ window.openComments=async(id,filter)=>{
 window.closeComments=()=>document.getElementById('commentSheet').classList.remove('open');
 window.sendComment=async()=>{
     let t=document.getElementById('commentInput').value.trim();if(!t||!currentVideoId)return;if(!currentUser)return toast("Login karo!");
-    await addDoc(collection(db,"comments"),{videoId:currentVideoId,name:currentName,text:t,created:Date.now()});
+    await addDoc(collection(db,"comments"),{videoId:currentVideoId,authorUid:currentUser.uid,name:currentName,text:t,created:Date.now()});
     document.getElementById('commentInput').value='';commentCountCache[currentVideoId]=(commentCountCache[currentVideoId]||0)+1;
     openComments(currentVideoId);if(document.getElementById('shortsPlayer').classList.contains('open'))loadCommentCount(currentVideoId);
     let cv=allVideos.find(x=>x.id===currentVideoId);
