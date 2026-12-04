@@ -1262,8 +1262,8 @@ window.switchSavedTab=(tab,btn)=>{savedPageTab=tab;document.querySelectorAll('#s
 function renderSavedList(){
     let el=document.getElementById('savedList');if(!el)return;
     let list=[];
-    if(savedPageTab==='saved'){list=bookmarkIds.map(id=>allVideos.find(v=>v.id===id)).filter(Boolean);if(list.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Koi video save nahi kiti.</p>';return;}}
-    else{let entries=Object.entries(viewedIds).sort((a,b)=>b[1]-a[1]).slice(0,50);list=entries.map(([id])=>allVideos.find(v=>v.id===id)).filter(Boolean);if(list.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Hale tak koi video nahi dekhi.</p>';return;}}
+    if(savedPageTab==='saved'){list=bookmarkIds.map(id=>allVideos.find(v=>v.id===id)).filter(v=>v&&canViewerSeeVideo(v));if(list.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Koi video save nahi kiti.</p>';return;}}
+    else{let entries=Object.entries(viewedIds).sort((a,b)=>b[1]-a[1]).slice(0,50);list=entries.map(([id])=>allVideos.find(v=>v.id===id)).filter(v=>v&&canViewerSeeVideo(v));if(list.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Hale tak koi video nahi dekhi.</p>';return;}}
     el.innerHTML=list.map(v=>{let idJs=escAttrJs(v.id||'');let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'Untitled'),oH=esc(v.owner||'');return`<div class="saved-card"><div class="saved-thumb" onclick="openVideoViewer('${idJs}')"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="metadata" muted data-vid="${idJs}"></video></div><div class="saved-info"><b>${tH}</b><small>@${oH}</small><small>❤️ ${esc(v.likes||0)} • 👁️ ${esc(v.views||0)}</small></div><div class="saved-actions"><button class="saved-btn" onclick="openVideoViewer('${idJs}')">▶️ Play</button><button class="saved-btn danger" onclick="toggleBookmark('${idJs}')">🗑️</button></div></div>`;}).join('');
 }
 
@@ -1271,7 +1271,7 @@ window.openWatchLater=()=>{document.getElementById('mainFeed').classList.add('hi
 window.closeWatchLater=()=>{document.getElementById('watchLaterPage').classList.add('hidden');document.getElementById('mainFeed').classList.remove('hidden');};
 function renderWatchLater(){
     let el=document.getElementById('watchLaterList');if(!el)return;
-    let list=watchLaterIds.map(id=>allVideos.find(v=>v.id===id)).filter(Boolean);
+    let list=watchLaterIds.map(id=>allVideos.find(v=>v.id===id)).filter(v=>v&&canViewerSeeVideo(v));
     if(list.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Koi video Watch Later vich nahi.</p>';return;}
     el.innerHTML=list.map(v=>{let idJs=escAttrJs(v.id||'');let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'Untitled'),oH=esc(v.owner||'');return`<div class="saved-card"><div class="saved-thumb" onclick="openVideoViewer('${idJs}')"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="metadata" muted data-vid="${idJs}"></video></div><div class="saved-info"><b>${tH}</b><small>@${oH}</small></div><div class="saved-actions"><button class="saved-btn" onclick="openVideoViewer('${idJs}')">▶️</button><button class="saved-btn danger" onclick="toggleWatchLater('${idJs}')">🗑️</button></div></div>`;}).join('');
 }
@@ -1281,7 +1281,7 @@ window.closeTrending=()=>{document.getElementById('trendingPage').classList.add(
 window.switchTrendFilter=(f,btn)=>{trendFilter=f;document.querySelectorAll('#trendingFilters .saved-tab').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');renderTrending();};
 function renderTrending(){
     let cutoff=trendFilter==='week'?Date.now()-7*86400000:trendFilter==='month'?Date.now()-30*86400000:0;
-    let list=allVideos.filter(v=>v.created>=cutoff && !blockedUids.includes(v.ownerUid||'')).sort((a,b)=>(b.views||0)-(a.views||0)).slice(0,30);
+    let list=allVideos.filter(v=>v.created>=cutoff&&canViewerSeeVideo(v)).sort((a,b)=>(b.views||0)-(a.views||0)).slice(0,30);
     let el=document.getElementById('trendingList');if(!el)return;
     if(list.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Koi video nahi mili.</p>';return;}
     el.innerHTML=list.map((v,i)=>{let idJs=escAttrJs(v.id||'');let medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}`;let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'Untitled'),oH=esc(v.owner||'');return`<div class="saved-card"><div class="medal">${medal}</div><div class="saved-thumb" onclick="openVideoViewer('${idJs}')"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="metadata" muted data-vid="${idJs}"></video></div><div class="saved-info"><b>${tH}</b><small>@${oH}</small><small>👁️ ${esc(v.views||0)} • ❤️ ${esc(v.likes||0)}</small></div><div class="saved-actions"><button class="saved-btn" onclick="openVideoViewer('${idJs}')">▶️</button></div></div>`;}).join('');
