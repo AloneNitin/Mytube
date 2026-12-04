@@ -2688,7 +2688,22 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     // ---------- ACTIONS (long press / double tap) ----------
     async function react(id,e){let m=curMsgs.find(x=>x.id===id);if(!m)return;try{await updateDoc(doc(db,'messages',id),{reaction:m.reaction===e?null:e});}catch(er){toast('Error: '+er.message);}closeActions();}
     async function unsend(id){closeActions();if(!confirm('Message unsend karna hai?'))return;try{await deleteDoc(doc(db,'messages',id));}catch(e){toast('Error: '+e.message);}}
-    function copyMsg(id){let m=curMsgs.find(x=>x.id===id);if(m)navigator.clipboard.writeText(m.text||'').then(()=>toast('Copied'));closeActions();}
+    async function copyMsg(id){
+        let m=curMsgs.find(x=>x.id===id);if(!m)return closeActions();
+        const value=m.text||'';
+        try{
+            if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);}
+            else{
+                const area=document.createElement('textarea');area.value=value;
+                area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';
+                document.body.appendChild(area);area.select();
+                const copied=document.execCommand('copy');area.remove();
+                if(!copied)throw new Error('Clipboard unavailable');
+            }
+            toast('Copied');
+        }catch(e){toast('Could not copy this message');}
+        closeActions();
+    }
     function showActions(id){
         let m=curMsgs.find(x=>x.id===id);if(!m)return;let j=escAttrJs(id);
         $('msgActionsBox').innerHTML=`<div class="ract">${REACTS.map(e=>`<button onclick="__dm.react('${j}','${e}')">${e}</button>`).join('')}</div><button class="aopt" onclick="__dm.reply('${j}')">↩️ Reply</button>${m.type==='text'||m.type==='story_reply'?`<button class="aopt" onclick="__dm.copy('${j}')">📋 Copy</button>`:''}${m.from===ME()?`<button class="aopt" style="color:#ed4956" onclick="__dm.unsend('${j}')">🗑️ Unsend</button>`:''}`;
