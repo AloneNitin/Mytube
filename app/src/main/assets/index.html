@@ -340,7 +340,7 @@ body.dark .post{background:#121214;border-color:#29292e;box-shadow:none}
 body.dark .cat-btn{background:#252529;color:#eee}
 body.dark .cat-btn.active{background:#f5f5f5;color:#111}
 
-</style>
+#settingsSheet{max-height:92vh;border-radius:20px 20px 0 0;overflow:hidden}#settingsSheet .sheet-header{position:sticky;top:0;background:#fff;padding:17px 18px;font-size:17px;font-weight:750;border-bottom:1px solid #efefef}#settingsSheet .insta-settings{padding:8px 0 28px;overflow-y:auto;max-height:calc(92vh - 58px)}#settingsSheet .settings-section-title{padding:18px 16px 7px;font-size:12px;font-weight:750;letter-spacing:.45px;text-transform:uppercase;color:#8e8e8e}#settingsSheet .settings-row{min-height:54px;padding:12px 16px;gap:13px;border:0;font-size:14px;font-weight:500}#settingsSheet .settings-row .ico{width:25px;font-size:19px}#settingsSheet .settings-label{flex:1}#settingsSheet .settings-chevron{font-size:24px;color:#a1a1a1}#settingsSheet .language-setting select{max-width:46%;border:0;background:#f3f3f4;padding:8px;border-radius:9px;font-size:13px}#settingsSheet .language-note{font-size:11px;color:#8e8e8e;padding:0 16px 10px 54px}#settingsSheet .logout-setting{color:#1877f2;font-weight:650}#settingsSheet .danger-setting{color:#e53935}body.dark #settingsSheet .sheet-header,body.dark #settingsSheet .insta-settings{background:#171719;color:#f5f5f5}body.dark #settingsSheet .language-setting select{background:#2a2a2e;color:#fff}</style>
 </head>
 <body>
 
@@ -384,7 +384,7 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#111}
             <button onclick="openCoinPage()" style="font-size:20px">🪙<span id="coinBal" style="font-size:13px;font-weight:bold">0</span></button>
             <button onclick="toggleDark()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-moon"/></svg></button>
             <img src="https://i.pravatar.cc/100" id="headerPic" onclick="openMyProfile()" style="display:none">
-            <button id="authBtn" onclick="toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
+            <button id="authBtn" onclick="currentUser ? openSettings() : toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
         </div>
     </div>
     <input type="text" id="searchInput" class="search-bar" placeholder="Search videos, users or #hashtags..." oninput="handleSearch(this.value)">
@@ -473,21 +473,19 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#111}
     </div>
 </div>
 
-<div class="sheet" id="settingsSheet">
-    <div class="sheet-header">⚙️ Settings <span class="sheet-close" onclick="closeSettings()">✕</span></div>
-    <div class="sheet-content" style="padding:0">
-        <div class="settings-row" onclick="showInvitePopup()"><span class="ico">🎁</span> Invite & Earn 100 Coins</div>
-        <div class="settings-row" onclick="openEditProfile();closeSettings()"><span class="ico">✏️</span> Edit Profile</div>
-        <div class="settings-row" onclick="openCoinPage();closeSettings()"><span class="ico">🪙</span> My Coins</div>
-        <div class="settings-row" onclick="closeSettings();openSavedPage()"><span class="ico">🔖</span> Saved Videos</div>
-        <div class="settings-row" onclick="closeSettings();openWatchLater()"><span class="ico">⏰</span> Watch Later</div>
-        <div class="settings-row" onclick="closeSettings();openTrending()"><span class="ico">🔥</span> Trending</div>
-        <div class="settings-row" onclick="closeSettings();openStatusMaker()"><span class="ico">🎨</span> Status Maker</div>
-        <div class="settings-row" onclick="closeSettings();openBlockedList()"><span class="ico">🚫</span> Blocked Users</div>
-        <div class="settings-row" onclick="doLogout()"><span class="ico">🚪</span> Logout</div>
-        <div class="settings-row" onclick="deleteAccount()" style="color:#ff3b30"><span class="ico">⚠️</span> Delete Account</div>
-    </div>
-</div>
+<div class="sheet" id="settingsSheet"><div class="sheet-header">Settings and activity <span class="sheet-close" onclick="closeSettings()">✕</span></div><div class="sheet-content insta-settings">
+<div class="settings-section-title">Your account</div>
+<div class="settings-row" onclick="openEditProfile();closeSettings()"><span class="ico">✏️</span><span class="settings-label">Edit profile</span><span class="settings-chevron">›</span></div>
+<div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
+<div class="settings-row" onclick="openCoinPage();closeSettings()"><span class="ico">🪙</span><span class="settings-label">Coins and rewards</span><span class="settings-chevron">›</span></div>
+<div class="settings-section-title">How you use MyTube</div>
+<div class="settings-row" onclick="closeSettings();openSavedPage()"><span class="ico">🔖</span><span class="settings-label">Saved</span><span class="settings-chevron">›</span></div>
+<div class="settings-row" onclick="closeSettings();openWatchLater()"><span class="ico">⏰</span><span class="settings-label">Watch later</span><span class="settings-chevron">›</span></div>
+<div class="settings-row" onclick="closeSettings();openTrending()"><span class="ico">🔥</span><span class="settings-label">Trending</span><span class="settings-chevron">›</span></div>
+<div class="settings-row" onclick="closeSettings();openStatusMaker()"><span class="ico">🎨</span><span class="settings-label">Status maker</span><span class="settings-chevron">›</span></div>
+<div class="settings-row" onclick="closeSettings();openBlockedList()"><span class="ico">🚫</span><span class="settings-label">Blocked accounts</span><span class="settings-chevron">›</span></div>
+<div class="settings-section-title">App preferences</div><label class="settings-row language-setting"><span class="ico">🌐</span><span class="settings-label">App language</span><select id="appLanguage" onchange="setAppLanguage(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option><option value="pa">ਪੰਜਾਬੀ</option><option value="es">Español</option><option value="fr">Français</option><option value="ar">العربية</option><option value="bn">বাংলা</option><option value="ur">اردو</option><option value="pt">Português</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option><option value="id">Bahasa Indonesia</option><option value="tr">Türkçe</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="fa">فارسی</option><option value="ne">नेपाली</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="ml">മലയാളം</option><option value="or">ଓଡ଼ିଆ</option><option value="sw">Kiswahili</option><option value="nl">Nederlands</option><option value="pl">Polski</option></select></label><p id="languageNote" class="language-note">Choose your preferred language. More translations will be added progressively.</p>
+<div class="settings-section-title">Account actions</div><div class="settings-row logout-setting" onclick="doLogout()"><span class="ico">🚪</span><span class="settings-label">Log out</span><span class="settings-chevron">›</span></div><div class="settings-row danger-setting" onclick="deleteAccount()"><span class="ico">⚠️</span><span class="settings-label">Delete account</span><span class="settings-chevron">›</span></div></div></div>
 
 <div class="sheet" id="editProfileSheet">
     <div style="padding:16px 16px 8px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dbdbdb">
@@ -690,7 +688,6 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#111}
     <div class="sheet-header">Create <span class="sheet-close" onclick="closeUpload()">✕</span></div>
     <div class="sheet-content" style="display:flex;flex-direction:column;gap:15px">
         <button onclick="openFileUpload()" style="padding:20px;background:#fafafa;border:1px solid #dbdbdb;border-radius:12px;text-align:left;font-size:16px;font-weight:600">🎥 Upload Video</button>
-        <button onclick="toast('Telegram Bot te video bhejo!')" style="padding:20px;background:#fafafa;border:1px solid #dbdbdb;border-radius:12px;text-align:left;font-size:16px;font-weight:600">🤖 Upload via Telegram</button>
         <button onclick="openStoryUpload()" style="padding:20px;background:#fafafa;border:1px solid #dbdbdb;border-radius:12px;text-align:left;font-size:16px;font-weight:600">📸 Add to Story</button>
         <button onclick="openStatusMaker()" style="padding:20px;background:#fafafa;border:1px solid #dbdbdb;border-radius:12px;text-align:left;font-size:16px;font-weight:600">🎨 Status Maker</button>
     </div>
@@ -1313,7 +1310,7 @@ onAuthStateChanged(auth,async(u)=>{
         document.getElementById('headerPic').src=currentPic;document.getElementById('headerPic').style.display='block';
         document.getElementById('navPic').src=currentPic;document.getElementById('navPic').style.display='block';
         document.getElementById('navDefaultIcon').style.display='none';
-        document.getElementById('authBtn').innerText='Logout';
+        document.getElementById('authBtn').innerText='Settings'; document.getElementById('authBtn').onclick=()=>openSettings();
         document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('mainFeed').classList.remove('hidden');
         const snap=await getDocs(query(collection(db,"users"),where("uid","==",u.uid)));
         if(!snap.empty){
@@ -1353,7 +1350,7 @@ onAuthStateChanged(auth,async(u)=>{
         currentUser=null;currentUserDocId=null;
         document.getElementById('headerPic').style.display='none';document.getElementById('navPic').style.display='none';
         document.getElementById('navDefaultIcon').style.display='block';
-        document.getElementById('authBtn').innerText='Login';document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');
+        document.getElementById('authBtn').innerText='Login'; document.getElementById('authBtn').onclick=()=>toggleAuth();document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');
         coins=0;document.getElementById('coinBal').innerText=0;myFollowingIds=[];
         if(notifUnsubscribe)notifUnsubscribe();
     }
@@ -1923,6 +1920,7 @@ window.saveProfile=async()=>{
 };
 window.openSettings=()=>{if(!currentUser)return toast("Login karo!");document.getElementById('settingsSheet').classList.add('open');};
 window.closeSettings=()=>document.getElementById('settingsSheet').classList.remove('open');
+const MT_LANG='mytube_app_language';const MT_DICT={hi:{'Your account':'आपका अकाउंट','Edit profile':'प्रोफ़ाइल संपादित करें','Invite friends and earn':'दोस्तों को आमंत्रित करें और कमाएँ','Coins and rewards':'कॉइन और पुरस्कार','Saved':'सेव किए गए','Watch later':'बाद में देखें','Trending':'ट्रेंडिंग','Status maker':'स्टेटस मेकर','Blocked accounts':'ब्लॉक किए गए अकाउंट','App preferences':'ऐप प्राथमिकताएँ','App language':'ऐप की भाषा','Account actions':'अकाउंट विकल्प','Log out':'लॉग आउट','Delete account':'अकाउंट हटाएँ','Settings and activity':'सेटिंग्स और गतिविधि','For You':'आपके लिए','Following':'फ़ॉलो कर रहे हैं'},pa:{'Your account':'ਤੁਹਾਡਾ ਖਾਤਾ','Edit profile':'ਪ੍ਰੋਫ਼ਾਈਲ ਸੋਧੋ','Invite friends and earn':'ਦੋਸਤਾਂ ਨੂੰ ਸੱਦਾ ਦਿਓ ਅਤੇ ਕਮਾਓ','Coins and rewards':'ਸਿੱਕੇ ਅਤੇ ਇਨਾਮ','Saved':'ਸੇਵ ਕੀਤੇ','Watch later':'ਬਾਅਦ ਵਿੱਚ ਦੇਖੋ','Trending':'ਟ੍ਰੈਂਡਿੰਗ','Status maker':'ਸਟੇਟਸ ਮੇਕਰ','Blocked accounts':'ਬਲੌਕ ਕੀਤੇ ਖਾਤੇ','App preferences':'ਐਪ ਤਰਜੀਹਾਂ','App language':'ਐਪ ਦੀ ਭਾਸ਼ਾ','Account actions':'ਖਾਤਾ ਕਾਰਵਾਈਆਂ','Log out':'ਲੌਗ ਆਉਟ','Delete account':'ਖਾਤਾ ਮਿਟਾਓ','Settings and activity':'ਸੈਟਿੰਗਾਂ ਅਤੇ ਸਰਗਰਮੀ','For You':'ਤੁਹਾਡੇ ਲਈ','Following':'ਫਾਲੋ ਕਰ ਰਹੇ ਹੋ'}};function applyMTLang(c){let d=MT_DICT[c]||{};document.documentElement.lang=c;document.querySelectorAll('#settingsSheet .settings-section-title,#settingsSheet .settings-label').forEach(e=>{let k=e.dataset.mtOriginal||e.textContent.trim();e.dataset.mtOriginal=k;e.textContent=d[k]||k;});['tabForYou','tabFollowing'].forEach(id=>{let e=document.getElementById(id),k=id==='tabForYou'?'For You':'Following';if(e)e.textContent=d[k]||k;});let h=document.querySelector('#settingsSheet .sheet-header');if(h)h.childNodes[0].textContent=(d['Settings and activity']||'Settings and activity')+' ';let sel=document.getElementById('appLanguage');if(sel&&sel.value!==c)sel.value=c;}window.setAppLanguage=c=>{try{localStorage.setItem(MT_LANG,c)}catch(e){}applyMTLang(c);let n=document.getElementById('languageNote');if(n)n.textContent=['en','hi','pa'].includes(c)?'Language saved. Settings and main feed navigation are translated.':'Preference saved. Full interface translation for this language is not available yet.';if(typeof toast==='function')toast('Language preference saved');};(()=>{let c='en';try{c=localStorage.getItem(MT_LANG)||'en'}catch(e){}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>applyMTLang(c));else applyMTLang(c)})();
 window.doLogout=async()=>{if(confirm('Logout?')){closeSettings();await signOut(auth);}};
 window.deleteAccount=async()=>{
     if(!currentUser)return;
