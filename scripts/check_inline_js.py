@@ -11,7 +11,7 @@ if len(sys.argv) != 2:
 
 html_path = pathlib.Path(sys.argv[1])
 html = html_path.read_text(encoding="utf-8")
-blocks = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>", html, re.IGNORECASE)
+blocks = re.findall(r"<script\b[^>]*>([\s\S]*?)</script\s*>", html, re.IGNORECASE)
 if not blocks:
     raise SystemExit(f"No inline script blocks found in {html_path}")
 
