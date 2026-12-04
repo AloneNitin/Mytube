@@ -2474,7 +2474,8 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(!curMsgs.length&&!wasTyping){c.innerHTML='<div class="msg-empty"><div class="msg-empty-icon">👋</div><b>Say hi!</b><p>Pehla message bhejo</p></div>';return;}
         let nearBottom=c.scrollHeight-c.scrollTop-c.clientHeight<160;
         let visible=chatSearchTerm?curMsgs.filter(m=>m.type!=='request_accepted'&&[m.text,m.type,m.share&&m.share.title].filter(Boolean).join(' ').toLowerCase().includes(chatSearchTerm)):curMsgs;
-        if(chatSearchTerm){$('dmChatSearchCount').innerText=visible.length+' found';if(!visible.length){c.innerHTML='<div class="msg-empty"><div class="msg-empty-icon">🔎</div><b>No messages found</b><p>Try another word</p></div>';return;}}
+        $('dmChatSearchCount').innerText=chatSearchTerm?visible.length+' found':'';
+        if(chatSearchTerm&&!visible.length){c.innerHTML='<div class="msg-empty"><div class="msg-empty-icon">🔎</div><b>No messages found</b><p>Try another word</p></div>';return;}
         let lastMine=-1;visible.forEach((m,i)=>{if(m.from===ME()&&m.type!=='call')lastMine=i;});
         let html='',day='';
         visible.forEach((m,i)=>{
