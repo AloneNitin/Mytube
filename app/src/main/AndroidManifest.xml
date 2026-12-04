@@ -7,7 +7,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
         android:allowBackup="false"
-        android:label="MyTube"
+        android:label="Klyro"
         android:icon="@drawable/ic_mytube"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
