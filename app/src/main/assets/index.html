@@ -1804,7 +1804,7 @@ function renderProfileGrid(name){
 }
 // ===== VIDEO VIEWER =====
 window.openVideoViewer=(id)=>{
-    let v=allVideos.find(x=>x.id===id);if(!v)return toast("Video nahi");
+    let v=allVideos.find(x=>x.id===id);if(!v)return toast("Video nahi");if(!canViewerSeeVideo(v))return toast("This content is not available to you");
     vvCurrentVideo=v;currentVideoId=id;
     document.getElementById('videoViewer').classList.add('open');
     let vid=document.getElementById('vvVideo');vid.src=v.url;
@@ -1852,7 +1852,7 @@ window.deleteVideoFromViewer=async()=>{
 // ===== SHORTS PLAYER =====
 window.openShortsPlayer=(idx)=>{
     if(!currentUser)return toast("Login karo!");
-    shortsList=allVideos.filter(v=>v.type==='short'&&!blockedUids.includes(v.ownerUid||''));
+    shortsList=allVideos.filter(v=>v.type==='short'&&canViewerSeeVideo(v));
     if(shortsList.length===0)return toast("Koi short nahi mili");
     shortIdx=idx||0;
     if(shortIdx<0)shortIdx=0;
