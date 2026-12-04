@@ -452,8 +452,8 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#111}
             <div class="profile-pic-wrap"><img id="pPic" src="https://i.pravatar.cc/150"></div>
             <div class="profile-stats-inline">
                 <div><b id="pVideosCount">0</b><small>Videos</small></div>
-                <div><b id="pFollowers">0</b><small>Followers</small></div>
-                <div><b id="pFollowing">0</b><small>Following</small></div>
+                <button onclick="openRelationshipList('followers')"><b id="pFollowers">0</b><small>Followers</small></button>
+                <button onclick="openRelationshipList('following')"><b id="pFollowing">0</b><small>Following</small></button>
             </div>
         </div>
         <div class="profile-name-bio">
@@ -2479,6 +2479,28 @@ function autoHideCallUI(){
     };
     console.log('✅ Instagram-style DM system loaded');
 })();
+
+let relationshipMode='followers',relationshipRows=[];
+window.openRelationshipList=async function(mode){if(!currentProfileUid)return;relationshipMode=mode;document.getElementById('relationshipSheet').classList.add('open');document.getElementById('relSearch').value='';await loadRelationshipRows();};
+window.closeRelationshipList=function(){document.getElementById('relationshipSheet').classList.remove('open');};
+window.switchRelationshipList=async function(mode){relationshipMode=mode;document.getElementById('relSearch').value='';await loadRelationshipRows();};
+async function loadRelationshipRows(){
+ const uid=currentProfileUid,followers=relationshipMode==='followers';
+ document.getElementById('relTitle').innerText=followers?'Followers':'Following';
+ document.getElementById('relFollowersTab').classList.toggle('active',followers);
+ document.getElementById('relFollowingTab').classList.toggle('active',!followers);
+ try{
+  const snap=await getDocs(query(collection(db,'follows'),where(followers?'following':'follower','==',uid)));
+  const ids=snap.docs.map(d=>d.data()[followers?'follower':'following']).filter(Boolean);
+  relationshipRows=ids.map(id=>allUsers.find(u=>u.uid===id)||{uid:id,name:'MyTube user',username:'',pic:''});
+  filterRelationshipList();
+ }catch(e){document.getElementById('relList').innerText='Unable to load list';}
+}
+window.filterRelationshipList=function(){
+ const q=document.getElementById('relSearch').value.toLowerCase();
+ const rows=relationshipRows.filter(u=>((u.name||'')+' '+(u.username||'')).toLowerCase().includes(q));
+ document.getElementById('relList').innerHTML=rows.length?rows.map(u=>'<div class="rel-user"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'"><div class="rel-user-main"><b>'+esc(u.name||'User')+'</b><small>@'+esc(u.username||'user')+'</small></div></div>').join(''):'<p style="text-align:center;padding:30px;color:#888">No people found</p>';
+};
 </script>
-</body>
+<div id="relationshipSheet" onclick="if(event.target===this)closeRelationshipList()"><section id="relationshipPanel"><div style="padding:16px;text-align:center;border-bottom:1px solid #eee"><b id="relTitle">Followers</b><button onclick="closeRelationshipList()" style="float:right">×</button></div><div class="rel-tabs"><button id="relFollowersTab" class="active" onclick="switchRelationshipList('followers')">Followers</button><button id="relFollowingTab" onclick="switchRelationshipList('following')">Following</button></div><input id="relSearch" class="rel-search" placeholder="Search people" oninput="filterRelationshipList()"><div id="relList" class="rel-list">Loading…</div></section></div></body>
 </html>
