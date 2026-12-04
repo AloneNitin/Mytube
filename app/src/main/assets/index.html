@@ -485,7 +485,7 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#111}
 <div class="settings-row" onclick="openEditProfile();closeSettings()"><span class="ico">✏️</span><span class="settings-label">Edit profile</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="openCoinPage();closeSettings()"><span class="ico">🪙</span><span class="settings-label">Coins and rewards</span><span class="settings-chevron">›</span></div>
-<div class="settings-section-title">How you use MyTube</div>
+<div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use MyTube</div>
 <div class="settings-row" onclick="closeSettings();openSavedPage()"><span class="ico">🔖</span><span class="settings-label">Saved</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openWatchLater()"><span class="ico">⏰</span><span class="settings-label">Watch later</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openTrending()"><span class="ico">🔥</span><span class="settings-label">Trending</span><span class="settings-chevron">›</span></div>
@@ -860,7 +860,7 @@ const RENDER_URL="https://mytube-bot.fadehost.app";
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function escAttrJs(s){return String(s??'').replace(/&/g,'&amp;').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'\\n').replace(/\r/g,'\\r');}
 
-let currentUser=null,currentUserDocId=null,currentName="User",currentPic="https://i.pravatar.cc/100",currentUsername="",currentBio="",isAdmin=false,allVideos=[],allUsers=[],coins=0,storyTimer=null,dmUnsubscribe=null,chatUnsubscribe=null,notifUnsubscribe=null;
+let isPrivateAccount=false;\nlet currentUser=null,currentUserDocId=null,currentName="User",currentPic="https://i.pravatar.cc/100",currentUsername="",currentBio="",isAdmin=false,allVideos=[],allUsers=[],coins=0,storyTimer=null,dmUnsubscribe=null,chatUnsubscribe=null,notifUnsubscribe=null;
 let likedIds=JSON.parse(localStorage.getItem('liked')||'[]');
 let viewedIds=JSON.parse(localStorage.getItem('viewed')||'{}');
 let bookmarkIds=JSON.parse(localStorage.getItem('mytube_bookmarks')||'[]');
@@ -1263,16 +1263,39 @@ async function getFollowCounts(uid){
     try{let f=await getDocs(query(collection(db,"follows"),where("following","==",uid)));let g=await getDocs(query(collection(db,"follows"),where("follower","==",uid)));followingCache[uid]={followers:f.size,following:g.size};return followingCache[uid];}
     catch(e){return{followers:0,following:0};}
 }
+
 window.handleFollowClick=async()=>{
-    if(!currentProfileUid)return toast("User nahi mila");
-    if(!currentUser)return toast("Login karo!");
-    if(currentProfileUid===currentUser.uid)return toast("Apne aap nu follow nahi kar sakde!");
-    let isF=myFollowingIds.includes(currentProfileUid);
-    try{
-        if(isF){let s=await getDocs(query(collection(db,"follows"),where("follower","==",currentUser.uid),where("following","==",currentProfileUid)));s.docs.forEach(async d=>await deleteDoc(doc(db,"follows",d.id)));myFollowingIds=myFollowingIds.filter(x=>x!==currentProfileUid);toast("Unfollowed 💔");}
-        else{await addDoc(collection(db,"follows"),{follower:currentUser.uid,following:currentProfileUid,created:Date.now()});myFollowingIds.push(currentProfileUid);if(currentUser)await addDoc(collection(db,"notifications"),{to:currentProfileUid,from:currentName,fromUid:currentUser.uid,type:'follow',read:false,created:Date.now()});toast("Following! ✅");}
-        delete followingCache[currentProfileUid];let c=await getFollowCounts(currentProfileUid);document.getElementById('pFollowers').innerText=c.followers;document.getElementById('pFollowing').innerText=c.following;updateFollowBtn();if(!document.getElementById('mainFeed').classList.contains('hidden'))renderFeed();
-    }catch(e){toast("Error: "+e.message);}
+ if(!currentProfileUid)return toast("User nahi mila");
+ if(!currentUser)return toast("Login karo!");
+ if(currentProfileUid===currentUser.uid)return toast("Apne aap nu follow nahi kar sakde!");
+ const isF=myFollowingIds.includes(currentProfileUid);
+ try{
+  if(isF){
+   const snap=await getDocs(query(collection(db,"follows"),where("follower","==",currentUser.uid),where("following","==",currentProfileUid)));
+   await Promise.all(snap.docs.map(d=>deleteDoc(doc(db,"follows",d.id))));
+   myFollowingIds=myFollowingIds.filter(x=>x!==currentProfileUid);toast("Unfollowed 💔");
+  }else{
+   const target=allUsers.find(x=>x.uid===currentProfileUid);
+   if(target&&target.isPrivate===true){
+    const pending=await getDocs(query(collection(db,'follow_requests'),where('from','==',currentUser.uid),where('to','==',currentProfileUid)));
+    if(!pending.empty){toast('Follow request already sent');return;}
+    await addDoc(collection(db,'follow_requests'),{from:currentUser.uid,to:currentProfileUid,status:'pending',created:Date.now()});
+    await addDoc(collection(db,'notifications'),{to:currentProfileUid,from:currentName,fromUid:currentUser.uid,type:'follow_request',read:false,created:Date.now()});
+    toast('Follow request sent 🔒');
+   }else{
+    await addDoc(collection(db,"follows"),{follower:currentUser.uid,following:currentProfileUid,created:Date.now()});
+    myFollowingIds.push(currentProfileUid);
+    await addDoc(collection(db,"notifications"),{to:currentProfileUid,from:currentName,fromUid:currentUser.uid,type:'follow',read:false,created:Date.now()});
+    toast("Following! ✅");
+   }
+  }
+  delete followingCache[currentProfileUid];
+  let c=await getFollowCounts(currentProfileUid);
+  document.getElementById('pFollowers').innerText=c.followers;
+  document.getElementById('pFollowing').innerText=c.following;
+  updateFollowBtn();
+  if(!document.getElementById('mainFeed').classList.contains('hidden'))renderFeed();
+ }catch(e){toast("Error: "+e.message);}
 };
 function updateFollowBtn(){let b=document.getElementById('followBtn');if(!b)return;if(!currentUser||currentProfileUid===currentUser.uid){b.style.display='none';return;}b.style.display='block';let isF=myFollowingIds.includes(currentProfileUid);b.innerText=isF?'Following':'Follow';b.style.background=isF?'#efefef':'#0095f6';b.style.color=isF?'#000':'#fff';}
 
@@ -1325,7 +1348,7 @@ onAuthStateChanged(auth,async(u)=>{
             let d=snap.docs[0].data();
             if(d.isBlocked){alert("🚫 Tera account block hai!");signOut(auth);return;}
             currentUsername=d.username||currentName;
-            currentBio=d.bio||"";
+            currentBio=d.bio||"";\n            isPrivateAccount=d.isPrivate===true;updatePrivateAccountUI();
             if(d.name)currentName=d.name;
             if(d.pic)currentPic=d.pic;
             coins=typeof d.coins==='number'?d.coins:0;
@@ -2505,6 +2528,45 @@ window.filterRelationshipList=function(){
  const rows=relationshipRows.filter(u=>((u.name||'')+' '+(u.username||'')).toLowerCase().includes(q));
  document.getElementById('relList').innerHTML=rows.length?rows.map(u=>'<div class="rel-user"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'"><div class="rel-user-main"><b>'+esc(u.name||'User')+'</b><small>@'+esc(u.username||'user')+'</small></div></div>').join(''):'<p style="text-align:center;padding:30px;color:#888">No people found</p>';
 };
+
+window.updatePrivateAccountUI=function(){
+ const e=document.getElementById('privateAccountState');
+ if(e)e.innerText=isPrivateAccount?'Private':'Public';
+};
+window.togglePrivateAccount=async function(){
+ if(!currentUser||!currentUserDocId)return toast('Login first');
+ const next=!isPrivateAccount;
+ try{
+  await updateDoc(doc(db,'users',currentUserDocId),{isPrivate:next});
+  isPrivateAccount=next;updatePrivateAccountUI();
+  toast(next?'Private account enabled 🔒':'Account is public');
+ }catch(e){toast('Could not update privacy settings');console.error(e);}
+};
+window.openFollowRequests=async function(){
+ if(!currentUser)return toast('Login first');
+ const sh=document.getElementById('followRequestsSheet');sh.classList.add('open');
+ const root=document.getElementById('followRequestsList');root.innerHTML='Loading…';
+ try{
+  const snap=await getDocs(query(collection(db,'follow_requests'),where('to','==',currentUser.uid)));
+  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==='pending');
+  const badge=document.getElementById('followRequestBadge');if(badge)badge.innerText=rows.length?String(rows.length):'';
+  if(!rows.length){root.innerHTML='<div style="text-align:center;padding:35px;color:#888">No pending follow requests</div>';return;}
+  root.innerHTML=rows.map(x=>{const u=allUsers.find(v=>v.uid===x.from)||{};return '<div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eee"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover"><div style="flex:1"><b>'+esc(u.name||'MyTube user')+'</b><div style="font-size:12px;color:#888">@'+esc(u.username||'user')+'</div></div><button onclick="answerFollowRequest(\''+x.id+'\',true)" style="background:#d62976;color:white;padding:8px 12px;border-radius:8px">Accept</button><button onclick="answerFollowRequest(\''+x.id+'\',false)" style="background:#eee;padding:8px 12px;border-radius:8px">Delete</button></div>';}).join('');
+ }catch(e){root.innerHTML='<div style="padding:20px;color:#b33">Could not load requests. Check Firestore permissions.</div>';console.error(e);}
+};
+window.closeFollowRequests=function(){document.getElementById('followRequestsSheet').classList.remove('open');};
+window.answerFollowRequest=async function(id,accept){
+ try{
+  const ref=doc(db,'follow_requests',id),snap=await getDoc(ref);if(!snap.exists())return;
+  const d=snap.data();if(d.to!==currentUser.uid)return toast('Not allowed');
+  if(accept){
+   const existing=await getDocs(query(collection(db,'follows'),where('follower','==',d.from),where('following','==',d.to)));
+   if(existing.empty)await addDoc(collection(db,'follows'),{follower:d.from,following:d.to,created:Date.now()});
+  }
+  await deleteDoc(ref);await loadMyFollowing();await openFollowRequests();
+  toast(accept?'Follow request accepted':'Request deleted');
+ }catch(e){toast('Could not process request');console.error(e);}
+};
 </script>
-<div id="relationshipSheet" onclick="if(event.target===this)closeRelationshipList()"><section id="relationshipPanel"><div style="padding:16px;text-align:center;border-bottom:1px solid #eee"><b id="relTitle">Followers</b><button onclick="closeRelationshipList()" style="float:right">×</button></div><div class="rel-tabs"><button id="relFollowersTab" class="active" onclick="switchRelationshipList('followers')">Followers</button><button id="relFollowingTab" onclick="switchRelationshipList('following')">Following</button></div><input id="relSearch" class="rel-search" placeholder="Search people" oninput="filterRelationshipList()"><div id="relList" class="rel-list">Loading…</div></section></div></body>
+<div id="relationshipSheet" onclick="if(event.target===this)closeRelationshipList()"><section id="relationshipPanel"><div style="padding:16px;text-align:center;border-bottom:1px solid #eee"><b id="relTitle">Followers</b><button onclick="closeRelationshipList()" style="float:right">×</button></div><div class="rel-tabs"><button id="relFollowersTab" class="active" onclick="switchRelationshipList('followers')">Followers</button><button id="relFollowingTab" onclick="switchRelationshipList('following')">Following</button></div><input id="relSearch" class="rel-search" placeholder="Search people" oninput="filterRelationshipList()"><div id="relList" class="rel-list">Loading…</div></section></div><div id="followRequestsSheet" class="sheet" style="z-index:6300"><div class="sheet-header">Follow requests <span class="sheet-close" onclick="closeFollowRequests()">×</span></div><div class="sheet-content" id="followRequestsList" style="padding:14px">Loading…</div></div></body>
 </html>
