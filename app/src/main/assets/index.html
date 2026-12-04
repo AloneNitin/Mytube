@@ -2372,7 +2372,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     function dayLbl(ts){let d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return 'Today';let y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{day:'numeric',month:'short'});}
     const fmtDur=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
     const linkify=t=>esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">$1</a>');
-    function preview(m){const me=m.from===ME();let t=m.type==='image'?'📷 Photo':m.type==='voice'?'🎙️ Voice message':m.type==='video_share'?'🎬 Shared a video':m.type==='story_reply'?'↩️ Replied to a story':m.text||'';return (me?'You: ':'')+t;}
+    function preview(m){const me=m.from===ME();if(m.type==='request_accepted')return 'You accepted the message request';let t=m.type==='image'?'📷 Photo':m.type==='voice'?'🎙️ Voice message':m.type==='video_share'?'🎬 Shared a video':m.type==='story_reply'?'↩️ Replied to a story':m.text||'';return (me?'You: ':'')+t;}
 
     // ---------- PAGE / LIST ----------
     function openPage(){
@@ -2462,6 +2462,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         let lastMine=-1;curMsgs.forEach((m,i)=>{if(m.from===ME()&&m.type!=='call')lastMine=i;});
         let html='',day='';
         curMsgs.forEach((m,i)=>{
+            if(m.type==='request_accepted')return;
             let d=new Date(m.created||0).toDateString();if(d!==day){day=d;html+=`<div class="msg-day-sep">${dayLbl(m.created)}</div>`;}
             if(m.type==='call'){html+=`<div class="msg-sys">${esc(m.text)} · ${tod(m.created)}</div>`;return;}
             let me=m.from===ME();
