@@ -860,6 +860,7 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
         <b id="svOwnerName" style="font-size:14px;">Owner</b>
         <small id="svTime" style="opacity:0.8;">2h</small>
         <button onclick="toggleStoryMute()" id="svMuteBtn" style="color:#fff; font-size:18px; margin-left:auto;">🔊</button>
+        <button onclick="toggleCurrentStoryArchive()" id="svArchiveBtn" title="Archive story" style="color:#fff;font-size:18px;display:none;">📦</button>
         <button onclick="toggleCurrentStoryHighlight()" id="svHighlightBtn" title="Add to Highlights" style="color:#fff;font-size:18px;display:none;">☆</button>
         <button onclick="deleteCurrentStory()" id="svDeleteBtn" style="color:#ff4444; font-size:18px; display:none;">🗑️</button>
         <button onclick="closeStoryViewer()" style="color:#fff; margin-left:10px;"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
@@ -872,6 +873,8 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
         <button onclick="sendStoryReply()" style="color:#0095f6; font-weight:600; font-size:16px;">Send</button>
     </div>
 </div>
+
+<div id="storyArchivePanel" style="display:none;position:fixed;inset:0;z-index:3100;background:#f7f8fc;overflow-y:auto;"><div style="position:sticky;top:0;background:#fff;padding:16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e7eb;"><b style="font-size:18px;">📦 Story Archive</b><button onclick="closeStoryArchive()" style="font-size:22px;padding:4px 10px;">×</button></div><div id="storyArchiveList" style="padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;"></div></div>
 
 <div id="dailyRewardPopup">
     <div style="background:#fff;border-radius:20px;padding:30px;max-width:340px;text-align:center;position:relative">
@@ -1866,7 +1869,7 @@ async function loadCommentCount(vid){
 async function loadStories(){
     try{
         let s=await getDocs(query(collection(db,"stories"),orderBy("created","desc"),limit(50)));
-        let stories=s.docs.map(d=>({id:d.id,...d.data()})).filter(st=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&st.ownerUid===currentUser.uid)||myFollowingIds.includes(st.ownerUid);});
+        let stories=s.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived!==true&&(()=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&st.ownerUid===currentUser.uid)||myFollowingIds.includes(st.ownerUid);})());
         let groups={};
         stories.forEach(st=>{
             let key=st.ownerUid||st.owner||'unknown';
@@ -1888,7 +1891,8 @@ function renderStories(){
                 <div style="width:100%;height:100%;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;color:#0095f6;font-weight:300">+</div>
             </div>
             <div class="story-name">Your Story</div>
-        </div>`;
+        </div>
+        <div class="story-item" onclick="openStoryArchive()" title="Your archived stories"><div class="story-ring" style="background:#eef2ff;display:flex;align-items:center;justify-content:center;color:#4f46e5;font-size:25px;">📦</div><div class="story-name">Archive</div></div>`;
     }
     storyGroups.forEach((g,i)=>{
         let myGroup=currentUser && g.ownerUid===currentUser.uid;
@@ -1931,6 +1935,7 @@ function renderStoryViewer(){
         content.innerHTML=`<img src="${urlH}" style="max-width:100%;max-height:100%;object-fit:contain">`;
     }
     document.getElementById('svDeleteBtn').style.display=(currentUser && st.ownerUid===currentUser.uid)?'block':'none';
+    const ab=document.getElementById('svArchiveBtn');if(ab){ab.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';ab.innerText=st.archived===true?'↩️':'📦';ab.title=st.archived===true?'Restore story':'Archive story';}
     const hb=document.getElementById('svHighlightBtn');if(hb){hb.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';hb.innerText=st.highlighted===true?'★':'☆';hb.title=st.highlighted===true?'Remove from Highlights':'Add to Highlights';}
     if(storyTimer)clearTimeout(storyTimer);
     let vid=document.getElementById('svVideo');
@@ -1998,6 +2003,38 @@ window.openHighlightedStory=(groupIdx,storyIdx)=>{
     document.getElementById('storyViewer').classList.add('open');renderStoryViewer();
 };
 
+window.openStoryArchive=async()=>{
+    if(!currentUser)return toast("Login to view your archive");
+    const panel=document.getElementById('storyArchivePanel'),list=document.getElementById('storyArchiveList');
+    panel.style.display='block';list.innerHTML='<p style="grid-column:1/-1;text-align:center;padding:30px;color:#777">Loading archive…</p>';
+    try{
+        const snap=await getDocs(query(collection(db,"stories"),orderBy("created","desc"),limit(100)));
+        const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.ownerUid===currentUser.uid&&st.archived===true);
+        window.storyArchiveItems=items;
+        if(!items.length){list.innerHTML='<p style="grid-column:1/-1;text-align:center;padding:40px;color:#777">No archived stories yet. Open one of your stories and tap 📦 to archive it.</p>';return;}
+        list.innerHTML=items.map((st,i)=>{const u=esc(st.url||'');const date=st.created?new Date(st.created).toLocaleDateString():'Saved';return `<div style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 5px #0001"><img src="${u}" style="width:100%;height:150px;object-fit:cover;background:#ddd"><div style="padding:9px"><small style="color:#777">${esc(date)}</small><div style="display:flex;gap:6px;margin-top:7px"><button onclick="viewArchivedStory(${i})" style="flex:1;background:#eef2ff;color:#4338ca;border-radius:8px;padding:8px">View</button><button onclick="restoreArchivedStory(${i})" style="flex:1;background:#ecfdf5;color:#047857;border-radius:8px;padding:8px">Restore</button></div></div></div>`;}).join('');
+    }catch(e){list.innerHTML='<p style="grid-column:1/-1;color:#b91c1c">Could not load archive: '+esc(e.message)+'</p>';}
+};
+window.closeStoryArchive=()=>{document.getElementById('storyArchivePanel').style.display='none';};
+window.viewArchivedStory=(i)=>{
+    const st=window.storyArchiveItems&&window.storyArchiveItems[i];if(!st)return;
+    storyGroups.push({owner:st.owner,ownerUid:st.ownerUid,ownerPic:st.ownerPic,stories:[st]});
+    const idx=storyGroups.length-1;closeStoryArchive();openStoryViewer(idx);
+};
+window.restoreArchivedStory=async(i)=>{
+    const st=window.storyArchiveItems&&window.storyArchiveItems[i];if(!st||!currentUser||st.ownerUid!==currentUser.uid)return;
+    try{await updateDoc(doc(db,"stories",st.id),{archived:false});toast("Story restored");openStoryArchive();loadStories();}
+    catch(e){toast("Restore failed: "+e.message);}
+};
+window.toggleCurrentStoryArchive=async()=>{
+    const g=storyGroups[currentGroupIdx],st=g&&g.stories[currentStoryIdx];if(!st||!currentUser||st.ownerUid!==currentUser.uid)return;
+    const next=st.archived!==true;
+    try{
+        await updateDoc(doc(db,"stories",st.id),{archived:next});st.archived=next;
+        if(next){g.stories.splice(currentStoryIdx,1);if(!g.stories.length){storyGroups.splice(currentGroupIdx,1);closeStoryViewer();}else{if(currentStoryIdx>=g.stories.length)currentStoryIdx=g.stories.length-1;renderStoryViewer();}renderStories();toast("Story moved to archive");}
+        else{toast("Story restored");closeStoryViewer();loadStories();}
+    }catch(e){toast("Archive update failed: "+e.message);}
+};
 window.deleteCurrentStory=async()=>{
     let g=storyGroups[currentGroupIdx];if(!g)return;
     let st=g.stories[currentStoryIdx];
