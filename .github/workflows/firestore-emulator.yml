@@ -13,8 +13,10 @@ on:
   pull_request:
     paths:
       - 'firestore.rules'
+      - 'firestore.rules.candidate'
       - 'firebase.json'
       - 'package.json'
+      - 'package-lock.json'
       - 'tests/**'
       - '.github/workflows/firestore-emulator.yml'
   workflow_dispatch:
