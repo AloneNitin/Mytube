@@ -656,6 +656,10 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
       <h2>Messages</h2>
       <button onclick="__dm.newChat()" style="color:#0095f6;font-size:14px;font-weight:600">New ✏️</button>
     </div>
+    <div style="display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid #eee">
+      <button id="dmPrimaryTab" onclick="__dm.switchInbox('primary')" style="flex:1;padding:9px;border-radius:9px;background:#eaf2ff;color:#1769e0;font-weight:700">Chats</button>
+      <button id="dmRequestsTab" onclick="__dm.switchInbox('requests')" style="flex:1;padding:9px;border-radius:9px;background:#f3f3f3;color:#555;font-weight:700">Requests <span id="dmRequestsCount"></span></button>
+    </div>
     <input id="msgSearch" class="msg-search" placeholder="Search" oninput="__dm.renderList()">
     <div id="msgListContainer"></div>
   </div>
@@ -2359,7 +2363,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     const user=uid=>allUsers.find(u=>u.uid===uid)||{uid,name:'User',username:'',pic:'https://i.pravatar.cc/100'};
     const REACTS=['❤️','😂','😮','😢','😡','👍'];
     const EM=['😀','😂','🥰','😍','😎','🤔','😢','😡','👍','👎','❤️','🔥','💯','✨','🎉','👏','🙏','💪','😴','🤗','😇','🤩','😘','🥳','😭','🤣','😅','😊','😉','🙂','😋','😤','🥺','😱','🤯','💔'];
-    let peer=null,peerData=null,chatUnsubs=[],listUnsubs=[],curMsgs=[],lastList=[],replyTo=null,pickMode='chat',pendingShare=null,lastTyping=0,statusTimer=null,wasTyping=false,firstRender=true;
+    let peer=null,peerData=null,chatUnsubs=[],listUnsubs=[],curMsgs=[],lastList=[],replyTo=null,pickMode='chat',inboxMode='primary',pendingShare=null,lastTyping=0,statusTimer=null,wasTyping=false,firstRender=true;
     let watched=null,badgeUnsub=null,incUnsub=null,hbTimer=null;
 
     const push=(to,f)=>addDoc(collection(db,'messages'),Object.assign({from:ME(),to,type:'text',text:'',created:Date.now(),read:false,reaction:null,replyTo:null},f));
@@ -2392,19 +2396,31 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
             onSnapshot(query(collection(db,'messages'),where('to','==',ME())),s=>{b=docsOf(s);r();},err)
         ];
     }
+    function switchInbox(mode){inboxMode=mode;$('dmPrimaryTab').style.background=mode==='primary'?'#eaf2ff':'#f3f3f3';$('dmPrimaryTab').style.color=mode==='primary'?'#1769e0':'#555';$('dmRequestsTab').style.background=mode==='requests'?'#eaf2ff':'#f3f3f3';$('dmRequestsTab').style.color=mode==='requests'?'#1769e0':'#555';renderList();}
+    function requestGroups(){
+        const by={};
+        lastList.forEach(m=>{const other=m.from===ME()?m.to:m.from;if(!other)return;const e=by[other]||(by[other]={uid:other,messages:[],last:m,incoming:false,accepted:false});e.messages.push(m);if((m.created||0)>(e.last.created||0))e.last=m;if(m.from===ME()&&m.type==='request_accepted')e.accepted=true;if(m.from!==ME())e.incoming=true;});
+        return Object.values(by).map(e=>({...e,u:user(e.uid)}));
+    }
     function renderList(){
         let c=$('msgListContainer');if(!c)return;
-        let by={};
-        lastList.forEach(m=>{let o=m.from===ME()?m.to:m.from;if(!o)return;let e=by[o]||(by[o]={uid:o,last:m,unread:0});if((m.created||0)>(e.last.created||0))e.last=m;if(m.from===o&&!m.read)e.unread++;});
         let q=($('msgSearch').value||'').toLowerCase();
-        let chats=Object.values(by).map(e=>({...e,u:user(e.uid)})).filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)).sort((x,y)=>y.last.created-x.last.created);
-        if(!chats.length){c.innerHTML='<div class="msg-empty"><div class="msg-empty-icon">💬</div><b>No messages yet</b><p>Upar <b>New</b> dabao ya kise di profile ton <b>Message</b> bhejo!</p></div>';return;}
-        c.innerHTML=chats.map(e=>{
+        const groups=requestGroups();
+        const requests=groups.filter(e=>e.incoming&&!e.accepted&&!e.messages.some(m=>m.from===ME()&&m.type!=='request_accepted'));
+        $('dmRequestsCount').innerText=requests.length?'('+requests.length+')':'';
+        let chats=groups.filter(e=>!requests.some(r=>r.uid===e.uid)).map(e=>({...e,unread:e.messages.filter(m=>m.from===e.uid&&!m.read).length})).filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)).sort((x,y)=>(y.last.created||0)-(x.last.created||0));
+        let rows=inboxMode==='requests'?requests.filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)):chats;
+        if(!rows.length){c.innerHTML=inboxMode==='requests'?'<div class="msg-empty"><div class="msg-empty-icon">📨</div><b>No message requests</b><p>Messages from new people will appear here</p></div>':'<div class="msg-empty"><div class="msg-empty-icon">💬</div><b>No messages yet</b><p>Tap <b>New</b> or visit a profile to start chatting</p></div>';return;}
+        c.innerHTML=rows.map(e=>{
             let on=e.u.lastActive&&Date.now()-e.u.lastActive<100000;
+            if(inboxMode==='requests')return `<div class="msg-user"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}"></div><div class="msg-user-info"><b>${esc(e.u.name||'User')}</b><div class="msg-preview">${esc(preview(e.last))}</div><small style="color:#888">Message request · ${ago(e.last.created)}</small></div><button onclick="__dm.acceptRequest('${escAttrJs(e.uid)}')" style="background:#1877f2;color:white;padding:8px 11px;border-radius:8px;font-weight:700">Accept</button></div>`;
             return `<div class="msg-user" onclick="__dm.openChat('${escAttrJs(e.uid)}')"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}">${on?'<span class="online-dot"></span>':''}</div><div class="msg-user-info"><b style="${e.unread?'font-weight:800':''}">${esc(e.u.name||'User')}</b><div class="msg-preview ${e.unread?'unread':''}">${esc(preview(e.last))} · ${ago(e.last.created)}</div></div>${e.unread?'<span class="unread-dot"></span>':''}</div>`;
         }).join('');
     }
-
+    async function acceptRequest(uid){
+        try{await push(uid,{type:'request_accepted',text:'',read:true});toast('Request accepted');switchInbox('primary');openChat(uid);}
+        catch(e){toast('Could not accept request: '+e.message);}
+    }
     // ---------- CHAT ----------
     function stopChat(){chatUnsubs.forEach(u=>u());chatUnsubs=[];clearInterval(statusTimer);peer=null;peerData=null;replyTo=null;curMsgs=[];}
     function openChat(uid){
@@ -2433,7 +2449,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
     function bubble(m){
         let q=m.replyTo?`<div class="msg-quote" data-jump="${esc(m.replyTo.id||'')}"><b>${m.replyTo.from===ME()?'You':esc(user(m.replyTo.from).name||'User')}</b><br>${esc((m.replyTo.text||'').slice(0,80))}</div>`:'';
-        if(m.type==='voice')return `<div class="msg-bubble voice-bubble" data-id="${esc(m.id)}"><div class="voice-head">🎙️ Voice message</div><audio controls preload="metadata" src="${esc(m.text)}"></audio></div>`;
+        if(m.type==='request_accepted')return '';\n        if(m.type==='voice')return `<div class="msg-bubble voice-bubble" data-id="${esc(m.id)}"><div class="voice-head">🎙️ Voice message</div><audio controls preload="metadata" src="${esc(m.text)}"></audio></div>`;
         if(m.type==='image')return `<div class="msg-bubble img" data-id="${esc(m.id)}"><img src="${esc(m.text)}" loading="lazy"></div>`;
         if(m.type==='video_share'){let s=m.share||{};let v=allVideos.find(x=>x.id===s.id)||s;let th=getThumb(v)||s.thumb||'';return `<div class="msg-bubble" data-id="${esc(m.id)}" style="padding:0;background:transparent!important"><div class="msg-share" style="margin:0" data-openvid="${esc(s.id||'')}"><div class="th" style="${th?`background-image:url('${esc(th)}')`:''}">${th?'':'▶️'}</div><div class="tt"><b>${esc(v.owner||'')}</b><br>${esc((v.title||'Video').slice(0,60))}</div></div></div>`;}
         if(m.type==='story_reply'){let s=m.share||{};return `<div class="msg-bubble" data-id="${esc(m.id)}">${q}<div style="font-size:11px;opacity:.8;margin-bottom:4px">↩️ ${m.from===ME()?'You replied to their story':'Replied to your story'}</div>${s.url&&s.type!=='video'?`<img src="${esc(s.url)}" style="width:70px;height:110px;object-fit:cover;border-radius:10px;display:block;margin-bottom:5px">`:''}${linkify(m.text)}</div>`;}
@@ -2707,7 +2723,7 @@ function autoHideCallUI(){
     document.addEventListener('click',e=>{let p=$('emojiPicker');if(p&&p.classList.contains('open')&&!p.contains(e.target)&&!e.target.closest('.msg-emoji-btn'))p.classList.remove('open');});
 
     window.__dm={newChat:()=>openPicker('chat'),openChat,back,send,sendImage,toggleVoiceNote,onInput,insertEmoji,toggleEmoji,react,unsend,copy:copyMsg,reply:setReply,cancelReply,closeActions,
-        renderList,renderPick,pick,shareToDM,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile};
+        renderList,switchInbox,acceptRequest,renderPick,pick,shareToDM,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile};
     window.openMessagesPage=openPage;window.closeMessagesPage=closePage;
     window.openChatWithCurrentProfile=()=>{
         if(!currentUser)return toast('Login karo!');if(!currentProfileUid)return toast('User nahi mila!');
