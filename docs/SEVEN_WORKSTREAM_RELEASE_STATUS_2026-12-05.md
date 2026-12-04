@@ -86,9 +86,10 @@ Remaining:
 
 **Status: baseline active; release gates remain open.**
 
-Latest verified emulator run: [Firestore Emulator Test #5](https://github.com/AloneNitin/Mytube/actions/runs/47407376639).
-- 13 tests passing.
-- 7 release-blocking tests pending/skipped until migration and trusted operations exist.
+Latest verified production-rules baseline: [Firestore Emulator Test #13](https://github.com/AloneNitin/Mytube/actions/runs/47417845499) — 17 passing, 7 pending. This run's candidate phase failed to compile because of a duplicate helper; that duplicate was removed in commit `a915e97f` and a fresh run is pending.
+- The isolated candidate previously passed 8 tests in Firestore Emulator Test #10: [run #10](https://github.com/AloneNitin/Mytube/actions/runs/47417577501).
+- Candidate test coverage now includes accepted/ignored message-request marker compatibility.
+- The 7 release-blocking production migration tests remain pending/skipped until the required migrations and trusted operations exist.
 
 The pending tests cover private user documents, private videos, Close Friends stories, counter writes, balances/referrals, trusted follow acceptance, and strict voice/message validation. Passing baseline tests do not certify production security.
 
@@ -96,7 +97,7 @@ The pending tests cover private user documents, private videos, Close Friends st
 
 **Status: CI compilation verified; physical-device verification not done.**
 
-Latest Android CI build: [Android Build #89](https://github.com/AloneNitin/Mytube/actions/runs/47409074898) — passed on commit `03044276`.
+Latest completed Android CI build: [Android Build #100](https://github.com/AloneNitin/Mytube/actions/runs/47417845314) — passed on commit `a721aedc`. Build #101 is pending for commit `a915e97f`.
 
 Still required:
 - Install the APK on a real Android device.
