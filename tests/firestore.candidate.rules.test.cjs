@@ -25,6 +25,16 @@ describe("Isolated candidate rules: messages", () => {
     }));
   });
 
+  it("allows the app's accepted and ignored request markers", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    for (const type of ["request_accepted", "request_ignored"]) {
+      await assertSucceeds(addDoc(collection(db, "messages"), {
+        from: "alice", to: "bob", type, text: "",
+        created: Date.now(), read: true, reaction: null, replyTo: null
+      }));
+    }
+  });
+
   it("rejects unknown message types", async () => {
     const db = env.authenticatedContext("alice").firestore();
     await assertFails(addDoc(collection(db, "messages"), {
