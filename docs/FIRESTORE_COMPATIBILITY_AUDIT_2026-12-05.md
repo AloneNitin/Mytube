@@ -1,9 +1,9 @@
 # Klyro Firestore client/rules compatibility audit — 2026-12-05
 
 ## Scope and safety
-Compared the current `app/src/main/assets/index.html` client operations with `firestore.rules`. This is a static source audit, not an Emulator Suite test, production database test, or Android device test. No Firebase rules were changed or deployed.
+Compared the current `app/src/main/assets/index.html` client operations with `firestore.rules`. This is a static source audit supplemented by emulator tests; it is not a production database test or Android device test. No Firebase rules were changed or deployed.
 
-Source revisions:
+Source revisions originally inspected:
 - Client HTML: `4a18a0b19fa26aac409011a869a95b5c956bc8b2`
 - Firestore rules: `11a7d7d13a6cad7d26bb6abb158ed2cc03704d1f`
 
@@ -33,7 +33,7 @@ Source revisions:
 - New user document fields currently match the user-create allowlist and initial constants.
 - Profile edits to name, picture, bio and username match the owner update allowlist.
 - Presence writes to lastActive/typingTo/typingAt match the owner update allowlist.
-- Story highlight/archive/restore updates use fields already permitted for the story owner.
+- Story highlight/archive/restore updates use fields already permitted for the story owner. The displayed story owner-name update is also permitted.
 - Follow-request creation matches the current request-create constraints.
 - Notification create/read operations match the current notification schema and recipient read/update checks.
 - Call creation and participant accept/reject/end updates appear to match the current call schema and transition checks.
@@ -42,15 +42,21 @@ Source revisions:
 
 These are source-level compatibility observations only; they do not prove successful runtime behavior.
 
+## Emulator test status
+
+The Firestore Emulator workflow currently reports **13 passing, 7 pending**. The enabled tests cover owner profile updates, coin-write denial, message participant access/read updates, known public-read exposures, story audience-field rejection, story owner-name update, Close Friends list rejection, and voice-duration rejection. The seven pending tests are release-blocking scenarios that require the secure schema migration and/or trusted operations before activation.
+
+Repository setup now includes root `firebase.json`, `package.json`, `tests/firestore.rules.test.cjs`, and `.github/workflows/firestore-emulator.yml`. The emulator test workflow is active and passing; it runs against the local emulator, not production.
+
 ## Safe implementation order
 
-1. Keep production rules unchanged while the audit is in progress.
+1. Keep production rules unchanged while the migration is being prepared.
 2. Choose a privacy-safe data model: public profile documents separate from private account fields; audience-aware video/story reads must be enforceable by Firestore rules or a trusted backend.
 3. Move coins, referrals, boosts and engagement counters to trusted server-side operations. Do not open client writes to balances or admin-only fields.
 4. Define a trusted follow-request acceptance operation so a recipient can accept only the exact pending request without impersonating the requester.
 5. Freeze and validate every message type, including voice duration and internal request markers; add strict type-specific key/value validation.
-6. Add Firebase Emulator Suite tests for allow/deny cases before deploying rules. No root `firebase.json` or `package.json` was found in the repository root during this check, so emulator test setup is not currently evidenced.
-7. After tests pass, back up current rules, review the final diff, deploy rules, and verify the app with two test accounts. Production deployment must happen before public release, even though it is deferred until the app's security model is ready.
+6. Add and pass Firebase Emulator Suite allow/deny tests against the candidate rules and migrated client schema.
+7. After tests pass, back up current rules, review the final diff, deploy rules, and verify the app with two test accounts. Production deployment remains deferred until the app's security model is ready.
 
 ## Current decision
-No production Firebase rules were modified or deployed. The next work item is to define the target schema and emulator test plan, then implement the smallest compatible client/backend changes.
+No production Firebase rules were modified or deployed. Continue target-schema design, client migration planning, and test coverage before preparing a complete replacement rules file.
