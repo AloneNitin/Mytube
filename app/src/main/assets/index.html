@@ -973,6 +973,7 @@ let viewedIds=JSON.parse(localStorage.getItem('viewed')||'{}');
 let bookmarkIds=JSON.parse(localStorage.getItem('mytube_bookmarks')||'[]');
 let watchLaterIds=JSON.parse(localStorage.getItem('mytube_watchlater')||'[]');
 let blockedUids=JSON.parse(localStorage.getItem('mytube_blocked_uids')||'[]');
+let hiddenCreatorUids=JSON.parse(localStorage.getItem('klyro_hidden_creators')||'[]');
 let myFollowingIds=[];
 let followingCache={};
 let currentVideoId=null,shareUrl="",shortIdx=0,shortsList=[],dmWith=null;
@@ -1602,7 +1603,7 @@ function feedRelevanceScore(v){
     return freshness+views+likes+followed+own+watched;
 }
 function renderFeed(vidsToRender){
-    let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type)).filter(v=>{if(blockedUids.includes(v.ownerUid||''))return false;let owner=allUsers.find(u=>u.uid===v.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&v.ownerUid===currentUser.uid)||myFollowingIds.includes(v.ownerUid);});
+    let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type)).filter(v=>{if(blockedUids.includes(v.ownerUid||'')||hiddenCreatorUids.includes(v.ownerUid||''))return false;let owner=allUsers.find(u=>u.uid===v.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&v.ownerUid===currentUser.uid)||myFollowingIds.includes(v.ownerUid);});
     if(!vidsToRender&&currentFeedTab==='foryou')vids=vids.slice().sort((a,b)=>feedRelevanceScore(b)-feedRelevanceScore(a));
     else if(!vidsToRender&&currentFeedTab==='latest')vids=vids.slice().sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
     if(vids.length===0)html='<div class="feed-empty"><div class="feed-empty-icon">✨</div><b>Your next favourite creator is waiting</b><p>Explore topics, watch videos and follow creators to personalise your feed.</p></div>';
@@ -1613,7 +1614,7 @@ function renderFeed(vidsToRender){
         let picH=esc(v.ownerPic||'https://i.pravatar.cc/100'),thH=esc(th||''),urlH=esc(v.url||''),oH=esc(v.owner||'User'),timeH=esc(timeAgo);
         let verified=allUsers.find(u=>u.uid===videoOwnerUid(v))?.verified===true;
         let titleH=renderCaption(v.title||'');
-        html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="openProfile('${oJs}')" aria-label="Creator profile">•••</button></div><div class="post-video-wrap mt-media"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="metadata" controls playsinline data-vid="${idJs}" onplay="incrementView('${idJs}')"></video><div class="mt-media-label">▶ MYTUBE VIDEO</div></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div><div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
+        html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="hideCreator('${escAttrJs(videoOwnerUid(v)||"")}')" aria-label="Hide creator" title="Hide creator">•••</button></div><div class="post-video-wrap mt-media"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="metadata" controls playsinline data-vid="${idJs}" onplay="incrementView('${idJs}')"></video><div class="mt-media-label">▶ MYTUBE VIDEO</div></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div><div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
     });
     document.getElementById('postsContainer').innerHTML=html;
 }
@@ -1621,7 +1622,7 @@ function renderFeed(vidsToRender){
 window.deleteVideo=async(id)=>{if(!confirm('Video delete karni hai?'))return;try{await deleteDoc(doc(db,"videos",id));toast("Delete! 🗑️");allVideos=allVideos.filter(v=>v.id!==id);renderFeed();renderShorts();if(!document.getElementById('profilePage').classList.contains('hidden'))renderProfileGrid(currentProfileName);}catch(e){toast("Error: "+e.message);}};
 
 function renderShorts(){
-    shortsList=allVideos.filter(v=>v.type==='short'&&!blockedUids.includes(v.ownerUid||''));
+    shortsList=allVideos.filter(v=>v.type==='short'&&!blockedUids.includes(v.ownerUid||'')&&!hiddenCreatorUids.includes(v.ownerUid||''));
     let el=document.getElementById('shortsWrap'),cont=document.getElementById('shortsFeedContainer');
     if(shortsList.length>0){el.style.display='block';cont.innerHTML=shortsList.map((v,i)=>{let th=getThumb(v);let idJs=escAttrJs(v.id||'');let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'');return`<div style="min-width:120px;height:200px;border-radius:12px;overflow:hidden;background:#000;position:relative" onclick="openShortsPlayer(${i})"><video src="${urlH}" ${thH?`poster="${thH}"`:''} muted preload="metadata" data-vid="${idJs}" style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;bottom:0;left:0;right:0;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,0.8));color:#fff;font-size:12px"><b>${tH}</b><br><small>❤️ ${esc(v.likes||0)} • 👁️ ${esc(v.views||0)}</small></div></div>`;}).join('');}else{el.style.display='none';}
 }
@@ -1694,6 +1695,7 @@ window.copyLink=()=>{navigator.clipboard.writeText(shareUrl);toast("Link Copied!
 
 window.openMyProfile=()=>{if(!currentUser)return toast("Login karo!");showProfileData(currentName,currentPic,currentBio,currentUsername,true,currentUser.uid);};
 window.openProfile=(name)=>{if(!name)return;let u=allUsers.find(x=>x.name===name);if(u)showProfileData(u.name,u.pic,u.bio,u.username,u.uid===currentUser?.uid,u.uid);else toast("User not found");};
+window.hideCreator=uid=>{if(!currentUser)return toast('Login to manage your feed');if(!uid||uid===currentUser.uid)return toast('You cannot hide your own account');if(!confirm('Hide this creator? Their posts and Shorts will be removed from your feed on this device.'))return;if(!hiddenCreatorUids.includes(uid))hiddenCreatorUids.push(uid);localStorage.setItem('klyro_hidden_creators',JSON.stringify(hiddenCreatorUids));renderFeed();renderShorts();toast('Creator hidden on this device');};
 function showProfileData(name,pic,bio,username,isMe,uid){
     ['mainFeed','savedPage','statusMakerPage','trendingPage','watchLaterPage','blockedPage'].forEach(id=>{let e=document.getElementById(id);if(e)e.classList.add('hidden');});
     document.getElementById('profilePage').classList.remove('hidden');
