@@ -4,7 +4,7 @@ const {
   assertSucceeds,
   assertFails
 } = require("@firebase/rules-unit-testing");
-const { doc, setDoc, addDoc, collection, updateDoc } = require("firebase/firestore");
+const { doc, setDoc, addDoc, collection, updateDoc, getDoc, deleteDoc } = require("firebase/firestore");
 
 let env;
 before(async () => {
@@ -97,6 +97,24 @@ describe("Isolated candidate rules: messages", () => {
     await assertFails(updateDoc(doc(alice, "messages/m2"), { reaction: { admin: true } }));
   });
 
+  it("restricts message reads to the two participants and deletion to the sender", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "messages/private"), {
+        from: "alice", to: "bob", type: "text", text: "Private",
+        created: 200, read: false, reaction: null, replyTo: null
+      });
+    });
+    const alice = env.authenticatedContext("alice").firestore();
+    const bob = env.authenticatedContext("bob").firestore();
+    const mallory = env.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(alice, "messages/private")));
+    await assertSucceeds(getDoc(doc(bob, "messages/private")));
+    await assertFails(getDoc(doc(mallory, "messages/private")));
+    await assertFails(deleteDoc(doc(bob, "messages/private")));
+    await assertFails(deleteDoc(doc(mallory, "messages/private")));
+    await assertSucceeds(deleteDoc(doc(alice, "messages/private")));
+  });
+
   it("prevents participants from changing message identity fields", async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       await setDoc(doc(ctx.firestore(), "messages/m1"), {
@@ -181,6 +199,40 @@ describe("Isolated candidate rules: calls", () => {
     await assertSucceeds(updateDoc(doc(alice, "calls/missed"), { status: "missed" }));
     await assertFails(updateDoc(doc(bob, "calls/closed"), { status: "missed" }));
     await assertFails(updateDoc(doc(mallory, "calls/end"), { status: "ended" }));
+  });
+
+  it("restricts call reads to participants and call deletion to the caller", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "calls/private"), {
+        from: "alice", to: "bob", type: "audio", status: "ringing",
+        offer, created: 300
+      });
+    });
+    const alice = env.authenticatedContext("alice").firestore();
+    const bob = env.authenticatedContext("bob").firestore();
+    const mallory = env.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(alice, "calls/private")));
+    await assertSucceeds(getDoc(doc(bob, "calls/private")));
+    await assertFails(getDoc(doc(mallory, "calls/private")));
+    await assertFails(deleteDoc(doc(bob, "calls/private")));
+    await assertFails(deleteDoc(doc(mallory, "calls/private")));
+    await assertSucceeds(deleteDoc(doc(alice, "calls/private")));
+  });
+
+  it("rejects malformed call answers and changes to the original offer", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "calls/answer"), {
+        from: "alice", to: "bob", type: "video", status: "ringing",
+        offer, created: 400
+      });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bob, "calls/answer"), {
+      status: "accepted", answer: { type: "answer", sdp: "" }
+    }));
+    await assertFails(updateDoc(doc(bob, "calls/answer"), {
+      status: "accepted", answer, offer: { type: "offer", sdp: "changed" }
+    }));
   });
 
   it("prevents call participants from changing caller, recipient, or call type", async () => {
