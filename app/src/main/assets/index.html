@@ -459,6 +459,7 @@ body.dark .topic-discovery{background:#171923;border-color:#292d3b}body.dark .to
     <div class="main-tabs">
         <button id="tabForYou" class="main-tab active" onclick="switchFeedTab('foryou')">For You</button>
         <button id="tabFollowing" class="main-tab" onclick="switchFeedTab('following')">Following</button>
+        <button id="tabLatest" class="main-tab" onclick="switchFeedTab('latest')">Latest</button>
     </div>
     <div class="category-bar" id="categoryBar"></div>
     <div id="topicDiscovery" class="topic-discovery" style="display:none"></div>
@@ -1089,30 +1090,35 @@ window.filterByCategory = (cat) => {
 
 window.switchFeedTab = (tab) => {
     currentFeedTab = tab;
-    if(tab === 'foryou') {
-        document.getElementById('tabForYou').classList.add('active');
-        document.getElementById('tabFollowing').classList.remove('active');
-        document.getElementById('storiesWrap').style.display = 'flex';
-        document.getElementById('categoryBar').style.display = 'flex';
+    ['tabForYou','tabFollowing','tabLatest'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('active');});
+    const active=document.getElementById(tab==='foryou'?'tabForYou':tab==='following'?'tabFollowing':'tabLatest');
+    if(active)active.classList.add('active');
+    const stories=document.getElementById('storiesWrap'),cats=document.getElementById('categoryBar');
+    const trending=document.getElementById('trendingStrip'),suggested=document.getElementById('suggestedWrap');
+    if(tab==='foryou'){
+        if(stories)stories.style.display='flex';
+        if(cats)cats.style.display='flex';
         filterByCategory(currentCategory);
-        if(typeof renderTrendingStrip === 'function') renderTrendingStrip();
-        if(typeof renderSuggested === 'function') renderSuggested();
-    } else {
-        document.getElementById('tabFollowing').classList.add('active');
-        document.getElementById('tabForYou').classList.remove('active');
-        document.getElementById('storiesWrap').style.display = 'none';
-        document.getElementById('shortsWrap').style.display = 'none';
-        document.getElementById('categoryBar').style.display = 'none';
-        document.getElementById('trendingStrip').style.display = 'none';
-        document.getElementById('suggestedWrap').style.display = 'none';
-        let fVids = allVideos.filter(v => {
-            if(v.ownerUid) return myFollowingIds.includes(v.ownerUid);
-            let u = allUsers.find(x => x.name === v.owner);
-            return u && myFollowingIds.includes(u.uid);
-        });
-        renderFeed(fVids);
-        if(fVids.length === 0) document.getElementById('postsContainer').innerHTML = '<p style="text-align:center;padding:40px;color:#888">Tusi hun tak kise nu follow nahi kitta.<br><br>Kise di profile te jao te <b>Follow</b> dabao!</p>';
+        if(typeof renderTrendingStrip==='function')renderTrendingStrip();
+        if(typeof renderSuggested==='function')renderSuggested();
+        return;
     }
+    if(stories)stories.style.display='none';
+    if(cats)cats.style.display='none';
+    if(trending)trending.style.display='none';
+    if(suggested)suggested.style.display='none';
+    const shorts=document.getElementById('shortsWrap');if(shorts)shorts.style.display='none';
+    if(tab==='latest'){
+        renderFeed();
+        return;
+    }
+    const fVids=allVideos.filter(v=>{
+        if(v.ownerUid)return myFollowingIds.includes(v.ownerUid);
+        const u=allUsers.find(x=>x.name===v.owner);
+        return u&&myFollowingIds.includes(u.uid);
+    });
+    renderFeed(fVids);
+    if(fVids.length===0)document.getElementById('postsContainer').innerHTML='<p style="text-align:center;padding:40px;color:#888">You are not following anyone yet.<br><br>Visit a creator profile and tap <b>Follow</b> to see their posts here.</p>';
 };
 
 const IC={
@@ -1535,6 +1541,7 @@ function feedRelevanceScore(v){
 function renderFeed(vidsToRender){
     let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type)).filter(v=>{if(blockedUids.includes(v.ownerUid||''))return false;let owner=allUsers.find(u=>u.uid===v.ownerUid);return !owner||owner.isPrivate!==true||(currentUser&&v.ownerUid===currentUser.uid)||myFollowingIds.includes(v.ownerUid);});
     if(!vidsToRender&&currentFeedTab==='foryou')vids=vids.slice().sort((a,b)=>feedRelevanceScore(b)-feedRelevanceScore(a));
+    else if(!vidsToRender&&currentFeedTab==='latest')vids=vids.slice().sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
     if(vids.length===0)html='<div class="feed-empty"><div class="feed-empty-icon">✨</div><b>Your next favourite creator is waiting</b><p>Explore topics, watch videos and follow creators to personalise your feed.</p></div>';
     vids.forEach(v=>{
         let timeAgo=v.created?new Date(v.created).toLocaleDateString():'Recently';
