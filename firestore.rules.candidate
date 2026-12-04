@@ -198,7 +198,6 @@ service cloud.firestore {
         && validInitialReadState()
         && request.resource.data.text is string
         && request.resource.data.created is number
-        && request.resource.data.read == false
         && request.resource.data.keys().hasOnly([
           'from', 'to', 'type', 'text', 'created', 'read',
           'reaction', 'replyTo', 'share', 'image', 'url', 'duration'
