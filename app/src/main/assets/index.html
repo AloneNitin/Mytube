@@ -1506,7 +1506,7 @@ async function loadNotifications(){
         if(bell){let old=bell.querySelector('.notif-badge');if(old)old.remove();if(unread>0){let b=document.createElement('span');b.className='notif-badge';b.innerText=unread;bell.appendChild(b);}}
         let el=document.getElementById('notifList');if(!el)return;
         if(list.length===0){el.innerHTML='<p style="text-align:center;color:#888;padding:20px">No notifications yet</p>';return;}
-        el.innerHTML=list.map(n=>{let fromH=esc(n.from||'');let text=n.type==='like'?`<b>${fromH}</b> liked your video`:n.type==='follow'?`<b>${fromH}</b> started following you`:n.type==='comment'?`<b>${fromH}</b> commented on your video`:`<b>${fromH}</b> sent you a message`;let bg=n.read?'transparent':'#fff8e1';return`<div style="padding:12px;border-bottom:1px solid #eee;background:${bg};font-size:14px">${text}<br><small style="color:#888">${new Date(n.created).toLocaleString()}</small></div>`;}).join('');
+        el.innerHTML=list.map(n=>{let fromH=esc(n.from||'');let text=n.type==='like'?`<b>${fromH}</b> liked your video`:n.type==='follow'?`<b>${fromH}</b> started following you`:n.type==='comment'?`<b>${fromH}</b> commented on your video`:n.type==='mention'?`<b>${fromH}</b> mentioned you in a post`:`<b>${fromH}</b> sent you a message`;let bg=n.read?'transparent':'#fff8e1';return`<div style="padding:12px;border-bottom:1px solid #eee;background:${bg};font-size:14px">${text}<br><small style="color:#888">${new Date(n.created).toLocaleString()}</small></div>`;}).join('');
         for(let n of list){if(!n.read)updateDoc(doc(db,"notifications",n.id),{read:true}).catch(()=>{});}
     }catch(e){}
 }
@@ -2414,6 +2414,22 @@ window.chooseUploadMention=(username)=>{
     const box=document.getElementById('vMentionSuggestions');if(box){box.style.display='none';box.innerHTML='';}
     input.focus();
 };
+async function notifyMentionedCreators(mentionText){
+    if(!currentUser||!mentionText)return;
+    const handles=[...new Set(Array.from(mentionText.matchAll(/@([\\w.]{1,30})/g),m=>m[1].toLowerCase()))];
+    if(!handles.length)return;
+    const recipients=new Map();
+    for(const user of allUsers){
+        if(!user.uid||user.uid===currentUser.uid)continue;
+        const username=String(user.username||'').replace(/^@/,'').toLowerCase();
+        if(handles.includes(username))recipients.set(user.uid,user);
+    }
+    for(const user of recipients.values()){
+        try{await addDoc(collection(db,'notifications'),{to:user.uid,from:currentName,fromUid:currentUser.uid,type:'mention',message:'mentioned you in a post',read:false,created:Date.now()});}
+        catch(error){console.warn('Mention notification could not be delivered',error);}
+    }
+}
+
 window.uploadVideo=async()=>{
     if(!currentUser)return toast("Login karo!");
     let title=document.getElementById('vTitle').value.trim();
@@ -2465,7 +2481,7 @@ window.uploadVideo=async()=>{
             type,category:cat,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,
             likes:0,views:0,created:Date.now()
         });
-        awardCoins(10);
+        await notifyMentionedCreators(mentions);\n        awardCoins(10);
         toast("Upload ho gaya! 🎉 +10 Coins");
         closeUpload();
         document.getElementById('vTitle').value='';
