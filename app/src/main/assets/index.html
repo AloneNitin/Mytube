@@ -1586,6 +1586,28 @@ async function loadSplitProfile(uid){
     };
 }
 
+// UID-keyed public creator directory reader. Keep isolated until profile backfill and
+// production rules are coordinated; do not replace loadUsers() during the legacy period.
+async function loadPublicDirectory(){
+    const snap=await getDocs(query(collection(db,"public_profiles"),limit(100)));
+    return snap.docs.map(d=>{
+        const p=d.data()||{};
+        const uid=String(p.uid||"");
+        // Require the document key and stored UID to agree; never merge mismatched identities.
+        if(!uid||uid!==d.id)return null;
+        return {
+            id:uid,
+            uid,
+            name:typeof p.name==="string"?p.name:"",
+            username:typeof p.username==="string"?p.username:"",
+            pic:typeof p.pic==="string"?p.pic:"",
+            bio:typeof p.bio==="string"?p.bio:"",
+            isPrivate:p.isPrivate===true,
+            verified:p.verified===true
+        };
+    }).filter(Boolean);
+}
+
 async function loadUsers(){try{const s=await getDocs(query(collection(db,"users"),limit(100)));allUsers=s.docs.map(d=>({id:d.id,...d.data()}));}catch(e){}}
 
 function mapBotVideo(v){
