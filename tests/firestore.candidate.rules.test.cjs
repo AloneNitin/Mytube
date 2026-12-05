@@ -749,10 +749,10 @@ describe("Isolated candidate rules: calls", () => {
     await assertFails(setDoc(doc(owner, "relationship_views/alice/followers/bob"), {
       uid: "bob"
     }));
-    await assertFails(setDoc(doc(owner, "relationship_views/alice/summary"), {
+    await assertFails(setDoc(doc(owner, "relationship_views/alice/summaries/main"), {
       followers: 999999, following: 0
     }));
-    await assertFails(updateDoc(doc(owner, "relationship_views/alice/summary"), {
+    await assertFails(updateDoc(doc(owner, "relationship_views/alice/summaries/main"), {
       followers: 999999
     }));
   });
