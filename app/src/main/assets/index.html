@@ -653,6 +653,77 @@ body.dark .nav-item.active,body.dark .nav-item[aria-current="page"]{background:#
 body.dark .sheet{background:var(--klyro-surface);border-color:var(--klyro-line)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
+
+/* ===== KLYRO DESIGN SYSTEM PASS 02: creation, viewing and full-screen flows ===== */
+.full-page{background:var(--klyro-bg);color:var(--klyro-text);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.page-topbar{min-height:60px;padding:10px 16px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--klyro-line);box-shadow:0 2px 12px rgba(20,35,70,.035);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.page-topbar h2{font-size:17px;font-weight:800;letter-spacing:-.4px;color:var(--klyro-text)}
+.page-topbar>button{width:40px;height:40px;border-radius:13px;background:var(--klyro-surface-2);color:var(--klyro-text)}
+.saved-tabs{background:var(--klyro-surface);border-color:var(--klyro-line)}
+.saved-tab{font-weight:750;color:var(--klyro-muted);padding:14px 10px}
+.saved-tab.active{color:var(--klyro-primary);border-bottom:2px solid var(--klyro-primary)}
+.saved-list{padding:12px;max-width:760px;margin:0 auto}
+.admin-card{background:var(--klyro-surface);color:var(--klyro-text);border:1px solid var(--klyro-line);border-radius:16px;padding:15px;box-shadow:var(--klyro-shadow-soft)}
+#uploadChoice{max-width:620px;margin:0 auto}
+#uploadChoice .sheet-header{font-size:18px}
+#uploadChoice .sheet-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start;padding:18px}
+#uploadChoice .sheet-content button{min-height:112px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:var(--klyro-surface)!important;color:var(--klyro-text)!important;border:1px solid var(--klyro-line)!important;border-radius:18px!important;box-shadow:var(--klyro-shadow-soft)!important;font-size:14px!important}
+#uploadChoice .sheet-content button:before{content:"＋";width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:#edf2ff;color:#386de0;font-size:24px;font-weight:500}
+#uploadChoice .sheet-content button:active{box-shadow:0 2px 8px rgba(25,39,75,.08)!important}
+#shortsPlayer .sp-top{padding-left:16px;padding-right:16px}
+#shortsPlayer .sp-top button{width:42px;height:42px;border:1px solid rgba(255,255,255,.12)}
+#shortsPlayer .sp-mode-tabs{top:calc(58px + env(safe-area-inset-top));}
+#shortsPlayer .sp-mode-tabs button{min-height:38px;padding:8px 15px;border-radius:999px;background:rgba(20,22,32,.48);border:1px solid rgba(255,255,255,.14);color:#f5f7ff;font-weight:750;backdrop-filter:blur(12px)}
+#shortsPlayer .sp-mode-tabs button.active{background:rgba(255,255,255,.94);color:#182033}
+#shortsPlayer .sp-btn-group button{border:1px solid rgba(255,255,255,.16);box-shadow:0 5px 18px rgba(0,0,0,.14)}
+#shortsPlayer .sp-progress{height:3px;background:rgba(255,255,255,.22)}
+#shortsPlayer .sp-progress-fill{background:linear-gradient(90deg,#15c4d5,#547bff,#b15ce8)}
+#storyViewer{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:#080910}
+#storyViewer #svProgressBars>div{height:3px!important;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.32)}
+#storyViewer .story-owner-hit{border-radius:14px;padding:5px 7px}
+#storyViewer #svOwnerPic{width:36px!important;height:36px!important;border:2px solid rgba(255,255,255,.9);object-fit:cover}
+#storyViewer button{min-width:40px;min-height:40px;border-radius:13px}
+.call-overlay{background:radial-gradient(ellipse at 50% 32%,#253d66 0%,#151d35 48%,#090d19 100%);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.call-top{padding:18px 18px}
+.call-top .call-type-label{letter-spacing:1.3px;font-size:11px;color:#d7e4ff}
+.call-top button{width:42px!important;height:42px!important;border:1px solid rgba(255,255,255,.15)!important;backdrop-filter:blur(12px)}
+.call-body{padding:24px 20px}
+.call-avatar{width:132px;height:132px;border:3px solid rgba(255,255,255,.35);box-shadow:0 12px 48px rgba(30,125,255,.28)}
+.call-name{font-size:25px;letter-spacing:-.7px}
+.call-status{color:#c3cce0;font-size:14px}
+.call-controls{gap:18px;flex-wrap:wrap;justify-content:center}
+.call-btn{width:62px;height:62px;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.call-btn.end,.call-btn.reject{background:linear-gradient(145deg,#ff5d68,#df253f)}
+.call-btn.accept{background:linear-gradient(145deg,#35d399,#0d9d6b)}
+.call-btn.mute,.call-btn.video-toggle{background:rgba(255,255,255,.14);backdrop-filter:blur(12px)}
+#editProfileSheet{background:var(--klyro-surface);color:var(--klyro-text);border:1px solid var(--klyro-line)}
+#editProfileSheet input:not([type=file]),#editProfileSheet textarea{background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;border-color:var(--klyro-line)!important;min-height:46px}
+#editProfileSheet button[onclick="saveProfile()"]{background:linear-gradient(110deg,#168bdc,#466df1 58%,#7658e8)!important;min-height:48px;font-weight:800}
+#relationshipPanel{background:var(--klyro-surface);color:var(--klyro-text);border:1px solid var(--klyro-line)}
+.rel-tabs{border-color:var(--klyro-line)}
+.rel-tabs button{min-height:48px;font-weight:750}
+.rel-tabs button.active{color:var(--klyro-primary);border-color:var(--klyro-primary)}
+.rel-search{background:var(--klyro-surface-2);color:var(--klyro-text);border:1px solid var(--klyro-line);min-height:44px}
+.rel-user{border-bottom:1px solid var(--klyro-line)}
+.rel-user-action{min-height:38px;border-radius:11px;background:linear-gradient(110deg,#168bdc,#466df1);font-weight:750}
+.rel-user-action.is-following{background:var(--klyro-surface-2);color:var(--klyro-text);border:1px solid var(--klyro-line)}
+body.dark .full-page,body.dark .page-topbar,body.dark .saved-tabs{background:var(--klyro-bg);color:var(--klyro-text);border-color:var(--klyro-line)}
+body.dark .page-topbar h2{color:var(--klyro-text)}
+body.dark .page-topbar>button{background:var(--klyro-surface-2);color:var(--klyro-text)}
+body.dark .saved-tab{color:var(--klyro-muted)}
+body.dark .saved-tab.active{color:#83aaff;border-color:#83aaff}
+body.dark .admin-card{background:var(--klyro-surface);color:var(--klyro-text);border-color:var(--klyro-line)}
+body.dark #uploadChoice .sheet-content button{background:var(--klyro-surface)!important;color:var(--klyro-text)!important;border-color:var(--klyro-line)!important}
+body.dark #uploadChoice .sheet-content button:before{background:#253452;color:#a9c6ff}
+body.dark #editProfileSheet{background:var(--klyro-surface);color:var(--klyro-text)}
+body.dark #editProfileSheet input:not([type=file]),body.dark #editProfileSheet textarea{background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;border-color:var(--klyro-line)!important}
+body.dark #relationshipPanel{background:var(--klyro-surface);color:var(--klyro-text);border-color:var(--klyro-line)}
+body.dark .rel-tabs{border-color:var(--klyro-line)}
+body.dark .rel-user{border-color:var(--klyro-line)}
+body.dark .rel-user-action.is-following{background:var(--klyro-surface-2);color:var(--klyro-text);border-color:var(--klyro-line)}
+@media(max-width:380px){#uploadChoice .sheet-content{grid-template-columns:1fr 1fr;gap:8px;padding:12px}#uploadChoice .sheet-content button{min-height:98px!important;padding:12px!important;font-size:12px!important}.call-controls{gap:12px}.call-btn{width:56px;height:56px}}
+@media(min-width:760px){#storyViewer .story-owner-hit{max-width:680px;margin-left:auto;margin-right:auto;width:100%}}
+
 </style>
 </head>
 <body>
