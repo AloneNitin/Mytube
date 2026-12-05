@@ -4811,104 +4811,6 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
  <div class="page-topbar"><button onclick="closePublicStore()">‹</button><h2>Store</h2><span></span></div>
  <div id="publicStoreContent" style="padding:16px;max-width:680px;margin:auto"></div>
 </div>
-</body>
-</html</script>
-<div id="klyroDownloadsSheet" class="sheet" style="z-index:6400"><div class="sheet-header">Downloads <span class="sheet-close" onclick="closeKlyroDownloads()">✕</span></div><div class="sheet-content" style="padding:12px 14px"><p style="font-size:12px;color:var(--muted,#888);margin:2px 2px 12px">Media saved by Klyro on this device. Downloaded files remain in your phone's Downloads/Klyro folder.</p><div id="klyroDownloadsList" aria-live="polite"></div></div></div>
-<div id="relationshipSheet" onclick="if(event.target===this)closeRelationshipList()"><section id="relationshipPanel"><div style="padding:16px;text-align:center;border-bottom:1px solid #eee"><b id="relTitle">Followers</b><button onclick="closeRelationshipList()" style="float:right">×</button></div><div class="rel-tabs"><button id="relFollowersTab" class="active" onclick="switchRelationshipList('followers')">Followers</button><button id="relFollowingTab" onclick="switchRelationshipList('following')">Following</button></div><input id="relSearch" class="rel-search" placeholder="Search people" oninput="filterRelationshipList()"><div id="relList" class="rel-list">Loading…</div></section></div><div id="followRequestsSheet" class="sheet" style="z-index:6300"><div class="sheet-header">Follow requests <span class="sheet-close" onclick="closeFollowRequests()">×</span></div><div class="sheet-content" id="followRequestsList" style="padding:14px">Loading…</div></div>
-<div id="cameraStudio" style="display:none;position:fixed;inset:0;z-index:7000;background:#090909;color:white;flex-direction:column">
- <div style="display:flex;align-items:center;justify-content:space-between;padding:14px"><button onclick="closeCameraStudio()" style="font-size:24px;color:white">×</button><b>Klyro Camera Studio</b><button onclick="flipCamera()" style="font-size:20px;color:white">🔄</button></div>
- <div style="position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden">
-  <video id="studioVideo" autoplay muted playsinline style="width:100%;height:100%;object-fit:contain"></video>
-  <div id="cameraRecordTimer" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);background:#e11d48;padding:6px 12px;border-radius:20px;display:none;font-size:12px">● REC</div>
- </div>
- <div style="padding:14px;background:#111">
-  <div style="display:flex;gap:9px;overflow-x:auto;padding-bottom:14px">
-   <button onclick="changeCameraFilter('none',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Original</button>
-   <button onclick="changeCameraFilter('warm',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Warm</button>
-   <button onclick="changeCameraFilter('cool',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Cool</button>
-   <button onclick="changeCameraFilter('mono',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">B&W</button>
-   <button onclick="changeCameraFilter('vintage',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Vintage</button>
-   <button onclick="changeCameraFilter('vivid',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Vivid</button>
-   <button onclick="changeCameraFilter('soft',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Soft</button>
-  </div>
-  <div style="display:flex;align-items:center;justify-content:center;gap:25px">
-   <button onclick="closeCameraStudio()" style="color:#ddd;font-size:13px">Cancel</button>
-   <button id="cameraRecordButton" onclick="toggleCameraRecord()" style="width:68px;height:68px;border-radius:50%;border:5px solid white;background:#e11d48;box-shadow:0 0 0 4px #777"></button>
-   <span style="font-size:12px;color:#ccc">Record video</span>
-  </div>
- </div>
-</div>
-<div id="klyroNetworkNotice" role="status" aria-live="polite"><span id="klyroNetworkNoticeText">Connection status</span><button type="button" id="klyroOfflineAction" onclick="setKlyroOfflineMode(!window.klyroOfflineMode)" style="display:none;border-radius:18px;padding:7px 10px;background:#fff;color:#1d4ed8;font-weight:800;white-space:nowrap">Use Offline Mode</button><button type="button" id="klyroNetworkNoticeDismiss" aria-label="Dismiss network notice">Dismiss</button></div>
-<script>
-(function(){
-  var notice=document.getElementById('klyroNetworkNotice');
-  var message=document.getElementById('klyroNetworkNoticeText');
-  var dismiss=document.getElementById('klyroNetworkNoticeDismiss');
-  if(!notice||!message||!dismiss)return;
-  function showNetworkState(){
-    if(typeof window.updateKlyroNetworkNotice==='function')window.updateKlyroNetworkNotice();
-    if(navigator.onLine===false&&!window.klyroOfflineMode&&typeof window.setKlyroOfflineMode==='function')window.setKlyroOfflineMode(true);
-    if(navigator.onLine===true&&window.klyroOfflineMode){notice.style.display='flex';}else if(navigator.onLine===true)setTimeout(function(){notice.style.display='none';},3500);
-  }
-  function hideNotice(){notice.style.display='none';}
-  window.addEventListener('offline',showNetworkState);
-  window.addEventListener('online',showNetworkState);
-  dismiss.addEventListener('click',hideNotice);
-  if(navigator.onLine===false)showNetworkState();
-})();
-</script>
-<div id="klyroRuntimeErrorNotice" role="alert" aria-live="assertive" style="display:none;position:fixed;left:12px;right:12px;bottom:76px;z-index:100001;background:#7f1d1d;color:#fff;padding:13px 15px;border-radius:12px;box-shadow:0 5px 22px rgba(0,0,0,.24);font-size:13px;line-height:1.45"><span id="klyroRuntimeErrorText">Something went wrong. Please try again.</span><button id="klyroRuntimeErrorDismiss" type="button" style="float:right;color:#fff;font-weight:700;padding-left:12px" aria-label="Dismiss error notice">Dismiss</button></div>
-<script>
-(function(){
-  var box=document.getElementById('klyroRuntimeErrorNotice');
-  var close=document.getElementById('klyroRuntimeErrorDismiss');
-  if(!box||!close)return;
-  var lastShown=0;
-  function report(){
-    var now=Date.now();
-    if(now-lastShown<8000)return;
-    lastShown=now;
-    box.style.display='block';
-  }
-  close.addEventListener('click',function(){box.style.display='none';});
-  window.addEventListener('error',function(){report();});
-  window.addEventListener('unhandledrejection',function(){report();});
-})();
-</script>
-
-<script>
-/* Klyro lifecycle guard: persist lightweight work and stop media in background. */
-(function(){
-  let backgroundHandled=false;
-  window.klyroHandleAppBackground=function(){
-    if(backgroundHandled)return;
-    backgroundHandled=true;
-    try{if(typeof saveKlyroUploadDraft==='function')saveKlyroUploadDraft();}catch(e){console.warn('Draft checkpoint skipped',e);}
-    try{if(typeof flushCoinsToServer==='function')flushCoinsToServer();}catch(e){console.warn('Pending coin sync deferred',e);}
-    try{if(typeof pruneLocalStorage==='function')pruneLocalStorage();}catch(e){}
-    document.querySelectorAll('video,audio').forEach(function(media){
-      if(media.closest('.call-overlay.open'))return;
-      try{media.pause();}catch(e){}
-    });
-    document.documentElement.classList.add('klyro-app-background');
-  };
-  window.klyroHandleAppForeground=function(){
-    backgroundHandled=false;
-    document.documentElement.classList.remove('klyro-app-background');
-    try{if(typeof updateKlyroNetworkNotice==='function')updateKlyroNetworkNotice();}catch(e){}
-    window.dispatchEvent(new Event('klyro:foreground'));
-    // Deliberately do not autoplay media after returning; user resumes playback.
-  };
-  document.addEventListener('visibilitychange',function(){
-    if(document.visibilityState==='hidden')window.klyroHandleAppBackground();
-    else window.klyroHandleAppForeground();
-  });
-  window.addEventListener('pagehide',window.klyroHandleAppBackground);
-  window.addEventListener('pageshow',window.klyroHandleAppForeground);
-})();
-</script>
-</body>
-</html>
 <script>
 (function(){
  window.openAppPrivacyTools=function(){
@@ -4930,5 +4832,6 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
  };
 })();
 </script>
-
 <script>window.openKlyroAppLockSettings=function(){if(window.KlyroAppLock&&KlyroAppLock.openSettings)KlyroAppLock.openSettings();else toast("App lock is available in the Android app.",{type:"info"});};</script>
+</body>
+</html>
