@@ -175,3 +175,12 @@ The candidate follow rules are intentionally incompatible with the current clien
 ### Activation gate
 
 The candidate contract has emulator coverage for public follow creation, private request acceptance, rejection of strangers, approved-follower private-video/story access, and the additional Close Friends restriction. The live client is not migrated, so these candidate rules must remain unpublished. Do not paste or deploy them to the Firebase console yet.
+
+
+## Feed query compatibility finding (2026-12-05)
+
+A source-level check confirms the current client still loads the home feed with an unscoped query: `getDocs(query(collection(db, "videos"), orderBy("created", "desc"), limit(30)))` in `app/src/main/assets/index.html` (around line 1597). The candidate video read rule makes access depend on each document owner's public/private profile and the viewer's deterministic follow edge. Firestore rules do not act as result filters, so this mixed, unscoped query is not compatible with that rule model and must not be enabled against the candidate rules.
+
+A new candidate emulator test now checks the boundary directly: an unscoped mixed feed query is denied, while a creator-scoped query for a public creator is allowed. The next client migration must build the feed from individually authorized creator queries (or a trusted feed endpoint), merge/sort the results locally, and separately handle the viewer's own content. It must not fetch all videos and hide private items only in JavaScript.
+
+This is a compatibility proof and migration requirement, not a client fix. The production query and production rules remain unchanged.
