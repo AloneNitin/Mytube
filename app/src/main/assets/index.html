@@ -810,7 +810,7 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
     <div class="msg-list-header">
       <button onclick="closeMessagesPage()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
       <h2>Messages</h2>
-      <button onclick="__dm.newChat()" style="color:#0095f6;font-size:14px;font-weight:600">New ✏️</button>
+      <div style="display:flex;gap:10px;align-items:center"><button onclick="__dm.openLockedChats()" title="Open locked chats" style="color:#596579;font-size:13px;font-weight:700">🔒 Locked</button><button onclick="__dm.newChat()" style="color:#0095f6;font-size:14px;font-weight:600">New ✏️</button></div>
     </div>
     <div style="display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid #eee">
       <button id="dmPrimaryTab" onclick="__dm.switchInbox('primary')" style="flex:1;padding:9px;border-radius:9px;background:#eaf2ff;color:#1769e0;font-weight:700">Chats</button>
@@ -825,7 +825,7 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
       <img id="msgChatPic" class="chat-avatar" src="https://i.pravatar.cc/100" onclick="__dm.openPeerProfile()" style="cursor:pointer">
       <div class="chat-info" onclick="__dm.openPeerProfile()" style="cursor:pointer"><b id="msgChatWith">Chat</b><small id="msgChatStatus"></small></div>
       <div class="call-actions">
-        <button onclick="__dm.toggleChatSearch()" title="Search messages">⌕</button>
+        <button onclick="__dm.toggleCurrentChatLock()" title="Lock or unlock this chat">🔒</button><button onclick="__dm.toggleChatSearch()" title="Search messages">⌕</button>
         <button onclick="__dm.blockPeer()" title="Block user">🚫</button>
         <button onclick="__dm.call('audio')"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-phone"/></svg></button>
         <button onclick="__dm.call('video')"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-video"/></svg></button>
@@ -3163,7 +3163,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         showList();
         loadUsers().then(()=>{if(!$('msgPage').classList.contains('hidden'))renderList();});
     }
-    function closePage(){stopChat();stopList();$('msgPage').classList.add('hidden');$('emojiPicker').classList.remove('open');$('mainFeed').classList.remove('hidden');}
+    function closePage(){stopChat();stopList();lockedView=false;lockedUnlocked=false;clearTimeout(lockIdleTimer);$('msgPage').classList.add('hidden');$('emojiPicker').classList.remove('open');$('mainFeed').classList.remove('hidden');}
     function showList(){stopChat();$('msgChatView').style.display='none';$('msgListView').style.display='flex';listenList();}
     function stopList(){listUnsubs.forEach(u=>u());listUnsubs=[];}
     function listenList(){
@@ -3207,9 +3207,9 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         const groups=requestGroups();
         const requests=groups.filter(e=>e.incoming&&!e.accepted&&!e.ignored&&!e.messages.some(m=>m.from===ME()&&!['request_accepted','request_ignored'].includes(m.type)));
         $('dmRequestsCount').innerText=requests.length?'('+requests.length+')':'';
-        let chats=groups.filter(e=>!e.ignored&&!requests.some(r=>r.uid===e.uid)).map(e=>({...e,unread:e.messages.filter(m=>m.from===e.uid&&!m.read&&!['request_accepted','request_ignored'].includes(m.type)).length})).filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)).sort((x,y)=>(y.last.created||0)-(x.last.created||0));
+        let lockedIds=readLocked();let chats=groups.filter(e=>!e.ignored&&!requests.some(r=>r.uid===e.uid)).filter(e=>lockedView?lockedIds.includes(e.uid):!lockedIds.includes(e.uid)).map(e=>({...e,unread:e.messages.filter(m=>m.from===e.uid&&!m.read&&!['request_accepted','request_ignored'].includes(m.type)).length})).filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)).sort((x,y)=>(y.last.created||0)-(x.last.created||0));
         let rows=inboxMode==='requests'?requests.filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)):chats;
-        if(!rows.length){c.innerHTML=inboxMode==='requests'?'<div class="msg-empty"><div class="msg-empty-icon">📨</div><b>No message requests</b><p>Messages from new people will appear here</p></div>':'<div class="msg-empty"><div class="msg-empty-icon">💬</div><b>No messages yet</b><p>Tap <b>New</b> or visit a profile to start chatting</p></div>';return;}
+        if(!rows.length){c.innerHTML=lockedView?'<div class="msg-empty"><div class="msg-empty-icon">🔐</div><b>No locked chats</b><p>Lock a conversation from its chat header to hide it here</p></div>':inboxMode==='requests'?'<div class="msg-empty"><div class="msg-empty-icon">📨</div><b>No message requests</b><p>Messages from new people will appear here</p></div>':'<div class="msg-empty"><div class="msg-empty-icon">💬</div><b>No messages yet</b><p>Tap <b>New</b> or visit a profile to start chatting</p></div>';return;}
         c.innerHTML=rows.map(e=>{
             let on=e.u.lastActive&&Date.now()-e.u.lastActive<100000;
             if(inboxMode==='requests')return `<div class="msg-user"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}"></div><div class="msg-user-info"><b>${esc(e.u.name||'User')}</b><div class="msg-preview">${esc(preview(e.last))}</div><small style="color:#888">Message request · ${ago(e.last.created)}</small></div><button onclick="__dm.acceptRequest('${escAttrJs(e.uid)}')" style="background:#1877f2;color:white;padding:8px 11px;border-radius:8px;font-weight:700">Accept</button><button onclick="__dm.ignoreRequest('${escAttrJs(e.uid)}')" style="background:#f1f2f4;color:#444;padding:8px 10px;border-radius:8px;font-weight:700;margin-left:5px">Ignore</button></div>`;
@@ -3232,6 +3232,19 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
             renderList();
         }catch(e){toast('Could not ignore request: '+e.message);}
     }
+    // Device-local hidden chats; this does not encrypt Firestore messages.
+    const lockStore=()=> 'klyro_locked_chats_'+ME();
+    const pinStore=()=> 'klyro_chat_lock_pin_'+ME();
+    const readLocked=()=>{try{return JSON.parse(localStorage.getItem(lockStore())||'[]').filter(x=>typeof x==='string')}catch(e){return []}};
+    const writeLocked=ids=>localStorage.setItem(lockStore(),JSON.stringify([...new Set(ids)]));
+    let lockedView=false,lockedUnlocked=false,lockIdleTimer=null;
+    const refreshLockIdle=()=>{clearTimeout(lockIdleTimer);if(lockedUnlocked)lockIdleTimer=setTimeout(()=>{lockedUnlocked=false;lockedView=false;if(peer&&readLocked().includes(peer))back();},60000);};
+    async function pinDigest(pin,salt){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},base,256);return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');}
+    function askChatPin(){const saved=localStorage.getItem(pinStore());const pin=prompt(saved?'Enter your Klyro chat-lock PIN':'Create a 6–12 digit PIN to hide chats');if(pin===null)return null;if(!/^\\d{6,12}$/.test(pin)){toast('PIN must contain 6 to 12 digits.',{type:'warning'});return null;}return pin;}
+    async function authenticateLockedChats(){if(lockedUnlocked){refreshLockIdle();return true;}if(!window.crypto?.subtle){toast('Secure chat lock is not supported on this device.',{type:'error'});return false;}const saved=localStorage.getItem(pinStore()),pin=askChatPin();if(pin===null)return false;try{if(saved){const record=JSON.parse(saved),salt=Uint8Array.from(atob(record.salt),x=>x.charCodeAt(0));if(await pinDigest(pin,salt)!==record.digest){toast('Incorrect chat-lock PIN.',{type:'error'});return false;}}else{const salt=crypto.getRandomValues(new Uint8Array(16)),digest=await pinDigest(pin,salt);localStorage.setItem(pinStore(),JSON.stringify({salt:btoa(String.fromCharCode(...salt)),digest}));}lockedUnlocked=true;refreshLockIdle();return true;}catch(e){toast('Could not verify the chat-lock PIN.',{type:'error'});return false;}}
+    async function openLockedChats(){if(!await authenticateLockedChats())return;lockedView=true;showList();renderList();}
+    function toggleCurrentChatLock(){if(!peer)return;const ids=readLocked();if(ids.includes(peer)){writeLocked(ids.filter(x=>x!==peer));toast('Chat removed from Locked chats.',{type:'success'});}else{writeLocked(ids.concat(peer));toast('Chat hidden in Locked chats.',{type:'success'});}lockedView=false;showList();}
+    document.addEventListener("pointerdown",()=>{if(lockedUnlocked)refreshLockIdle();});
     // ---------- CHAT ----------
     let chatSearchOpen=false,chatSearchTerm='';
     function toggleChatSearch(force){
@@ -3246,6 +3259,8 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     window.setChatTheme=(theme)=>{if(!CHAT_THEME_PALETTES[theme])return;const uid=peer||'default';try{localStorage.setItem('klyro_chat_theme_'+uid,theme);}catch(e){}applyChatTheme(theme);};
     function applyChatTheme(theme){const p=CHAT_THEME_PALETTES[theme]||CHAT_THEME_PALETTES.default;const box=document.getElementById('msgChatMessages');if(box){box.style.background=p.bg;box.querySelectorAll('.msg-me .msg-bubble').forEach(e=>{e.style.background=p.mine;e.style.color=theme==='ocean'||theme==='sunset'||theme==='forest'||theme==='lavender'?'#fff':'';});box.querySelectorAll('.msg-other .msg-bubble').forEach(e=>{e.style.background=p.other;e.style.color='#222';});}const sel=document.getElementById('chatThemeSetting');if(sel)sel.value=theme;}
     function openChat(uid){
+        if(readLocked().includes(uid)&&!lockedUnlocked){toast('Open Locked chats and verify your PIN first.',{type:'warning'});return;}
+        if(lockedUnlocked)refreshLockIdle();
         if(!currentUser)return toast('Login karo!');
         stopChat();peer=uid;firstRender=true;wasTyping=false;try{applyChatTheme(localStorage.getItem('klyro_chat_theme_'+uid)||'default');}catch(e){applyChatTheme('default');}
         let u=user(uid);
@@ -3305,7 +3320,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(!peer)return;let un=curMsgs.filter(m=>m.from===peer&&!m.read);
         for(let m of un){try{await updateDoc(doc(db,'messages',m.id),{read:true});}catch(e){}}
     }
-    function back(){showList();}
+    function back(){showList();if(lockedView&&lockedUnlocked)refreshLockIdle();}
     function openPeerProfile(){if(!peer)return;let u=user(peer);closePage();openProfile(u.name);}
     function blockPeer(){
         if(!peer||!currentUser)return;
@@ -3588,7 +3603,7 @@ function autoHideCallUI(){
     document.addEventListener('click',e=>{let p=$('emojiPicker');if(p&&p.classList.contains('open')&&!p.contains(e.target)&&!e.target.closest('.msg-emoji-btn'))p.classList.remove('open');});
 
     window.__dm={newChat:()=>openPicker('chat'),openChat,back,send,sendImage,toggleVoiceNote,onInput,insertEmoji,toggleEmoji,react,unsend,copy:copyMsg,reply:setReply,cancelReply,closeActions,
-        renderList,switchInbox,acceptRequest,ignoreRequest,renderPick,pick,shareToDM,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile,toggleChatSearch,searchChat,blockPeer};
+        renderList,switchInbox,acceptRequest,ignoreRequest,renderPick,pick,shareToDM,openLockedChats,toggleCurrentChatLock,call,accept,reject,hang,toggleMute,toggleCam,openPeerProfile,toggleChatSearch,searchChat,blockPeer};
     window.openMessagesPage=openPage;window.closeMessagesPage=closePage;
     window.openChatWithCurrentProfile=()=>{
         if(!currentUser)return toast('Login karo!');if(!currentProfileUid)return toast('User nahi mila!');
