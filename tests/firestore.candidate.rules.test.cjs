@@ -159,8 +159,8 @@ describe("Isolated candidate rules: feed query compatibility", () => {
     });
     const bob = env.authenticatedContext("bob").firestore();
     const carol = env.authenticatedContext("carol").firestore();
-    await assertSucceeds(getDocs(query(collection(bob, "stories"), where("ownerUid", "==", "alice"))));
-    await assertFails(getDocs(query(collection(carol, "stories"), where("ownerUid", "==", "alice"))));
+    await assertSucceeds(getDocs(query(collection(bob, "stories"), where("ownerUid", "==", "alice"), where("visibility", "==", "public"))));
+    await assertFails(getDocs(query(collection(carol, "stories"), where("ownerUid", "==", "alice"), where("visibility", "==", "public"))));
   });
 
   it("allows a creator-scoped private feed query only for an approved follower", async () => {
