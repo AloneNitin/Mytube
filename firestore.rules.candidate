@@ -534,6 +534,46 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.sellerUid == request.auth.uid;
     }
 
+    match /store_orders/{orderId} {
+      allow create: if signedIn()
+        && request.resource.data.sellerUid == request.auth.uid
+        && request.resource.data.buyerUid is string
+        && request.resource.data.buyerUid.size() > 0
+        && request.resource.data.buyerUid != request.auth.uid
+        && request.resource.data.enquiryId is string
+        && request.resource.data.enquiryId.size() > 0
+        && request.resource.data.productId is string
+        && request.resource.data.productId.size() > 0
+        && request.resource.data.productName is string
+        && request.resource.data.productName.size() > 0
+        && request.resource.data.productName.size() <= 90
+        && request.resource.data.sku is string
+        && request.resource.data.sku.size() <= 40
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 1
+        && request.resource.data.quantity <= 10000
+        && request.resource.data.unitPrice is number
+        && request.resource.data.unitPrice >= 0
+        && request.resource.data.currency in ['INR','USD','EUR','GBP','AED','CAD','AUD']
+        && request.resource.data.status == 'pending_confirmation'
+        && request.resource.data.trackingReference == ''
+        && request.resource.data.createdAt is number
+        && request.resource.data.updatedAt is number
+        && request.resource.data.keys().hasOnly(['sellerUid','buyerUid','enquiryId','productId','productName','sku','quantity','unitPrice','currency','status','trackingReference','createdAt','updatedAt']);
+      allow read: if signedIn()
+        && (resource.data.sellerUid == request.auth.uid || resource.data.buyerUid == request.auth.uid);
+      allow update: if signedIn()
+        && resource.data.sellerUid == request.auth.uid
+        && request.resource.data.sellerUid == resource.data.sellerUid
+        && request.resource.data.buyerUid == resource.data.buyerUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','trackingReference','updatedAt'])
+        && request.resource.data.status in ['pending_confirmation','confirmed','processing','shipped','completed','cancelled']
+        && request.resource.data.trackingReference is string
+        && request.resource.data.trackingReference.size() <= 80
+        && request.resource.data.updatedAt is number;
+      allow delete: if false;
+    }
+
     // Default-deny for every collection not explicitly listed above.
     match /{document=**} {
       allow read, write: if false;
