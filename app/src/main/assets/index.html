@@ -3245,6 +3245,8 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     async function openLockedChats(){if(!await authenticateLockedChats())return;lockedView=true;showList();renderList();}
     function toggleCurrentChatLock(){if(!peer)return;const ids=readLocked();if(ids.includes(peer)){writeLocked(ids.filter(x=>x!==peer));toast('Chat removed from Locked chats.',{type:'success'});}else{writeLocked(ids.concat(peer));toast('Chat hidden in Locked chats.',{type:'success'});}lockedView=false;showList();}
     document.addEventListener("pointerdown",()=>{if(lockedUnlocked)refreshLockIdle();});
+    window.klyroLockHiddenChats=()=>{lockedUnlocked=false;lockedView=false;clearTimeout(lockIdleTimer);if(peer&&readLocked().includes(peer))back();};
+    document.addEventListener("visibilitychange",()=>{if(document.hidden&&lockedUnlocked)window.klyroLockHiddenChats();});
     // ---------- CHAT ----------
     let chatSearchOpen=false,chatSearchTerm='';
     function toggleChatSearch(force){
@@ -3938,7 +3940,7 @@ window.toggleCameraRecord=async function(){
  document.addEventListener('pointerdown',e=>{if(vaultKey&&e.target.closest('#klyroPrivateVaultPage'))touch();});
  document.addEventListener('keydown',e=>{if(vaultKey&&e.target.closest('#klyroPrivateVaultPage'))touch();});
  window.klyroLockPrivateVault=()=>{if(vaultKey)window.lockPrivateVault();};
- const priorBackground=window.klyroHandleAppBackground;window.klyroHandleAppBackground=function(){window.klyroLockPrivateVault();if(typeof priorBackground==='function')priorBackground();};
+ const priorBackground=window.klyroHandleAppBackground;window.klyroHandleAppBackground=function(){window.klyroLockPrivateVault();window.klyroLockHiddenChats?.();if(typeof priorBackground==='function')priorBackground();};
 })();
 </script>
 </body>
