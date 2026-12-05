@@ -253,6 +253,26 @@ describe("Isolated candidate rules: feed query compatibility", () => {
 });
 
 describe("Isolated candidate rules: follow request authorization", () => {
+  it("limits private-profile relationship queries to the owner and approved followers", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "public_profiles/bob"), { uid: "bob", isPrivate: true });
+      await setDoc(doc(db, "public_profiles/alice"), { uid: "alice", isPrivate: false });
+      await setDoc(doc(db, "public_profiles/carol"), { uid: "carol", isPrivate: false });
+      await setDoc(doc(db, "follows/alice_bob"), { follower: "alice", following: "bob", created: 1 });
+      await setDoc(doc(db, "follows/carol_bob"), { follower: "carol", following: "bob", created: 2 });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    const alice = env.authenticatedContext("alice").firestore();
+    const carol = env.authenticatedContext("carol").firestore();
+
+    const ownerRows = await getDocs(query(collection(bob, "follows"), where("following", "==", "bob")));
+    assert.equal(ownerRows.size, 2);
+    const approvedRows = await getDocs(query(collection(alice, "follows"), where("following", "==", "bob")));
+    assert.equal(approvedRows.size, 2);
+    await assertFails(getDocs(query(collection(carol, "follows"), where("following", "==", "bob"))));
+  });
+
   it("allows public follow edges only at deterministic IDs and blocks random IDs", async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       await setDoc(doc(ctx.firestore(), "public_profiles/bob"), { uid: "bob", isPrivate: false });
