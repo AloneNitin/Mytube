@@ -73,3 +73,29 @@ The current Firestore create allowlist rejects the `duration` field on `voice` m
 ## Safety decision
 
 No application code, production data, or production Firestore rules were changed as part of this inventory. This document is preparation for a later coordinated migration, not authorization to deploy new rules.
+
+
+## Follow-up source-to-candidate compatibility review (2026-12-05)
+
+Source inspected at commit `7490118a4a871b63eebb8b36dff13fd84f7dc9bd`; candidate rules inspected at `0692053ca809c238d6168106580a964c2b3ef802`.
+
+### Observed call-site values
+
+- The shared `push(to, fields)` helper defaults `read:false`, `reaction:null`, and `replyTo:null`; the request-accepted and request-ignored marker call sites override `read:true`, matching the candidate's initial read-state distinction.
+- Voice send passes `type:'voice'`, a Cloudinary URL in `text`, and recorded `duration` seconds. The candidate requires duration from 1 through 300; the actual client recorder's maximum duration and cancellation path still need device validation.
+- Video share passes all five candidate share keys: `id,title,owner,url,thumb`; each is currently serialized as a string with empty-string fallbacks for optional display/media values.
+- Story reply passes `share:{url,type}`; its type is taken from the story and defaults to `image`. Confirm all persisted legacy story type values are only `image` or `video` before rollout.
+- Image messages put the Cloudinary URL in `text`; call-history messages are also plain `call` type messages with a summary string. Neither needs a separate top-level media field in the current client.
+
+### Candidate-rule hardening still required
+
+The candidate rules' broad key allowlist and current validators are a useful prototype, but not yet a final strict type schema:
+
+- `replyTo` is allowed but its map keys, types, string lengths, and referenced message relationship are not validated.
+- Text and URL string lengths are not bounded. Cloudinary URL syntax alone would not establish asset ownership or content safety.
+- Reaction is only checked as null or string; it is not constrained to an approved emoji/value set or length.
+- The current generic share validator does not explicitly prohibit a `share` field on unrelated message types. Non-voice types are not required to omit `duration` either.
+- The marker message types are still client-created. Their presence must not become the authoritative follow-request state transition; validate the pending request and perform acceptance/ignore as a trusted or otherwise tightly constrained operation.
+- The client currently stores media URLs inside `text`; changing to explicit attachment fields requires a coordinated client and rules migration.
+
+Add emulator allow/deny tests for malformed reply snapshots, oversized text/URLs, invalid reactions, unexpected type-specific fields, and unauthorized marker creation before treating the candidate message rules as release-ready. No production rules or client message code were changed in this review.
