@@ -3913,7 +3913,7 @@ window.openBusinessStudio=async()=>{
   document.getElementById("storeName").value=currentStore?.name||currentBusiness?.name||"";
   document.getElementById("storeDescription").value=currentStore?.description||"";
   document.getElementById("businessProductForm").style.display=currentStore?"block":"none";
-  await renderBusinessProducts();await window.renderBusinessEnquiries();
+  await renderBusinessProducts();await window.renderBusinessEnquiries();await window.renderBusinessOrders();
  }catch(e){toast("Could not load business data. Check the Firestore rules update before retrying.");console.error(e);}
 };
 window.closeBusinessStudio=()=>{document.getElementById("klyroBusinessStudio").classList.add("hidden");document.getElementById("mainFeed").classList.remove("hidden");};
@@ -4156,6 +4156,7 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
     <button class="auth-btn" style="width:100%;margin-top:12px" onclick="addKlyroProduct()">Add product</button>
    </div>
    <div id="businessProductsList" style="margin-top:14px"></div>
+   <div style="margin-top:20px;border-top:1px solid #eee;padding-top:16px"><h3>Store order records</h3><p style="font-size:12px;color:#858b99">Record and track orders agreed with customers. No payment is collected here.</p><div id="businessOrdersList"><p style="font-size:13px;color:#888">Loading…</p></div></div>
    <div style="margin-top:20px;border-top:1px solid #eee;padding-top:16px"><h3>Customer enquiries</h3><p style="font-size:12px;color:#858b99">Messages from people interested in your store.</p><div id="businessEnquiriesList"><p style="font-size:13px;color:#888">Loading…</p></div></div>
   </div>
  </div>
