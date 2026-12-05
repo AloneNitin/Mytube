@@ -2,6 +2,7 @@ package com.alonenitin.mytube
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.DownloadManager
 import android.os.Environment
 import android.content.Intent
@@ -25,6 +26,7 @@ import android.widget.TextView
 import android.widget.ImageView
 import android.widget.VideoView
 import android.widget.MediaController
+import android.widget.ScrollView
 import android.view.View
 import android.view.Gravity
 import android.graphics.Color
@@ -84,12 +86,18 @@ class MainActivity : ComponentActivity() {
                     localVideoPicker.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "video/*"
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                     })
                 } catch (e: Exception) {
                     Toast.makeText(this@MainActivity, "Could not open videos on this device.", Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun openLocalVideoLibrary() {
+            runOnUiThread { showLocalVideoLibrary() }
         }
 
         @JavascriptInterface
@@ -462,9 +470,16 @@ class MainActivity : ComponentActivity() {
 
     private val localVideoPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            val uri = result.data?.data
-            if (uri != null) showOfflinePlayer(uri)
-            else Toast.makeText(this, "No video was selected.", Toast.LENGTH_SHORT).show()
+            val data = result.data
+            val selected = mutableListOf<Uri>()
+            if (data?.clipData != null) {
+                for (index in 0 until data.clipData!!.itemCount) selected.add(data.clipData!!.getItemAt(index).uri)
+            } else data?.data?.let { selected.add(it) }
+            selected.forEach { uri ->
+                try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+            }
+            saveLocalVideoUris(selected)
+            showLocalVideoLibrary()
         }
     }
 
@@ -626,6 +641,112 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+    }
+
+    private fun localVideoUris(): MutableList<Uri> {
+        val stored = getSharedPreferences("klyro_local_videos", MODE_PRIVATE).getString("uris", "[]") ?: "[]"
+        val result = mutableListOf<Uri>()
+        try {
+            val array = JSONArray(stored)
+            for (i in 0 until array.length()) result.add(Uri.parse(array.getString(i)))
+        } catch (_: Exception) {}
+        return result
+    }
+
+    private fun saveLocalVideoUris(newUris: List<Uri>) {
+        val all = (localVideoUris() + newUris).distinctBy { it.toString() }.take(500)
+        val array = JSONArray()
+        all.forEach { array.put(it.toString()) }
+        getSharedPreferences("klyro_local_videos", MODE_PRIVATE).edit().putString("uris", array.toString()).apply()
+    }
+
+    private fun localVideoTitle(uri: Uri): String {
+        return try {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) ?: "Local video" else "Local video"
+            } ?: "Local video"
+        } catch (_: Exception) { "Local video" }
+    }
+
+    private fun showLocalVideoLibrary() {
+        val videos = localVideoUris()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 12, 20, 12)
+        }
+        if (videos.isEmpty()) {
+            content.addView(TextView(this).apply {
+                text = "Your library is empty. Add videos from your phone to build your local library."
+                textSize = 14f
+                setTextColor(Color.DKGRAY)
+                setPadding(8, 18, 8, 18)
+            })
+        } else {
+            videos.sortedBy { localVideoTitle(it).lowercase() }.forEach { uri ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(6, 10, 6, 10)
+                }
+                val title = TextView(this).apply {
+                    text = localVideoTitle(uri)
+                    textSize = 14f
+                    setTextColor(Color.BLACK)
+                    maxLines = 2
+                    setPadding(4, 8, 8, 8)
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    setOnClickListener { showOfflinePlayer(uri) }
+                }
+                val play = TextView(this).apply {
+                    text = "PLAY"
+                    textSize = 12f
+                    setTextColor(0xFF1877F2.toInt())
+                    setPadding(12, 12, 12, 12)
+                    setOnClickListener { showOfflinePlayer(uri) }
+                }
+                val remove = TextView(this).apply {
+                    text = "✕"
+                    textSize = 18f
+                    setTextColor(Color.GRAY)
+                    setPadding(12, 12, 8, 12)
+                    setOnClickListener {
+                        val remaining = localVideoUris().filterNot { it == uri }
+                        val array = JSONArray()
+                        remaining.forEach { array.put(it.toString()) }
+                        getSharedPreferences("klyro_local_videos", MODE_PRIVATE).edit().putString("uris", array.toString()).apply()
+                        try { contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+                        showLocalVideoLibrary()
+                    }
+                }
+                row.addView(title)
+                row.addView(play)
+                row.addView(remove)
+                content.addView(row)
+                content.addView(View(this).apply { setBackgroundColor(0xFFEAEAEA.toInt()) }, LinearLayout.LayoutParams(-1, 1))
+            }
+        }
+        val scroll = ScrollView(this).apply { addView(content) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Local videos")
+            .setView(scroll)
+            .setPositiveButton("Add videos", null)
+            .setNegativeButton("Close", null)
+            .create()
+        dialog.setOnShowListener { dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { dialog.dismiss(); (webView.getTag() as? Unit); launchLocalVideoPicker() } }
+        dialog.show()
+    }
+
+    private fun launchLocalVideoPicker() {
+        try {
+            localVideoPicker.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "video/*"
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            })
+        } catch (_: Exception) {
+            Toast.makeText(this, "Could not open videos on this device.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun handleIncomingVideoIntent(incoming: Intent?) {
