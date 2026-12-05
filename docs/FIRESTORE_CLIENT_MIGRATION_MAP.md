@@ -136,3 +136,15 @@ The isolated candidate rules now require follow edge IDs in the form `{followerU
 - Add client integration tests for public follow, private request, accept, reject/delete, unfollow, duplicate taps, offline retry, and legacy-record migration.
 
 These changes are a candidate contract only. The production `firestore.rules` file and current client have not been switched. Do not publish candidate rules until migration, emulator coverage, and a rollback plan are complete.
+
+
+## Private-profile follower authorization checkpoint (2026-12-05)
+
+The isolated candidate rules now use the deterministic follow edge `follows/{followerUid}_{ownerUid}` as the authorization proof for private-profile media:
+
+- An approved follower can read a private creator's videos and stories whose audience is `public`.
+- A Close Friends story remains limited to UIDs in the creator's owner-only `private_users/{uid}.closeFriendsUids` list, even if a viewer is an approved follower.
+- A private-profile viewer must have an exact edge whose `follower` and `following` fields match the authenticated UID and media owner. A pending request alone does not grant access.
+- The edge can be created by the recipient only while the matching deterministic pending request exists; the request's stored `from` and `to` are checked against the edge.
+
+Three new emulator tests cover approved-follower video access, private-profile public-audience stories, and the Close Friends boundary. These are candidate-only rules and tests. The current client still uses random-ID follow documents and broad feed queries; it has not migrated to this contract. Firestore rules do not filter query results, so feed/profile queries must be redesigned and tested against the exact authorization constraints before activation.
