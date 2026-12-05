@@ -810,10 +810,10 @@ describe("Isolated candidate rules: store order records", () => {
     });
     const seller = env.authenticatedContext("seller").firestore();
     const buyer = env.authenticatedContext("buyer").firestore();
+    await assertFails(updateDoc(doc(buyer, "store_orders/order-1"), { status: "completed", updatedAt: 199 }));
     await assertSucceeds(updateDoc(doc(seller, "store_orders/order-1"), {
       status: "shipped", trackingReference: "TRACK-123", updatedAt: 200
     }));
-    await assertFails(updateDoc(doc(buyer, "store_orders/order-1"), { status: "completed" }));
     await assertFails(updateDoc(doc(buyer, "store_orders/order-1"), { status: "cancelled", updatedAt: 201 }));
     await assertFails(updateDoc(doc(seller, "store_orders/order-1"), { unitPrice: 1 }));
     await assertFails(deleteDoc(doc(seller, "store_orders/order-1")));
