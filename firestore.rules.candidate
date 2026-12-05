@@ -91,33 +91,28 @@ service cloud.firestore {
     }
 
     match /videos/{docId} {
-      allow read: if true;
+      function isPublicProfile() {
+        return !exists(/databases/$(database)/documents/public_profiles/$(resource.data.ownerUid))
+          || get(/databases/$(database)/documents/public_profiles/$(resource.data.ownerUid)).data.isPrivate != true;
+      }
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid
+        || (resource.data.ownerUid is string && isPublicProfile()));
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.keys().hasAll([
-          'title', 'url', 'type', 'ownerUid', 'created'
-        ])
+        && request.resource.data.keys().hasAll(['title', 'url', 'type', 'ownerUid', 'created'])
         && request.resource.data.keys().hasOnly([
           'title', 'url', 'thumb', 'type', 'category', 'owner',
           'ownerUid', 'ownerPic', 'likes', 'views', 'created', 'boostUntil'
         ]);
-
-      // View/like counters are currently updated by signed-in clients.
-      // Owners may also edit presentation fields and boostUntil.
       allow update: if signedIn() && (
         (resource.data.ownerUid == request.auth.uid
           && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'title', 'thumb', 'category', 'owner', 'ownerPic',
-            'likes', 'views', 'boostUntil'
+            'title', 'thumb', 'category', 'owner', 'ownerPic', 'likes', 'views', 'boostUntil'
           ]))
-        || request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'likes', 'views'
-        ])
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views'])
       );
-
-      allow delete: if signedIn() &&
-        (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
     match /comments/{docId} {
@@ -172,21 +167,37 @@ service cloud.firestore {
     }
 
     match /stories/{docId} {
-      allow read: if true;
+      function storyOwnerIsPublic() {
+        return !exists(/databases/$(database)/documents/public_profiles/$(resource.data.ownerUid))
+          || get(/databases/$(database)/documents/public_profiles/$(resource.data.ownerUid)).data.isPrivate != true;
+      }
+      function isCloseFriend() {
+        return signedIn()
+          && exists(/databases/$(database)/documents/private_users/$(resource.data.ownerUid))
+          && request.auth.uid in get(/databases/$(database)/documents/private_users/$(resource.data.ownerUid)).data.closeFriendsUids;
+      }
+      allow read: if signedIn() && (
+        resource.data.ownerUid == request.auth.uid
+        || (storyOwnerIsPublic() && resource.data.visibility == 'public')
+        || (storyOwnerIsPublic() && resource.data.visibility == 'closeFriends' && isCloseFriend())
+      );
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.type in ['image', 'video']
+        && request.resource.data.visibility in ['public', 'closeFriends']
+        && request.resource.data.created is number
+        && request.resource.data.url is string
         && request.resource.data.keys().hasOnly([
           'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created',
-          'archived', 'highlighted', 'title'
+          'visibility', 'archived', 'highlighted', 'title'
         ]);
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'url', 'type', 'owner', 'ownerPic', 'archived', 'highlighted', 'title'
+          'url', 'type', 'owner', 'ownerPic', 'visibility', 'archived', 'highlighted', 'title'
         ]);
-      allow delete: if signedIn() &&
-        (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
     // Legacy collections are denied until their schemas and access patterns
