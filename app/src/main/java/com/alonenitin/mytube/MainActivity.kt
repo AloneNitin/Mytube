@@ -54,7 +54,8 @@ class MainActivity : ComponentActivity() {
     private var nativeAd: NativeAd? = null
     private var adSdkReady = false
     private var adShowing = false
-    private var lastAdShownAt = 0L\n    private var lastBackPressedAt = 0L
+    private var lastAdShownAt = 0L
+    private var lastBackPressedAt = 0L
 
     private inner class AdsBridge {
         @JavascriptInterface
