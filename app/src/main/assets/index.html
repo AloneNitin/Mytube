@@ -629,6 +629,7 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
         <div class="profile-name-bio">
             <h2 id="pName" style="font-size:15px;margin:8px 0 2px 0">Name <span id="pTick"></span></h2>
             <p id="pBio" style="font-size:13px;color:#333;line-height:1.4">Bio</p>
+            <div id="profileContactLinks" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px;font-size:12px"></div>
         </div>
         <div class="profile-buttons-row">
             <button id="editProfileBtn" onclick="openEditProfile()" class="profile-action-btn">Edit Profile</button>
@@ -689,8 +690,24 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
         <input type="text" id="editUsername" placeholder="username" style="width:100%;padding:10px 12px;border:1px solid #dbdbdb;border-radius:8px;margin:6px 0 14px;font-size:14px;outline:none;background:#fafafa">
 
         <label style="font-size:13px;font-weight:600;color:#262626">Bio</label>
-        <textarea id="editBio" placeholder="Bio..." style="width:100%;height:80px;padding:10px 12px;border:1px solid #dbdbdb;border-radius:8px;margin:6px 0 20px;font-size:14px;outline:none;background:#fafafa;resize:none"></textarea>
-
+        <textarea id="editBio" placeholder="Bio..." style="width:100%;height:80px;padding:10px 12px;border:1px solid #dbdbdb;border-radius:8px;margin:6px 0 14px;font-size:14px;outline:none;background:#fafafa;resize:none"></textarea>
+        <details style="margin:4px 0 18px;border:1px solid #e5e7eb;border-radius:12px;padding:12px;background:#fafafa">
+          <summary style="font-weight:700;font-size:14px;cursor:pointer">Contact & social links (optional)</summary>
+          <p style="font-size:12px;color:#777">Phone and email stay private unless you turn on their profile visibility.</p>
+          <label>Website</label><input id="editWebsite" type="url" maxlength="200" placeholder="https://yourwebsite.com">
+          <label>Instagram</label><input id="editInstagram" maxlength="80" placeholder="@username or profile URL">
+          <label>YouTube</label><input id="editYoutube" maxlength="200" placeholder="Channel URL">
+          <label>TikTok</label><input id="editTiktok" maxlength="200" placeholder="Profile URL">
+          <label>Facebook</label><input id="editFacebook" maxlength="200" placeholder="Profile URL">
+          <label>X</label><input id="editX" maxlength="200" placeholder="@username or profile URL">
+          <label>LinkedIn</label><input id="editLinkedin" maxlength="200" placeholder="Profile URL">
+          <label>Contact email</label><input id="editContactEmail" type="email" maxlength="120" placeholder="Email address">
+          <label>Mobile number</label><input id="editContactPhone" type="tel" maxlength="25" placeholder="+country code and number">
+          <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="showContactEmail" type="checkbox"> Show contact email on my profile</label>
+          <label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="showContactPhone" type="checkbox"> Show mobile number on my profile</label>
+          <label>Date of birth (private)</label><input id="editDob" type="date">
+          <p style="font-size:11px;color:#777">Date of birth is stored in your private account record and is never shown publicly.</p>
+        </details>
         <button onclick="saveProfile()" style="width:100%;padding:12px;background:#0095f6;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer">Submit</button>
     </div>
 </div>
@@ -2195,6 +2212,15 @@ function showProfileData(name,pic,bio,username,isMe,uid){
     document.getElementById('pName').innerHTML=esc(name)+' <span class="verTick">✔</span>';
     document.getElementById('pUsername').innerText='@'+(username||name);
     document.getElementById('pBio').innerText=bio||'No bio';
+    const links=document.getElementById('profileContactLinks');
+    if(links){
+      links.innerHTML='';
+      const user=allUsers.find(x=>x.uid===uid)||{};
+      const items=[['Website',user.website],['Instagram',user.instagram],['YouTube',user.youtube],['TikTok',user.tiktok],['Facebook',user.facebook],['X',user.x],['LinkedIn',user.linkedin]];
+      items.forEach(([label,raw])=>{if(!raw)return;let href=raw;if(!/^https?:/i.test(href)){if(label==='Instagram')href='https://instagram.com/'+href.replace(/^@/,'');else if(label==='X')href='https://x.com/'+href.replace(/^@/,'');else href='https://'+href;}try{const u=new URL(href);if(!['http:','https:'].includes(u.protocol))return;const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label;a.style.cssText='padding:6px 10px;border:1px solid #e5e7eb;border-radius:18px;color:#2563eb;text-decoration:none';links.appendChild(a);}catch(e){}});
+      if(user.publicEmail){const a=document.createElement('a');a.href='mailto:'+user.publicEmail;a.textContent='Email';a.style.cssText='padding:6px 10px;border:1px solid #e5e7eb;border-radius:18px;color:#2563eb;text-decoration:none';links.appendChild(a);}
+      if(user.publicPhone){const a=document.createElement('a');a.href='tel:'+user.publicPhone.replace(/[^+0-9]/g,'');a.textContent='Call';a.style.cssText='padding:6px 10px;border:1px solid #e5e7eb;border-radius:18px;color:#2563eb;text-decoration:none';links.appendChild(a);}
+    }
     document.getElementById('pPic').src=pic||'https://i.pravatar.cc/150';
     document.getElementById('editProfileBtn').style.display=isMe?'block':'none';
     document.getElementById('adminBtn').style.display=(isMe&&isAdmin)?'block':'none';
@@ -2685,7 +2711,21 @@ window.switchProfileTab=(tab,btn)=>{currentProfileTab=tab;document.querySelector
 window.shareProfileLink=async()=>{let u=location.href.split('?')[0]+"?u="+encodeURIComponent(currentProfileName);try{await navigator.clipboard.writeText(u);toast("Link copied! 🔗");}catch(e){prompt("Copy:",u);}};
 window.closeProfile=()=>{document.getElementById('profilePage').classList.add('hidden');document.getElementById('mainFeed').classList.remove('hidden');};
 
-window.openEditProfile=()=>{document.getElementById('editName').value=currentName;document.getElementById('editBio').value=currentBio;if(document.getElementById('editUsername'))document.getElementById('editUsername').value=window.currentUsername||'';let p=document.getElementById('newPicPreview');if(p){p.src=currentPic;p.style.display='block';}document.getElementById('editProfileSheet').classList.add('open');};
+window.openEditProfile=async()=>{
+ document.getElementById('editName').value=currentName;document.getElementById('editBio').value=currentBio;
+ if(document.getElementById('editUsername'))document.getElementById('editUsername').value=window.currentUsername||'';
+ const ids=['Website','Instagram','Youtube','Tiktok','Facebook','X','Linkedin','ContactEmail','ContactPhone','Dob'];
+ ids.forEach(k=>{const el=document.getElementById('edit'+k);if(el)el.value='';});
+ document.getElementById('showContactEmail').checked=false;document.getElementById('showContactPhone').checked=false;
+ try{
+  const q=await getDocs(query(collection(db,'users'),where('uid','==',currentUser.uid),limit(1)));
+  if(!q.empty){const d=q.docs[0].data();[['Website','website'],['Instagram','instagram'],['Youtube','youtube'],['Tiktok','tiktok'],['Facebook','facebook'],['X','x'],['Linkedin','linkedin']].forEach(([id,key])=>document.getElementById('edit'+id).value=d[key]||'');document.getElementById('showContactEmail').checked=!!d.publicEmail;document.getElementById('showContactPhone').checked=!!d.publicPhone;}
+  const priv=await getDoc(doc(db,'private_profiles',currentUser.uid));
+  if(priv.exists()){const d=priv.data();document.getElementById('editContactEmail').value=d.contactEmail||'';document.getElementById('editContactPhone').value=d.contactPhone||'';document.getElementById('editDob').value=d.dob||'';}
+ }catch(e){console.warn('Could not load optional profile details',e);}
+ let p=document.getElementById('newPicPreview');if(p){p.src=currentPic;p.style.display='block';}
+ document.getElementById('editProfileSheet').classList.add('open');
+};
 window.closeEditProfile=()=>document.getElementById('editProfileSheet').classList.remove('open');
 window.previewNewPic=(input)=>{if(input.files&&input.files[0]){window.newProfilePicFile=input.files[0];let r=new FileReader();r.onload=(e)=>{let i=document.getElementById('newPicPreview');i.src=e.target.result;i.style.display='block';};r.readAsDataURL(input.files[0]);}};
 
@@ -2693,6 +2733,16 @@ window.saveProfile=async()=>{
     let n=document.getElementById('editName').value.trim();
     let u=document.getElementById('editUsername').value.trim().toLowerCase().replace(/\s/g,'');
     let b=document.getElementById('editBio').value.trim(),p=currentPic,oldName=currentName;
+    const val=id=>(document.getElementById(id)?.value||'').trim();
+    const cleanUrl=v=>{if(!v)return '';try{const x=new URL(/^https?:/i.test(v)?v:'https://'+v);return x.protocol==='https:'||x.protocol==='http:'?x.href:'';}catch(e){return '';}};
+    const website=cleanUrl(val('editWebsite'));
+    const socials={instagram:val('editInstagram'),youtube:cleanUrl(val('editYoutube')),tiktok:cleanUrl(val('editTiktok')),facebook:cleanUrl(val('editFacebook')),x:val('editX'),linkedin:cleanUrl(val('editLinkedin'))};
+    const contactEmail=val('editContactEmail'),contactPhone=val('editContactPhone'),dob=val('editDob');
+    if(val('editWebsite')&&!website)return toast('Enter a valid website URL.');
+    if(contactEmail&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contactEmail))return toast('Enter a valid contact email.');
+    if(dob&&new Date(dob)>new Date())return toast('Date of birth cannot be in the future.');
+    const publicEmail=document.getElementById('showContactEmail').checked?contactEmail:'';
+    const publicPhone=document.getElementById('showContactPhone').checked?contactPhone:'';
     if(!n)return toast("Name chahida!");
     if(!u)return toast("Username chahida!");
     // Username pehla kise hor ne ta ni leya?
@@ -2703,7 +2753,8 @@ window.saveProfile=async()=>{
     allVideos.forEach(v=>{if(v.owner===oldName){v.owner=n;v.ownerPic=p;}});
     try{
         await updateProfile(currentUser,{displayName:n,photoURL:p});
-        if(currentUserDocId) await updateDoc(doc(db,"users",currentUserDocId),{name:n,pic:p,bio:b,username:u});
+        if(currentUserDocId) await updateDoc(doc(db,"users",currentUserDocId),{name:n,pic:p,bio:b,username:u,website,instagram:socials.instagram,youtube:socials.youtube,tiktok:socials.tiktok,facebook:socials.facebook,x:socials.x,linkedin:socials.linkedin,publicEmail,publicPhone});
+        await setDoc(doc(db,"private_profiles",currentUser.uid),{uid:currentUser.uid,contactEmail,contactPhone,dob,updatedAt:Date.now()},{merge:true});
         try{let vs=await getDocs(query(collection(db,"videos"),where("owner","==",oldName)));for(let d of vs.docs)await updateDoc(doc(db,"videos",d.id),{owner:n,ownerPic:p});}catch(e){}
         try{let ss=await getDocs(query(collection(db,"stories"),where("owner","==",oldName)));for(let d of ss.docs)await updateDoc(doc(db,"stories",d.id),{owner:n,ownerPic:p});}catch(e){}
         document.getElementById('pName').innerHTML=esc(n)+' <span class="verTick">✔</span>';
