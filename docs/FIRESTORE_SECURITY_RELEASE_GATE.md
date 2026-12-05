@@ -71,3 +71,12 @@ Do not publish replacement production rules until the client migration and emula
 ## Current decision
 
 **HOLD production rules deployment.** Continue schema migration, test coverage, and client compatibility work. Do not ask the app owner to paste or publish new rules until the release blockers above are cleared and a complete replacement file is ready.
+
+
+## Feed-query security checkpoint (2026-12-05, latest)
+
+- Firestore Emulator Test #39 passed on commit `b0a6b7b7`, including the new check that rejects an unscoped mixed feed query and permits a public creator-scoped query.
+- Android Build #146 passed on the same commit.
+- A follow-up candidate test is now added for private creator-scoped feed queries: approved follower allowed, stranger denied. Its workflow is Firestore Test #40 on commit `017ce38c`; Android Build #148 is running for the same commit.
+- The migration map records the remaining social-graph exposure decision: candidate follow-edge reads are currently available to all signed-in users, while the existing client relies on public follower/following counts. Do not finalize that policy without deciding whether follower lists are public or whether counts should be served separately.
+- The actual client still uses random follow/request document IDs, legacy public-profile documents, and an unscoped video feed query. No client privacy migration or production rules deployment has occurred.
