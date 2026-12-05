@@ -17,17 +17,6 @@ service cloud.firestore {
         (data.from == request.auth.uid || data.to == request.auth.uid);
     }
 
-    // A private profile's relationship list is visible only to its owner
-    // and approved followers. Missing profile docs remain public for legacy migration.
-    function canViewRelationshipList(profileUid) {
-      return signedIn() && (
-        request.auth.uid == profileUid
-        || !exists(/databases/$(database)/documents/public_profiles/$(profileUid))
-        || get(/databases/$(database)/documents/public_profiles/$(profileUid)).data.isPrivate != true
-        || exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + profileUid))
-      );
-    }
-
     // Isolated public/private profile migration prototype. This is NOT live rules.
     match /public_profiles/{uid} {
       allow read: if signedIn();
@@ -176,11 +165,10 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/follow_requests/$(request.resource.data.follower + '_' + request.resource.data.following)).data.from == request.resource.data.follower
           && get(/databases/$(database)/documents/follow_requests/$(request.resource.data.follower + '_' + request.resource.data.following)).data.to == request.resource.data.following;
       }
-      // Both endpoints' relationship visibility must permit this edge to be read.
-      // This keeps private-profile edges out of unrelated users' queries.
-      allow read: if signedIn()
-        && canViewRelationshipList(resource.data.follower)
-        && canViewRelationshipList(resource.data.following);
+      // Until per-profile relationship projections exist, expose only an edge
+      // to its two participants. This is intentionally stricter than the UI.
+      allow read: if signedIn() &&
+        (resource.data.follower == request.auth.uid || resource.data.following == request.auth.uid);
       allow create: if signedIn() && edgeIsValid() && (
         (request.auth.uid == request.resource.data.follower && targetIsPublic())
         || (request.auth.uid == request.resource.data.following && hasPendingRequest())
