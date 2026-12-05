@@ -501,6 +501,29 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
     }
 
+    match /store_enquiries/{enquiryId} {
+      allow create: if signedIn()
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.sellerUid is string
+        && request.resource.data.sellerUid != request.auth.uid
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 5
+        && request.resource.data.message.size() <= 1000
+        && request.resource.data.senderName is string
+        && request.resource.data.senderName.size() <= 70
+        && request.resource.data.productId is string
+        && request.resource.data.productName is string
+        && request.resource.data.status == 'new'
+        && request.resource.data.keys().hasOnly(['sellerUid','senderUid','senderName','productId','productName','message','status','createdAt','updatedAt']);
+      allow read: if signedIn()
+        && (resource.data.sellerUid == request.auth.uid || resource.data.senderUid == request.auth.uid);
+      allow update: if signedIn()
+        && resource.data.sellerUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+        && request.resource.data.status in ['new','in_progress','resolved'];
+      allow delete: if signedIn() && resource.data.sellerUid == request.auth.uid;
+    }
+
     // Default-deny for every collection not explicitly listed above.
     match /{document=**} {
       allow read, write: if false;
