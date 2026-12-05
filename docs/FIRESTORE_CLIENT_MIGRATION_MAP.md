@@ -319,3 +319,16 @@ These are candidate-rule emulator results only. They do not validate production 
 ### Remaining implementation constraint
 
 The live client still uses random `addDoc` IDs for follow edges and requests, and `answerFollowRequest` still performs separate writes. It is unsafe to switch the client to deterministic paths in isolation because current production rules and legacy records still use the existing schema. The social-graph visibility decision and legacy-data inventory/backfill remain prerequisites. Keep production rules and live follow behavior unchanged until the coordinated migration is complete.
+
+## Profile relationship privacy and settings audit (2026-12-05)
+
+A fresh inspection of `app/src/main/assets/index.html` confirms `loadRelationshipRows()` reads every follow edge for the selected profile and renders the follower/following list from the global `allUsers` cache. `getFollowCounts()` uses the same graph-wide queries. `togglePrivateAccount()` still updates `users/{currentUserDocId}.isPrivate`, while the candidate media rules consult `public_profiles/{uid}.isPrivate`. The current client therefore does not yet write the profile document that candidate authorization expects.
+
+### Recommended product policy for the coordinated migration
+
+- Public account: signed-in users may see follower/following lists and counts, matching the existing profile experience.
+- Private account: only the account owner and approved followers may see its follower/following lists; non-approved viewers see neither list nor private media. Follow requests remain visible only to their sender and recipient.
+- Keep relationship counts as aggregate profile fields or a trusted aggregate, not as a reason to grant every signed-in user read access to every private edge. Do not expose private relationship edges merely to preserve the current count queries.
+- Make the public profile projection (`public_profiles/{uid}`) the canonical source for `isPrivate`; keep email and Close Friends membership in owner-only `private_users/{uid}`. Migrate the privacy toggle and profile reads in the same release as the media rules.
+
+This is an implementation recommendation, not a production policy change. It still requires emulator proof for the exact list/count queries and a data migration plan. No client code, live data, or production Firestore rules were changed in this audit.
