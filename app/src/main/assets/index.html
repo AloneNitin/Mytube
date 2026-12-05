@@ -939,9 +939,12 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
 <div class="sheet" id="commentSheet">
     <div class="sheet-header">Comments <span class="sheet-close" onclick="closeComments()">✕</span></div>
     <div class="sheet-content" id="commentList"></div>
-    <div style="padding:10px;border-top:1px solid #dbdbdb;display:flex;gap:10px">
-        <input type="text" id="commentInput" placeholder="Add a comment..." style="flex:1;border:none;background:transparent;outline:none">
-        <button onclick="sendComment()" style="color:#0095f6;font-weight:600">Post</button>
+    <div style="padding:10px;border-top:1px solid #dbdbdb;display:flex;flex-direction:column;gap:6px">
+        <small id="commentReplyContext" style="display:none;color:#667085"></small>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input type="text" id="commentInput" maxlength="1000" placeholder="Add a comment..." style="flex:1;border:none;background:transparent;outline:none">
+          <button onclick="sendComment()" style="color:#168cff;font-weight:700">Post</button>
+        </div>
     </div>
 </div>
 
@@ -2222,24 +2225,53 @@ window.likeVideo=async(id)=>{
 
 window.downloadVideo=(url)=>{if(!url)return toast("Link nahi");let a=document.createElement('a');a.href=url;a.download='mytube-video.mp4';a.target='_blank';a.click();};
 
-window.openComments=async(id,filter)=>{
-    if(!id)return;currentVideoId=id;filter=filter||window._cf||'new';window._cf=filter;
-    document.getElementById('commentSheet').classList.add('open');
-    let idJs=escAttrJs(id);
-    let fb=`<div style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #eee"><button onclick="openComments('${idJs}','new')" style="padding:4px 10px;border-radius:12px;background:${filter==='new'?'#0095f6':'#efefef'};color:${filter==='new'?'#fff':'#000'};font-size:12px">Newest</button><button onclick="openComments('${idJs}','old')" style="padding:4px 10px;border-radius:12px;background:${filter==='old'?'#0095f6':'#efefef'};color:${filter==='old'?'#fff':'#000'};font-size:12px">Oldest</button></div>`;
-    document.getElementById('commentList').innerHTML=fb+'Loading...';
-    try{const s=await getDocs(query(collection(db,"comments"),where("videoId","==",id)));let list=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>filter==='new'?b.created-a.created:a.created-b.created);document.getElementById('commentList').innerHTML=fb+(list.map(c=>{let nH=esc(c.name||'');return`<div style="padding:10px;border-bottom:1px solid #eee"><b>${nH}</b> ${renderCaption(c.text)}<br><small style="color:#888">${new Date(c.created).toLocaleString()}</small></div>`;}).join('')||'<p style="padding:20px;text-align:center;color:#888">Koi comment nahi</p>');}
-    catch(e){document.getElementById('commentList').innerHTML=fb+'Error';}
+window._klyroReplyParent=null;
+window.replyToComment=(id,name)=>{
+ window._klyroReplyParent=id||null;
+ const input=document.getElementById('commentInput'),ctx=document.getElementById('commentReplyContext');
+ if(input){input.placeholder=id?'Reply to '+(name||'comment')+'…':'Add a comment...';input.focus();}
+ if(ctx){ctx.style.display=id?'block':'none';ctx.innerHTML=id?'Replying to <b>'+esc(name||'comment')+'</b> · <button type="button" onclick="replyToComment(null)" style="color:#168cff">Cancel</button>':'';}
 };
-window.closeComments=()=>document.getElementById('commentSheet').classList.remove('open');
+window.openComments=async(id,filter)=>{
+ if(!id)return;currentVideoId=id;filter=filter||window._cf||'new';window._cf=filter;
+ document.getElementById('commentSheet').classList.add('open');
+ const idJs=escAttrJs(id);
+ const fb='<div style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #eee"><button onclick="openComments(\''+idJs+'\',\'new\')">Newest</button><button onclick="openComments(\''+idJs+'\',\'old\')">Oldest</button></div>';
+ document.getElementById('commentList').innerHTML=fb+'Loading...';
+ try{
+  const snap=await getDocs(query(collection(db,"comments"),where("videoId","==",id)));
+  const all=snap.docs.map(d=>({id:d.id,...d.data()}));
+  const parents=all.filter(c=>!c.parentId).sort((a,b)=>filter==='new'?(b.created||0)-(a.created||0):(a.created||0)-(b.created||0));
+  const replies=all.filter(c=>!!c.parentId);
+  const body=parents.map(c=>{
+   const cid=escAttrJs(c.id),name=esc(c.name||'User');
+   const children=replies.filter(r=>r.parentId===c.id).sort((a,b)=>(a.created||0)-(b.created||0));
+   const replyHtml=children.map(r=>'<div style="margin:8px 0 0 18px;padding:8px 10px;border-left:2px solid #d9e6ff;background:rgba(80,130,220,.05);border-radius:0 10px 10px 0"><b>'+esc(r.name||'User')+'</b> '+renderCaption(r.text||'')+'<br><small style="color:#8992a3">'+new Date(r.created||Date.now()).toLocaleString()+'</small></div>').join('');
+   return '<div style="padding:12px 10px;border-bottom:1px solid #eee"><b>'+name+'</b> '+renderCaption(c.text||'')+'<br><small style="color:#8992a3">'+new Date(c.created||Date.now()).toLocaleString()+'</small><div style="display:flex;gap:14px;margin-top:7px;align-items:center"><button type="button" onclick="replyToComment(\''+cid+'\',\''+escAttrJs(c.name||'User')+'\')" style="color:#168cff;font-size:12px;font-weight:700">Reply</button><small style="color:#8b93a3">'+children.length+(children.length===1?' reply':' replies')+'</small></div>'+replyHtml+'</div>';
+  }).join('');
+  document.getElementById('commentList').innerHTML=fb+(body||'<p style="padding:20px;text-align:center;color:#888">No comments yet</p>');
+ }catch(e){console.warn(e);document.getElementById('commentList').innerHTML=fb+'Could not load comments';}
+};
+window.closeComments=()=>{document.getElementById('commentSheet').classList.remove('open');window.replyToComment(null);};
 window.sendComment=async()=>{
-    let t=document.getElementById('commentInput').value.trim();if(!t||!currentVideoId)return;if(!currentUser)return toast("Login karo!");
-    await addDoc(collection(db,"comments"),{videoId:currentVideoId,authorUid:currentUser.uid,name:currentName,text:t,created:Date.now()});
-    document.getElementById('commentInput').value='';commentCountCache[currentVideoId]=(commentCountCache[currentVideoId]||0)+1;
-    openComments(currentVideoId);if(document.getElementById('shortsPlayer').classList.contains('open'))loadCommentCount(currentVideoId);
-    let cv=allVideos.find(x=>x.id===currentVideoId);
-    if(cv){let vUid=videoOwnerUid(cv);if(vUid&&vUid!==currentUser.uid){try{await addDoc(collection(db,"notifications"),{to:vUid,from:currentName,fromUid:currentUser.uid,type:'comment',read:false,created:Date.now()});}catch(e){}}}
-    toast("Comment Add! 💬");
+ const input=document.getElementById('commentInput'),t=(input?.value||'').trim();if(!t||!currentVideoId)return;if(!currentUser)return toast("Please sign in.");
+ const parentId=window._klyroReplyParent||null;
+ try{
+  const payload={videoId:currentVideoId,authorUid:currentUser.uid,name:currentName,text:t,created:Date.now()};
+  if(parentId)payload.parentId=parentId;
+  await addDoc(collection(db,"comments"),payload);
+  input.value='';window.replyToComment(null);
+  if(!parentId)commentCountCache[currentVideoId]=(commentCountCache[currentVideoId]||0)+1;
+  await openComments(currentVideoId);
+  if(document.getElementById('shortsPlayer').classList.contains('open'))loadCommentCount(currentVideoId);
+  let cv=allVideos.find(x=>x.id===currentVideoId),targetUid=currentUser.uid;
+  if(parentId){const parent=(await getDoc(doc(db,"comments",parentId))).data();targetUid=parent?.authorUid||targetUid;}
+  else if(cv)targetUid=videoOwnerUid(cv)||targetUid;
+  if(targetUid&&targetUid!==currentUser.uid){
+   try{await addDoc(collection(db,"notifications"),{to:targetUid,from:currentName,fromUid:currentUser.uid,type:parentId?'reply':'comment',postId:currentVideoId,read:false,created:Date.now()});}catch(e){console.warn('Comment notification failed',e);}
+  }
+  toast(parentId?"Reply posted.":"Comment posted.");
+ }catch(e){console.error(e);toast("Could not post. Please try again.");}
 };
 window.shareVideo=(id)=>{if(!id)return;shareUrl=window.location.href.split('?')[0]+"?v="+id;document.getElementById('shareSheet').classList.add('open');};
 window.closeShare=()=>document.getElementById('shareSheet').classList.remove('open');
