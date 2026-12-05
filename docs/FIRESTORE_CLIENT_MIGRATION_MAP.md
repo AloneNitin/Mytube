@@ -203,7 +203,8 @@ Firestore document authorization alone does not make private video/story media p
 Before claiming private-account or Close Friends media is fully protected, choose and test a media-delivery design that enforces authorization at the asset boundary (for example, authenticated signed delivery with short-lived access, or a trusted media proxy). Do not assume an unsigned upload preset or an opaque URL is private. Avoid enabling Cloudinary paid features or changing production upload configuration without an explicit cost and rollout review.
 
 
-## Private story query limitation (2026-12-05)
+## Private story query compatibility correction (2026-12-05)
 
-- Emulator verification shows that an approved follower can read a known private-profile story document, but the current collection-wide `/stories/{docId}` rules do not authorize the creator-filtered collection query. Firestore cannot prove the dynamic relationship lookup for every potential result from these filters.
-- Do not relax story read rules to make the query pass. The client must migrate to a creator-scoped story path whose authorization is statically provable, or use a trusted feed service. Until then, direct document reads remain distinct from story-feed query support; the current client story feed is not migrated.
+- The first query test incorrectly expected an approved follower's creator-scoped public-audience story query to fail. Emulator run #44 demonstrated that this exact query is authorized by the current candidate rule when it includes `ownerUid == creatorUid` and `visibility == public`.
+- The corrected test now requires that approved followers can query that creator's public-audience stories and strangers are denied. This is consistent with the existing direct-document authorization test.
+- This does not prove that the current broad story-feed query is safe, nor does it cover Close Friends query semantics. The client still needs creator-scoped story queries, deterministic follow-edge migration, and a separate media-delivery privacy design. Keep production rules unchanged until the full client migration and complete emulator suite pass.
