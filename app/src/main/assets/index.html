@@ -893,6 +893,41 @@ body.dark #searchInput.search-bar{background:#202531;border-color:#343b4a;color:
 body.dark .post{background:var(--klyro-surface);box-shadow:0 8px 24px rgba(0,0,0,.2)}
 @media(prefers-reduced-motion:reduce){.header-icons button{transition:none}}
 
+
+/* Klyro visual refinement */
+:root{--klyro-accent:#536dfe;--klyro-accent-2:#8b5cf6;--klyro-ink:#182033;--klyro-muted:#748096;--klyro-line:rgba(112,126,154,.16);--klyro-glass:rgba(255,255,255,.9);--klyro-shadow:0 12px 34px rgba(29,42,76,.075)}
+body{color:var(--klyro-ink);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit}
+button{-webkit-tap-highlight-color:transparent;transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease}
+button:active{transform:scale(.975)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid rgba(83,109,254,.3);outline-offset:2px}
+header{min-height:60px;padding:10px 16px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--klyro-line);box-shadow:0 5px 22px rgba(24,32,51,.035)}
+.logo{font-weight:850;letter-spacing:-.8px}.header-icons{gap:9px}
+.header-icons button,.profile-header>button{min-width:38px;min-height:38px;border-radius:13px;background:var(--surface,#f3f5fb);display:inline-flex;align-items:center;justify-content:center}
+.header-icons button:hover,.profile-header>button:hover{background:rgba(83,109,254,.11);color:var(--klyro-accent)}
+.post,.profile-info-insta,.settings-sheet,.modal-content,.chat-container,.reel-card,.store-card{border:1px solid var(--klyro-line);box-shadow:var(--klyro-shadow)}
+.post{border-radius:21px;overflow:hidden;margin:12px 10px 18px}.post-header{padding:13px 14px}
+.post-actions button,.profile-action-btn,.pt-tab{border-radius:13px;transition:background .18s ease,color .18s ease,transform .18s ease}
+.post-actions button:hover,.profile-action-btn:hover,.pt-tab:hover{background:rgba(83,109,254,.1);color:var(--klyro-accent)}
+.profile-header{min-height:58px;padding:9px 14px;position:sticky;top:0;z-index:5;background:var(--klyro-glass);backdrop-filter:blur(18px);border-bottom:1px solid var(--klyro-line)}
+.profile-header b{letter-spacing:-.25px}.profile-info-insta{border-radius:22px;margin:10px;padding:16px}
+.profile-pic-wrap img{border:3px solid #fff;box-shadow:0 5px 18px rgba(83,109,254,.2)}
+.profile-stats-inline button{border-radius:12px;padding:7px 10px}.profile-stats-inline b{font-size:17px;letter-spacing:-.4px}
+.profile-action-btn{min-height:40px;font-weight:700}.profile-tabs{border-bottom:1px solid var(--klyro-line)}
+.pt-tab.active{color:var(--klyro-accent);border-bottom:2px solid var(--klyro-accent)}
+input,textarea,select,.search-bar{border-radius:13px!important;border:1px solid var(--klyro-line)!important;background:var(--surface,#f7f8fc);padding:11px 13px}
+input:focus,textarea:focus,select:focus,.search-bar:focus{border-color:rgba(83,109,254,.55)!important;box-shadow:0 0 0 4px rgba(83,109,254,.09)}
+button.primary,.primary-btn,.auth-btn,.upload-btn{border-radius:14px!important;font-weight:750;box-shadow:0 7px 18px rgba(83,109,254,.17)}
+.settings-sheet,.modal-content{border-radius:24px 24px 0 0!important;padding:18px}.settings-sheet button,.settings-row{border-radius:14px}.settings-row{padding:13px 12px;border-bottom:1px solid var(--klyro-line)}
+nav[aria-label="Main navigation"]{padding:8px 8px max(8px,env(safe-area-inset-bottom));border-top:1px solid var(--klyro-line);background:var(--klyro-glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+nav[aria-label="Main navigation"] button{border-radius:14px;min-height:46px}#searchInput.search-bar{border-radius:15px!important}
+body.dark{--klyro-ink:#edf1fb;--klyro-muted:#a3adc1;--klyro-line:rgba(174,187,214,.14);--klyro-glass:rgba(19,23,33,.92);--klyro-shadow:0 12px 34px rgba(0,0,0,.22)}
+body.dark .profile-info-insta,body.dark .post,body.dark .settings-sheet,body.dark .modal-content,body.dark .chat-container,body.dark .reel-card,body.dark .store-card{border-color:var(--klyro-line)}
+body.dark input,body.dark textarea,body.dark select,body.dark .search-bar{background:#202635!important;color:#f1f4fb!important;border-color:#343d50!important}
+@media(min-width:700px){.post{max-width:620px;margin:16px auto 22px}.profile-info-insta{max-width:760px;margin:14px auto;padding:22px}}
+@media(max-width:380px){header{padding-left:11px;padding-right:11px}.post{margin-left:6px;margin-right:6px;border-radius:17px}.profile-info-insta{margin:7px;padding:12px}}
+@media(prefers-reduced-motion:reduce){button{transition:none!important}button:active{transform:none}}
+
 </style>
 </head>
 <body>
@@ -1000,9 +1035,9 @@ body.dark .post{background:var(--klyro-surface);box-shadow:0 8px 24px rgba(0,0,0
     <div class="profile-header">
         <button onclick="closeProfile()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
         <b id="pUsername" style="font-size:16px">@username</b>
-        <button type="button" onclick="toggleDark()" title="Toggle app appearance" aria-label="Toggle app appearance" style="font-size:19px;padding:6px 8px;border-radius:10px;background:var(--surface,#f3f4f6)">🌗</button>
+        
         <button onclick="openCoinPage()" title="Coins and rewards" style="font-size:18px;padding:6px 9px">🪙 <span id="coinBal" style="font-size:12px;font-weight:700">0</span></button>
-        <button type="button" onclick="openKlyroQrCenter()" title="Klyro QR Center" aria-label="Open Klyro QR Center" style="padding:6px 7px;border-radius:9px;background:var(--surface,#f3f4f6);display:flex;align-items:center;justify-content:center"><svg class="ic" style="width:19px;height:19px" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-qr"/></svg></button>
+        
         <button onclick="openSettings()" title="Settings" aria-label="Settings"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-settings"/></svg></button>
     </div>
     <div class="profile-info-insta">
