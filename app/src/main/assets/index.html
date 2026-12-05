@@ -1987,10 +1987,25 @@ window.deleteVideo=async(id)=>{if(!confirm('Video delete karni hai?'))return;try
 
 function renderShorts(){
     shortsList=allVideos.filter(v=>v.type==='short'&&canViewerSeeVideo(v));
-    let el=document.getElementById('shortsWrap'),cont=document.getElementById('shortsFeedContainer');
-    if(shortsList.length>0){el.style.display='block';cont.innerHTML=shortsList.map((v,i)=>{let th=getThumb(v);let idJs=escAttrJs(v.id||'');let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'');return`<div style="min-width:120px;height:200px;border-radius:12px;overflow:hidden;background:#000;position:relative" onclick="openShortsPlayer(${i})"><video src="${urlH}" ${thH?`poster="${thH}"`:''} muted preload="none" data-vid="${idJs}" style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;bottom:0;left:0;right:0;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,0.8));color:#fff;font-size:12px"><b>${tH}</b><br><small>❤️ ${esc(v.likes||0)} • 👁️ ${esc(v.views||0)}</small></div></div>`;}).join('');}else{el.style.display='none';}
+    const el=document.getElementById('shortsWrap'),cont=document.getElementById('shortsFeedContainer');
+    if(!el||!cont)return;
+    if(shortsList.length){
+      el.style.display='block';
+      cont.innerHTML=shortsList.map((v,i)=>{
+        const thumb=esc(getThumb(v)||''),url=esc(v.url||''),title=esc(v.title||'Untitled Reel'),owner=esc(v.owner||'Creator'),likes=esc(v.likes||0),views=esc(v.views||0);
+        return `<div class="klyro-reel-card" onclick="openShortsPlayer(${i})" style="position:relative;min-width:132px;width:132px;height:224px;border-radius:16px;overflow:hidden;background:#111;flex-shrink:0;cursor:pointer">
+          <video src="${url}" ${thumb?`poster="${thumb}"`:''} muted playsinline preload="none" data-vid="${escAttrJs(v.id||'')}" style="width:100%;height:100%;object-fit:cover"></video>
+          <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.08),transparent 38%,rgba(0,0,0,.78));pointer-events:none"></div>
+          <span style="position:absolute;top:9px;right:9px;color:#fff;font-size:13px;text-shadow:0 1px 5px #000">▶</span>
+          <div style="position:absolute;left:9px;right:8px;bottom:10px;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none">
+            <b style="font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</b>
+            <small style="display:block;font-size:10px;opacity:.9;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@${owner}</small>
+            <small style="font-size:10px;opacity:.88">♥ ${likes} · ◉ ${views}</small>
+          </div>
+        </div>`;
+      }).join('');
+    }else{el.style.display='none';cont.innerHTML='';}
 }
-
 let klyroSearchMode='local',klyroLastSearchQuery='';
 window.showKlyroSearchMode=(mode)=>{
   klyroSearchMode=mode==='web'?'web':'local';
