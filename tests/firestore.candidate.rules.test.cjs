@@ -814,8 +814,23 @@ describe("Isolated candidate rules: store order records", () => {
       status: "shipped", trackingReference: "TRACK-123", updatedAt: 200
     }));
     await assertFails(updateDoc(doc(buyer, "store_orders/order-1"), { status: "completed" }));
+    await assertFails(updateDoc(doc(buyer, "store_orders/order-1"), { status: "cancelled", updatedAt: 201 }));
     await assertFails(updateDoc(doc(seller, "store_orders/order-1"), { unitPrice: 1 }));
     await assertFails(deleteDoc(doc(seller, "store_orders/order-1")));
+  });
+
+  it("allows buyers to cancel only pending orders and confirm delivery only after shipping", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "store_orders/pending"), order());
+      await setDoc(doc(db, "store_orders/shipped"), { ...order(), status: "shipped", trackingReference: "TRACK-9" });
+      await setDoc(doc(db, "store_orders/processing"), { ...order(), status: "processing" });
+    });
+    const buyer = env.authenticatedContext("buyer").firestore();
+    await assertSucceeds(updateDoc(doc(buyer, "store_orders/pending"), { status: "cancelled", updatedAt: 300 }));
+    await assertSucceeds(updateDoc(doc(buyer, "store_orders/shipped"), { status: "completed", updatedAt: 301 }));
+    await assertFails(updateDoc(doc(buyer, "store_orders/processing"), { status: "completed", updatedAt: 302 }));
+    await assertFails(updateDoc(doc(buyer, "store_orders/shipped"), { status: "completed", trackingReference: "FAKE", updatedAt: 303 }));
   });
 
   it("rejects forged ownership, invalid quantities, initial statuses and extra fields", async () => {
