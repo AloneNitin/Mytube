@@ -436,7 +436,7 @@ button img{pointer-events:none}
 
 
 /* Network status notice */
-#klyroNetworkNotice{position:fixed;top:0;left:0;right:0;z-index:100000;padding:11px 16px;text-align:center;font-size:13px;font-weight:600;background:#7f1d1d;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none}#klyroNetworkNotice.is-online{background:#166534}#klyroNetworkNotice button{margin-left:10px;color:inherit;text-decoration:underline;font-weight:700}
+#klyroNetworkNotice{position:fixed;top:0;left:0;right:0;z-index:100000;padding:10px 12px;display:none;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;text-align:center;font-size:13px;font-weight:600;background:#7f1d1d;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}#klyroNetworkNotice.is-online{background:#166534}#klyroNetworkNotice button{margin-left:10px;color:inherit;text-decoration:underline;font-weight:700}
 
 /* Klyro visual refresh: settings, creation and story surfaces */
 #settingsSheet{background:rgba(10,12,20,.48);backdrop-filter:blur(8px)}
@@ -1757,7 +1757,8 @@ async function loadVideos(){
     }catch(e){
         console.error(e);
         const cached=loadKlyroOfflineFeed();
-        if(cached.length){
+        const networkFailure=navigator.onLine===false||e?.code==='unavailable'||/network|offline|failed to fetch|internet/i.test(String(e?.message||''));
+        if(cached.length&&networkFailure){
             _fbVids=cached;
             klyroOfflineMode=true;
             updateKlyroNetworkNotice();
@@ -2726,7 +2727,6 @@ window.uploadVideo=async()=>{
         if(coverFile){
             const cd=await uploadToCloudinary(coverFile,'image',pct=>setUploadProgress('post','Uploading cover image…',pct));coverUrl=cd.secure_url;
         }
-        window.clearKlyroUploadDraft?.();
         await addDoc(collection(db,"videos"),{
             title:finalTitle,caption,mentions,hashtags,
             url:d.secure_url,mediaKind,
@@ -2735,6 +2735,7 @@ window.uploadVideo=async()=>{
             type,category:cat,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,
             likes:0,views:0,created:Date.now()
         });
+        window.clearKlyroUploadDraft?.();
         await notifyMentionedCreators(mentions);
         awardCoins(10);
         toast("Upload ho gaya! 🎉 +10 Coins");
