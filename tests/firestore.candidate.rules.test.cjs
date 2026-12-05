@@ -379,6 +379,33 @@ describe("Isolated candidate rules: follow request authorization", () => {
     await assertSucceeds(deleteDoc(doc(alice, "follow_requests/alice_bob")));
   });
 
+  it("proves follow-request inbox queries are scoped to the authenticated recipient", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "follow_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 10
+      });
+      await setDoc(doc(db, "follow_requests/carol_alice"), {
+        from: "carol", to: "alice", status: "pending", created: 11
+      });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    const alice = env.authenticatedContext("alice").firestore();
+    const bobInbox = await getDocs(query(
+      collection(bob, "follow_requests"), where("to", "==", "bob"),
+      where("status", "==", "pending")
+    ));
+    const aliceInbox = await getDocs(query(
+      collection(alice, "follow_requests"), where("to", "==", "alice"),
+      where("status", "==", "pending")
+    ));
+    assert.equal(bobInbox.size, 1);
+    assert.equal(aliceInbox.size, 1);
+    await assertFails(getDocs(query(
+      collection(bob, "follow_requests"), where("to", "==", "alice")
+    )));
+  });
+
   it("allows the recipient to dismiss a request but not rewrite its status", async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       await setDoc(doc(ctx.firestore(), "follow_requests/alice_bob"), {
