@@ -864,8 +864,9 @@ button img{pointer-events:none}
     <div class="sheet-header">Add Story <span class="sheet-close" onclick="closeStoryUpload()">✕</span></div>
     <div class="sheet-content">
         <label style="display:block;padding:20px;background:#fafafa;border:2px dashed #dbdbdb;border-radius:8px;text-align:center;margin-bottom:10px;cursor:pointer">
-            📸 Select Image/Video <input type="file" id="sFile" accept="image/*,video/*" hidden>
+            📸 Select Image/Video <input type="file" id="sFile" accept="image/*,video/*" onchange="previewStoryMedia(this)" hidden>
         </label>
+        <div id="sPreviewBox" style="display:none;margin:0 0 10px;padding:10px;border-radius:12px;background:var(--surface,#f3f4f6)"><img id="sPreviewImg" alt="Story preview" style="display:none;width:100%;max-height:320px;object-fit:contain;border-radius:9px"><video id="sPreviewVid" controls playsinline style="display:none;width:100%;max-height:320px;border-radius:9px"></video><div id="sPreviewMeta" style="font-size:12px;color:var(--muted,#667085);margin-top:7px"></div></div>
         <textarea id="sCaption" rows="2" maxlength="300" placeholder="Add a story caption…" style="width:100%;padding:11px;margin:0 0 10px;border:1px solid #dbdbdb;border-radius:12px;resize:vertical"></textarea>
         <button class="auth-btn" onclick="uploadStory()">Upload Story</button>
     </div>
@@ -2275,7 +2276,20 @@ window.openStoryUpload=()=>{
     document.getElementById('uploadChoice').classList.remove('open');
     document.getElementById('storyUpload').classList.add('open');
 };
-window.closeStoryUpload=()=>document.getElementById('storyUpload').classList.remove('open');
+window.storyPreviewObjectUrl='';
+window.previewStoryMedia=(input)=>{
+    const box=document.getElementById('sPreviewBox'),img=document.getElementById('sPreviewImg'),video=document.getElementById('sPreviewVid'),meta=document.getElementById('sPreviewMeta');
+    if(window.storyPreviewObjectUrl){URL.revokeObjectURL(window.storyPreviewObjectUrl);window.storyPreviewObjectUrl='';}
+    img.removeAttribute('src');video.pause();video.removeAttribute('src');
+    const file=input?.files?.[0];if(!file){box.style.display='none';return;}
+    if(!file.type.startsWith('image/')&&!file.type.startsWith('video/')){input.value='';box.style.display='none';return toast('Choose an image or video for your Story');}
+    window.storyPreviewObjectUrl=URL.createObjectURL(file);box.style.display='block';
+    const size=(file.size/1048576).toFixed(2)+' MB';
+    if(file.type.startsWith('image/')){img.src=window.storyPreviewObjectUrl;img.style.display='block';video.style.display='none';meta.innerText='Photo · '+size;img.onload=()=>{meta.innerText='Photo · '+img.naturalWidth+' × '+img.naturalHeight+' · '+size;};}
+    else{video.src=window.storyPreviewObjectUrl;video.style.display='block';img.style.display='none';meta.innerText='Video · '+size;video.onloadedmetadata=()=>{const duration=Number.isFinite(video.duration)?Math.floor(video.duration/60)+':'+String(Math.floor(video.duration%60)).padStart(2,'0'):'Unknown duration';meta.innerText='Video · '+duration+' · '+size;};}
+};
+window.clearStoryMediaPreview=()=>{const img=document.getElementById('sPreviewImg'),video=document.getElementById('sPreviewVid'),box=document.getElementById('sPreviewBox');if(img){img.removeAttribute('src');img.style.display='none';}if(video){video.pause();video.removeAttribute('src');video.load();video.style.display='none';}if(box)box.style.display='none';if(window.storyPreviewObjectUrl){URL.revokeObjectURL(window.storyPreviewObjectUrl);window.storyPreviewObjectUrl='';}};
+window.closeStoryUpload=()=>{clearStoryMediaPreview();document.getElementById('storyUpload').classList.remove('open');};
 window.uploadStory=async()=>{
     if(!currentUser)return toast("Login karo!");
     let f=document.getElementById('sFile').files[0];
@@ -2293,7 +2307,7 @@ window.uploadStory=async()=>{
         await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,caption:(document.getElementById('sCaption')?.value||'').trim().slice(0,300),owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created:Date.now(),visibility:(document.getElementById('storyVisibility')?.value||'public'),closeFriendsUids:(document.getElementById('storyVisibility')?.value==='closeFriends'?(allUsers.find(u=>u.uid===currentUser.uid)?.closeFriendsUids||[]):[])});
         toast("Story upload ho gayi! 📸");
         closeStoryUpload();
-        document.getElementById('sFile').value='';if(document.getElementById('sCaption'))document.getElementById('sCaption').value='';
+        document.getElementById('sFile').value='';clearStoryMediaPreview();if(document.getElementById('sCaption'))document.getElementById('sCaption').value='';
         loadStories();
     }catch(e){toast("Error: "+e.message);}
     btn.innerText='Upload Story';btn.disabled=false;
