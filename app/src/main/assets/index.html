@@ -2778,7 +2778,7 @@ window.onKlyroQrScan=async raw=>{
  }
  const safeLink=(()=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:null;}catch(e){return null;}})();
  if(safeLink){
-  if(confirm('This is not a Klyro profile QR. Open this link in your browser?'))window.open(safeLink,'_blank','noopener,noreferrer');
+  if(confirm('This is not a Klyro profile QR. Open this link in your browser?'))location.href=safeLink;
   else toast('QR link not opened.');
  }else{
   const clipped=value.length>1200?value.slice(0,1200)+'…':value;
