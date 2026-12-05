@@ -1039,6 +1039,17 @@ body.dark .saved-tab.active,body.dark .main-tab.active{background:rgba(125,140,2
 #fileUpload #uploadBtn:focus-visible,#fileUpload .klyro-studio-panel button:focus-visible,#uploadChoice .klyro-create-option:focus-visible{outline:3px solid rgba(83,109,254,.35);outline-offset:2px}
 body.dark #fileUpload .sheet-content>input[type=text],body.dark #fileUpload .sheet-content>textarea,body.dark #fileUpload .sheet-content>select,body.dark #fileUpload #vMentions,body.dark #fileUpload #vHashtags,body.dark #fileUpload #storyVisibility{background:#202a3a;color:#edf1fb;border-color:#3a465e!important}
 @media(max-width:380px){#fileUpload .klyro-studio-intro h3{font-size:19px}#fileUpload .klyro-studio-steps{gap:5px}}
+/* Empty-state polish for inbox and notification center */
+.msg-empty{margin:18px 14px;padding:38px 22px 34px;border:1px solid var(--klyro-line,rgba(112,126,154,.16));border-radius:22px;background:var(--card,#fff);color:var(--muted,#7b8497);line-height:1.55}
+.msg-empty .msg-empty-icon{width:76px;height:76px;margin:0 auto 16px;display:grid;place-items:center;border-radius:24px;background:var(--surface,#f4f6fb);font-size:38px;opacity:1}
+.msg-empty b{color:var(--text,#20283a);font-size:16px;letter-spacing:-.2px}
+.msg-empty p{max-width:280px;margin:0 auto;color:var(--muted,#7b8497);line-height:1.55}
+#notifList>p{margin:18px 14px!important;padding:38px 20px!important;border:1px solid var(--klyro-line,rgba(112,126,154,.16));border-radius:20px;background:var(--card,#fff);color:var(--muted,#7b8497)!important;font-size:14px;line-height:1.55}
+#notifList>p:before{content:"🔔";display:grid;place-items:center;width:64px;height:64px;margin:0 auto 14px;border-radius:21px;background:var(--surface,#f4f6fb);font-size:29px}
+body.dark .msg-empty,body.dark #notifList>p{background:#182233;border-color:#344158;color:#aeb9cb!important}
+body.dark .msg-empty .msg-empty-icon,body.dark #notifList>p:before{background:#253249}
+body.dark .msg-empty b{color:#f1f4fa}
+@media(max-width:380px){.msg-empty{margin:12px 10px;padding:30px 16px}.msg-empty .msg-empty-icon{width:66px;height:66px;font-size:34px}}
 </style>
 </head>
 <body>
