@@ -537,6 +537,17 @@ service cloud.firestore {
     match /store_orders/{orderId} {
       allow create: if signedIn()
         && request.resource.data.sellerUid == request.auth.uid
+        && exists(/databases/$(database)/documents/store_enquiries/$(request.resource.data.enquiryId))
+        && get(/databases/$(database)/documents/store_enquiries/$(request.resource.data.enquiryId)).data.sellerUid == request.auth.uid
+        && get(/databases/$(database)/documents/store_enquiries/$(request.resource.data.enquiryId)).data.senderUid == request.resource.data.buyerUid
+        && get(/databases/$(database)/documents/store_enquiries/$(request.resource.data.enquiryId)).data.productId == request.resource.data.productId
+        && exists(/databases/$(database)/documents/products/$(request.resource.data.productId))
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.storeUid == request.auth.uid
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.name == request.resource.data.productName
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.price == request.resource.data.unitPrice
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.sku == request.resource.data.sku
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.available == true
         && request.resource.data.buyerUid is string
         && request.resource.data.buyerUid.size() > 0
         && request.resource.data.buyerUid != request.auth.uid
