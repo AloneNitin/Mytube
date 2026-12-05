@@ -68,8 +68,8 @@ import org.json.JSONObject
 import org.json.JSONArray
 import android.graphics.Bitmap
 import java.io.ByteArrayOutputStream
-import com.google.android.gms.mlkit.codescanner.GmsBarcodeScanning
-import com.google.android.gms.mlkit.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
