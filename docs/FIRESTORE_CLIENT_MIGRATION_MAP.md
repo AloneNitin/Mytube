@@ -208,3 +208,17 @@ Before claiming private-account or Close Friends media is fully protected, choos
 - The first query test incorrectly expected an approved follower's creator-scoped public-audience story query to fail. Emulator run #44 demonstrated that this exact query is authorized by the current candidate rule when it includes `ownerUid == creatorUid` and `visibility == public`.
 - The corrected test now requires that approved followers can query that creator's public-audience stories and strangers are denied. This is consistent with the existing direct-document authorization test.
 - This does not prove that the current broad story-feed query is safe, nor does it cover Close Friends query semantics. The client still needs creator-scoped story queries, deterministic follow-edge migration, and a separate media-delivery privacy design. Keep production rules unchanged until the full client migration and complete emulator suite pass.
+
+
+## Exact story-client compatibility inventory (2026-12-05)
+
+Source inspection of `app/src/main/assets/index.html` confirms the client still uses broad story reads in at least two places:
+
+- Main story rail: `collection(db, "stories")` ordered by `created`, limited to 50 (around line 1980).
+- Story history/archive view: `collection(db, "stories")` ordered by `created`, limited to 100 (around line 2120).
+
+The main story rail then filters private-profile and Close Friends visibility in JavaScript. That is not a secure substitute for Firestore authorization and the broad query is incompatible with the candidate private-story rule. Migrate these reads to creator-scoped queries using `ownerUid == creatorUid` and the appropriate audience filter, or a trusted feed service; merge authorized results in the client. The candidate emulator query now covers the public-audience creator-scoped case for approved followers and denies strangers.
+
+The current upload writes a `closeFriendsUids` array directly into each story document (around line 2196), while the candidate story-create allowlist intentionally does not permit that field: membership is intended to live in the owner-only `private_users/{uid}` document. The client must remove that per-story audience list and use the private membership source; do not broaden the story document allowlist to expose that list.
+
+The profile-edit rename flow also issues owner-name-based queries over videos and stories (around lines 2229–2230). These need to be reviewed during migration because candidate ownership is based on immutable `ownerUid`, not display names. No client changes have been made in this checkpoint.
