@@ -194,3 +194,10 @@ The candidate `follows` collection currently permits any signed-in user to read 
 
 
 A companion candidate emulator test now covers creator-scoped private story queries as well: the approved follower should be allowed to query the creator's public-audience stories, while a stranger should be denied. This is separate from individual story-document checks and helps verify the actual query shape the migrated profile/story UI will need. CI result is pending.
+
+
+## Media URL privacy boundary (2026-12-05)
+
+Firestore document authorization alone does not make private video/story media private. The current client uploads media to Cloudinary and stores the returned `secure_url` in Firestore; those delivery URLs are used directly by browser video/image elements. If a URL is publicly retrievable, someone who already has or copies the URL may access the media without passing Firestore rules. Hiding a story or video in the app UI, or denying its Firestore document to a stranger, does not revoke the underlying Cloudinary URL.
+
+Before claiming private-account or Close Friends media is fully protected, choose and test a media-delivery design that enforces authorization at the asset boundary (for example, authenticated signed delivery with short-lived access, or a trusted media proxy). Do not assume an unsigned upload preset or an opaque URL is private. Avoid enabling Cloudinary paid features or changing production upload configuration without an explicit cost and rollout review.
