@@ -836,7 +836,7 @@ button img{pointer-events:none}
     <div class="sheet-header">Upload Video <span class="sheet-close" onclick="closeUpload()">✕</span></div>
     <div class="sheet-content">
         <input type="text" id="vTitle" placeholder="Title (+ #hashtags)" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:8px">
-        <div style="margin-bottom:12px;padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px"><label for="storyVisibility" style="display:block;font-weight:700;margin-bottom:6px">Story audience</label><select id="storyVisibility" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px"><option value="public">Everyone (account privacy applies)</option><option value="closeFriends">💚 Close Friends only</option></select><button type="button" onclick="openCloseFriends()" style="margin-top:8px;color:#15803d;font-weight:700">Manage Close Friends →</button></div>
+        <div style="margin-bottom:12px;padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px"><label for="storyVisibility" style="display:block;font-weight:700;margin-bottom:6px">Post audience</label><select id="storyVisibility" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px"><option value="public">Everyone (account privacy applies)</option><option value="closeFriends">💚 Close Friends only</option></select><button type="button" onclick="openCloseFriends()" style="margin-top:8px;color:#15803d;font-weight:700">Manage Close Friends →</button></div>
         <label style="display:block;padding:20px;background:#fafafa;border:2px dashed #dbdbdb;border-radius:8px;text-align:center;margin-bottom:10px;cursor:pointer">
             🎬 Select video for your post or Reel <input type="file" id="vFile" accept="video/*" hidden onchange="previewVideo(this)">
         </label>
@@ -2426,13 +2426,15 @@ window.uploadVideo=async()=>{
 // ===== COINS =====
 window.openCoinPage=()=>{
     if(!currentUser)return toast("Login karo!");
+    window.coinReturnToProfile=!document.getElementById('profilePage').classList.contains('hidden');
     ['mainFeed','profilePage','savedPage','trendingPage','watchLaterPage','blockedPage','statusMakerPage','msgPage','adminPanel'].forEach(id=>{let e=document.getElementById(id);if(e)e.classList.add('hidden');});
     document.getElementById('coinPage').classList.remove('hidden');
     document.getElementById('coinBalPage').innerText=coins;
 };
 window.closeCoinPage=()=>{
     document.getElementById('coinPage').classList.add('hidden');
-    document.getElementById('mainFeed').classList.remove('hidden');
+    if(window.coinReturnToProfile){document.getElementById('profilePage').classList.remove('hidden');document.getElementById('mainFeed').classList.add('hidden');window.coinReturnToProfile=false;}
+    else document.getElementById('mainFeed').classList.remove('hidden');
 };
 window.buyCoins=async(amount,price)=>{
     if(!currentUser)return toast("Login karo!");
@@ -2722,6 +2724,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(wasTyping)html+='<div class="msg-bubble-wrap other msg-other"><div class="msg-bubble"><span class="typing-dots"><i></i><i></i><i></i></span></div></div>';
         c.innerHTML=html;
         if(firstRender||nearBottom){c.scrollTop=c.scrollHeight;firstRender=false;}
+        try{applyChatTheme(localStorage.getItem('klyro_chat_theme_'+peer)||'default');}catch(e){applyChatTheme('default');}
     }
     async function markRead(){
         if(!peer)return;let un=curMsgs.filter(m=>m.from===peer&&!m.read);
