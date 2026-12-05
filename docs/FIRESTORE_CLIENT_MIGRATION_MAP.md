@@ -148,3 +148,30 @@ The isolated candidate rules now use the deterministic follow edge `follows/{fol
 - The edge can be created by the recipient only while the matching deterministic pending request exists; the request's stored `from` and `to` are checked against the edge.
 
 Three new emulator tests cover approved-follower video access, private-profile public-audience stories, and the Close Friends boundary. These are candidate-only rules and tests. The current client still uses random-ID follow documents and broad feed queries; it has not migrated to this contract. Firestore rules do not filter query results, so feed/profile queries must be redesigned and tested against the exact authorization constraints before activation.
+
+
+## Follow-request client migration contract (2026-12-05)
+
+The candidate follow rules are intentionally incompatible with the current client. The client must be migrated as one coordinated change before candidate rules can be activated.
+
+### Current client calls that must change
+
+- `loadMyFollowing()` currently queries `follows` by `follower == currentUser.uid` and maps document fields. It must use deterministic document IDs or a query contract explicitly supported by the final rules.
+- `getFollowCounts(uid)` currently performs broad collection queries for `following == uid` and `follower == uid`. Counts and profile lists must be tested against final read authorization; rules do not filter unauthorized documents from query results.
+- `handleFollowClick()` currently creates random-ID follow edges with `addDoc`, and random-ID follow requests. It must use deterministic IDs matching the candidate rule contract and handle an existing request/edge idempotently.
+- `answerFollowRequest()` currently creates a random-ID follow edge as the recipient and queries existing edges by two fields. It must create `follows/{from}_{to}` as the recipient only after re-reading and validating the exact pending request, then delete that request. The rules enforce the same pending-request proof on edge creation.
+- Unfollow currently queries then deletes all matching random-ID edges. It must delete only the deterministic edge and refresh following/count caches.
+
+### Required client behaviour and migration order
+
+1. Add helper functions that derive deterministic follow-edge and request document references; validate both UIDs and reject self-follow.
+2. For public profiles, create the edge at the deterministic ID. For private profiles, create a deterministic pending request; do not add the viewer to the following list until the recipient accepts.
+3. On acceptance, the recipient re-reads the request, verifies `to == currentUser.uid` and `status == pending`, creates the deterministic edge, deletes the request, and refreshes local state. If the edge already exists, treat acceptance as idempotent.
+4. On rejection/deletion, only delete the exact request after verifying the recipient; do not create an edge.
+5. On unfollow, delete the exact edge; on blocked/removed relationships, clear caches and re-check media authorization.
+6. Update feed/profile queries so they can only return media the viewer is allowed to read. A private creator's media must not be fetched into broad public feed queries and then hidden only in JavaScript.
+7. Test existing users with legacy random-ID edges. Provide a safe one-time migration or dual-read transition; do not silently strand existing followers or loosen production rules to preserve legacy writes.
+
+### Activation gate
+
+The candidate contract has emulator coverage for public follow creation, private request acceptance, rejection of strangers, approved-follower private-video/story access, and the additional Close Friends restriction. The live client is not migrated, so these candidate rules must remain unpublished. Do not paste or deploy them to the Firebase console yet.
