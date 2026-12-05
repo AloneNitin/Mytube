@@ -102,3 +102,13 @@ The current app stores and directly renders Cloudinary `secure_url` values. Fire
 - Android Builds #158 and #159 passed on commits `667de79b` and `71dc7632`. Builds for the corrected test and latest migration documentation are still being checked.
 - The current app still issues broad story reads (main rail and archive), so this query test is not evidence that the client has been migrated. Candidate rules remain isolated; live Firebase rules are unchanged.
 - **Production decision remains HOLD.** Private-media delivery, client query/schema migration, social-graph policy, privileged server operations, and physical Android validation remain release blockers.
+
+
+### Latest verified checkpoint — Firestore Test #46 (2026-12-05)
+
+- Firestore Emulator Test #46 passed on commit `ed38986c`: **39 passing, 7 pending, 0 failing**. The two newly added tests passed: Close Friends story queries are permitted only for listed approved followers, and archived-story queries are scoped to the requesting creator.
+- The 7 pending baseline tests remain release blockers; pending does not mean passed.
+- Android Build #164 passed on commit `ed38986c`.
+- Android Build #165 passed on commit `87ff683a`, which also records the creator-scoped feed/story migration plan in `docs/FIRESTORE_CLIENT_MIGRATION_MAP.md`.
+- These are candidate emulator tests and Android CI compilation results only. No production Firebase rules were deployed or changed, and the actual app client has not yet been migrated to the new query/schema contract.
+- **Production decision remains HOLD.** Continue coordinated client migration, media-delivery privacy design, social-graph policy review, trusted operations, and physical Android testing before preparing a production rules replacement.
