@@ -778,6 +778,20 @@ describe("Isolated candidate rules: store order records", () => {
     await assertFails(getDoc(doc(stranger, "store_orders/order-1")));
   });
 
+  it("allows buyers to query only their own order history", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "store_orders/order-a"), order());
+      await setDoc(doc(db, "store_orders/order-b"), { ...order(), buyerUid: "other-buyer" });
+    });
+    const buyer = env.authenticatedContext("buyer").firestore();
+    const other = env.authenticatedContext("other-buyer").firestore();
+    const stranger = env.authenticatedContext("stranger").firestore();
+    await assertSucceeds(getDocs(query(collection(buyer, "store_orders"), where("buyerUid", "==", "buyer"))));
+    await assertSucceeds(getDocs(query(collection(other, "store_orders"), where("buyerUid", "==", "other-buyer"))));
+    await assertFails(getDocs(query(collection(stranger, "store_orders"), where("buyerUid", "==", "buyer"))));
+  });
+
   it("allows seller status and tracking updates but blocks buyer edits and price tampering", async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       await setDoc(doc(ctx.firestore(), "store_orders/order-1"), order());
