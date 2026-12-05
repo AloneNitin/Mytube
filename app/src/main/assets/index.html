@@ -2654,7 +2654,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         catch(e){toast('Send fail: '+e.message);inp.value=t;}
         finally{sendInProgress=false;}
     }
-    let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceBusy=false;
+    let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceBusy=false,voiceLimitTimer=null;
     async function toggleVoiceNote(){
         if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();return;}
         if(voiceBusy)return;
@@ -2667,6 +2667,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
             voiceChunks=[];voiceStartedAt=Date.now();
             voiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceChunks.push(e.data);};
             voiceRecorder.onstop=async()=>{
+                if(voiceLimitTimer){clearTimeout(voiceLimitTimer);voiceLimitTimer=null;}
                 const stream=voiceStream;voiceStream=null;if(stream)stream.getTracks().forEach(t=>t.stop());
                 const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'});
                 const seconds=Math.max(1,Math.round((Date.now()-voiceStartedAt)/1000));
@@ -2684,7 +2685,9 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
                 }catch(err){toast('Voice message failed: '+err.message);}
                 finally{voiceBusy=false;}
             };
-            voiceRecorder.start();toast('Recording… tap 🎙️ again to send');
+            voiceRecorder.start();
+            voiceLimitTimer=setTimeout(()=>{if(voiceRecorder&&voiceRecorder.state==='recording'){toast('5-minute voice limit reached. Sending your recording…');voiceRecorder.stop();}},300000);
+            toast('Recording… tap 🎙️ again to send (max 5 minutes)');
         }catch(err){if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;toast('Microphone unavailable: '+err.message);}
     }
     async function sendImage(inp){
