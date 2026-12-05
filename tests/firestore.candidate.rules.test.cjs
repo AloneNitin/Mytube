@@ -177,6 +177,37 @@ describe("Isolated candidate rules: feed query compatibility", () => {
     await assertFails(getDocs(query(collection(carol, "videos"), where("ownerUid", "==", "alice"))));
   });
 
+  it("allows Close Friends story queries only for listed approved followers", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), { uid: "alice", isPrivate: true });
+      await setDoc(doc(db, "follows/bob_alice"), { follower: "bob", following: "alice", created: 3 });
+      await setDoc(doc(db, "follows/carol_alice"), { follower: "carol", following: "alice", created: 4 });
+      await setDoc(doc(db, "private_users/alice"), { uid: "alice", email: "alice@example.com", closeFriendsUids: ["bob"] });
+      await setDoc(doc(db, "stories/alice_close"), { ownerUid: "alice", url: "https://example.com/close.jpg", type: "image", created: 2, visibility: "closeFriends" });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    const carol = env.authenticatedContext("carol").firestore();
+    const dave = env.authenticatedContext("dave").firestore();
+    const closeQuery = db => getDocs(query(collection(db, "stories"), where("ownerUid", "==", "alice"), where("visibility", "==", "closeFriends")));
+    await assertSucceeds(closeQuery(bob));
+    await assertFails(closeQuery(carol));
+    await assertFails(closeQuery(dave));
+  });
+
+  it("allows a creator to query only their own archived stories", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "stories/alice_archive"), { ownerUid: "alice", url: "https://example.com/archive.jpg", type: "image", created: 2, visibility: "public", archived: true });
+      await setDoc(doc(db, "stories/bob_archive"), { ownerUid: "bob", url: "https://example.com/archive2.jpg", type: "image", created: 1, visibility: "public", archived: true });
+    });
+    const alice = env.authenticatedContext("alice").firestore();
+    const bob = env.authenticatedContext("bob").firestore();
+    const ownArchive = db => getDocs(query(collection(db, "stories"), where("ownerUid", "==", "alice"), where("archived", "==", true)));
+    await assertSucceeds(ownArchive(alice));
+    await assertFails(ownArchive(bob));
+  });
+
   it("rejects an unscoped mixed feed query but permits a creator-scoped public query", async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       const db = ctx.firestore();
