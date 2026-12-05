@@ -1513,6 +1513,8 @@ onAuthStateChanged(auth,async(u)=>{
         document.getElementById('authBtn').innerText='Settings'; document.getElementById('authBtn').onclick=()=>openSettings();
         document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('mainFeed').classList.remove('hidden');
         const snap=await getDocs(query(collection(db,"users"),where("uid","==",u.uid)));
+        // A UID must map to exactly one legacy profile. Never silently attach a session to an arbitrary duplicate.
+        if(snap.size>1){alert("Account profile conflict detected. Please contact Klyro support before continuing.");await signOut(auth);return;}
         if(!snap.empty){
             currentUserDocId=snap.docs[0].id;
             let d=snap.docs[0].data();
