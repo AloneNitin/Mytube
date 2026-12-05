@@ -184,3 +184,10 @@ A source-level check confirms the current client still loads the home feed with 
 A new candidate emulator test now checks the boundary directly: an unscoped mixed feed query is denied, while a creator-scoped query for a public creator is allowed. The next client migration must build the feed from individually authorized creator queries (or a trusted feed endpoint), merge/sort the results locally, and separately handle the viewer's own content. It must not fetch all videos and hide private items only in JavaScript.
 
 This is a compatibility proof and migration requirement, not a client fix. The production query and production rules remain unchanged.
+
+
+## Creator-scoped private feed query test (2026-12-05)
+
+Added a candidate emulator case for the proposed creator-scoped query `videos where ownerUid == creatorUid`: an approved follower must be able to query that private creator's posts, while a stranger must be denied. This complements the existing public creator query and unscoped mixed-feed denial test. The result will be recorded after CI completes.
+
+The candidate `follows` collection currently permits any signed-in user to read all follow edges. This may expose social-graph relationships, including private-account follower relationships. Narrowing reads to relationship participants would affect the existing public follower/following counts and lists, which currently query another creator's edges directly. Treat this as an explicit privacy/product decision and design public aggregate counts separately before finalizing follow-edge read access. Do not treat the current broad read as an approved final policy.
