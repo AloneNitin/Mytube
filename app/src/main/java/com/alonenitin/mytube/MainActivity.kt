@@ -145,6 +145,30 @@ class MainActivity : ComponentActivity() {
     }
 
 
+    private inner class AppPrivacyBridge {
+        @JavascriptInterface
+        fun openSecuritySettings() {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Open Settings and choose Security or Privacy.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openAppsSettings() {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS))
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not open installed-app settings.", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
     private inner class VaultPrivacyBridge {
         @JavascriptInterface
         fun setScreenProtection(enabled: Boolean) {
@@ -590,6 +614,7 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(DownloadsBridge(), "KlyroDownloads")
         webView.addJavascriptInterface(UploadNotificationsBridge(), "AndroidUploadNotifications")
         webView.addJavascriptInterface(VaultPrivacyBridge(), "KlyroVaultPrivacy")
+        webView.addJavascriptInterface(AppPrivacyBridge(), "KlyroAppPrivacy")
         ensureUploadNotificationChannel()
         initializeAds()
 
