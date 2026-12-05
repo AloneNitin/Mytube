@@ -246,3 +246,18 @@ The current home feed at `app/src/main/assets/index.html` still performs one bro
 - Do not implement a partial client switch while production rules still have the current legacy contract. The client migration and complete replacement rules must be tested together in a staging project first.
 
 No app client query has been changed in this checkpoint; this section is the implementation contract to avoid a half-migrated feed.
+
+
+## Follow-edge and Close Friends client dependency checkpoint (2026-12-05)
+
+Source inspected: `app/src/main/assets/index.html`, blob `7490118a4a871b63eebb8b36dff13fd84f7dc9bd`.
+
+- `handleFollowClick` (around line 1437) creates public follow edges with `addDoc(collection(db, "follows"), ...)`, so document IDs are random rather than the candidate deterministic `{followerUid}_{ownerUid}` format. Unfollow also queries by follower/following fields and deletes matching random-ID docs.
+- `loadMyFollowing` (around line 1430) queries edges by `follower == currentUser.uid`; `getFollowCounts` queries all edges by `following == uid` and `follower == uid`. These list/count flows depend on the current broad signed-in read policy for follows. Narrowing follow-edge reads without a replacement count/list design will break current profile UI and privacy expectations.
+- `handleFollowClick` creates private follow requests with `addDoc` (random IDs). `answerFollowRequest` (around line 2975) accepts a request by client-side creation of a follow edge using `addDoc`, then deletes the request. This is incompatible with candidate deterministic IDs and trusted acceptance semantics. Do not weaken candidate rules to allow a recipient to forge arbitrary follower edges; migrate the complete request/accept flow together.
+- Close Friends editor save (around line 2175) writes `closeFriendsUids` to the public `users/{docId}` record. Story upload (around line 2196) copies that list into each story document. Both must move to owner-only `private_users/{uid}` storage; no partial migration is safe while the current client expects the legacy fields.
+- The story query tests now establish candidate query behaviour: public-audience creator-scoped query is allowed for approved followers; Close Friends creator-scoped query is allowed only for a listed approved follower; strangers and non-members are denied; owner-scoped archived-story query succeeds only for the owner. These are rule-query tests, not evidence the app now issues those query shapes.
+
+### Migration sequencing requirement
+
+Migrate user/profile storage, deterministic follow/request IDs, trusted private-request acceptance, Close Friends storage, and creator-scoped media queries as one coordinated client + rules release. Before rollout, preserve follower/following counts and list semantics with an explicit product decision about whether social graph relationships are public. No production rule change is approved by this audit.
