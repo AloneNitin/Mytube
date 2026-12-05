@@ -95,8 +95,14 @@ service cloud.firestore {
         return !exists(/databases/$(database)/documents/public_profiles/$(resource.data.ownerUid))
           || get(/databases/$(database)/documents/public_profiles/$(resource.data.ownerUid)).data.isPrivate != true;
       }
+      function isApprovedFollower() {
+        return signedIn()
+          && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + resource.data.ownerUid))
+          && get(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + resource.data.ownerUid)).data.follower == request.auth.uid
+          && get(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + resource.data.ownerUid)).data.following == resource.data.ownerUid;
+      }
       allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid
-        || (resource.data.ownerUid is string && isPublicProfile()));
+        || (resource.data.ownerUid is string && (isPublicProfile() || isApprovedFollower())));
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.keys().hasAll(['title', 'url', 'type', 'ownerUid', 'created'])
@@ -155,7 +161,9 @@ service cloud.firestore {
       }
       function hasPendingRequest() {
         return exists(/databases/$(database)/documents/follow_requests/$(request.resource.data.follower + '_' + request.resource.data.following))
-          && get(/databases/$(database)/documents/follow_requests/$(request.resource.data.follower + '_' + request.resource.data.following)).data.status == 'pending';
+          && get(/databases/$(database)/documents/follow_requests/$(request.resource.data.follower + '_' + request.resource.data.following)).data.status == 'pending'
+          && get(/databases/$(database)/documents/follow_requests/$(request.resource.data.follower + '_' + request.resource.data.following)).data.from == request.resource.data.follower
+          && get(/databases/$(database)/documents/follow_requests/$(request.resource.data.follower + '_' + request.resource.data.following)).data.to == request.resource.data.following;
       }
       allow read: if signedIn();
       allow create: if signedIn() && edgeIsValid() && (
@@ -204,6 +212,12 @@ service cloud.firestore {
         return !exists(/databases/$(database)/documents/public_profiles/$(resource.data.ownerUid))
           || get(/databases/$(database)/documents/public_profiles/$(resource.data.ownerUid)).data.isPrivate != true;
       }
+      function isApprovedFollower() {
+        return signedIn()
+          && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + resource.data.ownerUid))
+          && get(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + resource.data.ownerUid)).data.follower == request.auth.uid
+          && get(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + resource.data.ownerUid)).data.following == resource.data.ownerUid;
+      }
       function isCloseFriend() {
         return signedIn()
           && exists(/databases/$(database)/documents/private_users/$(resource.data.ownerUid))
@@ -211,8 +225,8 @@ service cloud.firestore {
       }
       allow read: if signedIn() && (
         resource.data.ownerUid == request.auth.uid
-        || (storyOwnerIsPublic() && resource.data.visibility == 'public')
-        || (storyOwnerIsPublic() && resource.data.visibility == 'closeFriends' && isCloseFriend())
+        || (resource.data.visibility == 'public' && (storyOwnerIsPublic() || isApprovedFollower()))
+        || (resource.data.visibility == 'closeFriends' && isCloseFriend())
       );
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
