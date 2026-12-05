@@ -17,6 +17,28 @@ beforeEach(async () => env.clearFirestore());
 after(async () => { if (env) await env.cleanup(); });
 
 describe("Isolated candidate rules: public/private profile split", () => {
+  it("rejects non-zero engagement counters on client-created videos", async () => {
+    const alice = env.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(alice, "videos/v1"), {
+      ownerUid: "alice", title: "Fake popularity", url: "https://example.com/v.mp4",
+      type: "video", created: 1, likes: 9000, views: 50000
+    }));
+  });
+
+  it("prevents both owners and viewers from changing server-owned engagement counters", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "videos/v1"), {
+        ownerUid: "alice", title: "Video", url: "https://example.com/v.mp4",
+        type: "video", created: 1, likes: 0, views: 0
+      });
+    });
+    const alice = env.authenticatedContext("alice").firestore();
+    const bob = env.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(alice, "videos/v1"), { likes: 100 }));
+    await assertFails(updateDoc(doc(alice, "videos/v1"), { views: 100 }));
+    await assertFails(updateDoc(doc(bob, "videos/v1"), { likes: 1 }));
+  });
+
   it("allows an owner to create a public profile without private account fields", async () => {
     const alice = env.authenticatedContext("alice").firestore();
     await assertSucceeds(setDoc(doc(alice, "public_profiles/alice"), {
