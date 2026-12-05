@@ -463,6 +463,7 @@ button img{pointer-events:none}
 #svOwnerPic,#svOwnerName{cursor:pointer}
 #svOwnerPic{outline:2px solid #fff;outline-offset:2px}
 #storyViewer .story-owner-hit{cursor:pointer;min-width:0}
+.klyro-download-row{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--border,#eee)}.klyro-download-icon{width:40px;height:40px;flex:none;border-radius:12px;background:var(--soft,#f2f4f8);display:grid;place-items:center}.klyro-download-main{min-width:0;flex:1}.klyro-download-main b{display:block;font-size:13px;overflow-wrap:anywhere}.klyro-download-main small{display:block;color:var(--muted,#888);font-size:11px;margin-top:4px}.klyro-download-progress{height:4px;border-radius:8px;background:#e5e7eb;margin-top:7px;overflow:hidden}.klyro-download-progress i{display:block;height:100%;background:#3478f6}.klyro-download-actions{display:flex;flex-direction:column;gap:5px}.klyro-download-actions button{border:0;border-radius:8px;padding:6px 9px;background:#2563eb;color:#fff;font-size:11px;font-weight:700}.klyro-download-actions button.remove{background:transparent;color:#dc2626;border:1px solid #fecaca}.download-empty{text-align:center;padding:38px 16px;color:var(--muted,#777);font-size:13px}.download-empty b{display:block;color:var(--text,#222);margin-top:10px}.download-empty p{line-height:1.5}
 </style>
 </head>
 <body>
@@ -605,6 +606,7 @@ button img{pointer-events:none}
 <div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
 
 <div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">Creator tools</div><div class="settings-row" onclick="openCreatorInsightsFromSettings()"><span class="ico">📊</span><span class="settings-label">Creator insights</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openVerificationCenter()"><span class="ico">☑️</span><span class="settings-label">Blue Tick verification</span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
+<div class="settings-row" onclick="closeSettings();openKlyroDownloads()"><span class="ico">⬇️</span><span class="settings-label">Downloads</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="toggleKlyroDataSaver()"><span class="ico">📶</span><span class="settings-label">Data Saver</span><span id="klyroDataSaverState" style="font-size:12px;color:#64748b;margin-left:auto;margin-right:8px">Off</span><span class="settings-chevron">›</span></div><div id="klyroDataSaverPanel" style="display:none;margin:0 10px 14px;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:var(--card,#fff)"><b style="font-size:14px">Use less mobile data</b><p style="font-size:12px;color:#777;margin:5px 0 10px">Reduces background thumbnail loading and keeps feed videos from preloading. Tap a video to play it. This does not change the quality of files already uploaded.</p><button type="button" id="klyroDataSaverToggle" onclick="setKlyroDataSaver(!getKlyroDataSaver())" style="padding:9px 12px;border:1px solid #ddd;border-radius:10px;background:transparent;font-weight:700">Turn Data Saver on</button></div>
 <div class="settings-row" onclick="toggleKlyroInterestControls()"><span class="ico">🧭</span><span class="settings-label">Your feed interests</span><span class="settings-chevron">›</span></div>
 <div id="klyroInterestControls" style="display:none;margin:0 10px 14px;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:var(--card,#fff)"><div style="font-weight:800;font-size:14px;margin-bottom:5px">Shape your For You feed</div><p style="font-size:12px;color:#777;margin:0 0 10px">Adjust topics you've asked to see more or less. Changes stay on this device and affect your For You ranking.</p><div id="klyroInterestList" aria-live="polite"></div><button type="button" onclick="resetKlyroFeedInterests()" style="margin-top:10px;padding:9px 12px;border:1px solid #ddd;border-radius:10px;background:transparent;font-weight:700">Reset feed interests</button></div>
@@ -1884,6 +1886,32 @@ function getKlyroDataSaver(){try{return localStorage.getItem(KLYRO_DATA_SAVER_KE
 function setKlyroDataSaver(enabled){try{localStorage.setItem(KLYRO_DATA_SAVER_KEY+'_'+(currentUser?.uid||'guest'),enabled?'1':'0');}catch(e){}const state=document.getElementById('klyroDataSaverState'),btn=document.getElementById('klyroDataSaverToggle');if(state)state.textContent=enabled?'On':'Off';if(btn)btn.textContent=enabled?'Turn Data Saver off':'Turn Data Saver on';toast(enabled?'Data Saver enabled':'Data Saver disabled');}
 window.toggleKlyroDataSaver=()=>{const panel=document.getElementById('klyroDataSaverPanel');if(!panel)return;const opening=panel.style.display==='none'||!panel.style.display;panel.style.display=opening?'block':'none';const on=getKlyroDataSaver(),state=document.getElementById('klyroDataSaverState'),btn=document.getElementById('klyroDataSaverToggle');if(state)state.textContent=on?'On':'Off';if(btn)btn.textContent=on?'Turn Data Saver off':'Turn Data Saver on';};
 window.setKlyroDataSaver=setKlyroDataSaver;window.getKlyroDataSaver=getKlyroDataSaver;
+window.openKlyroDownloads=function(){
+ const sheet=document.getElementById('klyroDownloadsSheet');
+ if(!sheet)return toast('Downloads screen is unavailable');
+ sheet.classList.add('open');refreshKlyroDownloads();
+};
+window.closeKlyroDownloads=function(){document.getElementById('klyroDownloadsSheet')?.classList.remove('open');};
+window.refreshKlyroDownloads=function(){
+ const root=document.getElementById('klyroDownloadsList');
+ if(!root)return;
+ if(!window.KlyroDownloads||typeof window.KlyroDownloads.listDownloads!=='function'){
+  root.innerHTML='<div class="download-empty">Downloads library is available in the Klyro Android app.</div>';return;
+ }
+ try{
+  const rows=JSON.parse(window.KlyroDownloads.listDownloads()||'[]');
+  if(!rows.length){root.innerHTML='<div class="download-empty"><div style="font-size:34px">⬇️</div><b>No downloads yet</b><p>Save a post or Reel for offline access and it will appear here.</p></div>';return;}
+  root.innerHTML=rows.sort((a,b)=>Number(b.id)-Number(a.id)).map(item=>{
+   const title=esc(item.title||'Klyro media'),id=String(Number(item.id)||0),done=Number(item.status)===8,failed=Number(item.status)===16;
+   const total=Number(item.totalBytes)||0,bytes=Number(item.bytes)||0;
+   const pct=total>0?Math.min(100,Math.round(bytes/total*100)):0;
+   const detail=done?'Ready to play':failed?'Download failed':(item.statusLabel||'In progress')+(total>0?' · '+pct+'%':'');
+   return '<article class="klyro-download-row"><div class="klyro-download-icon">'+(done?'▶️':failed?'⚠️':'⏳')+'</div><div class="klyro-download-main"><b>'+title+'</b><small>'+esc(detail)+'</small>'+(total>0&&!done?'<div class="klyro-download-progress"><i style="width:'+pct+'%"></i></div>':'')+'</div><div class="klyro-download-actions">'+(done?'<button onclick="openKlyroDownload(\''+id+'\')">Open</button>':'')+'<button class="remove" onclick="removeKlyroDownload(\''+id+'\')">Remove</button></div></article>';
+  }).join('');
+ }catch(e){root.innerHTML='<div class="download-empty">Could not read downloads. Reopen this screen and try again.</div>';console.warn('Klyro downloads list failed',e);}
+};
+window.openKlyroDownload=function(id){if(window.KlyroDownloads?.openDownload)window.KlyroDownloads.openDownload(String(id));};
+window.removeKlyroDownload=function(id){if(window.KlyroDownloads?.removeDownload)window.KlyroDownloads.removeDownload(String(id));};
 window.downloadKlyroMedia=(id)=>{const v=allVideos.find(item=>item.id===id);if(!v||!v.url)return toast('Media is unavailable');if(window.klyroOfflineMode||navigator.onLine===false)return toast('Connect to the internet to download this media');if(!window.KlyroDownloads||typeof window.KlyroDownloads.saveMedia!=='function')return toast('Downloads are available in the Android app');window.KlyroDownloads.saveMedia(v.url,(v.title||'Klyro_media').slice(0,70));};
 function renderFeed(vidsToRender){
     let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||v.type==='post'||!v.type)).filter(canViewerSeeVideo);
@@ -3595,6 +3623,7 @@ window.toggleCameraRecord=async function(){
  }catch(e){toast('Recording not supported on this device');console.error(e);}
 };
 </script>
+<div id="klyroDownloadsSheet" class="sheet" style="z-index:6400"><div class="sheet-header">Downloads <span class="sheet-close" onclick="closeKlyroDownloads()">✕</span></div><div class="sheet-content" style="padding:12px 14px"><p style="font-size:12px;color:var(--muted,#888);margin:2px 2px 12px">Media saved by Klyro on this device. Downloaded files remain in your phone's Downloads/Klyro folder.</p><div id="klyroDownloadsList" aria-live="polite"></div></div></div>
 <div id="relationshipSheet" onclick="if(event.target===this)closeRelationshipList()"><section id="relationshipPanel"><div style="padding:16px;text-align:center;border-bottom:1px solid #eee"><b id="relTitle">Followers</b><button onclick="closeRelationshipList()" style="float:right">×</button></div><div class="rel-tabs"><button id="relFollowersTab" class="active" onclick="switchRelationshipList('followers')">Followers</button><button id="relFollowingTab" onclick="switchRelationshipList('following')">Following</button></div><input id="relSearch" class="rel-search" placeholder="Search people" oninput="filterRelationshipList()"><div id="relList" class="rel-list">Loading…</div></section></div><div id="followRequestsSheet" class="sheet" style="z-index:6300"><div class="sheet-header">Follow requests <span class="sheet-close" onclick="closeFollowRequests()">×</span></div><div class="sheet-content" id="followRequestsList" style="padding:14px">Loading…</div></div>
 <div id="cameraStudio" style="display:none;position:fixed;inset:0;z-index:7000;background:#090909;color:white;flex-direction:column">
  <div style="display:flex;align-items:center;justify-content:space-between;padding:14px"><button onclick="closeCameraStudio()" style="font-size:24px;color:white">×</button><b>Klyro Camera Studio</b><button onclick="flipCamera()" style="font-size:20px;color:white">🔄</button></div>
