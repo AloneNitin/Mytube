@@ -1557,6 +1557,7 @@ window.claimDailyReward=async()=>{
 
 onAuthStateChanged(auth,async(u)=>{
     currentUser=u;
+    restoreKlyroUploadDraft();
     loadHiddenCreatorsForUser(u);
     if(u){
         currentName=u.displayName||u.email.split('@')[0];
@@ -1698,8 +1699,11 @@ function mergeVideos(fb,bot){
     return out;
 }
 let klyroOfflineMode=false;
+Object.defineProperty(window,'klyroOfflineMode',{configurable:true,get:()=>klyroOfflineMode});
 const KLYRO_OFFLINE_FEED_KEY='klyro_offline_feed_v1';
 const KLYRO_UPLOAD_DRAFT_KEY='klyro_upload_draft_v1';
+function klyroLocalScope(){return currentUser?.uid||'guest';}
+function klyroScopedKey(base){return base+'_'+klyroLocalScope();}
 function saveKlyroOfflineFeed(items){
     try{
         const safe=(items||[]).filter(v=>v&&v.id&&v.url).slice(0,24).map(v=>({
@@ -1710,19 +1714,19 @@ function saveKlyroOfflineFeed(items){
             category:String(v.category||'').slice(0,50),hashtags:String(v.hashtags||'').slice(0,300),
             likes:Number(v.likes)||0,views:Number(v.views)||0,musicName:String(v.musicName||'').slice(0,80)
         }));
-        localStorage.setItem(KLYRO_OFFLINE_FEED_KEY,JSON.stringify({savedAt:Date.now(),items:safe}));
+        localStorage.setItem(klyroScopedKey(KLYRO_OFFLINE_FEED_KEY),JSON.stringify({savedAt:Date.now(),items:safe}));
     }catch(e){console.warn('Klyro offline feed cache unavailable',e);}
 }
 function loadKlyroOfflineFeed(){
-    try{const data=JSON.parse(localStorage.getItem(KLYRO_OFFLINE_FEED_KEY)||'null');return data&&Array.isArray(data.items)?data.items:[];}catch(e){return[];}
+    try{const data=JSON.parse(localStorage.getItem(klyroScopedKey(KLYRO_OFFLINE_FEED_KEY))||'null');return data&&Array.isArray(data.items)&&Date.now()-(Number(data.savedAt)||0)<7*24*60*60*1000?data.items:[];}catch(e){return[];}
 }
 window.setKlyroOfflineMode=(enabled)=>{
     klyroOfflineMode=!!enabled;
     document.body.classList.toggle('klyro-offline-mode',klyroOfflineMode);
     const notice=document.getElementById('klyroNetworkNoticeText');
     const action=document.getElementById('klyroOfflineAction');
-    if(notice)notice.textContent=klyroOfflineMode?'Offline Mode is on. Cached posts are available; media playback may need internet.':(navigator.onLine===false?'Connection lost. You can switch to Offline Mode.':'Connection restored.');
-    if(action){action.textContent=klyroOfflineMode?'Exit Offline Mode':'Use Offline Mode';action.style.display='inline-flex';}
+    if(notice)notice.textContent=klyroOfflineMode?(navigator.onLine===false?'Offline Mode is on. Cached posts are available; media playback may need internet.':'Connection restored. Tap Resume online when ready.'):(navigator.onLine===false?'Connection lost. Offline Mode is on.':'Connection restored.');
+    if(action){action.textContent=klyroOfflineMode?(navigator.onLine===false?'Offline Mode on':'Resume online'):'Use Offline Mode';action.style.display='inline-flex';}
     if(klyroOfflineMode){const cached=loadKlyroOfflineFeed();if(cached.length){allVideos=mergeVideos(cached,allVideos.filter(v=>v.fromBot));renderFeed();renderShorts();}}
     if(!klyroOfflineMode&&navigator.onLine!==false)loadVideos();
 };
@@ -1733,21 +1737,21 @@ function updateKlyroNetworkNotice(){
     notice.style.display=offline||klyroOfflineMode?'flex':'none';
     message.textContent=klyroOfflineMode?'Offline Mode is on. Cached posts are available; media playback may need internet.':offline?'Connection lost. You can switch to Offline Mode.':'Connection restored.';
     notice.classList.toggle('is-online',!offline);
-    if(action){action.textContent=klyroOfflineMode?'Exit Offline Mode':'Use Offline Mode';action.style.display=offline||klyroOfflineMode?'inline-flex':'none';}
+    if(action){action.textContent=klyroOfflineMode?(offline?'Offline Mode on':'Resume online'):'Use Offline Mode';action.style.display=offline||klyroOfflineMode?'inline-flex':'none';action.disabled=klyroOfflineMode&&offline;}
 }
 function saveKlyroUploadDraft(){
     const ids=['vTitle','vCaption','vMentions','vHashtags','vCategory','vType'];
     const draft={savedAt:Date.now()};
     ids.forEach(id=>{const el=document.getElementById(id);if(el)draft[id]=el.value;});
-    try{localStorage.setItem(KLYRO_UPLOAD_DRAFT_KEY,JSON.stringify(draft));}catch(e){}
+    try{localStorage.setItem(klyroScopedKey(KLYRO_UPLOAD_DRAFT_KEY),JSON.stringify(draft));}catch(e){}
 }
 function restoreKlyroUploadDraft(){
     try{
-        const d=JSON.parse(localStorage.getItem(KLYRO_UPLOAD_DRAFT_KEY)||'null');if(!d)return;
+        const d=JSON.parse(localStorage.getItem(klyroScopedKey(KLYRO_UPLOAD_DRAFT_KEY))||'null');if(!d||Date.now()-(Number(d.savedAt)||0)>30*24*60*60*1000)return;
         ['vTitle','vCaption','vMentions','vHashtags','vCategory','vType'].forEach(id=>{const el=document.getElementById(id);if(el&&d[id]!==undefined&&!el.value)el.value=d[id];});
     }catch(e){}
 }
-window.clearKlyroUploadDraft=()=>{try{localStorage.removeItem(KLYRO_UPLOAD_DRAFT_KEY);}catch(e){}};
+window.clearKlyroUploadDraft=()=>{try{localStorage.removeItem(klyroScopedKey(KLYRO_UPLOAD_DRAFT_KEY));}catch(e){}};
 let _fbVids=[];
 async function loadVideos(){
     document.getElementById('postsContainer').innerHTML='<p style="text-align:center;padding:20px">Loading...</p>';
@@ -2691,7 +2695,8 @@ window.runKlyroCreatorAssist=()=>{
 };
 document.addEventListener('input',e=>{if(e.target&&['vTitle','vCaption','vMentions','vHashtags'].includes(e.target.id))saveKlyroUploadDraft();});
 document.addEventListener('change',e=>{if(e.target&&['vCategory','vType'].includes(e.target.id))saveKlyroUploadDraft();});
-window.addEventListener('load',()=>{restoreKlyroUploadDraft();updateKlyroNetworkNotice();});
+window.addEventListener('load',()=>{updateKlyroNetworkNotice();});
+window.updateKlyroNetworkNotice=updateKlyroNetworkNotice;
 window.uploadVideo=async()=>{
     if(!currentUser)return toast("Login karo!");
     let title=document.getElementById('vTitle').value.trim();
@@ -3573,7 +3578,7 @@ window.toggleCameraRecord=async function(){
   </div>
  </div>
 </div>
-<div id="klyroNetworkNotice" role="status" aria-live="polite"><span id="klyroNetworkNoticeText">Connection status</span><button type="button" id="klyroOfflineAction" onclick="setKlyroOfflineMode(!klyroOfflineMode)" style="display:none;border-radius:18px;padding:7px 10px;background:#fff;color:#1d4ed8;font-weight:800;white-space:nowrap">Use Offline Mode</button><button type="button" id="klyroNetworkNoticeDismiss" aria-label="Dismiss network notice">Dismiss</button></div>
+<div id="klyroNetworkNotice" role="status" aria-live="polite"><span id="klyroNetworkNoticeText">Connection status</span><button type="button" id="klyroOfflineAction" onclick="setKlyroOfflineMode(!window.klyroOfflineMode)" style="display:none;border-radius:18px;padding:7px 10px;background:#fff;color:#1d4ed8;font-weight:800;white-space:nowrap">Use Offline Mode</button><button type="button" id="klyroNetworkNoticeDismiss" aria-label="Dismiss network notice">Dismiss</button></div>
 <script>
 (function(){
   var notice=document.getElementById('klyroNetworkNotice');
@@ -3581,12 +3586,9 @@ window.toggleCameraRecord=async function(){
   var dismiss=document.getElementById('klyroNetworkNoticeDismiss');
   if(!notice||!message||!dismiss)return;
   function showNetworkState(){
-    if(typeof updateKlyroNetworkNotice==='function')updateKlyroNetworkNotice();
-    if(navigator.onLine===false&&!klyroOfflineMode){
-      var action=document.getElementById('klyroOfflineAction');
-      if(action)action.focus({preventScroll:true});
-    }
-    if(navigator.onLine===true&&!klyroOfflineMode)setTimeout(function(){notice.style.display='none';},3500);
+    if(typeof window.updateKlyroNetworkNotice==='function')window.updateKlyroNetworkNotice();
+    if(navigator.onLine===false&&!window.klyroOfflineMode&&typeof window.setKlyroOfflineMode==='function')window.setKlyroOfflineMode(true);
+    if(navigator.onLine===true&&window.klyroOfflineMode){notice.style.display='flex';}else if(navigator.onLine===true)setTimeout(function(){notice.style.display='none';},3500);
   }
   function hideNotice(){notice.style.display='none';}
   window.addEventListener('offline',showNetworkState);
