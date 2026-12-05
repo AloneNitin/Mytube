@@ -69,3 +69,9 @@ Before client code switches:
 - Prepare rollback and verify old clients remain compatible during rollout.
 
 **Release status:** migration not started. The current client and production Firestore rules remain unchanged.
+
+## Isolated public-directory reader — 2026-12-05
+
+Added `loadPublicDirectory()` to the client as an unused migration adapter. It reads only `public_profiles`, projects the approved public display fields, and rejects any document whose stored UID does not match its UID document key. It does not read private documents, does not modify `allUsers`, and is not wired into creator search or sign-in.
+
+This helper is intentionally dormant: production rules currently default-deny the new collection and existing users have not been backfilled. Wiring it into the UI before both conditions are addressed would break creator discovery for legacy accounts. The legacy `loadUsers()` path remains unchanged for compatibility; this is preparation, not a completed profile migration.
