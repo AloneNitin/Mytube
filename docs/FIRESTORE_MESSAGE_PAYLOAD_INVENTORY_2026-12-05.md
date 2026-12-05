@@ -99,3 +99,15 @@ The candidate rules' broad key allowlist and current validators are a useful pro
 - The client currently stores media URLs inside `text`; changing to explicit attachment fields requires a coordinated client and rules migration.
 
 Add emulator allow/deny tests for malformed reply snapshots, oversized text/URLs, invalid reactions, unexpected type-specific fields, and unauthorized marker creation before treating the candidate message rules as release-ready. No production rules or client message code were changed in this review.
+
+
+## DM source details verified after the compatibility review (2026-12-05)
+
+The current Android WebView client source at the latest inspected default-branch revision confirms these additional exact contracts:
+
+- Text send trims the input and rejects messages longer than **2,000 characters** in the UI. The candidate rules should enforce the same maximum; UI validation alone is not a security boundary.
+- Reply snapshots are either `null` or a map with exactly `id`, `text`, and `from`. The client copies the referenced message ID, a display snapshot (image messages become `📷 Photo`), and sender UID. Candidate validation should enforce exact keys, string types, and bounded lengths. It cannot prove the referenced message exists or is visible without an additional relationship/read check.
+- The six reaction values currently offered by the UI are `❤️`, `😂`, `😮`, `😢`, `😡`, and `👍`; the UI toggles a selected value back to `null`. Candidate rules can safely allow only this set or null without reducing current picker functionality.
+- Voice recording duration is rounded to seconds and has no client-side maximum-duration stop. Candidate rules currently cap it at 300 seconds. The UI must be updated to stop or reject recordings beyond five minutes, or the server rule and product limit must be deliberately aligned before rollout.
+- The app enforces the 2,000-character text limit only in the text-send function; image, voice, call, share, and marker payloads use the same shared `text` field with different content. A type-aware schema must preserve those legitimate values while bounding all strings.
+- No app source was changed during this inspection. This is source evidence for the next candidate-rule/test change, not a production migration.
