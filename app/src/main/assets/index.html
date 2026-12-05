@@ -898,33 +898,33 @@ body.dark #klyroQrCard>button:first-child,body.dark #klyroQrCard .klyro-qr-secon
     <div style="display:flex;justify-content:space-between;width:100%;align-items:center">
         <div class="logo">Klyro</div>
         <div class="header-icons">
-            <button onclick="toggleSearch()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-search"/></svg></button>
-            <button onclick="openNotifications()" style="position:relative"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bell"/></svg></button>
+            <button type="button" aria-label="Search Klyro" title="Search" onclick="toggleSearch()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-search"/></svg></button>
+            <button type="button" aria-label="Notifications" title="Notifications" onclick="openNotifications()" style="position:relative"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bell"/></svg></button>
             <button type="button" id="homeThemeButton" onclick="toggleDark()" title="Change app theme" aria-label="Change app theme" style="font-size:19px;padding:7px 9px;border-radius:10px;background:var(--surface,#f3f4f6)">🌗</button>
             <button type="button" id="homeQrButton" onclick="openKlyroQrCenter()" title="My Klyro QR" aria-label="Open my Klyro QR" style="padding:7px 9px;border-radius:10px;background:var(--surface,#f3f4f6);display:flex;align-items:center;justify-content:center"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-qr"/></svg></button>
             <img src="https://i.pravatar.cc/100" id="headerPic" alt="" style="display:none">
             <button id="authBtn" onclick="toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
         </div>
     </div>
-    <input type="search" id="searchInput" class="search-bar" placeholder="Search people, posts, Reels, topics or the web..." oninput="handleSearch(this.value)" onkeydown="if(event.key===&quot;Enter&quot;){event.preventDefault();openKlyroWebSearch()}">
+    <input type="search" id="searchInput" aria-label="Search people, posts, Reels, topics or the web" class="search-bar" placeholder="Search people, posts, Reels, topics or the web..." oninput="handleSearch(this.value)" onkeydown="if(event.key===&quot;Enter&quot;){event.preventDefault();openKlyroWebSearch()}">
 </header>
 <div id="klyroSearchTools" class="klyro-search-tools"><button id="klyroSearchLocalTab" class="active" onclick="showKlyroSearchMode(&quot;local&quot;)">Klyro</button><button id="klyroSearchWebTab" onclick="showKlyroSearchMode(&quot;web&quot;)">Internet</button><button onclick="clearKlyroSearch()">Clear</button></div>
 <div id="klyroWebSearchPanel"><div class="klyro-search-note">Web results are provided by Google Search and may use its own privacy and content policies. Internet search requires a connection.</div><iframe id="klyroWebSearchFrame" title="Internet search results" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
 
 <div id="authBox" class="auth-container hidden">
     <div class="auth-logo">Klyro</div>
-    <input type="email" id="loginEmail" class="auth-input" placeholder="Email">
-    <input type="password" id="loginPassword" class="auth-input" placeholder="Password">
+    <input type="email" id="loginEmail" class="auth-input" aria-label="Email address" autocomplete="username" placeholder="Email">
+    <input type="password" id="loginPassword" class="auth-input" aria-label="Password" autocomplete="current-password" placeholder="Password">
     <button class="auth-btn" onclick="doLogin()">Log In</button>
     <a href="#" class="auth-link" onclick="showSignupPage()">Don't have an account? Sign up</a>
 </div>
 
 <div id="signupBox" class="auth-container hidden">
     <div class="auth-logo">Klyro</div>
-    <input type="text" id="displayName" class="auth-input" placeholder="Full Name">
-    <input type="text" id="usernameId" class="auth-input" placeholder="Username">
-    <input type="email" id="signupEmail" class="auth-input" placeholder="Email">
-    <input type="password" id="signupPassword" class="auth-input" placeholder="Password">
+    <input type="text" id="displayName" class="auth-input" aria-label="Full name" autocomplete="name" placeholder="Full Name">
+    <input type="text" id="usernameId" class="auth-input" aria-label="Username" autocomplete="username" placeholder="Username">
+    <input type="email" id="signupEmail" class="auth-input" aria-label="Email address" autocomplete="email" placeholder="Email">
+    <input type="password" id="signupPassword" class="auth-input" aria-label="Create password" autocomplete="new-password" placeholder="Password">
     <button class="auth-btn" onclick="doSignup()">Sign Up</button>
     <a href="#" class="auth-link" onclick="showLoginPage()">Have an account? Log in</a>
 </div>
@@ -954,13 +954,13 @@ body.dark #klyroQrCard>button:first-child,body.dark #klyroQrCard .klyro-qr-secon
     <div id="postsContainer"></div>
 </div>
 
-<div class="bottom-nav">
-    <div class="nav-item" onclick="window.location.reload()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-home"/></svg></div>
-    <div class="nav-item" onclick="openShortsPlayer(0)"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-reels"/></svg></div>
-    <div class="nav-item nav-add" onclick="showUploadChoice()"><svg fill="none" stroke="currentColor" stroke-width="2"><use href="#i-plus"/></svg></div>
-    <div class="nav-item" style="position:relative" onclick="openMessagesPage()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-msg"/></svg><span id="navMsgBadge" class="notif-badge hidden">0</span></div>
-    <div class="nav-item" onclick="openMyProfile()"><img id="navPic" src="https://i.pravatar.cc/100" style="display:none"><svg id="navDefaultIcon" class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-user"/></svg></div>
-</div>
+<nav class="bottom-nav" aria-label="Main navigation">
+    <button type="button" class="nav-item" aria-label="Home" onclick="window.location.reload()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-home"/></svg></div>
+    <button type="button" class="nav-item" aria-label="Reels" onclick="openShortsPlayer(0)"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-reels"/></svg></div>
+    <button type="button" class="nav-item nav-add" aria-label="Create a post or story" onclick="showUploadChoice()"><svg fill="none" stroke="currentColor" stroke-width="2"><use href="#i-plus"/></svg></div>
+    <button type="button" class="nav-item" aria-label="Messages" style="position:relative" onclick="openMessagesPage()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-msg"/></svg><span id="navMsgBadge" class="notif-badge hidden">0</span></div>
+    <button type="button" class="nav-item" aria-label="Your profile" onclick="openMyProfile()"><img id="navPic" src="https://i.pravatar.cc/100" style="display:none"><svg id="navDefaultIcon" class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-user"/></svg></div>
+</nav>
 
 <div id="profilePage" class="hidden" style="position:fixed;inset:0;z-index:150;overflow-y:auto;background:#fff;padding-bottom:60px">
     <div class="profile-header">
