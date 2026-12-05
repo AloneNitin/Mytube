@@ -574,14 +574,20 @@ service cloud.firestore {
       allow read: if signedIn()
         && (resource.data.sellerUid == request.auth.uid || resource.data.buyerUid == request.auth.uid);
       allow update: if signedIn()
-        && resource.data.sellerUid == request.auth.uid
         && request.resource.data.sellerUid == resource.data.sellerUid
         && request.resource.data.buyerUid == resource.data.buyerUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','trackingReference','updatedAt'])
-        && request.resource.data.status in ['pending_confirmation','confirmed','processing','shipped','completed','cancelled']
         && request.resource.data.trackingReference is string
         && request.resource.data.trackingReference.size() <= 80
-        && request.resource.data.updatedAt is number;
+        && request.resource.data.updatedAt is number
+        && (
+          (resource.data.sellerUid == request.auth.uid
+            && request.resource.data.status in ['pending_confirmation','confirmed','processing','shipped','completed','cancelled'])
+          || (resource.data.buyerUid == request.auth.uid
+            && request.resource.data.trackingReference == resource.data.trackingReference
+            && ((resource.data.status == 'pending_confirmation' && request.resource.data.status == 'cancelled')
+              || (resource.data.status == 'shipped' && request.resource.data.status == 'completed')))
+        );
       allow delete: if false;
     }
 
