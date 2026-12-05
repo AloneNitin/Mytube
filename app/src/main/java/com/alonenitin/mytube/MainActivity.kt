@@ -23,6 +23,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ImageView
+import android.widget.VideoView
+import android.widget.MediaController
 import android.view.View
 import android.view.Gravity
 import android.graphics.Color
@@ -64,6 +66,7 @@ class MainActivity : ComponentActivity() {
     private var adShowing = false
     private var lastAdShownAt = 0L
     private var lastBackPressedAt = 0L
+    private var offlinePlayerOverlay: FrameLayout? = null
 
     private inner class AdsBridge {
         @JavascriptInterface
@@ -130,6 +133,28 @@ class MainActivity : ComponentActivity() {
                 }
             }
             return result.toString()
+        }
+
+        @JavascriptInterface
+        fun playDownload(rawId: String) {
+            runOnUiThread {
+                val id = rawId.toLongOrNull() ?: return@runOnUiThread
+                if (!prefs.contains("download_$id")) return@runOnUiThread
+                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+                var ready = false
+                cursor?.use { if (it.moveToFirst()) ready = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL }
+                if (!ready) {
+                    Toast.makeText(this@MainActivity, "This download is not ready yet.", Toast.LENGTH_SHORT).show()
+                    return@runOnUiThread
+                }
+                val uri = manager.getUriForDownloadedFile(id)
+                if (uri == null) {
+                    Toast.makeText(this@MainActivity, "Downloaded file is unavailable.", Toast.LENGTH_SHORT).show()
+                    return@runOnUiThread
+                }
+                showOfflinePlayer(uri)
+            }
         }
 
         @JavascriptInterface
@@ -230,6 +255,45 @@ class MainActivity : ComponentActivity() {
                 webView.evaluateJavascript("window.onKlyroTranslationResult && window.onKlyroTranslationResult($callbackId,$result,$failure)", null)
             }
         }
+    }
+
+    private fun showOfflinePlayer(uri: Uri) {
+        offlinePlayerOverlay?.let { rootLayout.removeView(it) }
+        val overlay = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        val player = VideoView(this).apply {
+            setVideoURI(uri)
+            setMediaController(MediaController(this@MainActivity).apply { setAnchorView(this@apply) })
+        }
+        val close = TextView(this).apply {
+            text = "✕"
+            textSize = 22f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(18, 12, 18, 12)
+            setOnClickListener { closeOfflinePlayer() }
+            background = GradientDrawable().apply {
+                setColor(0x66000000)
+                cornerRadius = 40f
+            }
+        }
+        overlay.addView(player, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        overlay.addView(close, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
+        player.setOnErrorListener { _, _, _ ->
+            Toast.makeText(this, "This file format could not be played.", Toast.LENGTH_LONG).show()
+            closeOfflinePlayer()
+            true
+        }
+        offlinePlayerOverlay = overlay
+        rootLayout.addView(overlay, FrameLayout.LayoutParams(-1, -1))
+        player.setOnPreparedListener { media -> media.isLooping = false; player.start() }
+    }
+
+    private fun closeOfflinePlayer() {
+        offlinePlayerOverlay?.let { overlay ->
+            (overlay.getChildAt(0) as? VideoView)?.stopPlayback()
+            rootLayout.removeView(overlay)
+        }
+        offlinePlayerOverlay = null
     }
 
     private fun initializeAds() {
@@ -520,6 +584,10 @@ class MainActivity : ComponentActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (offlinePlayerOverlay != null) {
+                    closeOfflinePlayer()
+                    return
+                }
                 val now = android.os.SystemClock.elapsedRealtime()
                 if (webView.canGoBack()) {
                     webView.goBack()
