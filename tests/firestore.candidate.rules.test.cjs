@@ -398,6 +398,49 @@ describe("Isolated candidate rules: messages", () => {
     const db = env.authenticatedContext("alice").firestore();
     await assertFails(updateDoc(doc(db, "messages/m1"), { to: "mallory" }));
   });
+
+  it("enforces bounded text, exact reply snapshots, and the supported reaction set", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    const base = {
+      from: "alice", to: "bob", type: "text", text: "Hello",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    };
+    await assertSucceeds(addDoc(collection(db, "messages"), {
+      ...base, replyTo: { id: "m-old", text: "Earlier message", from: "bob" }
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      ...base, text: "x".repeat(2001)
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      ...base, replyTo: { id: "m-old", text: "Earlier", from: "bob", admin: true }
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      ...base, replyTo: { id: "m-old", text: 123, from: "bob" }
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      ...base, reaction: "not-an-approved-reaction"
+    }));
+    await assertSucceeds(addDoc(collection(db, "messages"), {
+      ...base, reaction: "❤️"
+    }));
+  });
+
+  it("rejects type-inappropriate duration and share fields", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    const base = {
+      from: "alice", to: "bob", type: "text", text: "Hello",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    };
+    await assertFails(addDoc(collection(db, "messages"), {
+      ...base, duration: 12
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      ...base, share: { url: "https://example.invalid/story.jpg", type: "image" }
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      ...base, image: "https://example.invalid/photo.jpg"
+    }));
+  });
 });
 
 describe("Isolated candidate rules: calls", () => {
