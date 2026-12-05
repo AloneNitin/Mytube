@@ -767,6 +767,64 @@ body.dark #msgInput,body.dark #dmChatSearchInput,body.dark #klyroBusinessStudio 
 @media(min-width:760px){.sheet{left:50%;right:auto;width:min(640px,calc(100vw - 32px));transform:translateX(-50%);border:1px solid var(--klyro-line,#e7ebf2);border-bottom:0;border-radius:24px 24px 0 0}.sheet.open{bottom:0}}
 @media(prefers-reduced-motion:reduce){.sheet,#fileUpload input,#fileUpload textarea{transition:none!important}}
 
+
+/* Klyro design pass 3: profile, settings and creator discovery */
+#profilePage{background:var(--klyro-bg)!important;color:var(--klyro-text);overscroll-behavior:contain}
+#profilePage .profile-header{position:sticky;top:0;z-index:8;min-height:58px;align-items:center;gap:8px;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 2px 14px rgba(20,35,70,.035)}
+#profilePage .profile-header>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#profilePage .profile-header>button{min-width:38px;min-height:38px;border-radius:12px;display:grid;place-items:center;color:var(--klyro-text);background:var(--klyro-surface-2)}
+#profilePage .profile-info-insta{padding:20px 16px 12px}
+#profilePage .profile-top-row{align-items:center;gap:clamp(16px,5vw,34px)}
+#profilePage .profile-pic-wrap{width:clamp(78px,23vw,104px);height:clamp(78px,23vw,104px);border-radius:50%;padding:3px;border:2px solid #83aaff;background:linear-gradient(135deg,#19c8e5,#416df4 55%,#bd53dc)}
+#profilePage .profile-pic-wrap img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid var(--klyro-surface)}
+#profilePage .profile-stats-inline{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#profilePage .profile-stats-inline>div,#profilePage .profile-stats-inline>button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 3px;border-radius:13px;background:var(--klyro-surface-2);color:var(--klyro-text)}
+#profilePage .profile-stats-inline b{font-size:clamp(15px,4vw,19px);font-weight:850;line-height:1.1}
+#profilePage .profile-stats-inline small{font-size:11px;color:var(--klyro-muted);font-weight:650}
+#profilePage .profile-name-bio{padding:8px 2px 2px}
+#profilePage .profile-name-bio h2{font-size:16px!important;font-weight:850;letter-spacing:-.25px}
+#profilePage #pBio{color:var(--klyro-muted)!important;font-size:13px!important;line-height:1.55!important}
+#profilePage .profile-buttons-row{display:flex;gap:8px;margin:12px 0 0}
+#profilePage .profile-buttons-row .profile-action-btn{flex:1;min-width:0;min-height:42px;padding:8px 9px;border-radius:12px;font-size:12px;font-weight:800;white-space:nowrap}
+#profilePage #profileQrButton{background:linear-gradient(110deg,#eaf5ff,#f0edff)!important;color:#285fd1!important;border:1px solid #dbe8ff!important}
+#profilePage .profile-tabs{position:sticky;top:58px;z-index:7;display:flex;justify-content:space-around;background:var(--klyro-surface);border-top:1px solid var(--klyro-line);border-bottom:1px solid var(--klyro-line);margin:12px -16px 0}
+#profilePage .pt-tab{flex:1;min-height:48px;color:var(--klyro-muted);font-size:12px;letter-spacing:.1px}
+#profilePage .pt-tab.active{color:var(--klyro-primary);border-bottom:2px solid var(--klyro-primary)}
+#profilePage .profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0 -16px;background:var(--klyro-bg)}
+#settingsSheet{max-height:min(92dvh,900px);padding-bottom:env(safe-area-inset-bottom);border-radius:25px 25px 0 0}
+#settingsSheet .sheet-header{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:center;min-height:58px;background:var(--klyro-surface);color:var(--klyro-text);font-size:17px;font-weight:850}
+#settingsSheet .sheet-close{width:34px;height:34px;display:grid;place-items:center;top:12px;right:14px;border-radius:11px;background:var(--klyro-surface-2);color:var(--klyro-text);font-size:18px}
+#settingsSheet .sheet-content.insta-settings{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:8px 16px calc(28px + env(safe-area-inset-bottom))}
+#settingsSheet .settings-section-title{padding:20px 5px 8px;font-size:10px;font-weight:850;letter-spacing:1.25px}
+#settingsSheet .settings-row{min-height:56px;border-radius:15px;margin:6px 0;padding:9px 11px;gap:11px}
+#settingsSheet .settings-row .ico{width:36px;height:36px;flex:none;border-radius:12px}
+#settingsSheet .settings-label{font-size:13px;line-height:1.35}
+#settingsSheet .settings-row select{max-width:136px;min-height:36px;font-size:12px;font-weight:700}
+#settingsSheet .settings-row:focus-visible{outline:3px solid rgba(57,120,246,.35);outline-offset:2px}
+#shortsFeedContainer .klyro-reel-card{border-radius:18px!important;box-shadow:0 10px 28px rgba(12,20,40,.16)!important;overflow:hidden;isolation:isolate}
+#shortsFeedContainer .klyro-reel-card:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.62));pointer-events:none}
+#shortsFeedContainer .klyro-reel-card img,#shortsFeedContainer .klyro-reel-card video{transition:transform .35s ease}
+#shortsFeedContainer .klyro-reel-card:active img{transform:scale(1.035)}
+@media(min-width:700px){
+ #profilePage{width:min(100%,900px);left:50%;right:auto;transform:translateX(-50%);border-left:1px solid var(--klyro-line);border-right:1px solid var(--klyro-line)}
+ #profilePage .profile-info-insta{padding-left:28px;padding-right:28px}
+ #profilePage .profile-tabs{margin-left:-28px;margin-right:-28px}
+ #profilePage .profile-grid{margin-left:-28px;margin-right:-28px}
+}
+@media(max-width:360px){
+ #profilePage .profile-header{gap:3px;padding:10px 8px}
+ #profilePage .profile-header>button{min-width:34px;min-height:34px}
+ #profilePage .profile-buttons-row{gap:5px}
+ #profilePage .profile-buttons-row .profile-action-btn{font-size:11px;padding:7px 5px}
+ #settingsSheet .sheet-content.insta-settings{padding-left:11px;padding-right:11px}
+}
+body.dark #profilePage .profile-header{background:rgba(20,25,37,.94)}
+body.dark #profilePage .profile-stats-inline>div,body.dark #profilePage .profile-stats-inline>button{background:var(--klyro-surface-2);color:var(--klyro-text)}
+body.dark #profilePage #profileQrButton{background:#1d3155!important;color:#b8d2ff!important;border-color:#304a78!important}
+body.dark #profilePage .profile-tabs{background:var(--klyro-surface);border-color:var(--klyro-line)}
+body.dark #settingsSheet .sheet-close{background:var(--klyro-surface-2);color:var(--klyro-text)}
+@media(prefers-reduced-motion:reduce){#shortsFeedContainer .klyro-reel-card img{transition:none}}
+
 </style>
 </head>
 <body>
