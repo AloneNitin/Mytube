@@ -17,6 +17,26 @@ beforeEach(async () => env.clearFirestore());
 after(async () => { if (env) await env.cleanup(); });
 
 describe("Isolated candidate rules: public/private profile split", () => {
+  it("allows one user-owned deterministic like edge and prevents spoofing", async () => {
+    const alice = env.authenticatedContext("alice").firestore();
+    const bob = env.authenticatedContext("bob").firestore();
+    await assertSucceeds(setDoc(doc(alice, "videos/v1/likes/alice"), { uid: "alice", created: 10 }));
+    await assertFails(setDoc(doc(bob, "videos/v1/likes/alice"), { uid: "alice", created: 11 }));
+    await assertFails(updateDoc(doc(alice, "videos/v1/likes/alice"), { uid: "bob" }));
+    await assertSucceeds(deleteDoc(doc(alice, "videos/v1/likes/alice")));
+  });
+
+  it("rejects extra fields and forged updates on like edges", async () => {
+    const alice = env.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(alice, "videos/v1/likes/alice"), {
+      uid: "alice", created: 10, likes: 999
+    }));
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "videos/v1/likes/alice"), { uid: "alice", created: 10 });
+    });
+    await assertFails(updateDoc(doc(alice, "videos/v1/likes/alice"), { created: 20 }));
+  });
+
   it("rejects non-zero engagement counters on client-created videos", async () => {
     const alice = env.authenticatedContext("alice").firestore();
     await assertFails(setDoc(doc(alice, "videos/v1"), {
