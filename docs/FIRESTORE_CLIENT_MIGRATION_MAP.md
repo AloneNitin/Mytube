@@ -119,3 +119,20 @@ These are source-confirmed dependencies, not evidence that the migration is comp
 - Candidate rules permit a deterministic `videos/{videoId}/likes/{uid}` edge, created/deleted only by that authenticated UID, with a strict `uid` + `created` schema. This prevents one user from creating likes attributed to another user and gives one stable document per user/video.
 - The client has **not** yet migrated to this edge model. The existing `likedIds` localStorage list is only a UI cache and is not authoritative. The migration must read/write the edge document and derive like state from Firestore; displayed counts should use a trusted aggregate or Firestore count aggregation over the likes subcollection.
 - View counts remain a separate server-owned concern: a client can submit view events, but it must not increment the public counter or award coins directly. A trusted backend is required for abuse-resistant counting and rewards. Do not activate these candidate rules until the client and trusted view/reward path are migrated and tested.
+
+
+## Deterministic follow-edge candidate (2026-12-05)
+
+The isolated candidate rules now require follow edge IDs in the form `{followerUid}_{followingUid}`. A public-profile follow can be created by the follower. A private-profile follow can be created by the recipient only when the matching deterministic `follow_requests/{followerUid}_{followingUid}` document exists with `status: "pending"`. The request creator is bound to `from == request.auth.uid`; the recipient or requester may delete the request. Random-ID follow edges and requests are rejected.
+
+### Required client migration before activating this candidate
+
+- Replace `addDoc(collection(db, "follows"), ...)` with `setDoc(doc(db, "follows", followerUid + "_" + followingUid), ...)` for public follows.
+- Replace random follow-request creation with `setDoc(doc(db, "follow_requests", currentUser.uid + "_" + targetUid), ...)`.
+- On acceptance, the recipient creates the exact deterministic follow edge while the pending request still exists, then deletes that request. Do not delete the request first.
+- On unfollow, delete the deterministic edge directly; continue using filtered queries for follower/following counts until a separate query/index migration is validated.
+- Migrate all existing random-ID follow edges and pending requests before enforcing the candidate rules. Handle duplicate pairs and stale requests explicitly; do not blindly copy duplicate records.
+- Update profile/video/story reads to use the deterministic edge for authorization. Public/private profile records must be migrated to `public_profiles/{uid}` before privacy rules are activated.
+- Add client integration tests for public follow, private request, accept, reject/delete, unfollow, duplicate taps, offline retry, and legacy-record migration.
+
+These changes are a candidate contract only. The production `firestore.rules` file and current client have not been switched. Do not publish candidate rules until migration, emulator coverage, and a rollback plan are complete.
