@@ -92,3 +92,13 @@ Do not publish replacement production rules until the client migration and emula
 ### Media delivery is a separate privacy gate
 
 The current app stores and directly renders Cloudinary `secure_url` values. Firestore rules can prevent discovery of a video/story document, but they cannot stop access to a public asset URL once it is copied or shared. Private-profile and Close Friends media must not be described as fully private until media delivery itself requires authorized access (or uses an appropriately short-lived signed URL). This must be designed and tested separately from Firestore rules; no Cloudinary paid feature or production setting has been enabled.
+
+
+### Private story query test correction and result (2026-12-05)
+
+- Firestore Emulator Test #44 exposed an incorrect test expectation, not a rules defect: the approved follower's creator-scoped query filtered by both `ownerUid == creatorUid` and `visibility == public` was correctly authorized by the candidate rule.
+- The test now checks both sides of the intended boundary: approved follower query succeeds; stranger query fails.
+- Firestore Emulator Test #45 passed on commit `c6f4ec7d`: **37 passing, 0 failing**.
+- Android Builds #158 and #159 passed on commits `667de79b` and `71dc7632`. Builds for the corrected test and latest migration documentation are still being checked.
+- The current app still issues broad story reads (main rail and archive), so this query test is not evidence that the client has been migrated. Candidate rules remain isolated; live Firebase rules are unchanged.
+- **Production decision remains HOLD.** Private-media delivery, client query/schema migration, social-graph policy, privileged server operations, and physical Android validation remain release blockers.
