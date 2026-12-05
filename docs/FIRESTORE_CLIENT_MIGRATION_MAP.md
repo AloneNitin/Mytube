@@ -111,3 +111,11 @@ A second pass against the current client source confirms these concrete migratio
 - **Referral rewards are performed in the signup client.** The client queries users by referral UID and increments both the referrer's and new user's `coins`. This must be replaced with an idempotent trusted operation that validates referral ownership/eligibility; the client must never set either balance.
 
 These are source-confirmed dependencies, not evidence that the migration is complete. The production rules and client remain on the legacy schema. No production rules were changed by this audit.
+
+
+## Video engagement migration checkpoint (2026-12-05)
+
+- The current client directly increments `videos/{videoId}.likes` and `views`; the candidate rules now reject client updates to these counters.
+- Candidate rules permit a deterministic `videos/{videoId}/likes/{uid}` edge, created/deleted only by that authenticated UID, with a strict `uid` + `created` schema. This prevents one user from creating likes attributed to another user and gives one stable document per user/video.
+- The client has **not** yet migrated to this edge model. The existing `likedIds` localStorage list is only a UI cache and is not authoritative. The migration must read/write the edge document and derive like state from Firestore; displayed counts should use a trusted aggregate or Firestore count aggregation over the likes subcollection.
+- View counts remain a separate server-owned concern: a client can submit view events, but it must not increment the public counter or award coins directly. A trusted backend is required for abuse-resistant counting and rewards. Do not activate these candidate rules until the client and trusted view/reward path are migrated and tested.
