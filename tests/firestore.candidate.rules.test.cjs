@@ -334,6 +334,35 @@ describe("Isolated candidate rules: follow request authorization", () => {
     await assertSucceeds(deleteDoc(doc(alice, "follows/alice_bob")));
   });
 
+  it("limits follow-request reads and deletion to the requester or recipient", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "follow_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 10
+      });
+    });
+    const alice = env.authenticatedContext("alice").firestore();
+    const bob = env.authenticatedContext("bob").firestore();
+    const carol = env.authenticatedContext("carol").firestore();
+    await assertSucceeds(getDoc(doc(alice, "follow_requests/alice_bob")));
+    await assertSucceeds(getDoc(doc(bob, "follow_requests/alice_bob")));
+    await assertFails(getDoc(doc(carol, "follow_requests/alice_bob")));
+    await assertFails(deleteDoc(doc(carol, "follow_requests/alice_bob")));
+    await assertSucceeds(deleteDoc(doc(alice, "follow_requests/alice_bob")));
+  });
+
+  it("allows the recipient to dismiss a request but not rewrite its status", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "follow_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 10
+      });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bob, "follow_requests/alice_bob"), {
+      status: "accepted"
+    }));
+    await assertSucceeds(deleteDoc(doc(bob, "follow_requests/alice_bob")));
+  });
+
   it("prevents a stranger from creating follow requests for another user", async () => {
     const carol = env.authenticatedContext("carol").firestore();
     await assertFails(setDoc(doc(carol, "follow_requests/alice_bob"), {
