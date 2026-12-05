@@ -345,7 +345,7 @@ body.dark .cat-btn.active{background:#f5f5f5;color:#111}
 .profile-stats-inline button{border:0;background:transparent;color:inherit;padding:7px 4px;min-width:58px;border-radius:10px}.profile-stats-inline button:active{background:#f4edf3;transform:scale(.97)}#editProfileSheet{height:88vh;border-radius:22px 22px 0 0;box-shadow:0 -12px 45px rgba(25,10,35,.16)}#editProfileSheet input:not([type=file]),#editProfileSheet textarea{width:100%;padding:13px!important;border:1px solid #e7e3e8!important;border-radius:12px!important;background:#faf9fb!important}#editProfileSheet button[onclick="saveProfile()"]{background:linear-gradient(110deg,#833ab4,#e1306c,#f77737)!important;border-radius:12px!important;padding:14px!important}
 
 /* Relationship sheet and upgraded DM surfaces */
-#relationshipSheet{position:fixed;inset:0;z-index:6200;background:rgba(10,8,15,.5);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(5px)}#relationshipSheet.open{display:flex}#relationshipPanel{width:100%;max-width:560px;height:78vh;background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 45px rgba(0,0,0,.2)}.rel-tabs{display:flex;border-bottom:1px solid #eee}.rel-tabs button{flex:1;padding:14px;font-weight:650;color:#888}.rel-tabs button.active{color:#d62976;border-bottom:2px solid #d62976}.rel-list{overflow:auto;flex:1;padding:10px}.rel-user{display:flex;align-items:center;gap:12px;padding:10px}.rel-user img{width:48px;height:48px;border-radius:50%;object-fit:cover}.rel-user-main{flex:1}.rel-user-main b{display:block}.rel-user-main small{color:#888}.rel-search{margin:12px;padding:12px;border:0;border-radius:12px;background:#f4f4f5;width:calc(100% - 24px)}.rel-empty{text-align:center;padding:30px;color:#888}body.dark #relationshipPanel{background:#111;color:#fff}body.dark .rel-search{background:#262626;color:#fff}
+#relationshipSheet{position:fixed;inset:0;z-index:6200;background:rgba(10,8,15,.5);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(5px)}#relationshipSheet.open{display:flex}#relationshipPanel{width:100%;max-width:560px;height:78vh;background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 45px rgba(0,0,0,.2)}.rel-tabs{display:flex;border-bottom:1px solid #eee}.rel-tabs button{flex:1;padding:14px;font-weight:650;color:#888}.rel-tabs button.active{color:#d62976;border-bottom:2px solid #d62976}.rel-list{overflow:auto;flex:1;padding:10px}.rel-user{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;min-height:68px}.rel-user:active{background:#f7f7f8}.rel-user img{width:48px;height:48px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid #eee}.rel-user-main{flex:1;min-width:0;cursor:pointer}.rel-user-main b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rel-user-main small{color:#888}.rel-user-action{min-width:94px;padding:8px 12px;border-radius:9px;background:#1877f2;color:#fff;font-weight:650;font-size:12px}.rel-user-action.is-following{background:#efefef;color:#222}body.dark .rel-user:active{background:#222}body.dark .rel-user-action.is-following{background:#333;color:#fff}.rel-search{margin:12px;padding:12px;border:0;border-radius:12px;background:#f4f4f5;width:calc(100% - 24px)}.rel-empty{text-align:center;padding:30px;color:#888}body.dark #relationshipPanel{background:#111;color:#fff}body.dark .rel-search{background:#262626;color:#fff}
 .msg-list-header{padding:16px;border-bottom:1px solid #f0edf1}.msg-list-header h2{font-size:21px;letter-spacing:-.5px}.msg-user{padding:13px 15px;gap:13px}.msg-user-avatar img{width:56px;height:56px;border:0;box-shadow:0 0 0 1px #eee}.msg-chat-header{padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.035)}.msg-chat-header .call-actions button{width:40px;height:40px;border:1px solid #f0edf1;background:#faf9fb;color:#d62976}.msg-chat-header .call-actions button:active{transform:scale(.92);background:#fceaf1}.msg-input-bar{padding:10px 12px calc(10px + env(safe-area-inset-bottom));}.msg-input-bar input{border-radius:24px;background:#f5f4f6}.msg-me .msg-bubble{background:linear-gradient(135deg,#833ab4,#d62976,#f77737)}
 
 .voice-bubble{min-width:210px;padding:10px 12px!important;background:#f2f3f5!important;color:#222!important}.voice-bubble audio{display:block;width:220px;max-width:65vw;height:38px;margin-top:6px}.voice-head{font-size:12px;font-weight:700;margin-bottom:3px}
@@ -1839,7 +1839,7 @@ function showProfileData(name,pic,bio,username,isMe,uid){
     currentProfileTab='grid';document.querySelectorAll('.pt-tab').forEach(b=>b.classList.remove('active'));
     let ft=document.querySelector('.pt-tab');if(ft)ft.classList.add('active');
     currentProfileName=name;currentProfileUid=uid;
-    if(uid){updateFollowBtn();getFollowCounts(uid).then(c=>{document.getElementById('pFollowers').innerText=c.followers;document.getElementById('pFollowing').innerText=c.following;});}
+    if(uid){updateFollowBtn();getFollowCounts(uid).then(c=>{if(currentProfileUid!==uid)return;document.getElementById('pFollowers').innerText=c.followers;document.getElementById('pFollowing').innerText=c.following;});}
     else{document.getElementById('pFollowers').innerText='0';document.getElementById('pFollowing').innerText='0';document.getElementById('followBtn').style.display='none';}
     renderProfileGrid(name);
     renderCreatorInsights(uid);
@@ -3135,21 +3135,66 @@ window.openRelationshipList=async function(mode){if(!currentProfileUid)return;re
 window.closeRelationshipList=function(){document.getElementById('relationshipSheet').classList.remove('open');};
 window.switchRelationshipList=async function(mode){relationshipMode=mode;document.getElementById('relSearch').value='';await loadRelationshipRows();};
 async function loadRelationshipRows(){
- const uid=currentProfileUid,followers=relationshipMode==='followers';
+ const uid=currentProfileUid,followers=relationshipMode==='followers',root=document.getElementById('relList');
  document.getElementById('relTitle').innerText=followers?'Followers':'Following';
  document.getElementById('relFollowersTab').classList.toggle('active',followers);
  document.getElementById('relFollowingTab').classList.toggle('active',!followers);
+ root.innerHTML='<p class="rel-empty">Loading people…</p>';
  try{
   const snap=await getDocs(query(collection(db,'follows'),where(followers?'following':'follower','==',uid)));
-  const ids=snap.docs.map(d=>d.data()[followers?'follower':'following']).filter(Boolean);
+  if(currentProfileUid!==uid)return;
+  const ids=[...new Set(snap.docs.map(d=>d.data()[followers?'follower':'following']).filter(Boolean))];
   relationshipRows=ids.map(id=>allUsers.find(u=>u.uid===id)||{uid:id,name:'Klyro user',username:'',pic:''});
   filterRelationshipList();
- }catch(e){document.getElementById('relList').innerText='Unable to load list';}
+ }catch(e){root.innerHTML='<p class="rel-empty">Unable to load this list. Check your connection or permissions.</p>';console.error(e);}
 }
+window.openRelationshipUser=function(uid){
+ const u=allUsers.find(x=>x.uid===uid);
+ if(!u)return toast('This profile is not available yet');
+ closeRelationshipList();
+ showProfileData(u.name||'Klyro user',u.pic||'',u.bio||'',u.username||u.name||'user',uid===currentUser?.uid,uid);
+};
+window.relationshipFollowAction=async function(uid,button){
+ if(!currentUser)return toast('Login to follow people');
+ if(!uid||uid===currentUser.uid)return;
+ const target=allUsers.find(x=>x.uid===uid)||{};
+ const isFollowing=myFollowingIds.includes(uid);
+ if(button){button.disabled=true;button.innerText='…';}
+ try{
+  if(isFollowing){
+   const snap=await getDocs(query(collection(db,'follows'),where('follower','==',currentUser.uid),where('following','==',uid)));
+   await Promise.all(snap.docs.map(d=>deleteDoc(doc(db,'follows',d.id))));
+   myFollowingIds=myFollowingIds.filter(x=>x!==uid);
+   toast('Unfollowed');
+  }else if(target.isPrivate===true){
+   const pending=await getDocs(query(collection(db,'follow_requests'),where('from','==',currentUser.uid),where('to','==',uid)));
+   if(!pending.empty){toast('Follow request already sent');}
+   else{
+    await addDoc(collection(db,'follow_requests'),{from:currentUser.uid,to:uid,status:'pending',created:Date.now()});
+    await addDoc(collection(db,'notifications'),{to:uid,from:currentName,fromUid:currentUser.uid,type:'follow_request',read:false,created:Date.now()});
+    toast('Follow request sent');
+   }
+  }else{
+   await addDoc(collection(db,'follows'),{follower:currentUser.uid,following:uid,created:Date.now()});
+   myFollowingIds.push(uid);
+   await addDoc(collection(db,'notifications'),{to:uid,from:currentName,fromUid:currentUser.uid,type:'follow',read:false,created:Date.now()});
+   toast('Following');
+  }
+  delete followingCache[uid];
+  if(currentProfileUid===uid){const c=await getFollowCounts(uid);document.getElementById('pFollowers').innerText=c.followers;document.getElementById('pFollowing').innerText=c.following;updateFollowBtn();}
+  filterRelationshipList();
+ }catch(e){toast('Could not update follow status');console.error(e);}
+ finally{if(button)button.disabled=false;}
+};
 window.filterRelationshipList=function(){
- const q=document.getElementById('relSearch').value.toLowerCase();
+ const q=(document.getElementById('relSearch').value||'').toLowerCase().trim();
  const rows=relationshipRows.filter(u=>((u.name||'')+' '+(u.username||'')).toLowerCase().includes(q));
- document.getElementById('relList').innerHTML=rows.length?rows.map(u=>'<div class="rel-user"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'"><div class="rel-user-main"><b>'+esc(u.name||'User')+'</b><small>@'+esc(u.username||'user')+'</small></div></div>').join(''):'<p style="text-align:center;padding:30px;color:#888">No people found</p>';
+ const root=document.getElementById('relList');
+ root.innerHTML=rows.length?rows.map(u=>{
+  const isMe=currentUser&&u.uid===currentUser.uid,isFollowing=currentUser&&myFollowingIds.includes(u.uid);
+  const action=!currentUser||isMe?'':`<button class="rel-user-action ${isFollowing?'is-following':''}" onclick="event.stopPropagation();relationshipFollowAction('${esc(u.uid)}',this)">${isFollowing?'Following':'Follow'}</button>`;
+  return '<div class="rel-user"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" alt=""><div class="rel-user-main" role="button" tabindex="0" onclick="openRelationshipUser(\''+esc(u.uid)+'\')" onkeydown="if(event.key===\'Enter\')openRelationshipUser(\''+esc(u.uid)+'\')"><b>'+esc(u.name||'User')+'</b><small>@'+esc(u.username||'user')+'</small></div>'+action+'</div>';
+ }).join(''):'<p class="rel-empty">No people found</p>';
 };
 
 window.updatePrivateAccountUI=function(){
