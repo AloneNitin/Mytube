@@ -87,3 +87,8 @@ Do not publish replacement production rules until the client migration and emula
 - Firestore Emulator Test #40 passed on commit `017ce38c`: **36 passing, 0 failing**. This includes a creator-scoped private video query that succeeds for an approved follower and fails for a stranger.
 - Firestore Test #41 adds the equivalent private story query check and is pending at the time of this update.
 - Android Build #146 passed on commit `b0a6b7b7`; Android Build #151 is pending on the commit containing the story-query test.
+
+
+### Media delivery is a separate privacy gate
+
+The current app stores and directly renders Cloudinary `secure_url` values. Firestore rules can prevent discovery of a video/story document, but they cannot stop access to a public asset URL once it is copied or shared. Private-profile and Close Friends media must not be described as fully private until media delivery itself requires authorized access (or uses an appropriately short-lived signed URL). This must be designed and tested separately from Firestore rules; no Cloudinary paid feature or production setting has been enabled.
