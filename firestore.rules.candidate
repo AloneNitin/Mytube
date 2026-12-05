@@ -117,6 +117,16 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
+    // One deterministic like edge per user/video; no client-maintained counters.
+    match /videos/{videoId}/likes/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'created']);
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     match /comments/{docId} {
       allow read: if true;
       allow create: if signedIn()
