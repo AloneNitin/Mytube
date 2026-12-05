@@ -80,3 +80,10 @@ Do not publish replacement production rules until the client migration and emula
 - A follow-up candidate test is now added for private creator-scoped feed queries: approved follower allowed, stranger denied. Its workflow is Firestore Test #40 on commit `017ce38c`; Android Build #148 is running for the same commit.
 - The migration map records the remaining social-graph exposure decision: candidate follow-edge reads are currently available to all signed-in users, while the existing client relies on public follower/following counts. Do not finalize that policy without deciding whether follower lists are public or whether counts should be served separately.
 - The actual client still uses random follow/request document IDs, legacy public-profile documents, and an unscoped video feed query. No client privacy migration or production rules deployment has occurred.
+
+
+### Latest verified query-test result
+
+- Firestore Emulator Test #40 passed on commit `017ce38c`: **36 passing, 0 failing**. This includes a creator-scoped private video query that succeeds for an approved follower and fails for a stranger.
+- Firestore Test #41 adds the equivalent private story query check and is pending at the time of this update.
+- Android Build #146 passed on commit `b0a6b7b7`; Android Build #151 is pending on the commit containing the story-query test.
