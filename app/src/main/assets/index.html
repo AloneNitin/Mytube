@@ -2416,7 +2416,7 @@ window.chooseUploadMention=(username)=>{
 };
 async function notifyMentionedCreators(mentionText){
     if(!currentUser||!mentionText)return;
-    const handles=[...new Set(Array.from(mentionText.matchAll(/@([\\w.]{1,30})/g),m=>m[1].toLowerCase()))];
+    const handles=[...new Set(Array.from(mentionText.matchAll(/@([\w.]{1,30})/g),m=>m[1].toLowerCase()))];
     if(!handles.length)return;
     const recipients=new Map();
     for(const user of allUsers){
