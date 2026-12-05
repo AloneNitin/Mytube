@@ -518,6 +518,141 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
 #klyroQrSheet button{min-height:44px;padding:10px 16px;border-radius:12px;font-weight:700}
 .klyro-qr-primary{background:linear-gradient(110deg,#00bcd4,#356bff 55%,#a43be5);color:#fff}
 .klyro-qr-secondary{background:#f1f4f8;color:#243047}
+
+/* ===== KLYRO DESIGN SYSTEM PASS 01: consistent app-wide visual language ===== */
+:root{
+ --klyro-bg:#f5f7fb;--klyro-surface:#fff;--klyro-surface-2:#f0f3f9;
+ --klyro-text:#171b2b;--klyro-muted:#788196;--klyro-line:#e6eaf2;
+ --klyro-primary:#3978f6;--klyro-primary-2:#7157e8;--klyro-cyan:#12bfd0;
+ --klyro-radius:18px;--klyro-shadow:0 8px 28px rgba(25,39,75,.07);
+ --klyro-shadow-soft:0 3px 14px rgba(25,39,75,.055);
+ color-scheme:light;
+}
+html{scroll-behavior:smooth}
+body{background:var(--klyro-bg);color:var(--klyro-text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:-.12px}
+body,button,input,textarea,select{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header{min-height:60px;padding:9px max(16px,calc((100vw - 1120px)/2));background:rgba(255,255,255,.94);border-bottom:1px solid var(--klyro-line);box-shadow:0 2px 14px rgba(20,35,70,.035);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.logo{font-size:25px;letter-spacing:-1.35px}
+.header-icons{gap:8px}
+.header-icons button{width:42px;height:42px;border-radius:14px;background:var(--klyro-surface-2)}
+.header-icons button:hover{background:#e8eefb}
+.main-tabs{background:var(--klyro-surface);border-color:var(--klyro-line);top:60px}
+.main-tab{padding:14px 10px;color:var(--klyro-muted);font-size:13px;font-weight:750}
+.main-tab.active{color:var(--klyro-primary);border-bottom:3px solid var(--klyro-primary)}
+.category-bar{background:var(--klyro-surface);border-color:var(--klyro-line);padding:12px 16px;gap:9px}
+.cat-btn{background:var(--klyro-surface-2);color:#59647b;border:1px solid transparent;border-radius:999px;padding:8px 15px;font-size:12px;font-weight:750}
+.cat-btn.active{background:#eaf0ff;color:#285fd1;border-color:#d9e4ff;box-shadow:none}
+.stories-wrap{background:var(--klyro-surface);border-color:var(--klyro-line);padding:15px 0 13px;gap:13px}
+.story-ring{width:68px;height:68px;padding:2.5px;background:linear-gradient(135deg,#12c5d5,#426ff5 52%,#bd55e8)}
+.story-ring img{border:2.5px solid var(--klyro-surface)}
+.story-name{color:var(--klyro-text);font-size:11px;font-weight:600}
+.feed-container{max-width:640px;background:transparent;padding-bottom:28px}
+.post{background:var(--klyro-surface);border:1px solid var(--klyro-line);border-radius:18px;margin:12px 0;overflow:hidden;box-shadow:var(--klyro-shadow-soft)}
+.post-header{padding:14px 15px}
+.post-header img{width:38px;height:38px;border:2px solid #e8edfa}
+.post-header-info b{font-size:13px;font-weight:750}
+.post-header-info small{color:var(--klyro-muted)}
+.post-actions{padding:12px 15px;gap:18px}
+.post-actions button{border-radius:12px;min-width:38px;min-height:38px}
+.post-likes,.post-caption{padding-left:15px;padding-right:15px}
+.post-time,.post-add-comment{padding-left:15px;padding-right:15px}
+.bottom-nav{background:rgba(255,255,255,.96);border-top:1px solid var(--klyro-line);box-shadow:0 -5px 24px rgba(20,35,70,.055);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding-top:8px}
+.nav-item{color:#6f7890}
+.nav-item.active,.nav-item[aria-current="page"]{color:var(--klyro-primary);background:#edf2ff}
+.nav-item img{border-color:currentColor}
+.sheet{background:var(--klyro-surface);border:1px solid var(--klyro-line);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -16px 50px rgba(19,28,52,.16)}
+.sheet-header{padding:17px 18px;border-color:var(--klyro-line);font-size:16px;font-weight:800}
+.sheet-content{padding:15px}
+.auth-container{border:1px solid var(--klyro-line);border-radius:24px;box-shadow:var(--klyro-shadow);padding:32px 24px;background:var(--klyro-surface)}
+.auth-input{border:1px solid var(--klyro-line);border-radius:13px;background:var(--klyro-surface-2);padding:13px 14px}
+.auth-input:focus,input:focus,textarea:focus,select:focus{outline:2px solid rgba(57,120,246,.18);border-color:#8aaaf8!important}
+.auth-btn{border-radius:13px;background:linear-gradient(110deg,#168bdc,#466df1 58%,#7658e8);padding:13px 16px;font-weight:800;box-shadow:0 7px 18px rgba(57,120,246,.2)}
+.profile-header{background:var(--klyro-surface);border-color:var(--klyro-line);padding:15px 16px}
+.profile-info-insta{background:var(--klyro-surface);padding:18px 16px}
+.profile-pic-wrap{width:92px;height:92px;border:3px solid #e5edff;padding:2px}
+.profile-stats-inline b{font-size:17px;font-weight:800}
+.profile-stats-inline small{color:var(--klyro-muted);font-weight:600}
+.profile-action-btn{background:var(--klyro-surface-2);color:var(--klyro-text);border:1px solid var(--klyro-line);border-radius:12px;min-height:42px;font-weight:750}
+.profile-action-btn:first-child{background:#eaf0ff;color:#285fd1;border-color:#dce6ff}
+.profile-tabs{background:var(--klyro-surface);border-color:var(--klyro-line)}
+.pt-tab{font-weight:700;padding:14px 10px}
+.pt-tab.active{color:var(--klyro-primary);border-bottom-color:var(--klyro-primary)}
+.profile-grid{gap:3px;background:var(--klyro-bg)}
+.msg-list{background:var(--klyro-surface)}
+.msg-list-header{border-color:var(--klyro-line)}
+.msg-user{border-bottom:1px solid rgba(230,234,242,.55)}
+.msg-user:hover{background:#f7f9fd}
+.msg-user-avatar img{border:2px solid #edf1fa}
+.msg-chat-header,.msg-chat,.msg-input-bar{background:var(--klyro-surface);border-color:var(--klyro-line)}
+.msg-chat{background:#f7f9fd}
+.msg-other .msg-bubble{background:#e9edf5;color:#20283b}
+.msg-me .msg-bubble{background:linear-gradient(135deg,#287fe8,#665de8)}
+.msg-input-bar input{background:var(--klyro-surface-2);border:1px solid var(--klyro-line)}
+#settingsSheet .sheet-header{background:var(--klyro-surface);color:var(--klyro-text);border-color:var(--klyro-line)}
+#settingsSheet .sheet-content.insta-settings{background:var(--klyro-bg);padding:8px 15px 30px}
+#settingsSheet .settings-section-title{color:#7b8498;padding:21px 4px 9px;font-size:10px;letter-spacing:1.2px}
+#settingsSheet .settings-row{background:var(--klyro-surface);border:1px solid var(--klyro-line);border-radius:15px;margin:6px 0;min-height:58px;padding:10px 12px;box-shadow:0 2px 8px rgba(25,39,75,.025)}
+#settingsSheet .settings-row .ico{width:37px;height:37px;border-radius:12px;background:#edf2ff;color:#386de0}
+#settingsSheet .settings-label{font-size:13px;font-weight:700;color:var(--klyro-text)}
+#settingsSheet .settings-chevron{color:#9aa3b5}
+#settingsSheet .language-setting select,#settingsSheet select{background:var(--klyro-surface-2);color:var(--klyro-text);border:1px solid var(--klyro-line);border-radius:10px;padding:8px 10px}
+#klyroQrCard{border:1px solid #e8edf6;box-shadow:0 24px 70px rgba(0,0,0,.32)}
+#klyroQrCard h2,#klyroQrTitle{letter-spacing:-.5px}
+#klyroQrImage{border:1px solid #e5eaf3;box-shadow:0 4px 16px rgba(25,39,75,.06)}
+#klyroQrSheet button{border-radius:13px}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:3px solid rgba(57,120,246,.38);outline-offset:3px}
+input,textarea,select{accent-color:var(--klyro-primary)}
+@media(min-width:760px){
+ body{padding-bottom:76px}
+ .feed-container{max-width:640px}
+ .post{margin:16px 0}
+ #settingsSheet{max-width:560px;left:50%;right:auto;bottom:0;transform:translateX(-50%);width:100%;border-left:1px solid var(--klyro-line);border-right:1px solid var(--klyro-line)}
+}
+@media(max-width:420px){
+ header{padding-left:12px;padding-right:12px}
+ .main-tab{font-size:12px;padding:12px 5px}
+ .post{border-radius:0;margin:8px 0}
+ .feed-container{padding-bottom:12px}
+ .profile-info-insta{padding:15px 12px}
+ .profile-pic-wrap{width:80px;height:80px}
+ .profile-stats-inline b{font-size:15px}
+ .profile-action-btn{font-size:12px;padding:8px 5px}
+}
+body.dark{
+ color-scheme:dark;--klyro-bg:#0b0e16;--klyro-surface:#141925;--klyro-surface-2:#1d2534;
+ --klyro-text:#f2f5fb;--klyro-muted:#9aa5b8;--klyro-line:#293247;
+ background:var(--klyro-bg);color:var(--klyro-text)
+}
+body.dark header,body.dark .main-tabs,body.dark .category-bar,body.dark .stories-wrap,
+body.dark .bottom-nav,body.dark .profile-header,body.dark .profile-info-insta,
+body.dark .profile-tabs,body.dark .msg-list,body.dark .msg-chat-header,
+body.dark .msg-chat,body.dark .msg-input-bar{background:var(--klyro-surface);border-color:var(--klyro-line);color:var(--klyro-text)}
+body.dark .post{background:var(--klyro-surface);border-color:var(--klyro-line);color:var(--klyro-text)}
+body.dark .story-name,body.dark .profile-stats-inline small,body.dark .post-header-info small{color:var(--klyro-muted)}
+body.dark .cat-btn{background:var(--klyro-surface-2);color:#c5cee0;border-color:var(--klyro-line)}
+body.dark .cat-btn.active{background:#26385e;color:#cfe0ff;border-color:#3c5b93}
+body.dark .main-tab{color:var(--klyro-muted)}
+body.dark .main-tab.active,body.dark .pt-tab.active{color:#83aaff;border-color:#83aaff}
+body.dark .profile-action-btn{background:var(--klyro-surface-2);color:var(--klyro-text);border-color:var(--klyro-line)}
+body.dark .profile-action-btn:first-child{background:#26385e;color:#cfe0ff;border-color:#3c5b93}
+body.dark .msg-chat{background:#101521}
+body.dark .msg-other .msg-bubble{background:#252e40;color:#edf2fb}
+body.dark .msg-input-bar input,body.dark .auth-input{background:var(--klyro-surface-2);border-color:var(--klyro-line);color:var(--klyro-text)}
+body.dark .auth-container{background:var(--klyro-surface);border-color:var(--klyro-line)}
+body.dark #settingsSheet .sheet-header,body.dark #settingsSheet .sheet-content.insta-settings{background:var(--klyro-bg);color:var(--klyro-text)}
+body.dark #settingsSheet .settings-row{background:var(--klyro-surface);border-color:var(--klyro-line)}
+body.dark #settingsSheet .settings-label{color:var(--klyro-text)}
+body.dark #settingsSheet .settings-row .ico{background:#253452;color:#a9c6ff}
+body.dark #settingsSheet .settings-section-title{color:#9aa5b8}
+body.dark #settingsSheet select,body.dark #settingsSheet .language-setting select{background:var(--klyro-surface-2);border-color:var(--klyro-line);color:var(--klyro-text)}
+body.dark .msg-user{border-color:var(--klyro-line)}
+body.dark .msg-user:hover{background:#1b2332}
+body.dark .msg-user-info .msg-preview.unread{color:#f2f5fb}
+body.dark .nav-item{color:#aab5c8}
+body.dark .nav-item.active,body.dark .nav-item[aria-current="page"]{background:#253452;color:#a9c6ff}
+body.dark .sheet{background:var(--klyro-surface);border-color:var(--klyro-line)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
 </style>
 </head>
 <body>
