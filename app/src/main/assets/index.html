@@ -825,6 +825,40 @@ body.dark #profilePage .profile-tabs{background:var(--klyro-surface);border-colo
 body.dark #settingsSheet .sheet-close{background:var(--klyro-surface-2);color:var(--klyro-text)}
 @media(prefers-reduced-motion:reduce){#shortsFeedContainer .klyro-reel-card img{transition:none}}
 
+
+/* Klyro design pass 4: camera studio, QR center and modal polish */
+#cameraStudio{background:#070b14!important;color:#fff;isolation:isolate}
+#cameraStudio>div:first-child{min-height:62px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px!important;background:rgba(8,13,24,.92);border-bottom:1px solid rgba(255,255,255,.1);backdrop-filter:blur(18px)}
+#cameraStudio>div:first-child>b{font-size:15px;letter-spacing:-.2px}
+#cameraStudio>div:first-child>button{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.1);color:#fff!important}
+#cameraStudio>div:nth-child(2){background:#03050a!important}
+#cameraStudio #studioVideo{object-fit:cover!important}
+#cameraStudio>div:last-child{padding:16px 16px calc(18px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,#121a2a,#080d18)!important;border-top:1px solid rgba(255,255,255,.1)}
+#cameraStudio .camera-filter-choice{min-height:40px;padding:9px 15px!important;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.09)!important;color:#f4f7ff!important;font-size:12px;font-weight:750;transition:background .18s,border-color .18s}
+#cameraStudio .camera-filter-choice:focus-visible,#cameraStudio button:focus-visible{outline:3px solid #77b8ff;outline-offset:3px}
+#cameraStudio .camera-filter-choice[aria-pressed=true]{background:#245edc!important;border-color:#78aaff;box-shadow:0 4px 14px rgba(37,99,235,.3)}
+#cameraStudio #cameraRecordButton{width:72px!important;height:72px!important;background:#f43f5e!important;border:5px solid #fff!important;box-shadow:0 0 0 5px rgba(255,255,255,.2),0 8px 24px rgba(0,0,0,.35)!important}
+#cameraStudio #cameraRecordTimer{top:18px;background:#e11d48;border:1px solid rgba(255,255,255,.25);box-shadow:0 6px 18px rgba(0,0,0,.3);font-variant-numeric:tabular-nums}
+#klyroQrSheet{position:fixed;inset:0;z-index:8500;display:none;align-items:center;justify-content:center;padding:20px 14px calc(20px + env(safe-area-inset-bottom));background:rgba(8,15,30,.68);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#klyroQrSheet.open{display:flex}
+#klyroQrCard{position:relative;width:min(100%,390px);max-height:min(88dvh,720px);overflow-y:auto;overscroll-behavior:contain;padding:24px 20px 20px!important;border:1px solid rgba(255,255,255,.65);border-radius:28px!important;background:var(--klyro-surface,#fff)!important;color:var(--klyro-text,#172033)!important;box-shadow:0 28px 90px rgba(0,0,0,.3);text-align:center}
+#klyroQrCard>button:first-child{width:36px;height:36px;display:grid;place-items:center;border-radius:12px!important;background:var(--klyro-surface-2,#f1f5fa)!important;color:var(--klyro-text)!important;font-size:17px}
+#klyroQrCard>div:first-of-type{font-size:25px!important;font-weight:900!important;letter-spacing:-1px!important;margin-top:6px}
+#klyroQrCard h2{font-size:21px!important;font-weight:850;letter-spacing:-.55px;color:var(--klyro-text)}
+#klyroQrCard p{line-height:1.5}
+#klyroQrCard>div[style*="display:flex"]{background:var(--klyro-surface-2,#f1f5fa)!important;border:1px solid var(--klyro-line,#e5eaf2);padding:5px!important;border-radius:15px!important}
+#klyroQrCard .klyro-qr-primary,#klyroQrCard .klyro-qr-secondary{min-height:44px;border-radius:12px!important;font-weight:800;transition:transform .16s,filter .16s}
+#klyroQrCard .klyro-qr-primary{background:linear-gradient(110deg,#168bdc,#466df1 58%,#7658e8)!important;color:#fff!important;box-shadow:0 7px 18px rgba(55,108,225,.2)}
+#klyroQrCard .klyro-qr-secondary{background:var(--klyro-surface-2,#f1f5fa)!important;color:var(--klyro-text)!important;border:1px solid var(--klyro-line,#e3e8f0)}
+#klyroQrImage{display:block;width:min(66vw,236px);height:auto;aspect-ratio:1;object-fit:contain;margin:14px auto;padding:12px;border-radius:20px;background:#fff;border:1px solid #e5eaf2;box-shadow:0 8px 24px rgba(20,35,70,.08)}
+#klyroQrUsername{color:var(--klyro-text);font-size:15px;letter-spacing:.1px}
+#klyroQrScanPanel>div:first-child{background:var(--klyro-surface-2)!important;border-color:var(--klyro-primary)!important}
+#klyroQrCard button:focus-visible{outline:3px solid rgba(57,120,238,.4);outline-offset:2px}
+body.dark #klyroQrCard{background:var(--klyro-surface)!important;color:var(--klyro-text)!important;border-color:var(--klyro-line)}
+body.dark #klyroQrCard>button:first-child,body.dark #klyroQrCard .klyro-qr-secondary{background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;border-color:var(--klyro-line)!important}
+@media(max-width:360px){#klyroQrCard{padding:19px 15px 16px!important;border-radius:23px!important}#cameraStudio>div:last-child{padding-left:10px!important;padding-right:10px!important}}
+@media(prefers-reduced-motion:reduce){#cameraStudio .camera-filter-choice,#klyroQrCard button{transition:none!important}}
+
 </style>
 </head>
 <body>
