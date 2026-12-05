@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
     private var nativeAd: NativeAd? = null
     private var adSdkReady = false
     private var adShowing = false
-    private var lastAdShownAt = 0L
+    private var lastAdShownAt = 0L\n    private var lastBackPressedAt = 0L
 
     private inner class AdsBridge {
         @JavascriptInterface
@@ -349,7 +349,18 @@ class MainActivity : ComponentActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) webView.goBack() else finish()
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (webView.canGoBack()) {
+                    webView.goBack()
+                    lastBackPressedAt = 0L
+                    return
+                }
+                if (now - lastBackPressedAt < 2000L) {
+                    finish()
+                } else {
+                    lastBackPressedAt = now
+                    Toast.makeText(this@MainActivity, "Press back again to exit Klyro", Toast.LENGTH_SHORT).show()
+                }
             }
         })
     }
