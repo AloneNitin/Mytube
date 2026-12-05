@@ -332,3 +332,23 @@ A fresh inspection of `app/src/main/assets/index.html` confirms `loadRelationshi
 - Make the public profile projection (`public_profiles/{uid}`) the canonical source for `isPrivate`; keep email and Close Friends membership in owner-only `private_users/{uid}`. Migrate the privacy toggle and profile reads in the same release as the media rules.
 
 This is an implementation recommendation, not a production policy change. It still requires emulator proof for the exact list/count queries and a data migration plan. No client code, live data, or production Firestore rules were changed in this audit.
+
+
+## Follow-edge read restriction prototype (2026-12-05)
+
+The first attempt to authorize complete private-profile relationship-list queries directly from the shared `follows` collection failed emulator query evaluation: Firestore could not safely resolve an unconstrained relationship endpoint field during a collection query. The candidate rules were tightened rather than weakening the test or granting broad signed-in reads.
+
+Current candidate behavior:
+- A follow edge can be read only by its follower or followed account.
+- Unrelated signed-in accounts cannot read an individual edge.
+- This is intentionally stricter than the current profile UI: it does **not** yet support complete follower/following lists for approved followers or public profile visitors.
+- Do not deploy this candidate rule set as a drop-in replacement. The app's existing broad relationship-list/count queries would stop working.
+
+Required next design:
+- Create a per-profile relationship projection keyed by the profile UID, with separately authorized follower and following list views; or use trusted aggregate count fields plus a separately authorized list projection.
+- Keep private-profile projections readable only by the owner and approved followers.
+- Define public-profile list visibility explicitly before implementing projection writes.
+- Ensure projection writes are trusted/atomic with follow/unfollow operations; never let clients forge counts or arbitrary relationship rows.
+- Add emulator tests for public lists, private owner lists, approved-follower lists, unrelated viewers, counts, and follow/unfollow consistency before changing client queries.
+
+No production rules, production data, or client relationship UI were changed.
