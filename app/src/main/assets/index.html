@@ -559,8 +559,10 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
         <div class="header-icons">
             <button onclick="toggleSearch()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-search"/></svg></button>
             <button onclick="openNotifications()" style="position:relative"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bell"/></svg></button>
-            <img src="https://i.pravatar.cc/100" id="headerPic" onclick="openMyProfile()" style="display:none">
-            <button id="authBtn" onclick="currentUser ? openSettings() : toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
+            <button type="button" id="homeThemeButton" onclick="toggleDark()" title="Change app theme" aria-label="Change app theme" style="font-size:19px;padding:7px 9px;border-radius:10px;background:var(--surface,#f3f4f6)">🌗</button>
+            <button type="button" id="homeQrButton" onclick="openKlyroQrCenter()" title="My Klyro QR" aria-label="Open my Klyro QR" style="padding:7px 9px;border-radius:10px;background:var(--surface,#f3f4f6);display:flex;align-items:center;justify-content:center"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-qr"/></svg></button>
+            <img src="https://i.pravatar.cc/100" id="headerPic" alt="" style="display:none">
+            <button id="authBtn" onclick="toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
         </div>
     </div>
     <input type="search" id="searchInput" class="search-bar" placeholder="Search people, posts, Reels, topics or the web..." oninput="handleSearch(this.value)" onkeydown="if(event.key===&quot;Enter&quot;){event.preventDefault();openKlyroWebSearch()}">
@@ -683,6 +685,7 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
 <div class="settings-row" onclick="closeSettings();openHiddenCreators()"><span class="ico">🙈</span><span class="settings-label">Hidden creators</span><span class="settings-chevron">›</span></div>
 <div class="settings-section-title">App preferences</div>
 
+<label class="settings-row"><span class="ico">🎨</span><span class="settings-label">App theme</span><select id="appThemeSetting" onchange="setKlyroAppTheme(this.value)" style="max-width:120px;border:1px solid #ddd;border-radius:10px;padding:8px"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></label>
 <label class="settings-row"><span class="ico">💬</span><span class="settings-label">Chat theme</span><select id="chatThemeSetting" onchange="setChatTheme(this.value)" style="max-width:120px;border:1px solid #ddd;border-radius:10px;padding:8px"><option value="default">Classic</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="lavender">Lavender</option></select></label><label class="settings-row language-setting"><span class="ico">🌐</span><span class="settings-label">App language</span><select id="appLanguage" onchange="setAppLanguage(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option><option value="pa">ਪੰਜਾਬੀ</option><option value="es">Español</option><option value="fr">Français</option><option value="ar">العربية</option><option value="bn">বাংলা</option><option value="ur">اردو</option><option value="pt">Português</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option><option value="id">Bahasa Indonesia</option><option value="tr">Türkçe</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="fa">فارسی</option><option value="ne">नेपाली</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="ml">മലയാളം</option><option value="or">ଓଡ଼ିଆ</option><option value="sw">Kiswahili</option><option value="nl">Nederlands</option><option value="pl">Polski</option></select></label><p id="languageNote" class="language-note">Choose your preferred language. Caption translation uses free on-device ML models; the first use may download a language model.</p>
 <div class="settings-section-title">Account actions</div><div class="settings-row logout-setting" onclick="doLogout()"><span class="ico">🚪</span><span class="settings-label">Log out</span><span class="settings-chevron">›</span></div><div class="settings-row danger-setting" onclick="deleteAccount()"><span class="ico">⚠️</span><span class="settings-label">Delete account</span><span class="settings-chevron">›</span></div></div></div>
 
@@ -1456,8 +1459,19 @@ window.toast=(message,options={})=>{
 };
 window.klyroMessage=(message,type='info')=>window.toast(message,{type});
 window.toggleSearch=()=>{let s=document.getElementById('searchInput');s.style.display=s.style.display==='none'?'block':'none';};
-window.toggleDark=()=>{document.body.classList.toggle('dark');localStorage.setItem('darkMode',document.body.classList.contains('dark')?'1':'0');toast(document.body.classList.contains('dark')?'Dark mode 🌙':'Light mode ☀️');};
-if(localStorage.getItem('darkMode')==='1')document.body.classList.add('dark');
+window.setKlyroAppTheme=(theme,notify=true)=>{
+ if(!['light','dark','system'].includes(theme))return;
+ try{localStorage.setItem('klyro_app_theme',theme);localStorage.setItem('darkMode',theme==='dark'?'1':'0');}catch(e){}
+ const dark=theme==='dark'||(theme==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+ document.body.classList.toggle('dark',dark);
+ const picker=document.getElementById('appThemeSetting');if(picker&&picker.value!==theme)picker.value=theme;
+ const button=document.getElementById('homeThemeButton');if(button){button.textContent=dark?'☀️':'🌙';button.title=dark?'Switch to light appearance':'Switch to dark appearance';button.setAttribute('aria-label',button.title);}
+ if(notify)toast(theme==='system'?'Using your device theme':dark?'Dark theme enabled':'Light theme enabled');
+};
+window.toggleDark=()=>{const dark=document.body.classList.contains('dark');window.setKlyroAppTheme(dark?'light':'dark');};
+const savedKlyroTheme=(()=>{try{return localStorage.getItem('klyro_app_theme')||(localStorage.getItem('darkMode')==='1'?'dark':'light');}catch(e){return 'light';}})();
+window.setKlyroAppTheme(savedKlyroTheme,false);
+if(window.matchMedia){const systemTheme=window.matchMedia('(prefers-color-scheme: dark)');const updateSystemTheme=()=>{try{if(localStorage.getItem('klyro_app_theme')==='system')window.setKlyroAppTheme('system',false);}catch(e){}};if(systemTheme.addEventListener)systemTheme.addEventListener('change',updateSystemTheme);else if(systemTheme.addListener)systemTheme.addListener(updateSystemTheme);}
 
 function renderCaption(text){
     if(!text)return'';
@@ -1777,10 +1791,10 @@ onAuthStateChanged(auth,async(u)=>{
         isAdmin=false;
         try { const tokenInfo=await u.getIdTokenResult(); isAdmin=tokenInfo.claims.admin===true; } catch(e) { console.warn("Could not load admin claim",e); }
         const tweetPic=document.getElementById('tweetComposerPic');if(tweetPic)tweetPic.src=currentPic;
-        document.getElementById('headerPic').src=currentPic;document.getElementById('headerPic').style.display='block';
+        document.getElementById('headerPic').src=currentPic;document.getElementById('headerPic').style.display='none';
         document.getElementById('navPic').src=currentPic;document.getElementById('navPic').style.display='block';
         document.getElementById('navDefaultIcon').style.display='none';
-        document.getElementById('authBtn').innerText='Settings'; document.getElementById('authBtn').onclick=()=>openSettings();
+        document.getElementById('authBtn').style.display='none';
         document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('mainFeed').classList.remove('hidden');
         const snap=await getDocs(query(collection(db,"users"),where("uid","==",u.uid)));
         // A UID must map to exactly one legacy profile. Never silently attach a session to an arbitrary duplicate.
@@ -1821,7 +1835,7 @@ onAuthStateChanged(auth,async(u)=>{
         notifUnsubscribe=onSnapshot(query(collection(db,"notifications"),where("to","==",u.uid)),()=>loadNotifications());
     }else{
         currentUser=null;currentUserDocId=null;
-        document.getElementById('headerPic').style.display='none';document.getElementById('navPic').style.display='none';
+        document.getElementById('headerPic').style.display='none';document.getElementById('authBtn').style.display='block';document.getElementById('navPic').style.display='none';
         document.getElementById('navDefaultIcon').style.display='block';
         document.getElementById('authBtn').innerText='Login'; document.getElementById('authBtn').onclick=()=>toggleAuth();document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');
         coins=0;document.getElementById('coinBal').innerText=0;myFollowingIds=[];
