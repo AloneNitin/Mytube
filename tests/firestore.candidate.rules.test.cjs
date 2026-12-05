@@ -132,6 +132,49 @@ describe("Isolated candidate rules: video and story audiences", () => {
   });
 });
 
+describe("Isolated candidate rules: follow request authorization", () => {
+  it("allows public follow edges only at deterministic IDs and blocks random IDs", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "public_profiles/bob"), { uid: "bob", isPrivate: false });
+    });
+    const alice = env.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(alice, "follows/alice_bob"), {
+      follower: "alice", following: "bob", created: 10
+    }));
+    await assertFails(setDoc(doc(alice, "follows/random-edge"), {
+      follower: "alice", following: "bob", created: 11
+    }));
+  });
+
+  it("requires a pending request before a private-profile owner can create the follow edge", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "public_profiles/bob"), { uid: "bob", isPrivate: true });
+    });
+    const alice = env.authenticatedContext("alice").firestore();
+    const bob = env.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(alice, "follows/alice_bob"), {
+      follower: "alice", following: "bob", created: 10
+    }));
+    await assertSucceeds(setDoc(doc(alice, "follow_requests/alice_bob"), {
+      from: "alice", to: "bob", status: "pending", created: 11
+    }));
+    await assertSucceeds(setDoc(doc(bob, "follows/alice_bob"), {
+      follower: "alice", following: "bob", created: 12
+    }));
+    await assertFails(setDoc(doc(env.authenticatedContext("carol").firestore(), "follows/alice_bob"), {
+      follower: "alice", following: "bob", created: 13
+    }));
+    await assertSucceeds(deleteDoc(doc(bob, "follow_requests/alice_bob")));
+  });
+
+  it("prevents a stranger from creating follow requests for another user", async () => {
+    const carol = env.authenticatedContext("carol").firestore();
+    await assertFails(setDoc(doc(carol, "follow_requests/alice_bob"), {
+      from: "alice", to: "bob", status: "pending", created: 10
+    }));
+  });
+});
+
 describe("Isolated candidate rules: messages", () => {
   it("allows a normal text message", async () => {
     const db = env.authenticatedContext("alice").firestore();
