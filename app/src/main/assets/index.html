@@ -597,6 +597,8 @@ button img{pointer-events:none}
 <div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
 
 <div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">Creator tools</div><div class="settings-row" onclick="openCreatorInsightsFromSettings()"><span class="ico">📊</span><span class="settings-label">Creator insights</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openVerificationCenter()"><span class="ico">☑️</span><span class="settings-label">Blue Tick verification</span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
+<div class="settings-row" onclick="toggleKlyroInterestControls()"><span class="ico">🧭</span><span class="settings-label">Your feed interests</span><span class="settings-chevron">›</span></div>
+<div id="klyroInterestControls" style="display:none;margin:0 10px 14px;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:var(--card,#fff)"><div style="font-weight:800;font-size:14px;margin-bottom:5px">Shape your For You feed</div><p style="font-size:12px;color:#777;margin:0 0 10px">Adjust topics you've asked to see more or less. Changes stay on this device and affect your For You ranking.</p><div id="klyroInterestList" aria-live="polite"></div><button type="button" onclick="resetKlyroFeedInterests()" style="margin-top:10px;padding:9px 12px;border:1px solid #ddd;border-radius:10px;background:transparent;font-weight:700">Reset feed interests</button></div>
 <div class="settings-row" onclick="closeSettings();openSavedPage()"><span class="ico">🔖</span><span class="settings-label">Saved</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openWatchLater()"><span class="ico">⏰</span><span class="settings-label">Watch later</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openTrending()"><span class="ico">🔥</span><span class="settings-label">Trending</span><span class="settings-chevron">›</span></div>
@@ -2400,6 +2402,34 @@ window.saveProfile=async()=>{
         if(document.getElementById('shortsPlayer').classList.contains('open'))renderShort();
         toast("Profile Updated ✅");closeEditProfile();
     }catch(e){toast("Error: "+e.message);}
+};
+window.toggleKlyroInterestControls=()=>{
+    const panel=document.getElementById('klyroInterestControls');if(!panel)return;
+    const opening=panel.style.display==='none';panel.style.display=opening?'block':'none';
+    if(opening)renderKlyroInterestControls();
+};
+window.renderKlyroInterestControls=()=>{
+    const host=document.getElementById('klyroInterestList');if(!host)return;
+    const prefs=getKlyroFeedPrefs();
+    const entries=Object.entries(prefs).filter(([key,value])=>key.startsWith('tag:')&&Number(value)!==0).sort((a,b)=>Math.abs(Number(b[1]))-Math.abs(Number(a[1]))).slice(0,20);
+    if(!entries.length){host.innerHTML='<p style="font-size:12px;color:#777;margin:8px 0">Your interests will appear here as you use More like this and Show less on posts.</p>';return;}
+    host.innerHTML=entries.map(([key,value])=>{
+        const label=key.slice(4).replace(/[^a-z0-9_ -]/gi,'').slice(0,30);
+        const score=Math.max(-3,Math.min(3,Number(value)||0));
+        const safe=key.replace(/[^a-z0-9:_-]/gi,'');
+        return '<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #eee"><span style="flex:1;font-size:13px;font-weight:600">#'+label+'</span><button type="button" aria-label="Show less '+label+'" onclick="adjustKlyroInterest(\''+safe+'\',-1)" style="width:30px;height:30px;border:1px solid #ddd;border-radius:9px;background:transparent">−</button><span style="min-width:22px;text-align:center;font-size:12px;font-weight:800">'+(score>0?'+'+score:score)+'</span><button type="button" aria-label="Show more '+label+'" onclick="adjustKlyroInterest(\''+safe+'\',1)" style="width:30px;height:30px;border:1px solid #ddd;border-radius:9px;background:transparent">+</button></div>';
+    }).join('');
+};
+window.adjustKlyroInterest=(key,delta)=>{
+    if(!/^tag:[a-z0-9_-]{2,30}$/i.test(key))return;
+    const prefs=getKlyroFeedPrefs();prefs[key]=Math.max(-3,Math.min(3,(Number(prefs[key])||0)+delta));
+    try{localStorage.setItem('klyro_feed_prefs_'+(currentUser?.uid||'guest'),JSON.stringify(prefs));}catch(e){return toast('Could not save this preference on your device.');}
+    klyroFeedPrefsCache.values=prefs;renderKlyroInterestControls();if(currentFeedTab==='foryou')renderFeed();
+};
+window.resetKlyroFeedInterests=()=>{
+    if(!confirm('Reset all learned feed interests on this device?'))return;
+    try{localStorage.removeItem('klyro_feed_prefs_'+(currentUser?.uid||'guest'));}catch(e){return toast('Could not reset feed interests.');}
+    klyroFeedPrefsCache={uid:currentUser?.uid||'guest',values:{}};renderKlyroInterestControls();if(currentFeedTab==='foryou')renderFeed();toast('Feed interests reset.');
 };
 window.openSettings=()=>{if(!currentUser)return toast("Login karo!");document.getElementById('settingsSheet').classList.add('open');};
 window.closeSettings=()=>document.getElementById('settingsSheet').classList.remove('open');
