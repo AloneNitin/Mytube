@@ -52,7 +52,6 @@ import javax.crypto.spec.PBEKeySpec
 import android.util.Base64
 import android.widget.EditText
 import android.text.InputType
-import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebViewAssetLoader
