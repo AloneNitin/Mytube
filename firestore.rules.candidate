@@ -225,8 +225,8 @@ service cloud.firestore {
       }
       allow read: if signedIn() && (
         resource.data.ownerUid == request.auth.uid
-        || (resource.data.visibility == 'public' && (storyOwnerIsPublic() || isApprovedFollower()))
-        || (resource.data.visibility == 'closeFriends'
+        || (resource.data.get('visibility', '') == 'public' && (storyOwnerIsPublic() || isApprovedFollower()))
+        || (resource.data.get('visibility', '') == 'closeFriends'
           && (storyOwnerIsPublic() || isApprovedFollower())
           && isCloseFriend())
       );
