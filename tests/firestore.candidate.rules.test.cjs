@@ -88,6 +88,35 @@ describe("Isolated candidate rules: public/private profile split", () => {
     }));
   });
 
+  it("allows only the profile owner to change account privacy", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice", isPrivate: false,
+        verified: false, created: 100
+      });
+    });
+    const alice = env.authenticatedContext("alice").firestore();
+    const bob = env.authenticatedContext("bob").firestore();
+    await assertSucceeds(updateDoc(doc(alice, "public_profiles/alice"), {
+      isPrivate: true
+    }));
+    await assertFails(updateDoc(doc(bob, "public_profiles/alice"), {
+      isPrivate: false
+    }));
+    await assertFails(updateDoc(doc(alice, "public_profiles/alice"), {
+      uid: "bob"
+    }));
+  });
+
+  it("does not allow a public profile to expose private email or Close Friends fields", async () => {
+    const alice = env.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(alice, "public_profiles/alice"), {
+      uid: "alice", name: "Alice", username: "alice", isPrivate: false,
+      verified: false, email: "alice@example.com", closeFriendsUids: ["bob"],
+      created: 100
+    }));
+  });
+
   it("keeps private account fields and Close Friends membership owner-only", async () => {
     const alice = env.authenticatedContext("alice").firestore();
     const bob = env.authenticatedContext("bob").firestore();
