@@ -260,10 +260,10 @@ class MainActivity : ComponentActivity() {
     private fun showOfflinePlayer(uri: Uri) {
         offlinePlayerOverlay?.let { rootLayout.removeView(it) }
         val overlay = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        val player = VideoView(this).apply {
-            setVideoURI(uri)
-            setMediaController(MediaController(this@MainActivity).apply { setAnchorView(this@apply) })
-        }
+        val player = VideoView(this).apply { setVideoURI(uri) }
+        val mediaController = MediaController(this)
+        mediaController.setAnchorView(player)
+        player.setMediaController(mediaController)
         val close = TextView(this).apply {
             text = "✕"
             textSize = 22f
