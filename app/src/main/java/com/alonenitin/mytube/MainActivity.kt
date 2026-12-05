@@ -2,6 +2,9 @@ package com.alonenitin.mytube
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import android.app.AlertDialog
 import android.app.DownloadManager
 import android.os.Environment
@@ -41,6 +44,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebViewAssetLoader
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
@@ -69,6 +74,74 @@ class MainActivity : ComponentActivity() {
     private var lastAdShownAt = 0L
     private var lastBackPressedAt = 0L
     private var offlinePlayerOverlay: FrameLayout? = null
+    private var pendingUploadNotification: Triple<String, Int, Boolean>? = null
+    private val uploadNotificationId = 4201
+    private val uploadNotificationChannel = "klyro_upload_progress"
+
+    private fun ensureUploadNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(NotificationManager::class.java)
+            if (manager.getNotificationChannel(uploadNotificationChannel) == null) {
+                manager.createNotificationChannel(NotificationChannel(uploadNotificationChannel, "Upload progress", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Shows the progress of your Klyro photo, video and Story uploads."
+                    setShowBadge(false)
+                })
+            }
+        }
+    }
+
+    private fun showUploadNotification(label: String, progress: Int, finished: Boolean) {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            pendingUploadNotification = Triple(label, progress.coerceIn(0, 100), finished)
+            return
+        }
+        val notification = NotificationCompat.Builder(this, uploadNotificationChannel)
+            .setSmallIcon(android.R.drawable.stat_sys_upload)
+            .setContentTitle(if (finished) "Klyro upload complete" else "Uploading to Klyro")
+            .setContentText(if (finished) label else "$label · ${progress.coerceIn(0, 100)}%")
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOnlyAlertOnce(true)
+            .setOngoing(!finished)
+            .setAutoCancel(finished)
+            .setProgress(100, progress.coerceIn(0, 100), false)
+            .build()
+        try { NotificationManagerCompat.from(this).notify(uploadNotificationId, notification) }
+        catch (error: SecurityException) { android.util.Log.w("KlyroUpload", "Notification permission is unavailable", error) }
+    }
+
+    private val uploadNotificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val pending = pendingUploadNotification
+        pendingUploadNotification = null
+        if (granted && pending != null) showUploadNotification(pending.first, pending.second, pending.third)
+    }
+
+    private inner class UploadNotificationsBridge {
+        @JavascriptInterface fun update(label: String, percent: Int) {
+            val safeLabel = label.replace(Regex("[\\r\\n\\t]"), " ").take(90).ifBlank { "Preparing media" }
+            runOnUiThread {
+                ensureUploadNotificationChannel()
+                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    pendingUploadNotification = Triple(safeLabel, percent.coerceIn(0, 100), false)
+                    if (!shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+                        uploadNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        uploadNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                } else showUploadNotification(safeLabel, percent, false)
+            }
+        }
+        @JavascriptInterface fun finish(success: Boolean, message: String) {
+            val safeMessage = message.replace(Regex("[\\r\\n\\t]"), " ").take(90).ifBlank { if (success) "Your post is ready" else "You can retry from Klyro" }
+            runOnUiThread {
+                if (success) showUploadNotification(safeMessage, 100, true)
+                else {
+                    NotificationManagerCompat.from(this@MainActivity).cancel(uploadNotificationId)
+                    pendingUploadNotification = null
+                }
+            }
+        }
+    }
 
     private inner class AdsBridge {
         @JavascriptInterface
@@ -503,6 +576,8 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(AdsBridge(), "AndroidAds")
         webView.addJavascriptInterface(TranslateBridge(), "KlyroTranslate")
         webView.addJavascriptInterface(DownloadsBridge(), "KlyroDownloads")
+        webView.addJavascriptInterface(UploadNotificationsBridge(), "KlyroUploadNotifications")
+        ensureUploadNotificationChannel()
         initializeAds()
 
         val assetLoader = WebViewAssetLoader.Builder()
@@ -799,6 +874,7 @@ class MainActivity : ComponentActivity() {
         webView.removeJavascriptInterface("AndroidAds")
         webView.removeJavascriptInterface("KlyroTranslate")
         webView.removeJavascriptInterface("KlyroDownloads")
+        webView.removeJavascriptInterface("KlyroUploadNotifications")
         webView.destroy()
         super.onDestroy()
     }
