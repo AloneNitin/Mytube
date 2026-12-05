@@ -222,3 +222,27 @@ The main story rail then filters private-profile and Close Friends visibility in
 The current upload writes a `closeFriendsUids` array directly into each story document (around line 2196), while the candidate story-create allowlist intentionally does not permit that field: membership is intended to live in the owner-only `private_users/{uid}` document. The client must remove that per-story audience list and use the private membership source; do not broaden the story document allowlist to expose that list.
 
 The profile-edit rename flow also issues owner-name-based queries over videos and stories (around lines 2229–2230). These need to be reviewed during migration because candidate ownership is based on immutable `ownerUid`, not display names. No client changes have been made in this checkpoint.
+
+
+## Video and story feed migration implementation plan (2026-12-05)
+
+The current home feed at `app/src/main/assets/index.html` still performs one broad `videos` query ordered by `created` (around line 1597). The current story rail performs one broad `stories` query ordered by `created` (around line 1980). Both then depend on client-side filtering for privacy, which cannot be the authorization boundary.
+
+### Required query strategy
+
+1. Resolve the signed-in viewer's creator set from the migrated public profile/follow-edge model. Keep the viewer's own UID in the set.
+2. Query each creator's media with an explicit `ownerUid == creatorUid` constraint. Do not use one unscoped collection query and do not assume a client-side filter secures results.
+3. For video feed results, merge and sort the individually authorized creator results by `created` before applying the existing relevance ranking. Keep pagination per creator and cap concurrent requests so a large following list does not create an uncontrolled burst of reads.
+4. For stories, query each creator's public-audience stories with both `ownerUid == creatorUid` and `visibility == public`. Fetch Close Friends stories only through the corresponding creator-scoped query and only for approved followers whose membership is checked against the owner's private audience data. The emulator tests added in this checkpoint will determine whether the current candidate rule supports this query shape.
+5. The story archive is different from the public story rail: it should query only `ownerUid == currentUser.uid` and `archived == true`. It must never load a global archive and filter to the current user afterward.
+6. Treat query/index failures as visible feed errors; do not silently fall back to the legacy broad query.
+
+### Data and rollout dependencies
+
+- Migrate legacy follow and follow-request IDs to the deterministic candidate format before using the candidate relationship checks.
+- Move Close Friends membership from the public `users` document and per-story `closeFriendsUids` arrays into the owner's `private_users/{uid}` document. Do not copy that private list into story documents.
+- Ensure every video/story has immutable `ownerUid`; backfill or quarantine records without a valid owner UID before enabling owner-scoped rules.
+- Keep Cloudinary asset privacy as a separate release gate: creator-scoped Firestore queries do not revoke an already copied public media URL.
+- Do not implement a partial client switch while production rules still have the current legacy contract. The client migration and complete replacement rules must be tested together in a staging project first.
+
+No app client query has been changed in this checkpoint; this section is the implementation contract to avoid a half-migrated feed.
