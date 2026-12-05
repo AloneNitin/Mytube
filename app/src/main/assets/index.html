@@ -643,10 +643,12 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
             <button id="editProfileBtn" onclick="openEditProfile()" class="profile-action-btn">Edit Profile</button>
             <button id="followBtn" class="profile-action-btn" onclick="handleFollowClick()" style="display:none;background:#0095f6;color:#fff">Follow</button>
             <button onclick="openChatWithCurrentProfile()" class="profile-action-btn" style="background:#efefef">Message</button>
-            <button id="profileQrButton" onclick="openKlyroMyQr()" class="profile-action-btn" style="background:#eef6ff;color:#1769d2">▦ My QR</button>
-            <button onclick="openKlyroQrScanner()" class="profile-action-btn" style="background:#eef6ff;color:#1769d2">⌗ Scan QR</button>
             <button onclick="shareProfileLink()" class="profile-action-btn">Share</button>
         <button id="profileStoreBtn" class="profile-action-btn" onclick="openStoreForProfile()">🏪 Store</button></div>
+        <div class="profile-buttons-row" style="padding-top:0">
+            <button id="profileQrButton" onclick="openKlyroMyQr()" class="profile-action-btn" style="background:#eef6ff;color:#1769d2">▦ My QR</button>
+            <button onclick="openKlyroQrScanner()" class="profile-action-btn" style="background:#eef6ff;color:#1769d2">⌗ Scan QR</button>
+        </div>
         <button id="adminBtn" class="auth-btn" style="background:#1db954;color:#fff;display:none;margin:0 4px 12px" onclick="openAdminPanel()">Admin Panel</button>
         <div class="profile-tabs">
             <button class="pt-tab active" onclick="switchProfileTab('grid', this)">⊞ Grid</button>
