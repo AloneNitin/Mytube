@@ -144,6 +144,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+
+    private inner class VaultPrivacyBridge {
+        @JavascriptInterface
+        fun setScreenProtection(enabled: Boolean) {
+            runOnUiThread {
+                if (enabled) window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+
     private inner class AdsBridge {
         @JavascriptInterface
         fun onContentMilestone() {
@@ -578,6 +589,7 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(TranslateBridge(), "KlyroTranslate")
         webView.addJavascriptInterface(DownloadsBridge(), "KlyroDownloads")
         webView.addJavascriptInterface(UploadNotificationsBridge(), "AndroidUploadNotifications")
+        webView.addJavascriptInterface(VaultPrivacyBridge(), "KlyroVaultPrivacy")
         ensureUploadNotificationChannel()
         initializeAds()
 
@@ -844,6 +856,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        // Always release screenshot protection when Klyro leaves the foreground.
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         // Stop visible media promptly when the user leaves Klyro; do not keep
         // WebView animations/video decoding running behind other apps.
         if (::webView.isInitialized) {
