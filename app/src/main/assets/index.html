@@ -920,7 +920,7 @@ button img{pointer-events:none}
     <div class="sp-bottom">
         <div class="sp-owner-row"><img id="spOwnerPic" src="https://i.pravatar.cc/100"><b id="spOwner">User</b></div>
         <p id="spTitle">Title</p>
-        <div class="sp-audio">🎵 Original audio - <span id="spOwnerAudio">User</span></div>
+        <div class="sp-audio">🎵 Creator audio - <span id="spOwnerAudio">User</span></div><audio id="spMusicAudio" controls preload="none" style="display:none;width:100%;height:32px;margin-top:6px"></audio>
     </div>
 </div>
 
@@ -1957,6 +1957,7 @@ window.closeShortsPlayer=()=>{
     document.getElementById('shortsPlayer').classList.remove('open');
     let vid=document.querySelector('#spVideoWrap video');
     if(vid){vid.pause();vid.src='';vid.remove();}
+    let musicEl=document.getElementById('spMusicAudio');if(musicEl){musicEl.pause();musicEl.removeAttribute('src');musicEl.load();}
 };
 function attachShortGestures(wrap, vid){
     let lastTap=0, touchStartY=0, touchStartTime=0;
@@ -2010,7 +2011,8 @@ function renderShort(){
     document.getElementById('spOwner').innerText=v.owner||'User';
     document.getElementById('spOwnerPic').src=v.ownerPic||'https://i.pravatar.cc/100';
     document.getElementById('spTitle').innerText=v.title||'Untitled';
-    document.getElementById('spOwnerAudio').innerText=v.owner||'User';
+    document.getElementById('spOwnerAudio').innerText=v.musicName||v.owner||'User';
+    let musicEl=document.getElementById('spMusicAudio');if(musicEl){musicEl.pause();musicEl.removeAttribute('src');if(v.musicUrl){musicEl.src=v.musicUrl;musicEl.style.display='block';musicEl.load();}else{musicEl.style.display='none';}}
     document.getElementById('spLikeCount').innerText=v.likes||0;
     document.getElementById('spCommentCount').innerText=commentCountCache[v.id]||0;
     document.getElementById('spMuteBtn').innerText=spMuted?'🔇':'🔊';
