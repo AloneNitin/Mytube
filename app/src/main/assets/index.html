@@ -607,6 +607,7 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
         <h3 style="margin-bottom:10px">🔥 Shorts</h3>
         <div id="shortsFeedContainer" style="display:flex;gap:10px;overflow-x:auto"></div>
     </div>
+    <section id="klyroTweetComposer" style="margin:12px;padding:14px;border:1px solid var(--border,#e5e7eb);border-radius:18px;background:var(--card,#fff)"><div style="display:flex;gap:10px;align-items:flex-start"><img id="tweetComposerPic" src="https://i.pravatar.cc/100" style="width:42px;height:42px;border-radius:50%;object-fit:cover"><div style="flex:1;min-width:0"><textarea id="klyroTweetText" maxlength="280" aria-label="Write a text post" placeholder="What’s happening? Share a thought…" style="width:100%;min-height:76px;border:0;outline:0;resize:vertical;background:transparent;color:var(--text,#182230);font-size:16px;padding:8px 0"></textarea><div style="display:flex;justify-content:space-between;align-items:center"><small id="klyroTweetCount" style="color:var(--muted,#667085)">0/280</small><button type="button" onclick="publishKlyroTweet()" style="border:0;border-radius:22px;background:linear-gradient(110deg,#168cff,#7657ee);color:#fff;font-weight:800;padding:10px 19px">Post</button></div></div></div></section>
     <div id="postsContainer"></div>
 </div>
 
@@ -1703,6 +1704,34 @@ window.handleFollowClick=async()=>{
 };
 function updateFollowBtn(){let b=document.getElementById('followBtn');if(!b)return;if(!currentUser||currentProfileUid===currentUser.uid){b.style.display='none';return;}b.style.display='block';let isF=myFollowingIds.includes(currentProfileUid);b.innerText=isF?'Following':'Follow';b.style.background=isF?'#efefef':'#0095f6';b.style.color=isF?'#000':'#fff';}
 
+
+async function notifyFollowersOfNewPost(postId,postType){
+ if(!currentUser||!postId)return;
+ try{
+  const followers=await getDocs(query(collection(db,"follows"),where("following","==",currentUser.uid),limit(200)));
+  await Promise.all(followers.docs.map(f=>{
+   const followerUid=f.data().follower;if(!followerUid||followerUid===currentUser.uid)return Promise.resolve();
+   const notificationId=("post_"+postId+"_"+followerUid).replace(/[^A-Za-z0-9_-]/g,"_").slice(0,140);
+   return setDoc(doc(db,"notifications",notificationId),{to:followerUid,from:currentName,fromUid:currentUser.uid,type:"following_post",postId,postType:postType||"post",read:false,created:Date.now()},{merge:false}).catch(e=>console.warn("Follower notification failed",e));
+  }));
+ }catch(e){console.warn("Could not notify followers",e);}
+}
+window.publishKlyroTweet=async()=>{
+ if(!currentUser)return toast("Please sign in to post.");
+ const input=document.getElementById("klyroTweetText"),body=(input?.value||"").trim();
+ if(!body)return toast("Write something before posting.");
+ if(navigator.onLine===false||window.klyroOfflineMode)return toast("Connect to the internet to publish. Your draft remains here.");
+ const button=document.querySelector('#klyroTweetComposer button[onclick="publishKlyroTweet()"]');
+ if(button){button.disabled=true;button.textContent="Posting…";}
+ try{
+  const ref=await addDoc(collection(db,"videos"),{title:body,caption:"",mentions:"",hashtags:"",url:"",mediaKind:"text",thumb:"",type:"post",category:"General",owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,likes:0,views:0,created:Date.now()});
+  await notifyFollowersOfNewPost(ref.id,"text");input.value="";
+  const counter=document.getElementById("klyroTweetCount");if(counter)counter.textContent="0/280";
+  toast("Your post is live.");await loadVideos();
+ }catch(e){console.error(e);toast("Could not publish your post. Please try again.");}
+ finally{if(button){button.disabled=false;button.textContent="Post";}}
+};
+document.addEventListener("input",e=>{if(e.target?.id==="klyroTweetText"){const c=document.getElementById("klyroTweetCount");if(c)c.textContent=e.target.value.length+"/280";}});
 async function loadNotifications(){
     if(!currentUser)return;
     try{
@@ -1713,7 +1742,7 @@ async function loadNotifications(){
         if(bell){let old=bell.querySelector('.notif-badge');if(old)old.remove();if(unread>0){let b=document.createElement('span');b.className='notif-badge';b.innerText=unread;bell.appendChild(b);}}
         let el=document.getElementById('notifList');if(!el)return;
         if(list.length===0){el.innerHTML='<p style="text-align:center;color:#888;padding:20px">No notifications yet</p>';return;}
-        el.innerHTML=list.map(n=>{let fromH=esc(n.from||'');let text=n.type==='like'?`<b>${fromH}</b> liked your video`:n.type==='follow'?`<b>${fromH}</b> started following you`:n.type==='comment'?`<b>${fromH}</b> commented on your video`:n.type==='mention'?`<b>${fromH}</b> mentioned you in a post`:`<b>${fromH}</b> sent you a message`;let bg=n.read?'transparent':'#fff8e1';return`<div style="padding:12px;border-bottom:1px solid #eee;background:${bg};font-size:14px">${text}<br><small style="color:#888">${new Date(n.created).toLocaleString()}</small></div>`;}).join('');
+        el.innerHTML=list.map(n=>{let fromH=esc(n.from||'');let text=n.type==='following_post'?`<b>${fromH}</b> shared a new ${n.postType==='text'?'text post':n.postType==='reel'?'Reel':'post or video'}`:n.type==='like'?`<b>${fromH}</b> liked your video`:n.type==='follow'?`<b>${fromH}</b> started following you`:n.type==='comment'?`<b>${fromH}</b> commented on your video`:n.type==='mention'?`<b>${fromH}</b> mentioned you in a post`:`<b>${fromH}</b> sent you a message`;let bg=n.read?'transparent':'#fff8e1';return`<div style="padding:12px;border-bottom:1px solid #eee;background:${bg};font-size:14px">${text}<br><small style="color:#888">${new Date(n.created).toLocaleString()}</small></div>`;}).join('');
         for(let n of list){if(!n.read)updateDoc(doc(db,"notifications",n.id),{read:true}).catch(()=>{});}
     }catch(e){}
 }
@@ -1743,6 +1772,7 @@ onAuthStateChanged(auth,async(u)=>{
         currentPic=u.photoURL||"https://i.pravatar.cc/100";
         isAdmin=false;
         try { const tokenInfo=await u.getIdTokenResult(); isAdmin=tokenInfo.claims.admin===true; } catch(e) { console.warn("Could not load admin claim",e); }
+        const tweetPic=document.getElementById('tweetComposerPic');if(tweetPic)tweetPic.src=currentPic;
         document.getElementById('headerPic').src=currentPic;document.getElementById('headerPic').style.display='block';
         document.getElementById('navPic').src=currentPic;document.getElementById('navPic').style.display='block';
         document.getElementById('navDefaultIcon').style.display='none';
@@ -2096,7 +2126,7 @@ function renderFeed(vidsToRender){
         let picH=esc(v.ownerPic||'https://i.pravatar.cc/100'),thH=esc(th||''),urlH=esc(v.url||''),oH=esc(v.owner||'User'),timeH=esc(timeAgo);
         let verified=allUsers.find(u=>u.uid===videoOwnerUid(v))?.verified===true;
         let titleH=renderCaption([v.title,v.caption].filter(Boolean).join(' '));
-        html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="hideCreator('${escAttrJs(videoOwnerUid(v)||"")}')" aria-label="Hide creator" title="Hide creator">•••</button></div><div class="post-video-wrap mt-media">${v.mediaKind==='image'?'<img src="'+urlH+'" alt="'+esc(v.title||'Klyro photo post')+'" loading="lazy" onclick="incrementView(\''+idJs+'\')" style="display:block;width:100%;max-height:620px;object-fit:contain;background:#111">':'<video src="'+urlH+'" '+(thH?'poster="'+thH+'"':'')+' preload="none" controls playsinline data-vid="'+idJs+'" onplay="incrementView(\''+idJs+'\')"></video><div class="mt-media-label">▶ KLYRO '+(v.type==='short'?'REEL':'VIDEO')+'</div>'}</div></div><div style="padding:7px 12px 0"><button type="button" onclick="downloadKlyroMedia('${idJs}')" style="border:1px solid #dbe3ef;border-radius:18px;padding:7px 11px;background:var(--card,#fff);color:var(--text,#273449);font-size:11px;font-weight:700">⬇ Download for offline</button></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="klyro-feed-feedback" style="display:flex;gap:8px;padding:4px 12px 9px;flex-wrap:wrap"><button type="button" onclick="tuneFeedForPost('${idJs}',1)" aria-label="Show me more posts like this" style="font-size:11px;padding:6px 10px;border:1px solid #dfe3ef;border-radius:20px;color:#53617c">＋ More like this</button><button type="button" onclick="tuneFeedForPost('${idJs}',-1)" aria-label="Show me fewer posts like this" style="font-size:11px;padding:6px 10px;border:1px solid #dfe3ef;border-radius:20px;color:#53617c">− Show less</button></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div><div style="padding:0 12px 8px"><button type="button" onclick="translateKlyroPost('${idJs}')" style="border:1px solid #dbe4ff;border-radius:18px;padding:6px 10px;background:#f5f7ff;color:#3b55a5;font-size:11px;font-weight:700">🌐 Translate caption</button><div id="klyroTranslation_${idJs}" aria-live="polite" style="display:none;margin-top:7px;padding:9px;border-radius:10px;background:var(--surface,#f4f6fb);font-size:13px;line-height:1.5;white-space:pre-wrap"></div></div>${v.mentions?`<div class="mt-post-mentions" style="padding:0 12px 6px;font-size:13px">${renderMentionTags(v.mentions)}</div>`:""}${v.musicUrl?`<div class="mt-post-audio" style="padding:8px 12px 4px"><small style="display:block;margin-bottom:5px;color:var(--muted,#777)">♫ ${esc(v.musicName||"Creator audio")}</small><audio controls preload="none" src="${esc(v.musicUrl)}" style="width:100%;height:38px"></audio></div>`:""}<div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
+        html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="hideCreator('${escAttrJs(videoOwnerUid(v)||"")}')" aria-label="Hide creator" title="Hide creator">•••</button></div><div class="post-video-wrap mt-media">${${mediaMarkup}</div></div><div style="padding:7px 12px 0"><button type="button" onclick="downloadKlyroMedia('${idJs}')" style="border:1px solid #dbe3ef;border-radius:18px;padding:7px 11px;background:var(--card,#fff);color:var(--text,#273449);font-size:11px;font-weight:700">⬇ Download for offline</button></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="klyro-feed-feedback" style="display:flex;gap:8px;padding:4px 12px 9px;flex-wrap:wrap"><button type="button" onclick="tuneFeedForPost('${idJs}',1)" aria-label="Show me more posts like this" style="font-size:11px;padding:6px 10px;border:1px solid #dfe3ef;border-radius:20px;color:#53617c">＋ More like this</button><button type="button" onclick="tuneFeedForPost('${idJs}',-1)" aria-label="Show me fewer posts like this" style="font-size:11px;padding:6px 10px;border:1px solid #dfe3ef;border-radius:20px;color:#53617c">− Show less</button></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div><div style="padding:0 12px 8px"><button type="button" onclick="translateKlyroPost('${idJs}')" style="border:1px solid #dbe4ff;border-radius:18px;padding:6px 10px;background:#f5f7ff;color:#3b55a5;font-size:11px;font-weight:700">🌐 Translate caption</button><div id="klyroTranslation_${idJs}" aria-live="polite" style="display:none;margin-top:7px;padding:9px;border-radius:10px;background:var(--surface,#f4f6fb);font-size:13px;line-height:1.5;white-space:pre-wrap"></div></div>${v.mentions?`<div class="mt-post-mentions" style="padding:0 12px 6px;font-size:13px">${renderMentionTags(v.mentions)}</div>`:""}${v.musicUrl?`<div class="mt-post-audio" style="padding:8px 12px 4px"><small style="display:block;margin-bottom:5px;color:var(--muted,#777)">♫ ${esc(v.musicName||"Creator audio")}</small><audio controls preload="none" src="${esc(v.musicUrl)}" style="width:100%;height:38px"></audio></div>`:""}<div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
     });
     document.getElementById('postsContainer').innerHTML=html;
 }
@@ -3159,6 +3189,7 @@ window.uploadVideo=async()=>{
             likes:0,views:0,created:Date.now()
         });
         uploadSucceeded=true;
+        await notifyFollowersOfNewPost(postId,type==='short'?'reel':mediaKind==='image'?'photo':'video');
         window.finishKlyroUploadNotification?.(true,'Your post is live');
         localStorage.removeItem(pendingPostKey);
         window.clearKlyroUploadDraft?.();
@@ -4491,4 +4522,5 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
 })();
 </script>
 
-<script>window.openKlyroAppLockSettings=function(){if(window.KlyroAppLock&&KlyroAppLock.openSettings)KlyroAppLock.openSettings();else toast("App lock is available in the Android app.",{type:"info"});};</script>
+<script>window.openKlyroAppLockSettings=function(){if(window.KlyroAppLock&&KlyroAppLock.openSettings)KlyroAppLock.openSettings();else toast("App lock is available in the Android app.",{type:"info"});};</script>const mediaMarkup=v.mediaKind==='text'?'<div style="padding:18px 16px 22px;font-size:19px;line-height:1.5;overflow-wrap:anywhere">'+titleH+'</div>':(v.mediaKind==='image'?'<img src="'+urlH+'" alt="'+esc(v.title||'Klyro photo post')+'" loading="lazy" onclick="incrementView(\''+idJs+'\')" style="display:block;width:100%;max-height:620px;object-fit:contain;background:#111">':'<video src="'+urlH+'" '+(thH?'poster="'+thH+'"':'')+' preload="none" controls playsinline data-vid="'+idJs+'" onplay="incrementView(\''+idJs+'\')"></video><div class="mt-media-label">▶ KLYRO '+(v.type==='short'?'REEL':'VIDEO')+'</div>'});
+        
