@@ -66,6 +66,16 @@ import com.google.mlkit.nl.translate.TranslatorOptions
 import com.google.mlkit.nl.translate.TranslateLanguage
 import org.json.JSONObject
 import org.json.JSONArray
+import android.graphics.Bitmap
+import java.io.ByteArrayOutputStream
+import com.google.android.gms.mlkit.codescanner.GmsBarcodeScanning
+import com.google.android.gms.mlkit.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+
 
 class MainActivity : FragmentActivity() {
     companion object {
@@ -229,6 +239,65 @@ class MainActivity : FragmentActivity() {
             runOnUiThread {
                 if (enabled) window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
                 else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+
+
+    private inner class KlyroQrBridge {
+        @JavascriptInterface
+        fun generateQr(payload: String): String {
+            if (payload.isBlank() || payload.length > 512) return ""
+            return try {
+                val hints = mapOf(
+                    EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+                    EncodeHintType.MARGIN to 2
+                )
+                val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 640, 640, hints)
+                val bitmap = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+                for (y in 0 until matrix.height) {
+                    for (x in 0 until matrix.width) {
+                        bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                    }
+                }
+                val output = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                bitmap.recycle()
+                "data:image/png;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+            } catch (error: Exception) {
+                android.util.Log.e("KlyroQr", "QR generation failed", error)
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun scan() {
+            runOnUiThread {
+                try {
+                    val options = GmsBarcodeScannerOptions.Builder()
+                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                        .enableAutoZoom()
+                        .build()
+                    GmsBarcodeScanning.getClient(this@MainActivity, options).startScan()
+                        .addOnSuccessListener { barcode ->
+                            val raw = barcode.rawValue.orEmpty()
+                            if (raw.isNotBlank()) {
+                                webView.evaluateJavascript("window.onKlyroQrScan && window.onKlyroQrScan(" + JSONObject.quote(raw) + ")", null)
+                            } else {
+                                Toast.makeText(this@MainActivity, "No QR content found.", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        .addOnCanceledListener {
+                            // The user closed the scanner; no action is needed.
+                        }
+                        .addOnFailureListener { error ->
+                            android.util.Log.w("KlyroQr", "QR scan failed", error)
+                            Toast.makeText(this@MainActivity, "Could not scan this QR code. Please try again.", Toast.LENGTH_LONG).show()
+                        }
+                } catch (error: Exception) {
+                    android.util.Log.e("KlyroQr", "Could not start QR scanner", error)
+                    Toast.makeText(this@MainActivity, "QR scanner is unavailable on this device.", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
@@ -670,6 +739,7 @@ class MainActivity : FragmentActivity() {
         webView.addJavascriptInterface(VaultPrivacyBridge(), "KlyroVaultPrivacy")
         webView.addJavascriptInterface(AppPrivacyBridge(), "KlyroAppPrivacy")
         webView.addJavascriptInterface(AppLockBridge(), "KlyroAppLock")
+        webView.addJavascriptInterface(KlyroQrBridge(), "KlyroQr")
         ensureUploadNotificationChannel()
         initializeAds()
 
