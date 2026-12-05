@@ -493,7 +493,7 @@ button img{pointer-events:none}
 #svOwnerPic{outline:2px solid #fff;outline-offset:2px}
 #storyViewer .story-owner-hit{cursor:pointer;min-width:0}
 .klyro-download-row{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--border,#eee)}.klyro-download-icon{width:40px;height:40px;flex:none;border-radius:12px;background:var(--soft,#f2f4f8);display:grid;place-items:center}.klyro-download-main{min-width:0;flex:1}.klyro-download-main b{display:block;font-size:13px;overflow-wrap:anywhere}.klyro-download-main small{display:block;color:var(--muted,#888);font-size:11px;margin-top:4px}.klyro-download-progress{height:4px;border-radius:8px;background:#e5e7eb;margin-top:7px;overflow:hidden}.klyro-download-progress i{display:block;height:100%;background:#3478f6}.klyro-download-actions{display:flex;flex-direction:column;gap:5px}.klyro-download-actions button{border:0;border-radius:8px;padding:6px 9px;background:#2563eb;color:#fff;font-size:11px;font-weight:700}.klyro-download-actions button.remove{background:transparent;color:#dc2626;border:1px solid #fecaca}.download-empty{text-align:center;padding:38px 16px;color:var(--muted,#777);font-size:13px}.download-empty b{display:block;color:var(--text,#222);margin-top:10px}.download-empty p{line-height:1.5}
-</style>
+\n/* Klyro professional message surfaces */\n.toast{left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));width:auto;max-width:520px;margin:0 auto;min-height:52px;padding:13px 16px;border:1px solid rgba(255,255,255,.12);border-radius:16px;display:none;align-items:center;gap:12px;background:rgba(20,24,35,.96);color:#f8fafc;font-size:14px;line-height:1.4;font-weight:550;box-shadow:0 12px 36px rgba(0,0,0,.24);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;transform:translateY(10px);transition:opacity .2s ease,transform .2s ease;white-space:normal;text-align:left}\n.toast.klyro-toast-visible{opacity:1;transform:translateY(0)}\n.klyro-toast-icon{width:25px;height:25px;flex:0 0 25px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;background:rgba(148,163,184,.2);color:#e2e8f0}\n.klyro-toast-success .klyro-toast-icon{background:rgba(34,197,94,.18);color:#4ade80}\n.klyro-toast-error .klyro-toast-icon{background:rgba(239,68,68,.18);color:#fca5a5}\n.klyro-toast-warning .klyro-toast-icon{background:rgba(245,158,11,.18);color:#fcd34d}\n.klyro-toast-copy{min-width:0;overflow-wrap:anywhere}\n@media(prefers-reduced-motion:reduce){.toast{transition:none}}\n</style>
 </head>
 <body>
 
@@ -1056,7 +1056,7 @@ button img{pointer-events:none}
     </div>
 </div>
 
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -1334,7 +1334,36 @@ const IC={
     trash:`<svg class="ic" fill="none" stroke="#ff4444" stroke-width="2"><use href="#i-trash"/></svg>`,
 };
 
-window.toast=(msg)=>{const t=document.getElementById('toast');t.innerText=msg;t.style.display='block';setTimeout(()=>t.style.display='none',3000);};
+// Central, accessible message system for consistent app-wide feedback.
+const KLYRO_MESSAGE_TEXT={
+'Login karo!':'Please sign in to continue.','Login karo':'Please sign in to continue.','Pehla Login karo!':'Please sign in to continue.','Login ho gaya! 🎉':'You are now signed in.','Account Ban Gaya! 🎉':'Your account has been created.','Sari details bharo!':'Please complete all required fields.','Email te password chahida!':'Enter your email address and password.','Password 6+ characters da hona chahida!':'Your password must contain at least 6 characters.','User nahi mila':'We could not find this account.','Profile not found':'This profile is no longer available.','No Reels available':'There are no Reels to show right now.','Comment Add! 💬':'Your comment has been posted.','Link Copied!':'Link copied to your clipboard.','Downloaded! 🎨':'Your image has been saved.','Upload ho gaya! 🎉 +10 Coins':'Your post is live. You earned 10 coins.','Story upload ho gayi! 📸':'Your Story is now live.','Profile Updated ✅':'Your profile has been updated.','Photo edits applied':'Your photo edits have been applied.','Trimmed video is ready':'Your edited video is ready to upload.','Account Deleted':'Your account deletion has been completed.','Creator restored to your feed':'This creator will appear in your feed again.','Creator hidden for this account on this device':'This creator is now hidden from your feed on this device.'
+};
+const KLYRO_ERROR_TEXT={'auth/invalid-credential':'The email or password is incorrect. Check your details and try again.','auth/wrong-password':'The email or password is incorrect. Check your details and try again.','auth/user-not-found':'No account was found with those sign-in details.','auth/email-already-in-use':'An account already exists with this email address.','auth/weak-password':'Choose a stronger password with at least 6 characters.','auth/too-many-requests':'Too many attempts. Please wait a little and try again.','auth/network-request-failed':'A network error interrupted the request. Check your connection and retry.','permission-denied':'You do not have permission to complete this action.','unavailable':'The service is temporarily unavailable. Please try again shortly.','deadline-exceeded':'The request took too long. Check your connection and retry.','storage/unauthorized':'You do not have permission to upload this file.','storage/canceled':'The upload was cancelled.'};
+function klyroFormatMessage(input){
+ let raw=String(input??'').trim();if(!raw)return 'Please try again.';
+ for(const [key,value] of Object.entries(KLYRO_MESSAGE_TEXT)){if(raw===key)return value;if(raw.startsWith(key))return value+(raw.slice(key.length).trim()?' '+raw.slice(key.length).trim().replace(/^[:：-]\\s*/,''):'');}
+ const code=raw.match(/(?:Firebase:\\s*)?(auth\\/[a-z-]+|storage\\/[a-z-]+|permission-denied|unavailable|deadline-exceeded)/i);
+ if(code&&KLYRO_ERROR_TEXT[code[1].toLowerCase()])return KLYRO_ERROR_TEXT[code[1].toLowerCase()];
+ if(/insufficient permissions|missing or insufficient permissions/i.test(raw))return 'You do not have permission to complete this action.';
+ if(/network|offline|internet|connection/i.test(raw))return 'A connection issue interrupted this action. Check your internet and try again.';
+ if(/failed-precondition|requires an index/i.test(raw))return 'This action is temporarily unavailable. Please try again later.';
+ if(/quota-exceeded|resource-exhausted/i.test(raw))return 'The service is busy right now. Please try again later.';
+ return raw.replace(/^(Error|Failed|Exception):\\s*/i,'').replace(/\\s+/g,' ').slice(0,220)||'Something went wrong. Please try again.';
+}
+let klyroToastTimer=null,klyroToastSequence=0;
+window.toast=(message,options={})=>{
+ const node=document.getElementById('toast');if(!node)return;
+ const text=klyroFormatMessage(message),kind=options.type||(/\\b(error|failed|could not|unable|unavailable|denied|offline)\\b/i.test(text)?'error':(/\\b(saved|live|complete|copied|posted|enabled|updated|ready|restored)\\b/i.test(text)?'success':'info'));
+ const icons={success:'✓',error:'!',warning:'⚠',info:'i'};
+ clearTimeout(klyroToastTimer);const seq=++klyroToastSequence;
+ node.className='toast klyro-toast-'+kind;node.replaceChildren();
+ const icon=document.createElement('span');icon.className='klyro-toast-icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[kind]||icons.info;
+ const copy=document.createElement('span');copy.className='klyro-toast-copy';copy.textContent=text;
+ node.append(icon,copy);node.style.display='flex';node.setAttribute('role',kind==='error'?'alert':'status');
+ requestAnimationFrame(()=>node.classList.add('klyro-toast-visible'));
+ klyroToastTimer=setTimeout(()=>{if(seq!==klyroToastSequence)return;node.classList.remove('klyro-toast-visible');setTimeout(()=>{if(seq===klyroToastSequence)node.style.display='none';},220);},options.duration||3600);
+};
+window.klyroMessage=(message,type='info')=>window.toast(message,{type});
 window.toggleSearch=()=>{let s=document.getElementById('searchInput');s.style.display=s.style.display==='none'?'block':'none';};
 window.toggleDark=()=>{document.body.classList.toggle('dark');localStorage.setItem('darkMode',document.body.classList.contains('dark')?'1':'0');toast(document.body.classList.contains('dark')?'Dark mode 🌙':'Light mode ☀️');};
 if(localStorage.getItem('darkMode')==='1')document.body.classList.add('dark');
