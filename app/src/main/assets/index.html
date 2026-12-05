@@ -4998,5 +4998,29 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
 })();
 </script>
 <script>window.openKlyroAppLockSettings=function(){if(window.KlyroAppLock&&KlyroAppLock.openSettings)KlyroAppLock.openSettings();else toast("App lock is available in the Android app.",{type:"info"});};</script>
+
+<style id="klyro-a11y-polish">
+/* Keyboard and touch feedback for settings navigation */
+.settings-row[role="button"]:focus-visible,.sheet-close[role="button"]:focus-visible{outline:3px solid #3987ff;outline-offset:3px;border-radius:12px}
+.settings-row[role="button"]{cursor:pointer;min-height:48px}
+.settings-row[role="button"]:active{transform:scale(.995)}
+@media(prefers-reduced-motion:reduce){.settings-row[role="button"]{transition:none!important;animation:none!important}}
+</style>
+<script id="klyro-settings-keyboard-access">
+(()=>{
+ const enhance=()=>{
+  document.querySelectorAll('.settings-row[onclick],.sheet-close[onclick]').forEach(el=>{
+   if(el.dataset.klyroKeyboardReady==='1')return;
+   el.dataset.klyroKeyboardReady='1';el.setAttribute('role','button');el.tabIndex=0;
+   if(el.classList.contains('sheet-close'))el.setAttribute('aria-label','Close settings');
+   el.addEventListener('keydown',event=>{
+    if(event.key==='Enter'||event.key===' '){event.preventDefault();el.click();}
+   });
+  });
+ };
+ enhance();
+ if(document.body&&window.MutationObserver){new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});}
+})();
+</script>
 </body>
 </html>
