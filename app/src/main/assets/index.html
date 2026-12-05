@@ -605,6 +605,7 @@ button img{pointer-events:none}
 <div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
 
 <div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">Creator tools</div><div class="settings-row" onclick="openCreatorInsightsFromSettings()"><span class="ico">📊</span><span class="settings-label">Creator insights</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openVerificationCenter()"><span class="ico">☑️</span><span class="settings-label">Blue Tick verification</span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
+<div class="settings-row" onclick="toggleKlyroDataSaver()"><span class="ico">📶</span><span class="settings-label">Data Saver</span><span id="klyroDataSaverState" style="font-size:12px;color:#64748b;margin-left:auto;margin-right:8px">Off</span><span class="settings-chevron">›</span></div><div id="klyroDataSaverPanel" style="display:none;margin:0 10px 14px;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:var(--card,#fff)"><b style="font-size:14px">Use less mobile data</b><p style="font-size:12px;color:#777;margin:5px 0 10px">Reduces background thumbnail loading and keeps feed videos from preloading. Tap a video to play it. This does not change the quality of files already uploaded.</p><button type="button" id="klyroDataSaverToggle" onclick="setKlyroDataSaver(!getKlyroDataSaver())" style="padding:9px 12px;border:1px solid #ddd;border-radius:10px;background:transparent;font-weight:700">Turn Data Saver on</button></div>
 <div class="settings-row" onclick="toggleKlyroInterestControls()"><span class="ico">🧭</span><span class="settings-label">Your feed interests</span><span class="settings-chevron">›</span></div>
 <div id="klyroInterestControls" style="display:none;margin:0 10px 14px;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:var(--card,#fff)"><div style="font-weight:800;font-size:14px;margin-bottom:5px">Shape your For You feed</div><p style="font-size:12px;color:#777;margin:0 0 10px">Adjust topics you've asked to see more or less. Changes stay on this device and affect your For You ranking.</p><div id="klyroInterestList" aria-live="polite"></div><button type="button" onclick="resetKlyroFeedInterests()" style="margin-top:10px;padding:9px 12px;border:1px solid #ddd;border-radius:10px;background:transparent;font-weight:700">Reset feed interests</button></div>
 <div class="settings-row" onclick="closeSettings();openSavedPage()"><span class="ico">🔖</span><span class="settings-label">Saved</span><span class="settings-chevron">›</span></div>
@@ -1174,7 +1175,8 @@ function getThumb(v) {
     return '';
 }
 async function fillThumbnails() {
-    for (let v of allVideos.slice(0, 20)) {
+    if(getKlyroDataSaver()||navigator.onLine===false||window.klyroOfflineMode)return;
+    for (let v of allVideos.slice(0, 8)) {
         if (!v.id) continue;
         let thumb = getThumb(v);
         if (thumb) { thumbCache[v.id] = thumb; continue; }
@@ -1877,6 +1879,11 @@ function rankKlyroForYouFeed(items){
     }
     return ranked;
 }
+const KLYRO_DATA_SAVER_KEY='klyro_data_saver_v1';
+function getKlyroDataSaver(){try{return localStorage.getItem(KLYRO_DATA_SAVER_KEY+'_'+(currentUser?.uid||'guest'))==='1';}catch(e){return false;}}
+function setKlyroDataSaver(enabled){try{localStorage.setItem(KLYRO_DATA_SAVER_KEY+'_'+(currentUser?.uid||'guest'),enabled?'1':'0');}catch(e){}const state=document.getElementById('klyroDataSaverState'),btn=document.getElementById('klyroDataSaverToggle');if(state)state.textContent=enabled?'On':'Off';if(btn)btn.textContent=enabled?'Turn Data Saver off':'Turn Data Saver on';toast(enabled?'Data Saver enabled':'Data Saver disabled');}
+window.toggleKlyroDataSaver=()=>{const panel=document.getElementById('klyroDataSaverPanel');if(!panel)return;const opening=panel.style.display==='none'||!panel.style.display;panel.style.display=opening?'block':'none';const on=getKlyroDataSaver(),state=document.getElementById('klyroDataSaverState'),btn=document.getElementById('klyroDataSaverToggle');if(state)state.textContent=on?'On':'Off';if(btn)btn.textContent=on?'Turn Data Saver off':'Turn Data Saver on';};
+window.setKlyroDataSaver=setKlyroDataSaver;window.getKlyroDataSaver=getKlyroDataSaver;
 function renderFeed(vidsToRender){
     let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||v.type==='post'||!v.type)).filter(canViewerSeeVideo);
     if(!vidsToRender&&currentFeedTab==='foryou')vids=rankKlyroForYouFeed(vids);
