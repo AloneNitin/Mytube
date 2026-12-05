@@ -261,3 +261,14 @@ Source inspected: `app/src/main/assets/index.html`, blob `7490118a4a871b63eebb8b
 ### Migration sequencing requirement
 
 Migrate user/profile storage, deterministic follow/request IDs, trusted private-request acceptance, Close Friends storage, and creator-scoped media queries as one coordinated client + rules release. Before rollout, preserve follower/following counts and list semantics with an explicit product decision about whether social graph relationships are public. No production rule change is approved by this audit.
+
+
+## Additional source audit — archive, user directory, and profile rename (2026-12-05)
+
+Re-inspection of the current `app/src/main/assets/index.html` (blob `e4c6badd41a177fb403196502396dfac1d15a2a6`) confirms three more migration dependencies:
+
+- **Story archive:** `openStoryArchive` currently reads the latest 100 documents from the entire `stories` collection, then filters by `ownerUid === currentUser.uid` and `archived === true` in JavaScript. Replace this with a server-constrained owner query (`ownerUid == currentUser.uid`, `archived == true`) and verify the matching composite index/query proof in the emulator before switching.
+- **User directory / private audience data:** `loadUsers` currently reads up to 100 complete `users` documents. The Close Friends editor saves `closeFriendsUids` directly into the current user's `users/{docId}` record, so a broad user-directory read can expose another user's private Close Friends membership list. Move this field into owner-only `private_users/{uid}` and make public directory reads return only the public profile projection. Do not merely hide the field in UI code.
+- **Profile rename:** the edit flow queries videos and stories by mutable `owner == oldName`, then updates their display-name fields. This is not a safe ownership selector and may fail under owner-UID-scoped rules. Use `ownerUid == currentUser.uid` for the owner's own content, preserve immutable `ownerUid`, and update only allowed presentation fields. Add emulator tests for rename updates and for denial of edits to another creator's content.
+
+These are additional blockers for a coordinated schema/client migration. No production rules or client queries were changed in this audit checkpoint.
