@@ -577,7 +577,7 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(AdsBridge(), "AndroidAds")
         webView.addJavascriptInterface(TranslateBridge(), "KlyroTranslate")
         webView.addJavascriptInterface(DownloadsBridge(), "KlyroDownloads")
-        webView.addJavascriptInterface(UploadNotificationsBridge(), "KlyroUploadNotifications")
+        webView.addJavascriptInterface(UploadNotificationsBridge(), "AndroidUploadNotifications")
         ensureUploadNotificationChannel()
         initializeAds()
 
@@ -875,7 +875,7 @@ class MainActivity : ComponentActivity() {
         webView.removeJavascriptInterface("AndroidAds")
         webView.removeJavascriptInterface("KlyroTranslate")
         webView.removeJavascriptInterface("KlyroDownloads")
-        webView.removeJavascriptInterface("KlyroUploadNotifications")
+        webView.removeJavascriptInterface("AndroidUploadNotifications")
         webView.destroy()
         super.onDestroy()
     }
