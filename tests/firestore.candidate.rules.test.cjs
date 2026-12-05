@@ -4,7 +4,7 @@ const {
   assertSucceeds,
   assertFails
 } = require("@firebase/rules-unit-testing");
-const { doc, setDoc, addDoc, collection, updateDoc, getDoc, deleteDoc } = require("firebase/firestore");
+const { doc, setDoc, addDoc, collection, updateDoc, getDoc, getDocs, deleteDoc, query, where } = require("firebase/firestore");
 
 let env;
 before(async () => {
@@ -146,6 +146,21 @@ describe("Isolated candidate rules: video and story audiences", () => {
     await assertFails(getDoc(doc(env.authenticatedContext("bob").firestore(),"stories/close")));
     await assertSucceeds(getDoc(doc(env.authenticatedContext("carol").firestore(),"stories/close")));
     await assertFails(getDoc(doc(env.authenticatedContext("dave").firestore(),"stories/close")));
+  });
+});
+
+describe("Isolated candidate rules: feed query compatibility", () => {
+  it("rejects an unscoped mixed feed query but permits a creator-scoped public query", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), { uid: "alice", isPrivate: false });
+      await setDoc(doc(db, "public_profiles/bob"), { uid: "bob", isPrivate: true });
+      await setDoc(doc(db, "videos/alice_video"), { ownerUid: "alice", title: "Public", url: "https://example.com/a.mp4", type: "video", created: 2 });
+      await setDoc(doc(db, "videos/bob_video"), { ownerUid: "bob", title: "Private", url: "https://example.com/b.mp4", type: "video", created: 1 });
+    });
+    const viewer = env.authenticatedContext("carol").firestore();
+    await assertFails(getDocs(query(collection(viewer, "videos"))));
+    await assertSucceeds(getDocs(query(collection(viewer, "videos"), where("ownerUid", "==", "alice"))));
   });
 });
 
