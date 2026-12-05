@@ -288,6 +288,52 @@ describe("Isolated candidate rules: follow request authorization", () => {
     await assertFails(batch.commit());
   });
 
+  it("rejects duplicate deterministic follow requests instead of overwriting the pending record", async () => {
+    const alice = env.authenticatedContext("alice").firestore();
+    const request = {
+      from: "alice", to: "bob", status: "pending", created: 10
+    };
+    await assertSucceeds(setDoc(doc(alice, "follow_requests/alice_bob"), request));
+    await assertFails(setDoc(doc(alice, "follow_requests/alice_bob"), {
+      ...request, created: 11
+    }));
+  });
+
+  it("rejects repeated acceptance after the pending request has been consumed", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "public_profiles/bob"), { uid: "bob", isPrivate: true });
+      await setDoc(doc(db, "follow_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 10
+      });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    const accept = () => {
+      const batch = writeBatch(bob);
+      batch.set(doc(bob, "follows/alice_bob"), {
+        follower: "alice", following: "bob", created: 11
+      });
+      batch.delete(doc(bob, "follow_requests/alice_bob"));
+      return batch.commit();
+    };
+    await assertSucceeds(accept());
+    await assertFails(accept());
+  });
+
+  it("allows only the follower to unfollow by deleting the deterministic edge", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "follows/alice_bob"), {
+        follower: "alice", following: "bob", created: 10
+      });
+    });
+    const alice = env.authenticatedContext("alice").firestore();
+    const bob = env.authenticatedContext("bob").firestore();
+    const carol = env.authenticatedContext("carol").firestore();
+    await assertFails(deleteDoc(doc(carol, "follows/alice_bob")));
+    await assertFails(deleteDoc(doc(bob, "follows/alice_bob")));
+    await assertSucceeds(deleteDoc(doc(alice, "follows/alice_bob")));
+  });
+
   it("prevents a stranger from creating follow requests for another user", async () => {
     const carol = env.authenticatedContext("carol").firestore();
     await assertFails(setDoc(doc(carol, "follow_requests/alice_bob"), {
