@@ -139,28 +139,49 @@ service cloud.firestore {
         (resource.data.authorUid == request.auth.uid || isAdmin());
     }
 
+    // Deterministic follow edges support exact per-viewer privacy checks.
     match /follows/{docId} {
-      allow read: if true;
-      allow create: if signedIn()
-        && request.resource.data.follower == request.auth.uid
-        && request.resource.data.keys().hasOnly([
-          'follower', 'following', 'created'
-        ]);
+      function edgeIsValid() {
+        return request.resource.data.follower is string
+          && request.resource.data.following is string
+          && request.resource.data.follower != request.resource.data.following
+          && docId == request.resource.data.follower + '_' + request.resource.data.following
+          && request.resource.data.created is number
+          && request.resource.data.keys().hasOnly(['follower', 'following', 'created']);
+      }
+      function targetIsPublic() {
+        return !exists(/databases/$(database)/documents/public_profiles/$(request.resource.data.following))
+          || get(/databases/$(database)/documents/public_profiles/$(request.resource.data.following)).data.isPrivate != true;
+      }
+      function hasPendingRequest() {
+        return exists(/databases/$(database)/documents/follow_requests/$(request.resource.data.follower + '_' + request.resource.data.following))
+          && get(/databases/$(database)/documents/follow_requests/$(request.resource.data.follower + '_' + request.resource.data.following)).data.status == 'pending';
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && edgeIsValid() && (
+        (request.auth.uid == request.resource.data.follower && targetIsPublic())
+        || (request.auth.uid == request.resource.data.following && hasPendingRequest())
+      );
       allow update: if false;
       allow delete: if signedIn() &&
         (resource.data.follower == request.auth.uid || isAdmin());
     }
 
+    // One pending request per follower/target pair; recipient acceptance is tied to this exact record.
     match /follow_requests/{docId} {
       allow read: if signedIn() &&
         (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
+        && request.resource.data.from != request.resource.data.to
+        && docId == request.resource.data.from + '_' + request.resource.data.to
         && request.resource.data.status == 'pending'
+        && request.resource.data.created is number
         && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'created']);
       allow update: if false;
-      allow delete: if signedIn() && resource.data.to == request.auth.uid;
+      allow delete: if signedIn() &&
+        (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
     }
 
     match /notifications/{docId} {
