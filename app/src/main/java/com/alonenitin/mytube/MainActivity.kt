@@ -42,7 +42,7 @@ import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -67,7 +67,7 @@ import com.google.mlkit.nl.translate.TranslateLanguage
 import org.json.JSONObject
 import org.json.JSONArray
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     companion object {
         private const val ADMOB_APP_ID = "ca-app-pub-4030574237628522~2356671204"
         private const val NATIVE_AD_UNIT_ID = "ca-app-pub-4030574237628522/3342395813"
