@@ -2,6 +2,8 @@ package com.alonenitin.mytube
 
 import android.Manifest
 import android.app.Activity
+import android.app.DownloadManager
+import android.os.Environment
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -69,6 +71,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private inner class DownloadsBridge {
+        @JavascriptInterface
+        fun saveMedia(rawUrl: String, rawName: String) {
+            runOnUiThread {
+                try {
+                    val uri = Uri.parse(rawUrl)
+                    val mediaPath = uri.path.orEmpty()
+                    if (uri.scheme != "https" || uri.host?.lowercase() != "res.cloudinary.com" || !(mediaPath.contains("/video/upload/") || mediaPath.contains("/image/upload/"))) {
+                        Toast.makeText(this@MainActivity, "This media source cannot be downloaded safely.", Toast.LENGTH_LONG).show()
+                        return@runOnUiThread
+                    }
+                    val cleanName = rawName.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().take(70).ifBlank { "Klyro_media" }
+                    val extension = mediaPath.substringAfterLast('.', "").takeIf { it.matches(Regex("[A-Za-z0-9]{2,5}")) }
+                    val fileName = if (extension != null && !cleanName.endsWith("." + extension, true)) cleanName + "." + extension else cleanName
+                    val request = DownloadManager.Request(uri).setTitle(fileName).setDescription("Saving media from Klyro").setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setAllowedOverMetered(true).setAllowedOverRoaming(false).setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Klyro/" + fileName)
+                    (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+                    Toast.makeText(this@MainActivity, "Download started. Check notifications.", Toast.LENGTH_LONG).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not start download.", Toast.LENGTH_SHORT).show()
+                    android.util.Log.e("KlyroDownloads", "Download request failed", e)
+                }
+            }
+        }
+    }
     private inner class TranslateBridge {
         @JavascriptInterface
         fun translate(text: String, targetTag: String, callbackId: String) {
@@ -301,6 +327,7 @@ class MainActivity : ComponentActivity() {
         setContentView(rootLayout)
         webView.addJavascriptInterface(AdsBridge(), "AndroidAds")
         webView.addJavascriptInterface(TranslateBridge(), "KlyroTranslate")
+        webView.addJavascriptInterface(DownloadsBridge(), "KlyroDownloads")
         initializeAds()
 
         val assetLoader = WebViewAssetLoader.Builder()
@@ -449,6 +476,7 @@ class MainActivity : ComponentActivity() {
         nativeAd = null
         webView.removeJavascriptInterface("AndroidAds")
         webView.removeJavascriptInterface("KlyroTranslate")
+        webView.removeJavascriptInterface("KlyroDownloads")
         webView.destroy()
         super.onDestroy()
     }
