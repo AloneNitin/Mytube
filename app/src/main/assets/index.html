@@ -2764,7 +2764,7 @@ window.saveProfile=async()=>{
         document.getElementById('headerPic').src=p;
         document.getElementById('navPic').src=p;
         let i=allUsers.findIndex(x=>x.uid===currentUser.uid);
-        if(i!==-1){allUsers[i].name=n;allUsers[i].pic=p;allUsers[i].bio=b;allUsers[i].username=u;}
+        if(i!==-1){Object.assign(allUsers[i],{name:n,pic:p,bio:b,username:u,website,instagram:socials.instagram,youtube:socials.youtube,tiktok:socials.tiktok,facebook:socials.facebook,x:socials.x,linkedin:socials.linkedin,publicEmail,publicPhone});}
         renderFeed();renderShorts();
         if(document.getElementById('shortsPlayer').classList.contains('open'))renderShort();
         toast("Profile Updated ✅");closeEditProfile();
