@@ -964,7 +964,7 @@ button img{pointer-events:none}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,addDoc,getDocs,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,addDoc,getDocs,getDoc,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBKbV1KrJM8sjiRu87usgVlCbsDoXBxDSA",authDomain:"mytube-64f4b.firebaseapp.com",projectId:"mytube-64f4b",storageBucket:"mytube-64f4b.firebasestorage.app",messagingSenderId:"847617014950",appId:"1:847617014950:web:d60f6b927ba0b81ef50867"};
 const app=initializeApp(firebaseConfig);
@@ -1556,6 +1556,32 @@ onAuthStateChanged(auth,async(u)=>{
         if(notifUnsubscribe)notifUnsubscribe();
     }
 });
+
+// Migration-safe split-profile reader. This is intentionally not wired into auth bootstrap yet:
+// legacy accounts have not been backfilled, and production rules have not been migrated.
+async function loadSplitProfile(uid){
+    if(!uid)throw new Error("A profile UID is required");
+    const publicSnap=await getDoc(doc(db,"public_profiles",uid));
+    let privateData={};
+    // Never attempt to read another user's private document.
+    if(auth.currentUser && auth.currentUser.uid===uid){
+        const privateSnap=await getDoc(doc(db,"private_users",uid));
+        if(privateSnap.exists())privateData=privateSnap.data();
+    }
+    if(!publicSnap.exists() && !Object.keys(privateData).length)return null;
+    const p=publicSnap.exists()?publicSnap.data():{};
+    return {
+        uid,
+        name:p.name||"",
+        username:p.username||"",
+        pic:p.pic||"",
+        bio:p.bio||"",
+        isPrivate:p.isPrivate===true,
+        verified:p.verified===true,
+        email:privateData.email||"",
+        closeFriendsUids:Array.isArray(privateData.closeFriendsUids)?privateData.closeFriendsUids:[]
+    };
+}
 
 async function loadUsers(){try{const s=await getDocs(query(collection(db,"users"),limit(100)));allUsers=s.docs.map(d=>({id:d.id,...d.data()}));}catch(e){}}
 
