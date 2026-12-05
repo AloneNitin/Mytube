@@ -838,11 +838,11 @@ button img{pointer-events:none}
         <input type="text" id="vTitle" placeholder="Title (+ #hashtags)" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:8px">
         <div style="margin-bottom:12px;padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px"><label for="storyVisibility" style="display:block;font-weight:700;margin-bottom:6px">Post audience</label><select id="storyVisibility" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px"><option value="public">Everyone (account privacy applies)</option><option value="closeFriends">💚 Close Friends only</option></select><button type="button" onclick="openCloseFriends()" style="margin-top:8px;color:#15803d;font-weight:700">Manage Close Friends →</button></div>
         <label style="display:block;padding:20px;background:#fafafa;border:2px dashed #dbdbdb;border-radius:8px;text-align:center;margin-bottom:10px;cursor:pointer">
-            🎬 Select video for your post or Reel <input type="file" id="vFile" accept="video/*" hidden onchange="previewVideo(this)">
+            📷 Select photo or video <input type="file" id="vFile" accept="image/*,video/*" hidden onchange="previewVideo(this)">
         </label>
-        <div id="previewBox" style="width:100%;height:200px;background:#000;border-radius:8px;margin-bottom:10px;display:none"><video id="previewVid" controls style="width:100%;height:100%"></video></div>
+        <div id="previewBox" style="width:100%;min-height:120px;background:#000;border-radius:12px;margin-bottom:10px;display:none;overflow:hidden"><video id="previewVid" controls playsinline style="width:100%;max-height:260px;display:none"></video><img id="previewImg" alt="Post preview" style="width:100%;max-height:360px;object-fit:contain;display:none"></div>
         <label style="display:block;font-size:12px;font-weight:700;margin:8px 0 5px">Format</label>
-        <select id="vType" style="width:100%;padding:12px;margin-bottom:12px;border:1px solid #dbdbdb;border-radius:12px"><option value="video">Video post</option><option value="short">Reel</option></select>
+        <select id="vType" style="width:100%;padding:12px;margin-bottom:12px;border:1px solid #dbdbdb;border-radius:12px"><option value="post">Photo post</option><option value="video">Video post</option><option value="short">Reel</option></select>
         <textarea id="vCaption" rows="3" placeholder="Write a caption… add context and tell your story" style="width:100%;padding:12px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px;resize:vertical"></textarea>
         <input id="vMentions" type="text" placeholder="Mention people: @username" style="width:100%;padding:11px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px">
         <input id="vHashtags" type="text" placeholder="Hashtags: #travel #music" style="width:100%;padding:11px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px">
@@ -1727,7 +1727,7 @@ function feedRelevanceScore(v){
     return freshness+views+likes+followed+own+watched;
 }
 function renderFeed(vidsToRender){
-    let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||!v.type)).filter(canViewerSeeVideo);
+    let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||v.type==='post'||!v.type)).filter(canViewerSeeVideo);
     if(!vidsToRender&&currentFeedTab==='foryou')vids=vids.slice().sort((a,b)=>feedRelevanceScore(b)-feedRelevanceScore(a));
     else if(!vidsToRender&&currentFeedTab==='latest')vids=vids.slice().sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
     if(vids.length===0)html='<div class="feed-empty"><div class="feed-empty-icon">✨</div><b>Your next favourite creator is waiting</b><p>Explore topics, watch videos and follow creators to personalise your feed.</p></div>';
@@ -1738,7 +1738,7 @@ function renderFeed(vidsToRender){
         let picH=esc(v.ownerPic||'https://i.pravatar.cc/100'),thH=esc(th||''),urlH=esc(v.url||''),oH=esc(v.owner||'User'),timeH=esc(timeAgo);
         let verified=allUsers.find(u=>u.uid===videoOwnerUid(v))?.verified===true;
         let titleH=renderCaption(v.title||'');
-        html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="hideCreator('${escAttrJs(videoOwnerUid(v)||"")}')" aria-label="Hide creator" title="Hide creator">•••</button></div><div class="post-video-wrap mt-media"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="metadata" controls playsinline data-vid="${idJs}" onplay="incrementView('${idJs}')"></video><div class="mt-media-label">▶ MYTUBE VIDEO</div></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div><div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
+        html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="hideCreator('${escAttrJs(videoOwnerUid(v)||"")}')" aria-label="Hide creator" title="Hide creator">•••</button></div><div class="post-video-wrap mt-media">${v.mediaKind==='image'?'<img src="'+urlH+'" alt="'+esc(v.title||'Klyro photo post')+'" loading="lazy" onclick="incrementView(\''+idJs+'\')" style="display:block;width:100%;max-height:620px;object-fit:contain;background:#111">':'<video src="'+urlH+'" '+(thH?'poster="'+thH+'"':'')+' preload="metadata" controls playsinline data-vid="'+idJs+'" onplay="incrementView(\''+idJs+'\')"></video><div class="mt-media-label">▶ KLYRO '+(v.type==='short'?'REEL':'VIDEO')+'</div>'}</div></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div><div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
     });
     document.getElementById('postsContainer').innerHTML=html;
 }
@@ -2356,12 +2356,12 @@ window.openFileUpload=()=>{
     document.getElementById('fileUpload').classList.add('open');
 };
 window.previewVideo=(input)=>{
-    if(input.files && input.files[0]){
-        let url=URL.createObjectURL(input.files[0]);
-        let pb=document.getElementById('previewBox');
-        let pv=document.getElementById('previewVid');
+    if(input.files&&input.files[0]){
+        const file=input.files[0],url=URL.createObjectURL(file);
+        const pb=document.getElementById('previewBox'),pv=document.getElementById('previewVid'),pi=document.getElementById('previewImg');
         pb.style.display='block';
-        pv.src=url;
+        if(file.type.startsWith('image/')){pv.pause();pv.removeAttribute('src');pv.style.display='none';pi.src=url;pi.style.display='block';document.getElementById('vType').value='post';}
+        else{pi.removeAttribute('src');pi.style.display='none';pv.src=url;pv.style.display='block';if(document.getElementById('vType').value==='post')document.getElementById('vType').value='video';}
     }
 };
 window.uploadVideo=async()=>{
@@ -2374,6 +2374,9 @@ window.uploadVideo=async()=>{
     let mentions=(document.getElementById('vMentions')?.value||'').trim();
     let hashtags=(document.getElementById('vHashtags')?.value||'').trim();
     let musicFile=document.getElementById('vMusicFile')?.files?.[0]||null;
+    const mediaKind=file?.type?.startsWith('image/')?'image':'video';
+    if(mediaKind==='image'&&type!=='post')return toast('Choose Photo post for an image');
+    if(mediaKind==='video'&&type==='post')return toast('Choose a video format for a video file');
     let coverFile=document.getElementById('vCoverFile')?.files?.[0]||null;
     if(!title&&!caption)return toast("Add a title or caption first!");
     if(!title)title=caption.slice(0,80);
@@ -2385,7 +2388,8 @@ window.uploadVideo=async()=>{
         let fd=new FormData();
         fd.append('file',file);
         fd.append('upload_preset',UPLOAD_PRESET);
-        let r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`,{method:'POST',body:fd});
+        let uploadResource=mediaKind==='image'?'image':'video';
+        let r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${uploadResource}/upload`,{method:'POST',body:fd});
         let d=await r.json();
         if(!d.secure_url)throw new Error('Upload failed');
         let finalTitle=title;
@@ -2405,8 +2409,8 @@ window.uploadVideo=async()=>{
         }
         await addDoc(collection(db,"videos"),{
             title:finalTitle,caption,mentions,hashtags,
-            url:d.secure_url,
-            thumb:coverUrl||getCloudinaryThumb(d.secure_url),
+            url:d.secure_url,mediaKind,
+            thumb:coverUrl||(mediaKind==='image'?d.secure_url:getCloudinaryThumb(d.secure_url)),
             musicUrl,musicName:musicFile?musicFile.name:'',
             type,category:cat,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,
             likes:0,views:0,created:Date.now()
@@ -2417,7 +2421,7 @@ window.uploadVideo=async()=>{
         document.getElementById('vTitle').value='';
         document.getElementById('vCaption').value='';document.getElementById('vMentions').value='';document.getElementById('vHashtags').value='';
         document.getElementById('vMusicFile').value='';document.getElementById('vCoverFile').value='';document.getElementById('vFile').value='';
-        document.getElementById('previewBox').style.display='none';
+        document.getElementById('previewBox').style.display='none';document.getElementById('previewImg').style.display='none';document.getElementById('previewVid').style.display='none';
         loadVideos();
     }catch(e){toast("Error: "+e.message);}
     btn.innerText='Upload';btn.disabled=false;
