@@ -844,7 +844,7 @@ button img{pointer-events:none}
         <label style="display:block;font-size:12px;font-weight:700;margin:8px 0 5px">Format</label>
         <select id="vType" style="width:100%;padding:12px;margin-bottom:12px;border:1px solid #dbdbdb;border-radius:12px"><option value="post">Photo post</option><option value="video">Video post</option><option value="short">Reel</option></select>
         <textarea id="vCaption" rows="3" placeholder="Write a caption… add context and tell your story" style="width:100%;padding:12px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px;resize:vertical"></textarea>
-        <input id="vMentions" type="text" placeholder="Mention people: @username" style="width:100%;padding:11px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px">
+        <input id="vMentions" type="text" placeholder="Mention people: @username" oninput="suggestUploadMentions(this.value)" autocomplete="off" style="width:100%;padding:11px;margin-bottom:4px;border:1px solid #dbdbdb;border-radius:12px"><div id="vMentionSuggestions" style="display:none;margin:0 0 10px;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:var(--card,#fff);max-height:180px;overflow-y:auto"></div>
         <input id="vHashtags" type="text" placeholder="Hashtags: #travel #music" style="width:100%;padding:11px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px">
         <label style="display:block;padding:12px;margin-bottom:10px;border:1px dashed #c8c8d0;border-radius:12px;font-size:13px">🎵 Add your own audio track (optional)<input type="file" id="vMusicFile" accept="audio/*" style="display:block;width:100%;margin-top:8px"></label>
         <label style="display:block;padding:12px;margin-bottom:10px;border:1px dashed #c8c8d0;border-radius:12px;font-size:13px">🖼️ Choose a cover image (optional)<input type="file" id="vCoverFile" accept="image/*" style="display:block;width:100%;margin-top:8px"></label>
@@ -2373,6 +2373,22 @@ window.previewVideo=(input)=>{
         if(file.type.startsWith('image/')){pv.pause();pv.removeAttribute('src');pv.style.display='none';pi.src=url;pi.style.display='block';document.getElementById('vType').value='post';}
         else{pi.removeAttribute('src');pi.style.display='none';pv.src=url;pv.style.display='block';if(document.getElementById('vType').value==='post')document.getElementById('vType').value='video';}
     }
+};
+window.suggestUploadMentions=(value)=>{
+    const box=document.getElementById('vMentionSuggestions');if(!box)return;
+    const raw=String(value||'');const match=raw.match(/(?:^|\\s)@([\\w.]{1,30})$/);
+    if(!match){box.style.display='none';box.innerHTML='';return;}
+    const q=match[1].toLowerCase();
+    const matches=allUsers.filter(u=>u.uid!==currentUser?.uid&&(((u.username||'').toLowerCase().includes(q))||((u.name||'').toLowerCase().includes(q)))).slice(0,6);
+    if(!matches.length){box.style.display='none';box.innerHTML='';return;}
+    box.innerHTML=matches.map(u=>{const label=esc(u.name||u.username||'User'),handle=esc(u.username||u.name||''),pic=esc(u.pic||'https://i.pravatar.cc/80'),token=escAttrJs(u.username||u.name||'');return '<button type="button" onclick="chooseUploadMention(\\''+token+'\\')" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:0;border-bottom:1px solid #eee;background:transparent;text-align:left;color:inherit"><img src="'+pic+'" style="width:30px;height:30px;border-radius:50%;object-fit:cover"><span><b>'+label+'</b><small style="display:block;color:#888">@'+handle+'</small></span></button>';}).join('');
+    box.style.display='block';
+};
+window.chooseUploadMention=(username)=>{
+    const input=document.getElementById('vMentions');if(!input)return;
+    const value=input.value||'';input.value=value.replace(/(?:^|\\s)@[\\w.]{1,30}$/,(m)=>m.startsWith(' ')?' ':'')+'@'+username+' ';
+    const box=document.getElementById('vMentionSuggestions');if(box){box.style.display='none';box.innerHTML='';}
+    input.focus();
 };
 window.uploadVideo=async()=>{
     if(!currentUser)return toast("Login karo!");
