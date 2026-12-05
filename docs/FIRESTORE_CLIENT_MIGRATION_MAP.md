@@ -305,3 +305,17 @@ Inspected the live client call sites in `app/src/main/assets/index.html`. This i
 - Run emulator allow/deny tests against the exact migrated client queries and candidate rules; only then prepare a complete replacement rules file.
 
 **Release status:** the production client still uses random IDs and split writes. Candidate rules are not a drop-in replacement. Production Firestore rules remain unchanged.
+
+## Follow authorization replay and lifecycle proof (2026-12-05)
+
+Candidate emulator suite Test #50 passed **46 tests, 0 failures**. Android Build #179 also passed for the same commit (`278b8750`). New tests prove:
+
+- A second create at the same deterministic pending-request path is denied rather than overwriting the original request.
+- Replaying the recipient's atomic acceptance batch after the request has been consumed is denied.
+- Only the follower may delete the deterministic follow edge; the followed account and unrelated users cannot unfollow on the follower's behalf.
+
+These are candidate-rule emulator results only. They do not validate production data or change the current client.
+
+### Remaining implementation constraint
+
+The live client still uses random `addDoc` IDs for follow edges and requests, and `answerFollowRequest` still performs separate writes. It is unsafe to switch the client to deterministic paths in isolation because current production rules and legacy records still use the existing schema. The social-graph visibility decision and legacy-data inventory/backfill remain prerequisites. Keep production rules and live follow behavior unchanged until the coordinated migration is complete.
