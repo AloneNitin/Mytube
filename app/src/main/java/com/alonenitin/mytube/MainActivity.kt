@@ -767,6 +767,25 @@ class MainActivity : ComponentActivity() {
         handleIncomingVideoIntent(intent)
     }
 
+    override fun onPause() {
+        // Stop visible media promptly when the user leaves Klyro; do not keep
+        // WebView animations/video decoding running behind other apps.
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("window.klyroHandleAppBackground && window.klyroHandleAppBackground()", null)
+            webView.onPause()
+        }
+        (offlinePlayerOverlay?.getChildAt(0) as? VideoView)?.pause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::webView.isInitialized && !isFinishing && !isDestroyed) {
+            webView.onResume()
+            webView.evaluateJavascript("window.klyroHandleAppForeground && window.klyroHandleAppForeground()", null)
+        }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         webView.saveState(outState)
         super.onSaveInstanceState(outState)
