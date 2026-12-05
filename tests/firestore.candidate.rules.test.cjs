@@ -130,6 +130,22 @@ describe("Isolated candidate rules: video and story audiences", () => {
     await env.withSecurityRulesDisabled(async ctx => { const db=ctx.firestore(); await setDoc(doc(db,"public_profiles/alice"),{uid:"alice",isPrivate:true}); await setDoc(doc(db,"private_users/alice"),{uid:"alice",email:"alice@example.com",closeFriendsUids:["bob"]}); await setDoc(doc(db,"stories/s1"),{ownerUid:"alice",url:"https://example.com/s.jpg",type:"image",created:1,visibility:"closeFriends"}); });
     await assertFails(getDoc(doc(env.authenticatedContext("bob").firestore(),"stories/s1")));
   });
+  it("allows an approved follower to read private-profile videos but blocks strangers", async () => {
+    await env.withSecurityRulesDisabled(async ctx => { const db=ctx.firestore(); await setDoc(doc(db,"public_profiles/alice"),{uid:"alice",isPrivate:true}); await setDoc(doc(db,"follows/bob_alice"),{follower:"bob",following:"alice",created:2}); await setDoc(doc(db,"videos/private"),{ownerUid:"alice",title:"Private",url:"https://example.com/v.mp4",type:"video",created:1}); });
+    await assertSucceeds(getDoc(doc(env.authenticatedContext("bob").firestore(),"videos/private")));
+    await assertFails(getDoc(doc(env.authenticatedContext("carol").firestore(),"videos/private")));
+    await assertSucceeds(getDoc(doc(env.authenticatedContext("alice").firestore(),"videos/private")));
+  });
+  it("allows approved followers to read public-audience stories on private profiles", async () => {
+    await env.withSecurityRulesDisabled(async ctx => { const db=ctx.firestore(); await setDoc(doc(db,"public_profiles/alice"),{uid:"alice",isPrivate:true}); await setDoc(doc(db,"follows/bob_alice"),{follower:"bob",following:"alice",created:2}); await setDoc(doc(db,"stories/public"),{ownerUid:"alice",url:"https://example.com/s.jpg",type:"image",created:1,visibility:"public"}); });
+    await assertSucceeds(getDoc(doc(env.authenticatedContext("bob").firestore(),"stories/public")));
+    await assertFails(getDoc(doc(env.authenticatedContext("carol").firestore(),"stories/public")));
+  });
+  it("does not let an approved follower bypass Close Friends audience restrictions", async () => {
+    await env.withSecurityRulesDisabled(async ctx => { const db=ctx.firestore(); await setDoc(doc(db,"public_profiles/alice"),{uid:"alice",isPrivate:true}); await setDoc(doc(db,"follows/bob_alice"),{follower:"bob",following:"alice",created:2}); await setDoc(doc(db,"private_users/alice"),{uid:"alice",email:"alice@example.com",closeFriendsUids:["carol"]}); await setDoc(doc(db,"stories/close"),{ownerUid:"alice",url:"https://example.com/s.jpg",type:"image",created:1,visibility:"closeFriends"}); });
+    await assertFails(getDoc(doc(env.authenticatedContext("bob").firestore(),"stories/close")));
+    await assertSucceeds(getDoc(doc(env.authenticatedContext("carol").firestore(),"stories/close")));
+  });
 });
 
 describe("Isolated candidate rules: follow request authorization", () => {
