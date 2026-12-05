@@ -2495,7 +2495,8 @@ window.uploadVideo=async()=>{
             type,category:cat,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,
             likes:0,views:0,created:Date.now()
         });
-        await notifyMentionedCreators(mentions);\n        awardCoins(10);
+        await notifyMentionedCreators(mentions);
+        awardCoins(10);
         toast("Upload ho gaya! 🎉 +10 Coins");
         closeUpload();
         document.getElementById('vTitle').value='';
