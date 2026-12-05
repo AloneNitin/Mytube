@@ -1737,7 +1737,7 @@ function renderFeed(vidsToRender){
         let idJs=escAttrJs(v.id||'');let oJs=escAttrJs(v.owner||'');
         let picH=esc(v.ownerPic||'https://i.pravatar.cc/100'),thH=esc(th||''),urlH=esc(v.url||''),oH=esc(v.owner||'User'),timeH=esc(timeAgo);
         let verified=allUsers.find(u=>u.uid===videoOwnerUid(v))?.verified===true;
-        let titleH=renderCaption(v.title||'');
+        let titleH=renderCaption([v.title,v.caption].filter(Boolean).join(' '));
         html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="hideCreator('${escAttrJs(videoOwnerUid(v)||"")}')" aria-label="Hide creator" title="Hide creator">•••</button></div><div class="post-video-wrap mt-media">${v.mediaKind==='image'?'<img src="'+urlH+'" alt="'+esc(v.title||'Klyro photo post')+'" loading="lazy" onclick="incrementView(\''+idJs+'\')" style="display:block;width:100%;max-height:620px;object-fit:contain;background:#111">':'<video src="'+urlH+'" '+(thH?'poster="'+thH+'"':'')+' preload="metadata" controls playsinline data-vid="'+idJs+'" onplay="incrementView(\''+idJs+'\')"></video><div class="mt-media-label">▶ KLYRO '+(v.type==='short'?'REEL':'VIDEO')+'</div>'}</div></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div><div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
     });
     document.getElementById('postsContainer').innerHTML=html;
@@ -1757,7 +1757,7 @@ window.handleSearch=(q)=>{
     document.getElementById('storiesWrap').style.display='none';document.getElementById('shortsWrap').style.display='none';
     let isTag=q.startsWith('#');
     let tagClean=q.replace('#','');
-    let fV=allVideos.filter(v=>canViewerSeeVideo(v)).filter(v=>{let t=((v.title||'')+'').toLowerCase();let o=((v.owner||'')+'').toLowerCase();if(isTag)return t.includes('#'+tagClean)||t.includes(tagClean);return t.includes(q)||o.includes(q);});
+    let fV=allVideos.filter(v=>canViewerSeeVideo(v)).filter(v=>{let t=((v.title||'')+' '+(v.caption||'')+' '+(v.hashtags||'')).toLowerCase();let o=((v.owner||'')+'').toLowerCase();if(isTag)return t.includes('#'+tagClean)||t.includes(tagClean);return t.includes(q)||o.includes(q);});
     let fU=isTag?[]:allUsers.filter(u=>!blockedUids.includes(u.uid||'')&&!hiddenCreatorUids.includes(u.uid||'')&&(((u.name||'')+'').toLowerCase().includes(q)||((u.username||'')+'').toLowerCase().includes(q)));
     let html='';
     if(fU.length>0){html+='<h3 style="padding:10px">Users</h3>';fU.forEach(u=>{let nJs=escAttrJs(u.name||'');let picH=esc(u.pic||'https://i.pravatar.cc/100'),nH=esc(u.name||''),unH=esc(u.username||'');html+=`<div class="msg-user" onclick="openProfile('${nJs}')"><img src="${picH}" loading="lazy"><div><b>${nH}</b><br><small>@${unH}</small></div></div>`;});}
