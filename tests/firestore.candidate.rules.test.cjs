@@ -150,6 +150,19 @@ describe("Isolated candidate rules: video and story audiences", () => {
 });
 
 describe("Isolated candidate rules: feed query compatibility", () => {
+  it("allows a creator-scoped private feed query only for an approved follower", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), { uid: "alice", isPrivate: true });
+      await setDoc(doc(db, "follows/bob_alice"), { follower: "bob", following: "alice", created: 3 });
+      await setDoc(doc(db, "videos/alice_private"), { ownerUid: "alice", title: "Private", url: "https://example.com/private.mp4", type: "video", created: 2 });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    const carol = env.authenticatedContext("carol").firestore();
+    await assertSucceeds(getDocs(query(collection(bob, "videos"), where("ownerUid", "==", "alice"))));
+    await assertFails(getDocs(query(collection(carol, "videos"), where("ownerUid", "==", "alice"))));
+  });
+
   it("rejects an unscoped mixed feed query but permits a creator-scoped public query", async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       const db = ctx.firestore();
