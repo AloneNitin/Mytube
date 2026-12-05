@@ -48,6 +48,7 @@ import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
 import com.google.mlkit.nl.translate.TranslateLanguage
 import org.json.JSONObject
+import org.json.JSONArray
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -72,6 +73,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class DownloadsBridge {
+        private val prefs get() = getSharedPreferences("klyro_downloads", MODE_PRIVATE)
         @JavascriptInterface
         fun saveMedia(rawUrl: String, rawName: String) {
             runOnUiThread {
@@ -86,12 +88,82 @@ class MainActivity : ComponentActivity() {
                     val extension = mediaPath.substringAfterLast('.', "").takeIf { it.matches(Regex("[A-Za-z0-9]{2,5}")) }
                     val fileName = if (extension != null && !cleanName.endsWith("." + extension, true)) cleanName + "." + extension else cleanName
                     val request = DownloadManager.Request(uri).setTitle(fileName).setDescription("Saving media from Klyro").setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setAllowedOverMetered(true).setAllowedOverRoaming(false).setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Klyro/" + fileName)
-                    (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+                    val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                    val downloadId = manager.enqueue(request)
+                    prefs.edit().putString("download_$downloadId", fileName).apply()
                     Toast.makeText(this@MainActivity, "Download started. Check notifications.", Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
                     Toast.makeText(this@MainActivity, "Could not start download.", Toast.LENGTH_SHORT).show()
                     android.util.Log.e("KlyroDownloads", "Download request failed", e)
                 }
+            }
+        }
+
+        @JavascriptInterface
+        fun listDownloads(): String {
+            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val result = JSONArray()
+            prefs.all.filterKeys { it.startsWith("download_") }.forEach { (key, value) ->
+                val id = key.removePrefix("download_").toLongOrNull() ?: return@forEach
+                val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+                cursor?.use {
+                    if (!it.moveToFirst()) {
+                        prefs.edit().remove(key).apply()
+                        return@use
+                    }
+                    val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    val bytes = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    val local = it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
+                    val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                    val label = when (status) {
+                        DownloadManager.STATUS_PENDING -> "Waiting"
+                        DownloadManager.STATUS_RUNNING -> "Downloading"
+                        DownloadManager.STATUS_PAUSED -> "Paused"
+                        DownloadManager.STATUS_SUCCESSFUL -> "Downloaded"
+                        DownloadManager.STATUS_FAILED -> "Failed"
+                        else -> "Unknown"
+                    }
+                    result.put(JSONObject().put("id", id).put("title", value?.toString() ?: "Klyro media")
+                        .put("status", status).put("statusLabel", label).put("bytes", bytes)
+                        .put("totalBytes", total).put("localUri", local ?: "").put("reason", reason))
+                }
+            }
+            return result.toString()
+        }
+
+        @JavascriptInterface
+        fun openDownload(rawId: String) {
+            runOnUiThread {
+                val id = rawId.toLongOrNull() ?: return@runOnUiThread
+                if (!prefs.contains("download_$id")) return@runOnUiThread
+                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+                cursor?.use {
+                    if (!it.moveToFirst() || it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) != DownloadManager.STATUS_SUCCESSFUL) {
+                        Toast.makeText(this@MainActivity, "This download is not ready yet.", Toast.LENGTH_SHORT).show()
+                        return@runOnUiThread
+                    }
+                }
+                try {
+                    val uri = manager.getUriForDownloadedFile(id) ?: throw IllegalStateException("No downloaded file")
+                    val mime = contentResolver.getType(uri) ?: "*/*"
+                    startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "No app can open this media.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun removeDownload(rawId: String) {
+            runOnUiThread {
+                val id = rawId.toLongOrNull() ?: return@runOnUiThread
+                val key = "download_$id"
+                if (!prefs.contains(key)) return@runOnUiThread
+                (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).remove(id)
+                prefs.edit().remove(key).apply()
+                webView.evaluateJavascript("window.refreshKlyroDownloads && window.refreshKlyroDownloads()", null)
             }
         }
     }
