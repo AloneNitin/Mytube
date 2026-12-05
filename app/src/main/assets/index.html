@@ -1820,7 +1820,7 @@ window.copyLink=()=>{navigator.clipboard.writeText(shareUrl);toast("Link Copied!
 window.openMyProfile=()=>{if(!currentUser)return toast("Login karo!");showProfileData(currentName,currentPic,currentBio,currentUsername,true,currentUser.uid);};
 window.openProfile=(name)=>{if(!name)return;let u=allUsers.find(x=>x.name===name);if(u)showProfileData(u.name,u.pic,u.bio,u.username,u.uid===currentUser?.uid,u.uid);else toast("User not found");};
 window.openProfileByUsername=(username)=>{const q=String(username||'').replace(/^@/,'').toLowerCase();const u=allUsers.find(x=>(x.username||'').toLowerCase()===q||(x.name||'').toLowerCase()===q);if(u)showProfileData(u.name,u.pic,u.bio,u.username,u.uid===currentUser?.uid,u.uid);else toast('Profile not found');};
-function renderMentionTags(value){if(!value)return '';return esc(value).replace(/@([\\w.]{1,30})/g,'<span class="hashtag" onclick="openProfileByUsername(\\'$1\\')">@$1</span>');}
+function renderMentionTags(value){if(!value)return '';return esc(value).replace(/@([\w.]{1,30})/g,'<span class="hashtag" data-username="$1" onclick="openProfileByUsername(this.dataset.username)">@$1</span>');}
 window.hideCreator=uid=>{if(!currentUser)return toast('Login to manage your feed');if(!uid||uid===currentUser.uid)return toast('You cannot hide your own account');if(!confirm('Hide this creator? Their posts and Shorts will be removed from your feed on this device.'))return;if(!hiddenCreatorUids.includes(uid))hiddenCreatorUids.push(uid);localStorage.setItem('klyro_hidden_creators',JSON.stringify(hiddenCreatorUids));renderFeed();renderShorts();toast('Creator hidden on this device');};
 function showProfileData(name,pic,bio,username,isMe,uid){
     ['mainFeed','savedPage','statusMakerPage','trendingPage','watchLaterPage','blockedPage','hiddenCreatorsPage'].forEach(id=>{let e=document.getElementById(id);if(e)e.classList.add('hidden');});
@@ -2378,17 +2378,17 @@ window.previewVideo=(input)=>{
 };
 window.suggestUploadMentions=(value)=>{
     const box=document.getElementById('vMentionSuggestions');if(!box)return;
-    const raw=String(value||'');const match=raw.match(/(?:^|\\s)@([\\w.]{1,30})$/);
+    const match=String(value||'').match(/(?:^|\s)@([\w.]{1,30})$/);
     if(!match){box.style.display='none';box.innerHTML='';return;}
     const q=match[1].toLowerCase();
     const matches=allUsers.filter(u=>u.uid!==currentUser?.uid&&(((u.username||'').toLowerCase().includes(q))||((u.name||'').toLowerCase().includes(q)))).slice(0,6);
     if(!matches.length){box.style.display='none';box.innerHTML='';return;}
-    box.innerHTML=matches.map(u=>{const label=esc(u.name||u.username||'User'),handle=esc(u.username||u.name||''),pic=esc(u.pic||'https://i.pravatar.cc/80'),token=escAttrJs(u.username||u.name||'');return '<button type="button" onclick="chooseUploadMention(\\''+token+'\\')" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:0;border-bottom:1px solid #eee;background:transparent;text-align:left;color:inherit"><img src="'+pic+'" style="width:30px;height:30px;border-radius:50%;object-fit:cover"><span><b>'+label+'</b><small style="display:block;color:#888">@'+handle+'</small></span></button>';}).join('');
+    box.innerHTML=matches.map(u=>{const label=esc(u.name||u.username||'User'),handle=esc(u.username||u.name||''),pic=esc(u.pic||'https://i.pravatar.cc/80'),token=esc(u.username||u.name||'');return `<button type="button" data-username="${token}" onclick="chooseUploadMention(this.dataset.username)" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:0;border-bottom:1px solid #eee;background:transparent;text-align:left;color:inherit"><img src="${pic}" style="width:30px;height:30px;border-radius:50%;object-fit:cover"><span><b>${label}</b><small style="display:block;color:#888">@${handle}</small></span></button>`;}).join('');
     box.style.display='block';
 };
 window.chooseUploadMention=(username)=>{
     const input=document.getElementById('vMentions');if(!input)return;
-    const value=input.value||'';input.value=value.replace(/(?:^|\\s)@[\\w.]{1,30}$/,(m)=>m.startsWith(' ')?' ':'')+'@'+username+' ';
+    const before=(input.value||'').replace(/@[\w.]{0,30}$/,'');input.value=before+(before&&!/\s$/.test(before)?' ':'')+'@'+username+' ';
     const box=document.getElementById('vMentionSuggestions');if(box){box.style.display='none';box.innerHTML='';}
     input.focus();
 };
