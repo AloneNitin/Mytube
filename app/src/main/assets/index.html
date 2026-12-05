@@ -2769,6 +2769,27 @@ window.startKlyroQrScan=()=>{
 window.onKlyroQrScan=async raw=>{
  const value=String(raw||'').trim();
  if(!value)return toast('No QR content was detected.');
+ const storeMatch=value.match(/^KLYRO_STORE_V1:([A-Za-z0-9_-]{8,128})$/);
+ if(storeMatch){
+  try{await window.openPublicStore(storeMatch[1]);}
+  catch(e){console.error('Klyro store QR lookup failed',e);toast('Could not open this Klyro store.');}
+  return;
+ }
+ const productMatch=value.match(/^KLYRO_PRODUCT_V1:([A-Za-z0-9_-]{1,150})$/);
+ if(productMatch){
+  try{
+   const productSnap=await getDoc(doc(db,'products',productMatch[1]));
+   if(!productSnap.exists()||productSnap.data().available!==true)return toast('This Klyro product is unavailable or no longer listed.');
+   const product=productSnap.data();
+   if(!product.storeUid)return toast('This product does not have a valid Klyro store.');
+   await window.openPublicStore(product.storeUid);
+   setTimeout(()=>{
+    const card=document.getElementById('klyro-product-'+productMatch[1]);
+    if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.style.outline='3px solid #3984ff';setTimeout(()=>card.style.outline='',2200);}
+   },250);
+  }catch(e){console.error('Klyro product QR lookup failed',e);toast('Could not open this Klyro product. Check your connection.');}
+  return;
+ }
  const match=value.match(/^KLYRO_PROFILE_V1:([A-Za-z0-9_-]{8,128})$/);
  if(match){
   try{
@@ -4165,7 +4186,7 @@ window.openPublicStore=async(uid)=>{
   const website=/^https:\/\//i.test(b.website||"")?b.website:"";
   const products=await getDocs(query(collection(db,"products"),where("storeUid","==",uid),where("available","==",true),limit(60)));
   document.getElementById("profilePage")?.classList.add("hidden");document.getElementById("mainFeed")?.classList.add("hidden");document.getElementById("klyroPublicStore").classList.remove("hidden");
-  const cards=products.docs.map(d=>{const x=d.data();return '<article style="background:var(--card-bg,#fff);border-radius:14px;overflow:hidden;border:1px solid #eee">'+(x.image?'<img src="'+esc(x.image)+'" style="width:100%;aspect-ratio:1;object-fit:cover">':'')+'<div style="padding:10px"><b>'+esc(x.name)+'</b><p style="font-size:12px;color:#777">'+esc(x.description||"")+'</p><strong>'+esc(x.currency||"")+' '+esc(x.price)+'</strong>'+(currentUser&&currentUser.uid!==uid?'<button class="store-product-enquiry" data-product-id="'+esc(d.id)+'" data-product-name="'+esc(x.name)+'" style="display:block;width:100%;margin-top:10px">Ask about this</button>':'')+'</div></article>';}).join("");
+  const cards=products.docs.map(d=>{const x=d.data();return '<article id="klyro-product-'+esc(d.id)+'" style="background:var(--card-bg,#fff);border-radius:14px;overflow:hidden;border:1px solid #eee">'+(x.image?'<img src="'+esc(x.image)+'" style="width:100%;aspect-ratio:1;object-fit:cover">':'')+'<div style="padding:10px"><b>'+esc(x.name)+'</b><p style="font-size:12px;color:#777">'+esc(x.description||"")+'</p><strong>'+esc(x.currency||"")+' '+esc(x.price)+'</strong>'+(currentUser&&currentUser.uid!==uid?'<button class="store-product-enquiry" data-product-id="'+esc(d.id)+'" data-product-name="'+esc(x.name)+'" style="display:block;width:100%;margin-top:10px">Ask about this</button>':'')+'</div></article>';}).join("");
   const enquiry=currentUser&&currentUser.uid!==uid?'<section style="margin-top:18px;padding:16px;border:1px solid #e5e7eb;border-radius:16px;background:var(--card-bg,#fff)"><h3 style="margin:0 0 8px">Contact this store</h3><p id="storeEnquiryProductLabel" style="font-size:12px;color:#777">General store enquiry</p><textarea id="storeEnquiryMessage" maxlength="1000" rows="4" placeholder="Write your question…" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #ddd;border-radius:10px"></textarea><button id="sendStoreEnquiryBtn" class="auth-btn" style="width:100%;margin-top:10px">Send enquiry</button></section>':'';
   document.getElementById("publicStoreContent").innerHTML='<div style="padding:18px;border-radius:18px;background:var(--card-bg,#fff);text-align:center"><img src="'+esc(b.logo||"https://i.pravatar.cc/120")+'" style="width:84px;height:84px;object-fit:cover;border-radius:50%"><h2>'+esc(st.name)+'</h2><p>'+esc(st.description||b.description||"")+'</p><div style="font-size:13px;color:#777">'+esc(b.category||"Business")+' · '+esc(b.location||"")+'</div>'+(b.phone?'<p>☎ '+esc(b.phone)+'</p>':'')+(b.email?'<p>✉ '+esc(b.email)+'</p>':'')+(website?'<p><a href="'+esc(website)+'" target="_blank" rel="noopener noreferrer">Visit website</a></p>':'')+'</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px">'+cards+'</div>'+enquiry;
   document.querySelectorAll(".store-product-enquiry").forEach(btn=>btn.addEventListener("click",()=>{activeEnquiryProduct={id:btn.dataset.productId||"",name:btn.dataset.productName||""};const label=document.getElementById("storeEnquiryProductLabel");if(label)label.textContent="Question about: "+activeEnquiryProduct.name;document.getElementById("storeEnquiryMessage")?.focus();}));
