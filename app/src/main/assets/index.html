@@ -496,10 +496,7 @@ button img{pointer-events:none}
         <div class="logo">Klyro</div>
         <div class="header-icons">
             <button onclick="toggleSearch()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-search"/></svg></button>
-            <button onclick="openSavedPage()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bookmark"/></svg></button>
             <button onclick="openNotifications()" style="position:relative"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bell"/></svg></button>
-            <button onclick="openCoinPage()" style="font-size:20px">🪙<span id="coinBal" style="font-size:13px;font-weight:bold">0</span></button>
-            <button onclick="toggleDark()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-moon"/></svg></button>
             <img src="https://i.pravatar.cc/100" id="headerPic" onclick="openMyProfile()" style="display:none">
             <button id="authBtn" onclick="currentUser ? openSettings() : toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
         </div>
@@ -561,6 +558,7 @@ button img{pointer-events:none}
     <div class="profile-header">
         <button onclick="closeProfile()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
         <b id="pUsername" style="font-size:16px">@username</b>
+        <button onclick="openCoinPage()" title="Coins and rewards" style="font-size:18px;padding:6px 9px">🪙 <span id="coinBal" style="font-size:12px;font-weight:700">0</span></button>
         <button onclick="openSettings()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-settings"/></svg></button>
     </div>
     <div class="profile-info-insta">
@@ -604,7 +602,9 @@ button img{pointer-events:none}
 <div class="settings-row" onclick="closeSettings();openStatusMaker()"><span class="ico">🎨</span><span class="settings-label">Status maker</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openBlockedList()"><span class="ico">🚫</span><span class="settings-label">Blocked accounts</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openHiddenCreators()"><span class="ico">🙈</span><span class="settings-label">Hidden creators</span><span class="settings-chevron">›</span></div>
-<div class="settings-section-title">App preferences</div><label class="settings-row language-setting"><span class="ico">🌐</span><span class="settings-label">App language</span><select id="appLanguage" onchange="setAppLanguage(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option><option value="pa">ਪੰਜਾਬੀ</option><option value="es">Español</option><option value="fr">Français</option><option value="ar">العربية</option><option value="bn">বাংলা</option><option value="ur">اردو</option><option value="pt">Português</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option><option value="id">Bahasa Indonesia</option><option value="tr">Türkçe</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="fa">فارسی</option><option value="ne">नेपाली</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="ml">മലയാളം</option><option value="or">ଓଡ଼ିଆ</option><option value="sw">Kiswahili</option><option value="nl">Nederlands</option><option value="pl">Polski</option></select></label><p id="languageNote" class="language-note">Choose your preferred language. More translations will be added progressively.</p>
+<div class="settings-section-title">App preferences</div>
+<div class="settings-row" onclick="toggleDark()"><span class="ico">🌗</span><span class="settings-label">App appearance</span><span class="settings-chevron">›</span></div>
+<label class="settings-row"><span class="ico">💬</span><span class="settings-label">Chat theme</span><select id="chatThemeSetting" onchange="setChatTheme(this.value)" style="max-width:120px;border:1px solid #ddd;border-radius:10px;padding:8px"><option value="default">Classic</option><option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="forest">Forest</option><option value="lavender">Lavender</option></select></label><label class="settings-row language-setting"><span class="ico">🌐</span><span class="settings-label">App language</span><select id="appLanguage" onchange="setAppLanguage(this.value)"><option value="en">English</option><option value="hi">हिन्दी</option><option value="pa">ਪੰਜਾਬੀ</option><option value="es">Español</option><option value="fr">Français</option><option value="ar">العربية</option><option value="bn">বাংলা</option><option value="ur">اردو</option><option value="pt">Português</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option><option value="id">Bahasa Indonesia</option><option value="tr">Türkçe</option><option value="vi">Tiếng Việt</option><option value="th">ไทย</option><option value="fa">فارسی</option><option value="ne">नेपाली</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="ml">മലയാളം</option><option value="or">ଓଡ଼ିଆ</option><option value="sw">Kiswahili</option><option value="nl">Nederlands</option><option value="pl">Polski</option></select></label><p id="languageNote" class="language-note">Choose your preferred language. More translations will be added progressively.</p>
 <div class="settings-section-title">Account actions</div><div class="settings-row logout-setting" onclick="doLogout()"><span class="ico">🚪</span><span class="settings-label">Log out</span><span class="settings-chevron">›</span></div><div class="settings-row danger-setting" onclick="deleteAccount()"><span class="ico">⚠️</span><span class="settings-label">Delete account</span><span class="settings-chevron">›</span></div></div></div>
 
 <div class="sheet" id="editProfileSheet">
@@ -838,10 +838,16 @@ button img{pointer-events:none}
         <input type="text" id="vTitle" placeholder="Title (+ #hashtags)" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:8px">
         <div style="margin-bottom:12px;padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px"><label for="storyVisibility" style="display:block;font-weight:700;margin-bottom:6px">Story audience</label><select id="storyVisibility" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px"><option value="public">Everyone (account privacy applies)</option><option value="closeFriends">💚 Close Friends only</option></select><button type="button" onclick="openCloseFriends()" style="margin-top:8px;color:#15803d;font-weight:700">Manage Close Friends →</button></div>
         <label style="display:block;padding:20px;background:#fafafa;border:2px dashed #dbdbdb;border-radius:8px;text-align:center;margin-bottom:10px;cursor:pointer">
-            🎥 Select Video <input type="file" id="vFile" accept="video/*" hidden onchange="previewVideo(this)">
+            🎬 Select video for your post or Reel <input type="file" id="vFile" accept="video/*" hidden onchange="previewVideo(this)">
         </label>
         <div id="previewBox" style="width:100%;height:200px;background:#000;border-radius:8px;margin-bottom:10px;display:none"><video id="previewVid" controls style="width:100%;height:100%"></video></div>
-        <select id="vType" style="width:100%;padding:10px;margin-bottom:15px;border:1px solid #dbdbdb;border-radius:8px"><option value="video">Long Video</option><option value="short">Short</option></select>
+        <label style="display:block;font-size:12px;font-weight:700;margin:8px 0 5px">Format</label>
+        <select id="vType" style="width:100%;padding:12px;margin-bottom:12px;border:1px solid #dbdbdb;border-radius:12px"><option value="video">Video post</option><option value="short">Reel</option></select>
+        <textarea id="vCaption" rows="3" placeholder="Write a caption… add context and tell your story" style="width:100%;padding:12px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px;resize:vertical"></textarea>
+        <input id="vMentions" type="text" placeholder="Mention people: @username" style="width:100%;padding:11px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px">
+        <input id="vHashtags" type="text" placeholder="Hashtags: #travel #music" style="width:100%;padding:11px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px">
+        <label style="display:block;padding:12px;margin-bottom:10px;border:1px dashed #c8c8d0;border-radius:12px;font-size:13px">🎵 Add your own audio track (optional)<input type="file" id="vMusicFile" accept="audio/*" style="display:block;width:100%;margin-top:8px"></label>
+        <label style="display:block;padding:12px;margin-bottom:10px;border:1px dashed #c8c8d0;border-radius:12px;font-size:13px">🖼️ Choose a cover image (optional)<input type="file" id="vCoverFile" accept="image/*" style="display:block;width:100%;margin-top:8px"></label>
         <select id="vCategory" style="width:100%;padding:10px;margin-bottom:15px;border:1px solid #dbdbdb;border-radius:8px">
             <option value="General">Select Category (Optional)</option>
             <option value="Gaming">Gaming</option>
@@ -2364,7 +2370,14 @@ window.uploadVideo=async()=>{
     let file=document.getElementById('vFile').files[0];
     let type=document.getElementById('vType').value;
     let cat=document.getElementById('vCategory').value;
-    if(!title)return toast("Title likho!");
+    let caption=(document.getElementById('vCaption')?.value||'').trim();
+    let mentions=(document.getElementById('vMentions')?.value||'').trim();
+    let hashtags=(document.getElementById('vHashtags')?.value||'').trim();
+    let musicFile=document.getElementById('vMusicFile')?.files?.[0]||null;
+    let coverFile=document.getElementById('vCoverFile')?.files?.[0]||null;
+    if(!title&&!caption)return toast("Add a title or caption first!");
+    if(!title)title=caption.slice(0,80);
+
     if(!file)return toast("Video select karo!");
     let btn=document.getElementById('uploadBtn');
     btn.innerText='Uploading... (wait)';btn.disabled=true;
@@ -2376,25 +2389,34 @@ window.uploadVideo=async()=>{
         let d=await r.json();
         if(!d.secure_url)throw new Error('Upload failed');
         let finalTitle=title;
+        if(hashtags)finalTitle+=' '+hashtags;
         if(cat && cat!=='General' && !finalTitle.includes('#'+cat)){finalTitle+=' #'+cat;}
+        let musicUrl='';
+        if(musicFile){
+            const mfd=new FormData();mfd.append('file',musicFile);mfd.append('upload_preset',UPLOAD_PRESET);
+            const mr=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`,{method:'POST',body:mfd});
+            const md=await mr.json();if(!md.secure_url)throw new Error('Audio track upload failed');musicUrl=md.secure_url;
+        }
+        let coverUrl='';
+        if(coverFile){
+            const cfd=new FormData();cfd.append('file',coverFile);cfd.append('upload_preset',UPLOAD_PRESET);
+            const cr=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,{method:'POST',body:cfd});
+            const cd=await cr.json();if(!cd.secure_url)throw new Error('Cover upload failed');coverUrl=cd.secure_url;
+        }
         await addDoc(collection(db,"videos"),{
-            title:finalTitle,
+            title:finalTitle,caption,mentions,hashtags,
             url:d.secure_url,
-            thumb:getCloudinaryThumb(d.secure_url),
-            type:type,
-            category:cat,
-            owner:currentName,
-            ownerUid:currentUser.uid,
-            ownerPic:currentPic,
-            likes:0,
-            views:0,
-            created:Date.now()
+            thumb:coverUrl||getCloudinaryThumb(d.secure_url),
+            musicUrl,musicName:musicFile?musicFile.name:'',
+            type,category:cat,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,
+            likes:0,views:0,created:Date.now()
         });
         awardCoins(10);
         toast("Upload ho gaya! 🎉 +10 Coins");
         closeUpload();
         document.getElementById('vTitle').value='';
-        document.getElementById('vFile').value='';
+        document.getElementById('vCaption').value='';document.getElementById('vMentions').value='';document.getElementById('vHashtags').value='';
+        document.getElementById('vMusicFile').value='';document.getElementById('vCoverFile').value='';document.getElementById('vFile').value='';
         document.getElementById('previewBox').style.display='none';
         loadVideos();
     }catch(e){toast("Error: "+e.message);}
@@ -2643,9 +2665,12 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
     function searchChat(value){chatSearchTerm=(value||'').trim().toLowerCase();renderChat();}
     function stopChat(){chatUnsubs.forEach(u=>u());chatUnsubs=[];clearInterval(statusTimer);peer=null;peerData=null;replyTo=null;curMsgs=[];chatSearchOpen=false;chatSearchTerm='';if($('dmChatSearchBar'))$('dmChatSearchBar').style.display='none';if($('dmChatSearchInput'))$('dmChatSearchInput').value='';}
+    const CHAT_THEME_PALETTES={default:{bg:'#fff',mine:'#dff2ff',other:'#f0f0f0'},ocean:{bg:'#edf7ff',mine:'#087ea4',other:'#d5edf5'},sunset:{bg:'#fff4ed',mine:'#e87545',other:'#ffe0cf'},forest:{bg:'#eff8f0',mine:'#39845a',other:'#dcecdf'},lavender:{bg:'#f6f1ff',mine:'#8660c5',other:'#e9defa'}};
+    window.setChatTheme=(theme)=>{if(!CHAT_THEME_PALETTES[theme])return;const uid=peer||'default';try{localStorage.setItem('klyro_chat_theme_'+uid,theme);}catch(e){}applyChatTheme(theme);};
+    function applyChatTheme(theme){const p=CHAT_THEME_PALETTES[theme]||CHAT_THEME_PALETTES.default;const box=document.getElementById('msgChatMessages');if(box){box.style.background=p.bg;box.querySelectorAll('.msg-me .msg-bubble').forEach(e=>{e.style.background=p.mine;e.style.color=theme==='ocean'||theme==='sunset'||theme==='forest'||theme==='lavender'?'#fff':'';});box.querySelectorAll('.msg-other .msg-bubble').forEach(e=>{e.style.background=p.other;e.style.color='#222';});}const sel=document.getElementById('chatThemeSetting');if(sel)sel.value=theme;}
     function openChat(uid){
         if(!currentUser)return toast('Login karo!');
-        stopChat();peer=uid;firstRender=true;wasTyping=false;
+        stopChat();peer=uid;firstRender=true;wasTyping=false;try{applyChatTheme(localStorage.getItem('klyro_chat_theme_'+uid)||'default');}catch(e){applyChatTheme('default');}
         let u=user(uid);
         $('msgChatWith').innerText=u.name||'User';$('msgChatPic').src=u.pic||'https://i.pravatar.cc/100';$('msgChatStatus').innerText='';
         $('msgInput').value='';$('replyBar').style.display='none';onInput();
