@@ -651,7 +651,7 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
 <div class="settings-row" onclick="openEditProfile();closeSettings()"><span class="ico">✏️</span><span class="settings-label">Edit profile</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
 
-<div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="openPrivateVault()"><span class="ico">🔐</span><span class="settings-label">Private Vault</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">Creator tools</div><div class="settings-row" onclick="openCreatorInsightsFromSettings()"><span class="ico">📊</span><span class="settings-label">Creator insights</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openVerificationCenter()"><span class="ico">☑️</span><span class="settings-label">Blue Tick verification</span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
+<div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="openPrivateVault()"><span class="ico">🔐</span><span class="settings-label">Private Vault</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openAppPrivacyTools()"><span class="ico">🛡️</span><span class="settings-label">App lock and hide apps</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">Creator tools</div><div class="settings-row" onclick="openCreatorInsightsFromSettings()"><span class="ico">📊</span><span class="settings-label">Creator insights</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openVerificationCenter()"><span class="ico">☑️</span><span class="settings-label">Blue Tick verification</span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
 <div class="settings-row" onclick="closeSettings();openKlyroDownloads()"><span class="ico">⬇️</span><span class="settings-label">Downloads</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="if(window.KlyroDownloads&&KlyroDownloads.openLocalVideoLibrary){closeSettings();KlyroDownloads.openLocalVideoLibrary()}else{alert('Local video library is available in the Android app.')}"><span class="ico">🎬</span><span class="settings-label">Local video library</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="toggleKlyroDataSaver()"><span class="ico">📶</span><span class="settings-label">Data Saver</span><span id="klyroDataSaverState" style="font-size:12px;color:#64748b;margin-left:auto;margin-right:8px">Off</span><span class="settings-chevron">›</span></div><div id="klyroDataSaverPanel" style="display:none;margin:0 10px 14px;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:var(--card,#fff)"><b style="font-size:14px">Use less mobile data</b><p style="font-size:12px;color:#777;margin:5px 0 10px">Reduces background thumbnail loading and keeps feed videos from preloading. Tap a video to play it. This does not change the quality of files already uploaded.</p><button type="button" id="klyroDataSaverToggle" onclick="setKlyroDataSaver(!getKlyroDataSaver())" style="padding:9px 12px;border:1px solid #ddd;border-radius:10px;background:transparent;font-weight:700">Turn Data Saver on</button></div>
@@ -761,6 +761,25 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
 </div>
 
 
+<div id="klyroAppPrivacyPage" class="full-page hidden" style="z-index:121;background:var(--bg,#f7f8fc)">
+ <div class="page-topbar"><h2>🛡️ App privacy tools</h2><button onclick="closeAppPrivacyTools()" aria-label="Close app privacy tools">✕</button></div>
+ <section style="padding:18px 16px;max-width:560px;margin:auto">
+  <div style="padding:18px;border:1px solid var(--mt-line,#ddd);border-radius:18px;background:var(--card-bg,#fff)">
+   <div style="font-size:28px;margin-bottom:8px">🔒</div><h3 style="margin:0 0 8px">Lock or hide apps on your phone</h3>
+   <p style="font-size:13px;line-height:1.6;color:#858b99">Android controls whether apps can be locked or hidden. Klyro cannot secretly hide, disable, or lock other installed apps. Use your phone’s built-in privacy settings for supported controls.</p>
+   <button class="klyro-vault-primary" onclick="openAndroidAppLockSettings()">Open Android security settings</button>
+   <button class="klyro-vault-lock" style="width:100%;margin-top:10px" onclick="openAndroidAppsSettings()">Manage installed apps</button>
+  </div>
+  <div style="padding:18px;margin-top:14px;border:1px solid var(--mt-line,#ddd);border-radius:18px;background:var(--card-bg,#fff)">
+   <h3 style="margin:0 0 8px">Private Space (supported Android phones)</h3>
+   <p style="font-size:13px;line-height:1.6;color:#858b99;margin:0">On Android 15 or later, check Settings → Security & privacy → Private Space. Availability depends on your phone and Android version. Some manufacturers also provide App Lock or Hide apps under Security, Privacy, or Home screen settings.</p>
+  </div>
+  <div style="padding:18px;margin-top:14px;border:1px solid var(--mt-line,#ddd);border-radius:18px;background:var(--card-bg,#fff)">
+   <h3 style="margin:0 0 8px">Klyro privacy features</h3>
+   <p style="font-size:13px;line-height:1.6;color:#858b99;margin:0">Use Private Vault to encrypt selected photos and videos inside Klyro, and Locked Chats to keep selected conversations out of the normal inbox. These do not lock other apps on your phone.</p>
+  </div>
+ </section>
+</div>
 <div id="klyroPrivateVaultPage" class="full-page hidden">
  <div class="page-topbar"><h2>🔐 Private Vault</h2><button onclick="closePrivateVault()" aria-label="Close vault">✕</button></div>
  <section id="klyroVaultLocked" class="klyro-vault-panel">
@@ -4041,3 +4060,24 @@ window.toggleCameraRecord=async function(){
 </script>
 </body>
 </html>
+<script>
+(function(){
+ window.openAppPrivacyTools=function(){
+  document.getElementById('settingsSheet')?.classList.remove('open');
+  document.getElementById('mainFeed')?.classList.add('hidden');
+  document.getElementById('klyroAppPrivacyPage')?.classList.remove('hidden');
+ };
+ window.closeAppPrivacyTools=function(){
+  document.getElementById('klyroAppPrivacyPage')?.classList.add('hidden');
+  document.getElementById('mainFeed')?.classList.remove('hidden');
+ };
+ window.openAndroidAppLockSettings=function(){
+  if(window.KlyroAppPrivacy?.openSecuritySettings){window.KlyroAppPrivacy.openSecuritySettings();}
+  else toast('Open your phone Settings and look under Security or Privacy for App Lock or Private Space.',{type:'info'});
+ };
+ window.openAndroidAppsSettings=function(){
+  if(window.KlyroAppPrivacy?.openAppsSettings){window.KlyroAppPrivacy.openAppsSettings();}
+  else toast('Installed-app settings are available in your Android Settings app.',{type:'info'});
+ };
+})();
+</script>
