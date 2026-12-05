@@ -55,6 +55,17 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
+    match /private_profiles/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly(['uid','contactEmail','contactPhone','dob','updatedAt'])
+        && (!('contactEmail' in request.resource.data) || request.resource.data.contactEmail is string)
+        && (!('contactPhone' in request.resource.data) || request.resource.data.contactPhone is string)
+        && (!('dob' in request.resource.data) || request.resource.data.dob is string);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     match /users/{docId} {
       // The current app loads a public creator directory after login.
       // Keep reads authenticated; split public profile/private account fields
@@ -78,7 +89,8 @@ service cloud.firestore {
         (resource.data.uid == request.auth.uid
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt', 'isPrivate'
+            'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt', 'isPrivate',
+            'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin', 'publicEmail', 'publicPhone'
           ]))
         || (isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
