@@ -1021,6 +1021,24 @@ body.dark .saved-tab{background:#252e40!important;color:#bdc6d8!important}
 body.dark .saved-tab.active,body.dark .main-tab.active{background:rgba(125,140,255,.17)!important;color:#bac5ff!important}
 @media(min-width:760px){.full-page .page-topbar{padding-left:max(18px,calc((100% - 760px)/2));padding-right:max(18px,calc((100% - 760px)/2))}.saved-tabs{padding-left:max(14px,calc((100% - 760px)/2));padding-right:max(14px,calc((100% - 760px)/2))}}
 
+/* Creator Studio finishing pass: clear stages, consistent fields and accessible touch targets */
+#fileUpload .klyro-studio-intro{padding:4px 2px 15px;margin:0 0 14px;border-bottom:1px solid var(--klyro-line,rgba(112,126,154,.16))}
+#fileUpload .klyro-studio-intro h3{font-size:22px;letter-spacing:-.75px}
+#fileUpload .klyro-studio-steps{margin-top:15px;gap:7px}
+#fileUpload .klyro-studio-steps span{font-size:10px;color:var(--muted,#7b8497)}
+#fileUpload .klyro-studio-steps span.active{color:#536dfe}
+#fileUpload .klyro-studio-steps span b{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;background:var(--surface,#edf0ff);color:#536dfe;font-size:10px}
+#fileUpload .klyro-studio-steps i{min-width:8px}
+#fileUpload .sheet-content>input[type=text],#fileUpload .sheet-content>textarea,#fileUpload .sheet-content>select{font:inherit;color:var(--text,#182033);background:var(--card,#fff);border:1px solid var(--klyro-line,rgba(112,126,154,.2))!important;border-radius:13px!important;outline:none}
+#fileUpload .sheet-content>input:focus,#fileUpload .sheet-content>textarea:focus,#fileUpload .sheet-content>select:focus{border-color:#8795ff!important;box-shadow:0 0 0 3px rgba(83,109,254,.11)}
+#fileUpload .sheet-content>label:has(#vFile){margin:0 0 13px!important}
+#fileUpload #storyVisibility{background:var(--card,#fff);color:var(--text,#182033);border-color:var(--klyro-line,rgba(112,126,154,.2))!important}
+#fileUpload #vCaption{line-height:1.55}
+#fileUpload #vMentions,#fileUpload #vHashtags{background:var(--card,#fff);color:var(--text,#182033);border:1px solid var(--klyro-line,rgba(112,126,154,.2))!important;border-radius:12px!important}
+#fileUpload .sheet-content>label:not(:has(#vFile)){background:var(--surface,#f8f9fd)!important;border-color:var(--klyro-line,rgba(112,126,154,.22))!important;color:var(--text,#344054)}
+#fileUpload #uploadBtn:focus-visible,#fileUpload .klyro-studio-panel button:focus-visible,#uploadChoice .klyro-create-option:focus-visible{outline:3px solid rgba(83,109,254,.35);outline-offset:2px}
+body.dark #fileUpload .sheet-content>input[type=text],body.dark #fileUpload .sheet-content>textarea,body.dark #fileUpload .sheet-content>select,body.dark #fileUpload #vMentions,body.dark #fileUpload #vHashtags,body.dark #fileUpload #storyVisibility{background:#202a3a;color:#edf1fb;border-color:#3a465e!important}
+@media(max-width:380px){#fileUpload .klyro-studio-intro h3{font-size:19px}#fileUpload .klyro-studio-steps{gap:5px}}
 </style>
 </head>
 <body>
