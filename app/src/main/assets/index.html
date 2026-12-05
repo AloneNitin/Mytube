@@ -1909,12 +1909,11 @@ window.showKlyroSearchMode=(mode)=>{
   const webPanel=document.getElementById('klyroWebSearchPanel'),posts=document.getElementById('postsContainer');
   if(localTab)localTab.classList.toggle('active',klyroSearchMode==='local');if(webTab)webTab.classList.toggle('active',klyroSearchMode==='web');
   if(webPanel)webPanel.style.display=klyroSearchMode==='web'?'block':'none';if(posts)posts.style.display=klyroSearchMode==='web'?'none':'block';
-  if(klyroSearchMode==='web')window.openKlyroWebSearch();
+  if(klyroSearchMode==='web'){const input=document.getElementById('searchInput'),q=(input?.value||'').trim(),frame=document.getElementById('klyroWebSearchFrame');if(q&&navigator.onLine!==false&&!window.klyroOfflineMode&&frame&&frame.dataset.query!==q){frame.dataset.query=q;frame.src='https://www.google.com/search?igu=1&q='+encodeURIComponent(q);}}
 };
 window.openKlyroWebSearch=()=>{
   const input=document.getElementById('searchInput'),q=(input?.value||'').trim();if(!q)return toast('Type something to search');
   if(navigator.onLine===false||window.klyroOfflineMode)return toast('Internet search is unavailable offline. Your cached Klyro search still works.');
-  const frame=document.getElementById('klyroWebSearchFrame');if(frame&&frame.dataset.query!==q){frame.dataset.query=q;frame.src='https://www.google.com/search?igu=1&q='+encodeURIComponent(q);}
   window.showKlyroSearchMode('web');
 };
 window.clearKlyroSearch=()=>{
