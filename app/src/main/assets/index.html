@@ -1009,7 +1009,7 @@ button img{pointer-events:none}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,addDoc,getDocs,getDoc,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,addDoc,setDoc,getDocs,getDoc,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBKbV1KrJM8sjiRu87usgVlCbsDoXBxDSA",authDomain:"mytube-64f4b.firebaseapp.com",projectId:"mytube-64f4b",storageBucket:"mytube-64f4b.firebasestorage.app",messagingSenderId:"847617014950",appId:"1:847617014950:web:d60f6b927ba0b81ef50867"};
 const app=initializeApp(firebaseConfig);
@@ -2784,9 +2784,15 @@ window.uploadVideo=async()=>{
     if(!title)title=caption.slice(0,80);
 
     if(!file)return toast("Video select karo!");
+    if(navigator.onLine===false||window.klyroOfflineMode){saveKlyroUploadDraft();return toast('You are offline. Your caption details are saved; reconnect and reselect your media to retry.');}
     let btn=document.getElementById('uploadBtn');
+    if(btn.disabled)return;
     btn.innerText='Uploading... (wait)';btn.disabled=true;
+    const pendingPostKey='klyro_pending_post_'+currentUser.uid;
+    let postId='';
     try{
+        postId=localStorage.getItem(pendingPostKey)||'';
+        if(!/^[A-Za-z0-9_-]{16,80}$/.test(postId)){postId=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));localStorage.setItem(pendingPostKey,postId);}
         setUploadProgress('post','Uploading '+(mediaKind==='image'?'photo':'video')+'…',0);
         let uploadResource=mediaKind==='image'?'image':'video';
         let d=await uploadToCloudinary(file,uploadResource,pct=>setUploadProgress('post','Uploading '+(mediaKind==='image'?'photo':'video')+'…',pct));
@@ -2801,7 +2807,7 @@ window.uploadVideo=async()=>{
         if(coverFile){
             const cd=await uploadToCloudinary(coverFile,'image',pct=>setUploadProgress('post','Uploading cover image…',pct));coverUrl=cd.secure_url;
         }
-        await addDoc(collection(db,"videos"),{
+        await setDoc(doc(db,"videos",postId),{
             title:finalTitle,caption,mentions,hashtags,
             url:d.secure_url,mediaKind,
             thumb:coverUrl||(mediaKind==='image'?d.secure_url:getCloudinaryThumb(d.secure_url)),
@@ -2809,6 +2815,7 @@ window.uploadVideo=async()=>{
             type,category:cat,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,
             likes:0,views:0,created:Date.now()
         });
+        localStorage.removeItem(pendingPostKey);
         window.clearKlyroUploadDraft?.();
         await notifyMentionedCreators(mentions);
         awardCoins(10);
@@ -2819,8 +2826,11 @@ window.uploadVideo=async()=>{
         document.getElementById('vMusicFile').value='';clearCreatorAudioPreview();document.getElementById('vCoverFile').value='';document.getElementById('vFile').value='';
         document.getElementById('previewBox').style.display='none';document.getElementById('previewMeta').style.display='none';document.getElementById('previewImg').style.display='none';document.getElementById('previewVid').style.display='none';if(window.previewMediaObjectUrl){URL.revokeObjectURL(window.previewMediaObjectUrl);window.previewMediaObjectUrl='';}
         loadVideos();
-    }catch(e){toast("Error: "+e.message);}
-    btn.innerText='Upload';btn.disabled=false;resetUploadProgress('post');
+    }catch(e){
+        saveKlyroUploadDraft();
+        toast("Upload did not finish: "+(e.message||'network error')+". Your details are saved. Reconnect and retry; Klyro will reuse the same post ID to prevent duplicate posts.");
+    }
+    btn.innerText='Retry upload';btn.disabled=false;resetUploadProgress('post');
 };
 
 // ===== COINS =====
