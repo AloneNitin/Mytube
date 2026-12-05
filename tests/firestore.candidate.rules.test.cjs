@@ -740,4 +740,21 @@ describe("Isolated candidate rules: calls", () => {
       to: "mallory", status: "rejected"
     }));
   });
+
+  it("denies client reads and writes to trusted relationship projections and summaries", async () => {
+    const owner = env.authenticatedContext("alice").firestore();
+    const follower = env.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(owner, "relationship_views/alice/followers/bob")));
+    await assertFails(getDoc(doc(follower, "relationship_views/alice/followers/bob")));
+    await assertFails(setDoc(doc(owner, "relationship_views/alice/followers/bob"), {
+      uid: "bob"
+    }));
+    await assertFails(setDoc(doc(owner, "relationship_views/alice/summary"), {
+      followers: 999999, following: 0
+    }));
+    await assertFails(updateDoc(doc(owner, "relationship_views/alice/summary"), {
+      followers: 999999
+    }));
+  });
+
 });
