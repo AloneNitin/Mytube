@@ -1783,9 +1783,30 @@ function feedRelevanceScore(v){
     const preference=getFeedPreferenceKeys(v).reduce((sum,key)=>sum+(Number(prefs[key])||0)*(key.startsWith('creator:')?5:3),0);
     return freshness+views+likes+followed+own+watched+preference;
 }
+function rankKlyroForYouFeed(items){
+    const remaining=items.map((v,index)=>({v,index,base:feedRelevanceScore(v)}));
+    const ranked=[],creatorCounts=new Map(),topicCounts=new Map();
+    while(remaining.length){
+        let bestAt=0,bestScore=-Infinity;
+        for(let i=0;i<remaining.length;i++){
+            const item=remaining[i],owner=videoOwnerUid(item.v)||'unknown';
+            const creatorPenalty=(creatorCounts.get(owner)||0)*15;
+            const keys=getFeedPreferenceKeys(item.v).filter(k=>k.startsWith('tag:'));
+            const repetition=keys.reduce((n,k)=>n+(topicCounts.get(k)||0),0);
+            const views=Math.max(0,Number(item.v.views)||0),likes=Math.max(0,Number(item.v.likes)||0);
+            const discoveryBoost=Math.max(0,8-Math.log1p(views)*1.5-Math.log1p(likes))*0.8;
+            const score=item.base-creatorPenalty-repetition*2+discoveryBoost-(item.index*0.00001);
+            if(score>bestScore){bestScore=score;bestAt=i;}
+        }
+        const chosen=remaining.splice(bestAt,1)[0],owner=videoOwnerUid(chosen.v)||'unknown';
+        ranked.push(chosen.v);creatorCounts.set(owner,(creatorCounts.get(owner)||0)+1);
+        getFeedPreferenceKeys(chosen.v).filter(k=>k.startsWith('tag:')).forEach(k=>topicCounts.set(k,(topicCounts.get(k)||0)+1));
+    }
+    return ranked;
+}
 function renderFeed(vidsToRender){
     let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||v.type==='post'||!v.type)).filter(canViewerSeeVideo);
-    if(!vidsToRender&&currentFeedTab==='foryou')vids=vids.slice().sort((a,b)=>feedRelevanceScore(b)-feedRelevanceScore(a));
+    if(!vidsToRender&&currentFeedTab==='foryou')vids=rankKlyroForYouFeed(vids);
     else if(!vidsToRender&&currentFeedTab==='latest')vids=vids.slice().sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
     if(vids.length===0)html='<div class="feed-empty"><div class="feed-empty-icon">✨</div><b>Your next favourite creator is waiting</b><p>Explore topics, watch videos and follow creators to personalise your feed.</p></div>';
     vids.forEach(v=>{
