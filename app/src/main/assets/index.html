@@ -3789,5 +3789,37 @@ window.toggleCameraRecord=async function(){
   window.addEventListener('unhandledrejection',function(){report();});
 })();
 </script>
+
+<script>
+/* Klyro lifecycle guard: persist lightweight work and stop media in background. */
+(function(){
+  let backgroundHandled=false;
+  window.klyroHandleAppBackground=function(){
+    if(backgroundHandled)return;
+    backgroundHandled=true;
+    try{if(typeof saveKlyroUploadDraft==='function')saveKlyroUploadDraft();}catch(e){console.warn('Draft checkpoint skipped',e);}
+    try{if(typeof flushCoinsToServer==='function')flushCoinsToServer();}catch(e){console.warn('Pending coin sync deferred',e);}
+    try{if(typeof pruneLocalStorage==='function')pruneLocalStorage();}catch(e){}
+    document.querySelectorAll('video,audio').forEach(function(media){
+      if(media.closest('.call-overlay.open'))return;
+      try{media.pause();}catch(e){}
+    });
+    document.documentElement.classList.add('klyro-app-background');
+  };
+  window.klyroHandleAppForeground=function(){
+    backgroundHandled=false;
+    document.documentElement.classList.remove('klyro-app-background');
+    try{if(typeof updateKlyroNetworkNotice==='function')updateKlyroNetworkNotice();}catch(e){}
+    window.dispatchEvent(new Event('klyro:foreground'));
+    // Deliberately do not autoplay media after returning; user resumes playback.
+  };
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden')window.klyroHandleAppBackground();
+    else window.klyroHandleAppForeground();
+  });
+  window.addEventListener('pagehide',window.klyroHandleAppBackground);
+  window.addEventListener('pageshow',window.klyroHandleAppForeground);
+})();
+</script>
 </body>
 </html>
