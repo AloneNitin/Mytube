@@ -112,3 +112,12 @@ The current app stores and directly renders Cloudinary `secure_url` values. Fire
 - Android Build #165 passed on commit `87ff683a`, which also records the creator-scoped feed/story migration plan in `docs/FIRESTORE_CLIENT_MIGRATION_MAP.md`.
 - These are candidate emulator tests and Android CI compilation results only. No production Firebase rules were deployed or changed, and the actual app client has not yet been migrated to the new query/schema contract.
 - **Production decision remains HOLD.** Continue coordinated client migration, media-delivery privacy design, social-graph policy review, trusted operations, and physical Android testing before preparing a production rules replacement.
+
+
+### DM payload compatibility checkpoint and latest Android CI (2026-12-05)
+
+- Android Build #168 passed on commit `69d94dd5`; Android Builds #166 and #167 also passed on commits `ea8fb48f` and `9bfdd43b`.
+- The DM payload compatibility review is recorded in `docs/FIRESTORE_MESSAGE_PAYLOAD_INVENTORY_2026-12-05.md`. It confirms the current client payload shapes for text, image, voice, video-share, story-reply, call-history, and request marker messages.
+- The review identifies remaining candidate-rule gaps: unvalidated `replyTo` map shape and relationship, unbounded text/URL lengths, unconstrained reactions, type-inappropriate optional fields, and client-created request markers.
+- No client message code or production Firestore rules were changed. This is an audit checkpoint, not a completed DM migration.
+- **Production decision remains HOLD.** Add allow/deny emulator tests for the identified malformed payloads and coordinate any schema change with the app before considering deployment.
