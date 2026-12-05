@@ -1721,6 +1721,31 @@ function postActionsHTML(v){
         ${isOwner?`<button onclick="deleteVideo('${idJs}')">${IC.trash}</button>`:''}`;
 }
 
+let klyroFeedPrefsCache={uid:null,values:{}};
+function getKlyroFeedPrefs(){
+    const uid=currentUser?.uid||'guest';
+    if(klyroFeedPrefsCache.uid!==uid){
+        let values={};try{values=JSON.parse(localStorage.getItem('klyro_feed_prefs_'+uid)||'{}')||{};}catch(e){}
+        klyroFeedPrefsCache={uid,values};
+    }
+    return klyroFeedPrefsCache.values;
+}
+function getFeedPreferenceKeys(v){
+    const text=[v?.title,v?.caption,v?.description].filter(Boolean).join(' ').toLowerCase();
+    const tags=[...new Set((text.match(/#([a-z0-9_]{2,30})/g)||[]).map(x=>'tag:'+x.slice(1)))].slice(0,8);
+    const owner=videoOwnerUid(v);
+    if(owner)tags.push('creator:'+owner);
+    return tags;
+}
+function tuneFeedForPost(id,direction){
+    const v=allVideos.find(x=>String(x.id)===String(id));if(!v)return;
+    const prefs=getKlyroFeedPrefs(),step=direction>0?1:-1;
+    getFeedPreferenceKeys(v).forEach(key=>{prefs[key]=Math.max(-3,Math.min(3,(Number(prefs[key])||0)+step));});
+    try{localStorage.setItem('klyro_feed_prefs_'+(currentUser?.uid||'guest'),JSON.stringify(prefs));}catch(e){toast('Could not save feed preference on this device.');return;}
+    klyroFeedPrefsCache.values=prefs;
+    toast(direction>0?'Your feed will show more like this.':'Your feed will show less like this.');
+    if(currentFeedTab==='foryou')renderFeed();
+}
 function feedRelevanceScore(v){
     const now=Date.now(),age=Math.max(0,(now-(v.created||now))/3600000);
     const freshness=Math.exp(-age/96)*34;
@@ -1729,7 +1754,9 @@ function feedRelevanceScore(v){
     const ownerUid=videoOwnerUid(v),followed=ownerUid&&myFollowingIds.includes(ownerUid)?18:0;
     const own=currentUser&&ownerUid===currentUser.uid?8:0;
     const watched=watchLaterIds.includes(v.id)?-18:0;
-    return freshness+views+likes+followed+own+watched;
+    const prefs=getKlyroFeedPrefs();
+    const preference=getFeedPreferenceKeys(v).reduce((sum,key)=>sum+(Number(prefs[key])||0)*(key.startsWith('creator:')?5:3),0);
+    return freshness+views+likes+followed+own+watched+preference;
 }
 function renderFeed(vidsToRender){
     let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||v.type==='post'||!v.type)).filter(canViewerSeeVideo);
@@ -1743,7 +1770,7 @@ function renderFeed(vidsToRender){
         let picH=esc(v.ownerPic||'https://i.pravatar.cc/100'),thH=esc(th||''),urlH=esc(v.url||''),oH=esc(v.owner||'User'),timeH=esc(timeAgo);
         let verified=allUsers.find(u=>u.uid===videoOwnerUid(v))?.verified===true;
         let titleH=renderCaption([v.title,v.caption].filter(Boolean).join(' '));
-        html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="hideCreator('${escAttrJs(videoOwnerUid(v)||"")}')" aria-label="Hide creator" title="Hide creator">•••</button></div><div class="post-video-wrap mt-media">${v.mediaKind==='image'?'<img src="'+urlH+'" alt="'+esc(v.title||'Klyro photo post')+'" loading="lazy" onclick="incrementView(\''+idJs+'\')" style="display:block;width:100%;max-height:620px;object-fit:contain;background:#111">':'<video src="'+urlH+'" '+(thH?'poster="'+thH+'"':'')+' preload="none" controls playsinline data-vid="'+idJs+'" onplay="incrementView(\''+idJs+'\')"></video><div class="mt-media-label">▶ KLYRO '+(v.type==='short'?'REEL':'VIDEO')+'</div>'}</div></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div>${v.mentions?`<div class="mt-post-mentions" style="padding:0 12px 6px;font-size:13px">${renderMentionTags(v.mentions)}</div>`:""}${v.musicUrl?`<div class="mt-post-audio" style="padding:8px 12px 4px"><small style="display:block;margin-bottom:5px;color:var(--muted,#777)">♫ ${esc(v.musicName||"Creator audio")}</small><audio controls preload="none" src="${esc(v.musicUrl)}" style="width:100%;height:38px"></audio></div>`:""}<div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
+        html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="hideCreator('${escAttrJs(videoOwnerUid(v)||"")}')" aria-label="Hide creator" title="Hide creator">•••</button></div><div class="post-video-wrap mt-media">${v.mediaKind==='image'?'<img src="'+urlH+'" alt="'+esc(v.title||'Klyro photo post')+'" loading="lazy" onclick="incrementView(\''+idJs+'\')" style="display:block;width:100%;max-height:620px;object-fit:contain;background:#111">':'<video src="'+urlH+'" '+(thH?'poster="'+thH+'"':'')+' preload="none" controls playsinline data-vid="'+idJs+'" onplay="incrementView(\''+idJs+'\')"></video><div class="mt-media-label">▶ KLYRO '+(v.type==='short'?'REEL':'VIDEO')+'</div>'}</div></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="klyro-feed-feedback" style="display:flex;gap:8px;padding:4px 12px 9px;flex-wrap:wrap"><button type="button" onclick="tuneFeedForPost('${idJs}',1)" aria-label="Show me more posts like this" style="font-size:11px;padding:6px 10px;border:1px solid #dfe3ef;border-radius:20px;color:#53617c">＋ More like this</button><button type="button" onclick="tuneFeedForPost('${idJs}',-1)" aria-label="Show me fewer posts like this" style="font-size:11px;padding:6px 10px;border:1px solid #dfe3ef;border-radius:20px;color:#53617c">− Show less</button></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div>${v.mentions?`<div class="mt-post-mentions" style="padding:0 12px 6px;font-size:13px">${renderMentionTags(v.mentions)}</div>`:""}${v.musicUrl?`<div class="mt-post-audio" style="padding:8px 12px 4px"><small style="display:block;margin-bottom:5px;color:var(--muted,#777)">♫ ${esc(v.musicName||"Creator audio")}</small><audio controls preload="none" src="${esc(v.musicUrl)}" style="width:100%;height:38px"></audio></div>`:""}<div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
     });
     document.getElementById('postsContainer').innerHTML=html;
 }
