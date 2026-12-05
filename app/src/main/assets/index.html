@@ -866,6 +866,7 @@ button img{pointer-events:none}
         <label style="display:block;padding:20px;background:#fafafa;border:2px dashed #dbdbdb;border-radius:8px;text-align:center;margin-bottom:10px;cursor:pointer">
             📸 Select Image/Video <input type="file" id="sFile" accept="image/*,video/*" hidden>
         </label>
+        <textarea id="sCaption" rows="2" maxlength="300" placeholder="Add a story caption…" style="width:100%;padding:11px;margin:0 0 10px;border:1px solid #dbdbdb;border-radius:12px;resize:vertical"></textarea>
         <button class="auth-btn" onclick="uploadStory()">Upload Story</button>
     </div>
 </div>
@@ -2138,6 +2139,7 @@ function renderStoryViewer(){
     } else {
         content.innerHTML=`<img src="${urlH}" style="max-width:100%;max-height:100%;object-fit:contain">`;
     }
+    if(st.caption){content.insertAdjacentHTML('beforeend',`<div class="sv-caption" style="position:absolute;left:16px;right:16px;bottom:24px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.48);color:#fff;font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere">${esc(st.caption)}</div>`);}
     document.getElementById('svDeleteBtn').style.display=(currentUser && st.ownerUid===currentUser.uid)?'block':'none';
     const ab=document.getElementById('svArchiveBtn');if(ab){ab.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';ab.innerText=st.archived===true?'↩️':'📦';ab.title=st.archived===true?'Restore story':'Archive story';}
     const hb=document.getElementById('svHighlightBtn');if(hb){hb.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';hb.innerText=st.highlighted===true?'★':'☆';hb.title=st.highlighted===true?'Remove from Highlights':'Add to Highlights';}
@@ -2288,10 +2290,10 @@ window.uploadStory=async()=>{
         let d=await r.json();
         if(!d.secure_url)throw new Error('Upload failed');
         let type=f.type.startsWith('video')?'video':'image';
-        await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created:Date.now(),visibility:(document.getElementById('storyVisibility')?.value||'public'),closeFriendsUids:(document.getElementById('storyVisibility')?.value==='closeFriends'?(allUsers.find(u=>u.uid===currentUser.uid)?.closeFriendsUids||[]):[])});
+        await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,caption:(document.getElementById('sCaption')?.value||'').trim().slice(0,300),owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created:Date.now(),visibility:(document.getElementById('storyVisibility')?.value||'public'),closeFriendsUids:(document.getElementById('storyVisibility')?.value==='closeFriends'?(allUsers.find(u=>u.uid===currentUser.uid)?.closeFriendsUids||[]):[])});
         toast("Story upload ho gayi! 📸");
         closeStoryUpload();
-        document.getElementById('sFile').value='';
+        document.getElementById('sFile').value='';if(document.getElementById('sCaption'))document.getElementById('sCaption').value='';
         loadStories();
     }catch(e){toast("Error: "+e.message);}
     btn.innerText='Upload Story';btn.disabled=false;
