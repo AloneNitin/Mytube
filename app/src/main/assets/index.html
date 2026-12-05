@@ -1910,7 +1910,11 @@ window.refreshKlyroDownloads=function(){
   }).join('');
  }catch(e){root.innerHTML='<div class="download-empty">Could not read downloads. Reopen this screen and try again.</div>';console.warn('Klyro downloads list failed',e);}
 };
-window.openKlyroDownload=function(id){if(window.KlyroDownloads?.openDownload)window.KlyroDownloads.openDownload(String(id));};
+window.openKlyroDownload=function(id){
+ if(window.KlyroDownloads?.playDownload){window.KlyroDownloads.playDownload(String(id));return;}
+ if(window.KlyroDownloads?.openDownload){window.KlyroDownloads.openDownload(String(id));return;}
+ toast('Offline playback is available in the Android app.');
+};
 window.removeKlyroDownload=function(id){if(window.KlyroDownloads?.removeDownload)window.KlyroDownloads.removeDownload(String(id));};
 window.downloadKlyroMedia=(id)=>{const v=allVideos.find(item=>item.id===id);if(!v||!v.url)return toast('Media is unavailable');if(window.klyroOfflineMode||navigator.onLine===false)return toast('Connect to the internet to download this media');if(!window.KlyroDownloads||typeof window.KlyroDownloads.saveMedia!=='function')return toast('Downloads are available in the Android app');window.KlyroDownloads.saveMedia(v.url,(v.title||'Klyro_media').slice(0,70));};
 function renderFeed(vidsToRender){
