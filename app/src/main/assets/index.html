@@ -2790,9 +2790,17 @@ window.uploadVideo=async()=>{
     btn.innerText='Uploading... (wait)';btn.disabled=true;
     const pendingPostKey='klyro_pending_post_'+currentUser.uid;
     let postId='';
+    let uploadSucceeded=false;
     try{
         postId=localStorage.getItem(pendingPostKey)||'';
         if(!/^[A-Za-z0-9_-]{16,80}$/.test(postId)){postId=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));localStorage.setItem(pendingPostKey,postId);}
+        const priorPost=await getDoc(doc(db,"videos",postId));
+        if(priorPost.exists()&&priorPost.data()?.ownerUid===currentUser.uid){
+            localStorage.removeItem(pendingPostKey);window.clearKlyroUploadDraft?.();
+            btn.innerText='Upload';btn.disabled=false;resetUploadProgress('post');
+            toast('This post was already published. No duplicate was created.');
+            closeUpload();return;
+        }
         setUploadProgress('post','Uploading '+(mediaKind==='image'?'photo':'video')+'…',0);
         let uploadResource=mediaKind==='image'?'image':'video';
         let d=await uploadToCloudinary(file,uploadResource,pct=>setUploadProgress('post','Uploading '+(mediaKind==='image'?'photo':'video')+'…',pct));
@@ -2815,6 +2823,7 @@ window.uploadVideo=async()=>{
             type,category:cat,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,
             likes:0,views:0,created:Date.now()
         });
+        uploadSucceeded=true;
         localStorage.removeItem(pendingPostKey);
         window.clearKlyroUploadDraft?.();
         await notifyMentionedCreators(mentions);
@@ -2830,7 +2839,7 @@ window.uploadVideo=async()=>{
         saveKlyroUploadDraft();
         toast("Upload did not finish: "+(e.message||'network error')+". Your details are saved. Reconnect and retry; Klyro will reuse the same post ID to prevent duplicate posts.");
     }
-    btn.innerText='Retry upload';btn.disabled=false;resetUploadProgress('post');
+    btn.innerText=uploadSucceeded?'Upload':'Retry upload';btn.disabled=false;resetUploadProgress('post');
 };
 
 // ===== COINS =====
