@@ -78,6 +78,21 @@ class MainActivity : ComponentActivity() {
     private inner class DownloadsBridge {
         private val prefs get() = getSharedPreferences("klyro_downloads", MODE_PRIVATE)
         @JavascriptInterface
+        fun openLocalVideoPicker() {
+            runOnUiThread {
+                try {
+                    localVideoPicker.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "video/*"
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    })
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not open videos on this device.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun saveMedia(rawUrl: String, rawName: String) {
             runOnUiThread {
                 try {
@@ -445,6 +460,14 @@ class MainActivity : ComponentActivity() {
         fileCallback = null
     }
 
+    private val localVideoPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri = result.data?.data
+            if (uri != null) showOfflinePlayer(uri)
+            else Toast.makeText(this, "No video was selected.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private val mediaPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val request = pendingWebPermission ?: return@registerForActivityResult
         val allowed = grants.values.all { it }
@@ -461,6 +484,7 @@ class MainActivity : ComponentActivity() {
         webView = WebView(this)
         rootLayout.addView(webView, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootLayout)
+        handleIncomingVideoIntent(intent)
         webView.addJavascriptInterface(AdsBridge(), "AndroidAds")
         webView.addJavascriptInterface(TranslateBridge(), "KlyroTranslate")
         webView.addJavascriptInterface(DownloadsBridge(), "KlyroDownloads")
@@ -602,6 +626,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+    }
+
+    private fun handleIncomingVideoIntent(incoming: Intent?) {
+        if (incoming?.action != Intent.ACTION_VIEW) return
+        val uri = incoming.data ?: return
+        if (incoming.type?.startsWith("video/") != true && contentResolver.getType(uri)?.startsWith("video/") != true) return
+        try {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: Exception) {
+            // Many file managers grant temporary read access only; that is enough for this playback session.
+        }
+        showOfflinePlayer(uri)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingVideoIntent(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
