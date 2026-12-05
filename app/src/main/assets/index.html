@@ -437,6 +437,26 @@ button img{pointer-events:none}
 
 /* Network status notice */
 #klyroNetworkNotice{position:fixed;top:0;left:0;right:0;z-index:100000;padding:11px 16px;text-align:center;font-size:13px;font-weight:600;background:#7f1d1d;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none}#klyroNetworkNotice.is-online{background:#166534}#klyroNetworkNotice button{margin-left:10px;color:inherit;text-decoration:underline;font-weight:700}
+
+/* Klyro visual refresh: settings, creation and story surfaces */
+#settingsSheet{background:rgba(10,12,20,.48);backdrop-filter:blur(8px)}
+#settingsSheet .sheet-content.insta-settings{padding:8px 16px 30px;background:var(--card-bg,#fff);}
+#settingsSheet .sheet-header{font-size:19px;font-weight:800;padding:20px 18px 15px;background:var(--card-bg,#fff);border-bottom:1px solid var(--mt-line,#ececf1);}
+#settingsSheet .settings-section-title{font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:#8b8b98;padding:22px 4px 8px;}
+#settingsSheet .settings-row{min-height:58px;margin:5px 0;padding:12px 13px;border:1px solid var(--mt-line,#ececf1);border-radius:15px;background:var(--card-bg,#fff);gap:13px;transition:transform .16s,box-shadow .16s;}
+#settingsSheet .settings-row:active{transform:scale(.985);box-shadow:0 4px 14px rgba(20,20,40,.08)}
+#settingsSheet .settings-row .ico{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:rgba(131,58,180,.09);font-size:18px;}
+#settingsSheet .settings-label{font-weight:650;letter-spacing:-.15px;flex:1}
+#settingsSheet .settings-chevron{font-size:23px;color:#a1a1aa}
+#settingsSheet .language-setting select{max-width:125px;border:1px solid var(--mt-line,#ddd);border-radius:10px;padding:8px;background:var(--card-bg,#fff);color:inherit}
+#settingsSheet .logout-setting{border-color:rgba(220,38,38,.18)}
+#settingsSheet .danger-setting{color:#dc2626;border-color:rgba(220,38,38,.22)}
+#creatorInsightsPanel{margin:12px 0!important}
+#uploadChoice .sheet-content button{border-radius:16px!important;padding:19px!important;font-weight:700!important;box-shadow:0 3px 14px rgba(0,0,0,.045);transition:transform .16s,box-shadow .16s}
+#uploadChoice .sheet-content button:active{transform:scale(.98)}
+#svOwnerPic,#svOwnerName{cursor:pointer}
+#svOwnerPic{outline:2px solid #fff;outline-offset:2px}
+#storyViewer .story-owner-hit{cursor:pointer;min-width:0}
 </style>
 </head>
 <body>
@@ -577,7 +597,7 @@ button img{pointer-events:none}
 <div class="settings-row" onclick="openEditProfile();closeSettings()"><span class="ico">✏️</span><span class="settings-label">Edit profile</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="openCoinPage();closeSettings()"><span class="ico">🪙</span><span class="settings-label">Coins and rewards</span><span class="settings-chevron">›</span></div>
-<div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
+<div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">Creator tools</div><div class="settings-row" onclick="openCreatorInsightsFromSettings()"><span class="ico">📊</span><span class="settings-label">Creator insights</span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
 <div class="settings-row" onclick="closeSettings();openSavedPage()"><span class="ico">🔖</span><span class="settings-label">Saved</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openWatchLater()"><span class="ico">⏰</span><span class="settings-label">Watch later</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="closeSettings();openTrending()"><span class="ico">🔥</span><span class="settings-label">Trending</span><span class="settings-chevron">›</span></div>
@@ -1838,7 +1858,7 @@ function renderCreatorInsights(uid){
       ${topReel?`<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border-color,#e5e7eb);font-size:12px"><span style="opacity:.7">🎬 Top-performing Reel</span><div style="font-weight:700;margin-top:4px;overflow-wrap:anywhere">${esc(topReel.title||'Untitled')}</div><div style="opacity:.7;margin-top:3px">👁️ ${(Number(topReel.views)||0).toLocaleString()} views · ❤️ ${(Number(topReel.likes)||0).toLocaleString()} likes</div></div>`:''}
       ${top?`<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border-color,#e5e7eb);font-size:12px"><span style="opacity:.7">🏆 Most-viewed post</span><div style="font-weight:700;margin-top:4px;overflow-wrap:anywhere">${esc(top.title||'Untitled')}</div><div style="opacity:.7;margin-top:3px">👁️ ${(Number(top.views)||0).toLocaleString()} views · ❤️ ${(Number(top.likes)||0).toLocaleString()} likes</div></div>`:''}
     </section>`;
-    grid.insertAdjacentHTML('beforebegin',panelHtml);
+    const settingsContent=document.querySelector('#settingsSheet .insta-settings');\n    if(settingsContent){let host=document.getElementById('creatorInsightsSettings');if(!host){host=document.createElement('div');host.id='creatorInsightsSettings';settingsContent.appendChild(host);}host.innerHTML=panelHtml;}\n    grid.insertAdjacentHTML('beforebegin','');
 }
 
 function renderProfileGrid(name){
@@ -2074,12 +2094,16 @@ window.openStoryViewer=(groupIdx)=>{
     document.getElementById('storyViewer').classList.add('open');
     renderStoryViewer();
 };
+window.openStoryCreatorProfile=()=>{const g=storyGroups[currentGroupIdx];if(!g)return;const uid=g.ownerUid;const u=allUsers.find(x=>uid&&x.uid===uid)||allUsers.find(x=>x.name===g.owner);if(!u){toast('Creator profile is not available');return;}if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}const video=document.getElementById('svVideo');if(video)video.pause();closeStoryViewer();showProfileData(u.name||g.owner,u.pic||g.ownerPic||'',u.bio||'',u.username||u.name||g.owner,!!(currentUser&&u.uid===currentUser.uid),u.uid||'');};
 function renderStoryViewer(){
     let g=storyGroups[currentGroupIdx];
     if(!g||!g.stories[currentStoryIdx]){closeStoryViewer();return;}
     let st=g.stories[currentStoryIdx];
-    document.getElementById('svOwnerPic').src=g.ownerPic||'https://i.pravatar.cc/100';
-    document.getElementById('svOwnerName').innerText=g.owner||'User';
+    const ownerPic=document.getElementById('svOwnerPic'),ownerName=document.getElementById('svOwnerName');
+    ownerPic.src=g.ownerPic||'https://i.pravatar.cc/100';
+    ownerName.innerText=g.owner||'User';
+    ownerPic.onclick=openStoryCreatorProfile;ownerName.onclick=openStoryCreatorProfile;
+    ownerPic.title='View creator profile';ownerName.title='View creator profile';
     let timeAgo=st.created?Math.round((Date.now()-st.created)/3600000)+'h':'now';
     document.getElementById('svTime').innerText=timeAgo;
     let pb=document.getElementById('svProgressBars');
@@ -2293,7 +2317,7 @@ window.saveProfile=async()=>{
     }catch(e){toast("Error: "+e.message);}
 };
 window.openSettings=()=>{if(!currentUser)return toast("Login karo!");document.getElementById('settingsSheet').classList.add('open');};
-window.closeSettings=()=>document.getElementById('settingsSheet').classList.remove('open');
+window.closeSettings=()=>document.getElementById('settingsSheet').classList.remove('open');\nwindow.openCreatorInsightsFromSettings=()=>{if(!currentUser)return toast('Please sign in');const host=document.getElementById('creatorInsightsSettings');if(host&&host.querySelector('#creatorInsightsPanel')){host.scrollIntoView({behavior:'smooth',block:'center'});return;}renderCreatorInsights(currentUser.uid);const panel=document.getElementById('creatorInsightsPanel');if(panel){const target=document.getElementById('creatorInsightsSettings');if(target)target.appendChild(panel);panel.scrollIntoView({behavior:'smooth',block:'center'});}};
 const MT_LANG='mytube_app_language';const MT_DICT={hi:{'Your account':'आपका अकाउंट','Edit profile':'प्रोफ़ाइल संपादित करें','Invite friends and earn':'दोस्तों को आमंत्रित करें और कमाएँ','Coins and rewards':'कॉइन और पुरस्कार','Saved':'सेव किए गए','Watch later':'बाद में देखें','Trending':'ट्रेंडिंग','Status maker':'स्टेटस मेकर','Blocked accounts':'ब्लॉक किए गए अकाउंट','App preferences':'ऐप प्राथमिकताएँ','App language':'ऐप की भाषा','Account actions':'अकाउंट विकल्प','Log out':'लॉग आउट','Delete account':'अकाउंट हटाएँ','Settings and activity':'सेटिंग्स और गतिविधि','For You':'आपके लिए','Following':'फ़ॉलो कर रहे हैं'},pa:{'Your account':'ਤੁਹਾਡਾ ਖਾਤਾ','Edit profile':'ਪ੍ਰੋਫ਼ਾਈਲ ਸੋਧੋ','Invite friends and earn':'ਦੋਸਤਾਂ ਨੂੰ ਸੱਦਾ ਦਿਓ ਅਤੇ ਕਮਾਓ','Coins and rewards':'ਸਿੱਕੇ ਅਤੇ ਇਨਾਮ','Saved':'ਸੇਵ ਕੀਤੇ','Watch later':'ਬਾਅਦ ਵਿੱਚ ਦੇਖੋ','Trending':'ਟ੍ਰੈਂਡਿੰਗ','Status maker':'ਸਟੇਟਸ ਮੇਕਰ','Blocked accounts':'ਬਲੌਕ ਕੀਤੇ ਖਾਤੇ','App preferences':'ਐਪ ਤਰਜੀਹਾਂ','App language':'ਐਪ ਦੀ ਭਾਸ਼ਾ','Account actions':'ਖਾਤਾ ਕਾਰਵਾਈਆਂ','Log out':'ਲੌਗ ਆਉਟ','Delete account':'ਖਾਤਾ ਮਿਟਾਓ','Settings and activity':'ਸੈਟਿੰਗਾਂ ਅਤੇ ਸਰਗਰਮੀ','For You':'ਤੁਹਾਡੇ ਲਈ','Following':'ਫਾਲੋ ਕਰ ਰਹੇ ਹੋ'}};function applyMTLang(c){let d=MT_DICT[c]||{};document.documentElement.lang=c;document.querySelectorAll('#settingsSheet .settings-section-title,#settingsSheet .settings-label').forEach(e=>{let k=e.dataset.mtOriginal||e.textContent.trim();e.dataset.mtOriginal=k;e.textContent=d[k]||k;});['tabForYou','tabFollowing'].forEach(id=>{let e=document.getElementById(id),k=id==='tabForYou'?'For You':'Following';if(e)e.textContent=d[k]||k;});let h=document.querySelector('#settingsSheet .sheet-header');if(h)h.childNodes[0].textContent=(d['Settings and activity']||'Settings and activity')+' ';let sel=document.getElementById('appLanguage');if(sel&&sel.value!==c)sel.value=c;}window.setAppLanguage=c=>{try{localStorage.setItem(MT_LANG,c)}catch(e){}applyMTLang(c);let n=document.getElementById('languageNote');if(n)n.textContent=['en','hi','pa'].includes(c)?'Language saved. Settings and main feed navigation are translated.':'Preference saved. Full interface translation for this language is not available yet.';if(typeof toast==='function')toast('Language preference saved');};(()=>{let c='en';try{c=localStorage.getItem(MT_LANG)||'en'}catch(e){}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>applyMTLang(c));else applyMTLang(c)})();
 window.doLogout=async()=>{if(confirm('Logout?')){closeSettings();await signOut(auth);}};
 window.deleteAccount=async()=>{
