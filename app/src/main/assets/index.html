@@ -24,6 +24,12 @@ header{background:#fff;padding:10px 16px;border-bottom:1px solid #dbdbdb;positio
 .header-icons button{display:flex;align-items:center;justify-content:center}
 .header-icons img{width:28px;height:28px;border-radius:50%;border:1px solid #dbdbdb}
 .search-bar{width:100%;margin-top:10px;padding:8px 12px;background:#efefef;border-radius:8px;border:none;outline:none;display:none}
+.klyro-search-tools{display:none;background:#fff;border-bottom:1px solid #e8e8e8;padding:9px 12px;gap:8px;align-items:center;overflow-x:auto}
+.klyro-search-tools button{padding:8px 13px;border-radius:20px;background:#f1f3f5;color:#333;font-weight:700;white-space:nowrap}
+.klyro-search-tools button.active{background:#172554;color:#fff}
+#klyroWebSearchPanel{display:none;background:#fff;min-height:55vh;padding:10px}
+#klyroWebSearchFrame{width:100%;height:72vh;border:0;border-radius:10px;background:#f8fafc}
+.klyro-search-note{font-size:12px;color:#667085;padding:7px 4px;line-height:1.4}
 .main-tabs{display:flex;background:#fff;border-bottom:1px solid #dbdbdb;position:sticky;top:56px;z-index:98}
 .main-tab{flex:1;padding:12px;font-weight:bold;color:#8e8e8e;border-bottom:2px solid transparent;background:none;cursor:pointer;text-align:center;font-size:14px}
 .main-tab.active{color:#0095f6;border-bottom-color:#0095f6}
@@ -501,8 +507,10 @@ button img{pointer-events:none}
             <button id="authBtn" onclick="currentUser ? openSettings() : toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
         </div>
     </div>
-    <input type="text" id="searchInput" class="search-bar" placeholder="Search videos, users or #hashtags..." oninput="handleSearch(this.value)">
+    <input type="search" id="searchInput" class="search-bar" placeholder="Search people, posts, Reels, topics or the web..." oninput="handleSearch(this.value)" onkeydown="if(event.key===&quot;Enter&quot;){event.preventDefault();openKlyroWebSearch()}">
 </header>
+<div id="klyroSearchTools" class="klyro-search-tools"><button id="klyroSearchLocalTab" class="active" onclick="showKlyroSearchMode(&quot;local&quot;)">Klyro</button><button id="klyroSearchWebTab" onclick="showKlyroSearchMode(&quot;web&quot;)">Internet</button><button onclick="clearKlyroSearch()">Clear</button></div>
+<div id="klyroWebSearchPanel"><div class="klyro-search-note">Web results are provided by Google Search and may use its own privacy and content policies. Internet search requires a connection.</div><iframe id="klyroWebSearchFrame" title="Internet search results" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
 
 <div id="authBox" class="auth-container hidden">
     <div class="auth-logo">Klyro</div>
@@ -1894,13 +1902,39 @@ function renderShorts(){
     if(shortsList.length>0){el.style.display='block';cont.innerHTML=shortsList.map((v,i)=>{let th=getThumb(v);let idJs=escAttrJs(v.id||'');let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'');return`<div style="min-width:120px;height:200px;border-radius:12px;overflow:hidden;background:#000;position:relative" onclick="openShortsPlayer(${i})"><video src="${urlH}" ${thH?`poster="${thH}"`:''} muted preload="none" data-vid="${idJs}" style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;bottom:0;left:0;right:0;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,0.8));color:#fff;font-size:12px"><b>${tH}</b><br><small>❤️ ${esc(v.likes||0)} • 👁️ ${esc(v.views||0)}</small></div></div>`;}).join('');}else{el.style.display='none';}
 }
 
+let klyroSearchMode='local',klyroLastSearchQuery='';
+window.showKlyroSearchMode=(mode)=>{
+  klyroSearchMode=mode==='web'?'web':'local';
+  const localTab=document.getElementById('klyroSearchLocalTab'),webTab=document.getElementById('klyroSearchWebTab');
+  const webPanel=document.getElementById('klyroWebSearchPanel'),posts=document.getElementById('postsContainer');
+  if(localTab)localTab.classList.toggle('active',klyroSearchMode==='local');if(webTab)webTab.classList.toggle('active',klyroSearchMode==='web');
+  if(webPanel)webPanel.style.display=klyroSearchMode==='web'?'block':'none';if(posts)posts.style.display=klyroSearchMode==='web'?'none':'block';
+  if(klyroSearchMode==='web')window.openKlyroWebSearch();
+};
+window.openKlyroWebSearch=()=>{
+  const input=document.getElementById('searchInput'),q=(input?.value||'').trim();if(!q)return toast('Type something to search');
+  if(navigator.onLine===false||window.klyroOfflineMode)return toast('Internet search is unavailable offline. Your cached Klyro search still works.');
+  const frame=document.getElementById('klyroWebSearchFrame');if(frame&&frame.dataset.query!==q){frame.dataset.query=q;frame.src='https://www.google.com/search?igu=1&q='+encodeURIComponent(q);}
+  window.showKlyroSearchMode('web');
+};
+window.clearKlyroSearch=()=>{
+  const input=document.getElementById('searchInput');if(input)input.value='';
+  const tools=document.getElementById('klyroSearchTools');if(tools)tools.style.display='none';
+  const panel=document.getElementById('klyroWebSearchPanel');if(panel)panel.style.display='none';
+  const posts=document.getElementById('postsContainer');if(posts)posts.style.display='block';
+  const stories=document.getElementById('storiesWrap');if(stories)stories.style.display='';
+  const shorts=document.getElementById('shortsWrap');if(shorts)shorts.style.display='';filterByCategory(currentCategory);
+};
 window.handleSearch=(q)=>{
     q=(q||'').toLowerCase().trim();
-    if(!q){filterByCategory(currentCategory);return;}
+    const tools=document.getElementById('klyroSearchTools');if(tools)tools.style.display=q?'flex':'none';
+    const webPanel=document.getElementById('klyroWebSearchPanel');if(webPanel)webPanel.style.display='none';const posts=document.getElementById('postsContainer');if(posts)posts.style.display='block';
+    const localTab=document.getElementById('klyroSearchLocalTab'),webTab=document.getElementById('klyroSearchWebTab');if(localTab)localTab.classList.add('active');if(webTab)webTab.classList.remove('active');klyroSearchMode='local';
+    if(!q){if(tools)tools.style.display='none';filterByCategory(currentCategory);return;}
     document.getElementById('storiesWrap').style.display='none';document.getElementById('shortsWrap').style.display='none';
     let isTag=q.startsWith('#');
     let tagClean=q.replace('#','');
-    let fV=allVideos.filter(v=>canViewerSeeVideo(v)).filter(v=>{let t=((v.title||'')+' '+(v.caption||'')+' '+(v.hashtags||'')).toLowerCase();let o=((v.owner||'')+'').toLowerCase();if(isTag)return t.includes('#'+tagClean)||t.includes(tagClean);return t.includes(q)||o.includes(q);});
+    let fV=allVideos.filter(v=>canViewerSeeVideo(v)).filter(v=>{let t=((v.title||'')+' '+(v.caption||'')+' '+(v.hashtags||'')+' '+(v.category||'')+' '+(v.musicName||'')+' '+(v.owner||'')).toLowerCase();let o=((v.owner||'')+'').toLowerCase();if(isTag)return t.includes('#'+tagClean)||t.includes(tagClean);return t.includes(q)||o.includes(q);});
     let fU=isTag?[]:allUsers.filter(u=>!blockedUids.includes(u.uid||'')&&!hiddenCreatorUids.includes(u.uid||'')&&(((u.name||'')+'').toLowerCase().includes(q)||((u.username||'')+'').toLowerCase().includes(q)));
     let html='';
     if(fU.length>0){html+='<h3 style="padding:10px">Users</h3>';fU.forEach(u=>{let nJs=escAttrJs(u.name||'');let picH=esc(u.pic||'https://i.pravatar.cc/100'),nH=esc(u.name||''),unH=esc(u.username||'');html+=`<div class="msg-user" onclick="openProfile('${nJs}')"><img src="${picH}" loading="lazy"><div><b>${nH}</b><br><small>@${unH}</small></div></div>`;});}
