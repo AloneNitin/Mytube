@@ -41,6 +41,11 @@ import com.google.android.libraries.ads.mobile.sdk.initialization.Initialization
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslatorOptions
+import com.google.mlkit.nl.translate.TranslateLanguage
+import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -61,6 +66,71 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun onContentMilestone() {
             runOnUiThread { showNativeAdIfReady() }
+        }
+    }
+
+    private inner class TranslateBridge {
+        @JavascriptInterface
+        fun translate(text: String, targetTag: String, callbackId: String) {
+            if (text.isBlank() || text.length > 5000 || !callbackId.matches(Regex("[0-9]{1,12}"))) {
+                deliverTranslation(callbackId, null, "Text is empty or too long.")
+                return
+            }
+            val target = TranslateLanguage.fromLanguageTag(targetTag)
+            if (target == null) {
+                deliverTranslation(callbackId, null, "This target language is not supported for on-device translation.")
+                return
+            }
+            val identifier = LanguageIdentification.getClient()
+            identifier.identifyLanguage(text)
+                .addOnSuccessListener { detected ->
+                    identifier.close()
+                    val source = TranslateLanguage.fromLanguageTag(detected)
+                    if (source == null) {
+                        deliverTranslation(callbackId, null, "Could not identify the caption language.")
+                        return@addOnSuccessListener
+                    }
+                    if (source == target) {
+                        deliverTranslation(callbackId, text, null)
+                        return@addOnSuccessListener
+                    }
+                    val options = TranslatorOptions.Builder()
+                        .setSourceLanguage(source)
+                        .setTargetLanguage(target)
+                        .build()
+                    val translator = Translation.getClient(options)
+                    translator.downloadModelIfNeeded()
+                        .addOnSuccessListener {
+                            translator.translate(text)
+                                .addOnSuccessListener { translated ->
+                                    translator.close()
+                                    deliverTranslation(callbackId, translated, null)
+                                }
+                                .addOnFailureListener { error ->
+                                    translator.close()
+                                    deliverTranslation(callbackId, null, error.localizedMessage ?: "Translation failed.")
+                                }
+                        }
+                        .addOnFailureListener { error ->
+                            translator.close()
+                            deliverTranslation(callbackId, null, error.localizedMessage ?: "Could not download the language model.")
+                        }
+                }
+                .addOnFailureListener { error ->
+                    identifier.close()
+                    deliverTranslation(callbackId, null, error.localizedMessage ?: "Language detection failed.")
+                }
+        }
+    }
+
+    private fun deliverTranslation(callbackId: String, translated: String?, error: String?) {
+        if (!callbackId.matches(Regex("[0-9]{1,12}"))) return
+        val result = translated?.let { JSONObject.quote(it) } ?: "null"
+        val failure = error?.let { JSONObject.quote(it) } ?: "null"
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+                webView.evaluateJavascript("window.onKlyroTranslationResult && window.onKlyroTranslationResult($callbackId,$result,$failure)", null)
+            }
         }
     }
 
@@ -230,6 +300,7 @@ class MainActivity : ComponentActivity() {
         rootLayout.addView(webView, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootLayout)
         webView.addJavascriptInterface(AdsBridge(), "AndroidAds")
+        webView.addJavascriptInterface(TranslateBridge(), "KlyroTranslate")
         initializeAds()
 
         val assetLoader = WebViewAssetLoader.Builder()
@@ -377,6 +448,7 @@ class MainActivity : ComponentActivity() {
         nativeAd?.destroy()
         nativeAd = null
         webView.removeJavascriptInterface("AndroidAds")
+        webView.removeJavascriptInterface("KlyroTranslate")
         webView.destroy()
         super.onDestroy()
     }
