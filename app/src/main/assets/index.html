@@ -1697,13 +1697,73 @@ function mergeVideos(fb,bot){
     out.sort((a,b)=>{let aB=a.boostUntil&&a.boostUntil>Date.now(),bB=b.boostUntil&&b.boostUntil>Date.now();if(aB&&!bB)return-1;if(!aB&&bB)return 1;return (b.created||0)-(a.created||0);});
     return out;
 }
+let klyroOfflineMode=false;
+const KLYRO_OFFLINE_FEED_KEY='klyro_offline_feed_v1';
+const KLYRO_UPLOAD_DRAFT_KEY='klyro_upload_draft_v1';
+function saveKlyroOfflineFeed(items){
+    try{
+        const safe=(items||[]).filter(v=>v&&v.id&&v.url).slice(0,24).map(v=>({
+            id:String(v.id),title:String(v.title||'').slice(0,180),caption:String(v.caption||'').slice(0,1200),
+            url:String(v.url||''),thumb:String(v.thumb||'').slice(0,1200),mediaKind:v.mediaKind==='image'?'image':'video',
+            type:String(v.type||'post'),owner:String(v.owner||'').slice(0,80),ownerUid:String(v.ownerUid||''),
+            ownerPic:String(v.ownerPic||'').slice(0,1200),created:Number(v.created)||0,
+            category:String(v.category||'').slice(0,50),hashtags:String(v.hashtags||'').slice(0,300),
+            likes:Number(v.likes)||0,views:Number(v.views)||0,musicName:String(v.musicName||'').slice(0,80)
+        }));
+        localStorage.setItem(KLYRO_OFFLINE_FEED_KEY,JSON.stringify({savedAt:Date.now(),items:safe}));
+    }catch(e){console.warn('Klyro offline feed cache unavailable',e);}
+}
+function loadKlyroOfflineFeed(){
+    try{const data=JSON.parse(localStorage.getItem(KLYRO_OFFLINE_FEED_KEY)||'null');return data&&Array.isArray(data.items)?data.items:[];}catch(e){return[];}
+}
+window.setKlyroOfflineMode=(enabled)=>{
+    klyroOfflineMode=!!enabled;
+    document.body.classList.toggle('klyro-offline-mode',klyroOfflineMode);
+    const notice=document.getElementById('klyroNetworkNoticeText');
+    const action=document.getElementById('klyroOfflineAction');
+    if(notice)notice.textContent=klyroOfflineMode?'Offline Mode is on. Cached posts are available; media playback may need internet.':(navigator.onLine===false?'Connection lost. You can switch to Offline Mode.':'Connection restored.');
+    if(action){action.textContent=klyroOfflineMode?'Exit Offline Mode':'Use Offline Mode';action.style.display='inline-flex';}
+    if(klyroOfflineMode){const cached=loadKlyroOfflineFeed();if(cached.length){allVideos=mergeVideos(cached,allVideos.filter(v=>v.fromBot));renderFeed();renderShorts();}}
+    if(!klyroOfflineMode&&navigator.onLine!==false)loadVideos();
+};
+function updateKlyroNetworkNotice(){
+    const notice=document.getElementById('klyroNetworkNotice'),message=document.getElementById('klyroNetworkNoticeText'),action=document.getElementById('klyroOfflineAction');
+    if(!notice||!message)return;
+    const offline=navigator.onLine===false;
+    notice.style.display=offline||klyroOfflineMode?'flex':'none';
+    message.textContent=klyroOfflineMode?'Offline Mode is on. Cached posts are available; media playback may need internet.':offline?'Connection lost. You can switch to Offline Mode.':'Connection restored.';
+    notice.classList.toggle('is-online',!offline);
+    if(action){action.textContent=klyroOfflineMode?'Exit Offline Mode':'Use Offline Mode';action.style.display=offline||klyroOfflineMode?'inline-flex':'none';}
+}
+function saveKlyroUploadDraft(){
+    const ids=['vTitle','vCaption','vMentions','vHashtags','vCategory','vType'];
+    const draft={savedAt:Date.now()};
+    ids.forEach(id=>{const el=document.getElementById(id);if(el)draft[id]=el.value;});
+    try{localStorage.setItem(KLYRO_UPLOAD_DRAFT_KEY,JSON.stringify(draft));}catch(e){}
+}
+function restoreKlyroUploadDraft(){
+    try{
+        const d=JSON.parse(localStorage.getItem(KLYRO_UPLOAD_DRAFT_KEY)||'null');if(!d)return;
+        ['vTitle','vCaption','vMentions','vHashtags','vCategory','vType'].forEach(id=>{const el=document.getElementById(id);if(el&&d[id]!==undefined&&!el.value)el.value=d[id];});
+    }catch(e){}
+}
+window.clearKlyroUploadDraft=()=>{try{localStorage.removeItem(KLYRO_UPLOAD_DRAFT_KEY);}catch(e){}};
 let _fbVids=[];
 async function loadVideos(){
     document.getElementById('postsContainer').innerHTML='<p style="text-align:center;padding:20px">Loading...</p>';
     try{
         const s=await getDocs(query(collection(db,"videos"),orderBy("created","desc"),limit(30)));
         _fbVids=s.docs.map(d=>({id:d.id,...d.data()}));
-    }catch(e){console.error(e);_fbVids=[];}
+    }catch(e){
+        console.error(e);
+        const cached=loadKlyroOfflineFeed();
+        if(cached.length){
+            _fbVids=cached;
+            klyroOfflineMode=true;
+            updateKlyroNetworkNotice();
+        }else _fbVids=[];
+    }
+    if(_fbVids.length)saveKlyroOfflineFeed(_fbVids);
     allVideos=mergeVideos(_fbVids,allVideos.filter(v=>v.fromBot));
     renderFeed();renderShorts();renderCategories();renderTopicDiscovery();renderTrendingStrip();
     setTimeout(()=>{renderSuggested();fillThumbnails();},800);
@@ -2628,6 +2688,9 @@ window.runKlyroCreatorAssist=()=>{
     if(result){result.style.display='block';result.innerHTML='<b>Suggestions ready</b><div style="margin-top:5px">'+(existing?'Your caption was kept unchanged. ':'A draft caption was added; edit it freely. ')+'Suggested topics: '+tags.join(' ')+'</div><div style="margin-top:5px;color:#73778a">These are lightweight on-device suggestions, not output from a connected generative AI model.</div>';}
     toast('Creator suggestions are ready. Review and edit before posting.');
 };
+document.addEventListener('input',e=>{if(e.target&&['vTitle','vCaption','vMentions','vHashtags'].includes(e.target.id))saveKlyroUploadDraft();});
+document.addEventListener('change',e=>{if(e.target&&['vCategory','vType'].includes(e.target.id))saveKlyroUploadDraft();});
+window.addEventListener('load',()=>{restoreKlyroUploadDraft();updateKlyroNetworkNotice();});
 window.uploadVideo=async()=>{
     if(!currentUser)return toast("Login karo!");
     let title=document.getElementById('vTitle').value.trim();
@@ -2663,6 +2726,7 @@ window.uploadVideo=async()=>{
         if(coverFile){
             const cd=await uploadToCloudinary(coverFile,'image',pct=>setUploadProgress('post','Uploading cover image…',pct));coverUrl=cd.secure_url;
         }
+        window.clearKlyroUploadDraft?.();
         await addDoc(collection(db,"videos"),{
             title:finalTitle,caption,mentions,hashtags,
             url:d.secure_url,mediaKind,
@@ -3508,7 +3572,7 @@ window.toggleCameraRecord=async function(){
   </div>
  </div>
 </div>
-<div id="klyroNetworkNotice" role="status" aria-live="polite"><span id="klyroNetworkNoticeText">You are offline. Some Klyro features may not work.</span><button type="button" id="klyroNetworkNoticeDismiss" aria-label="Dismiss network notice">Dismiss</button></div>
+<div id="klyroNetworkNotice" role="status" aria-live="polite"><span id="klyroNetworkNoticeText">Connection status</span><button type="button" id="klyroOfflineAction" onclick="setKlyroOfflineMode(!klyroOfflineMode)" style="display:none;border-radius:18px;padding:7px 10px;background:#fff;color:#1d4ed8;font-weight:800;white-space:nowrap">Use Offline Mode</button><button type="button" id="klyroNetworkNoticeDismiss" aria-label="Dismiss network notice">Dismiss</button></div>
 <script>
 (function(){
   var notice=document.getElementById('klyroNetworkNotice');
@@ -3516,10 +3580,12 @@ window.toggleCameraRecord=async function(){
   var dismiss=document.getElementById('klyroNetworkNoticeDismiss');
   if(!notice||!message||!dismiss)return;
   function showNetworkState(){
-    var online=navigator.onLine!==false;
-    message.textContent=online?'Connection restored.':'You are offline. Some Klyro features may not work.';
-    notice.classList.toggle('is-online',online);
-    notice.style.display='block';
+    if(typeof updateKlyroNetworkNotice==='function')updateKlyroNetworkNotice();
+    if(navigator.onLine===false&&!klyroOfflineMode){
+      var action=document.getElementById('klyroOfflineAction');
+      if(action)action.focus({preventScroll:true});
+    }
+    if(navigator.onLine===true&&!klyroOfflineMode)setTimeout(function(){notice.style.display='none';},3500);
   }
   function hideNotice(){notice.style.display='none';}
   window.addEventListener('offline',showNetworkState);
