@@ -433,6 +433,62 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Business profiles and public storefront catalogue. Only the owner may write.
+    match /businesses/{businessId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && businessId == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerUid','name','category','description','email','phone','website','location','logo','createdAt','updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 70;
+      allow update: if signedIn()
+        && businessId == request.auth.uid
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','category','description','email','phone','website','location','logo','updatedAt']);
+      allow delete: if signedIn() && businessId == request.auth.uid;
+    }
+
+    match /stores/{storeId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && storeId == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.businessUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerUid','businessUid','name','description','createdAt','updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 70;
+      allow update: if signedIn()
+        && storeId == request.auth.uid
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.businessUid == resource.data.businessUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','description','updatedAt']);
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.storeUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerUid','storeUid','name','price','currency','description','image','available','createdAt','updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 90
+        && request.resource.data.price is number
+        && request.resource.data.price >= 0;
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.storeUid == resource.data.storeUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','price','currency','description','image','available','updatedAt']);
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
     // Default-deny for every collection not explicitly listed above.
     match /{document=**} {
       allow read, write: if false;
