@@ -43,6 +43,15 @@ import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import android.util.Base64
+import android.widget.EditText
+import android.text.InputType
 import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -78,6 +87,9 @@ class MainActivity : ComponentActivity() {
     private var uploadNotificationPermissionAsked = false
     private val uploadNotificationId = 4201
     private val uploadNotificationChannel = "klyro_upload_progress"
+    private val appLockPrefs by lazy { getSharedPreferences("klyro_native_app_lock", MODE_PRIVATE) }
+    private var appLockGateShowing = false
+    private var appLockNeedsGate = true
 
     private fun ensureUploadNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -145,6 +157,49 @@ class MainActivity : ComponentActivity() {
     }
 
 
+    private fun appLockEnabled() = appLockPrefs.getBoolean("enabled", false)
+    private fun appLockHasPin() = !appLockPrefs.getString("pin_hash", null).isNullOrBlank()
+    private fun appLockHash(pin: String, salt: ByteArray): String {
+        val spec = PBEKeySpec(pin.toCharArray(), salt, 210000, 256)
+        return try { Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded, Base64.NO_WRAP) } finally { spec.clearPassword() }
+    }
+    private fun saveAppLockPin(pin: String): Boolean {
+        if (!pin.matches(Regex("[0-9]{6,12}"))) return false
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        appLockPrefs.edit().putString("pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP)).putString("pin_hash", appLockHash(pin, salt)).putBoolean("enabled", true).apply()
+        return true
+    }
+    private fun verifyAppLockPin(pin: String): Boolean = try {
+        val salt = Base64.decode(appLockPrefs.getString("pin_salt", "") ?: "", Base64.NO_WRAP)
+        val expected = appLockPrefs.getString("pin_hash", "") ?: ""
+        java.security.MessageDigest.isEqual(appLockHash(pin, salt).toByteArray(), expected.toByteArray())
+    } catch (_: Exception) { false }
+    private fun showAppLockSettings() {
+        val input = EditText(this).apply { hint = "New 6–12 digit PIN"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD }
+        AlertDialog.Builder(this).setTitle("Klyro app lock").setMessage(if (appLockEnabled()) "App lock is ON. Set a new PIN or turn it off." else "Set a PIN to protect Klyro whenever you leave and reopen it.").setView(input)
+            .setPositiveButton("Save PIN") { _, _ -> if (saveAppLockPin(input.text.toString())) Toast.makeText(this, "PIN saved. Klyro app lock is ON.", Toast.LENGTH_LONG).show() else Toast.makeText(this, "Use 6–12 digits.", Toast.LENGTH_LONG).show() }
+            .setNeutralButton(if (appLockEnabled()) "Turn off" else "Enable") { _, _ -> if (appLockHasPin()) { appLockPrefs.edit().putBoolean("enabled", !appLockEnabled()).apply(); Toast.makeText(this, if (appLockEnabled()) "App lock enabled." else "App lock disabled.", Toast.LENGTH_SHORT).show() } else Toast.makeText(this, "Set a PIN first.", Toast.LENGTH_SHORT).show() }.setNegativeButton("Close", null).show()
+    }
+    private fun showAppLockGate() {
+        if (appLockGateShowing || !appLockEnabled() || !appLockHasPin() || isFinishing || isDestroyed) return
+        appLockGateShowing = true
+        val input = EditText(this).apply { hint = "Enter app PIN"; inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD }
+        val dialog = AlertDialog.Builder(this).setTitle("Unlock Klyro").setMessage("Enter your PIN to continue.").setView(input).setCancelable(false).setPositiveButton("Unlock", null).setNeutralButton("Biometric", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { if (verifyAppLockPin(input.text.toString())) { appLockNeedsGate = false; dialog.dismiss() } else { input.text.clear(); input.error = "Incorrect PIN" } }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK
+                if (BiometricManager.from(this).canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) { Toast.makeText(this, "Biometrics unavailable. Use your PIN.", Toast.LENGTH_LONG).show(); return@setOnClickListener }
+                val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { appLockNeedsGate = false; dialog.dismiss() }
+                })
+                prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("Unlock Klyro").setSubtitle("Verify your identity").setNegativeButtonText("Use PIN").build())
+            }
+        }
+        dialog.setOnDismissListener { appLockGateShowing = false }
+        dialog.show()
+    }
+    private inner class AppLockBridge { @JavascriptInterface fun openSettings() { runOnUiThread { showAppLockSettings() } } }
     private inner class AppPrivacyBridge {
         @JavascriptInterface
         fun openSecuritySettings() {
@@ -615,6 +670,7 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(UploadNotificationsBridge(), "AndroidUploadNotifications")
         webView.addJavascriptInterface(VaultPrivacyBridge(), "KlyroVaultPrivacy")
         webView.addJavascriptInterface(AppPrivacyBridge(), "KlyroAppPrivacy")
+        webView.addJavascriptInterface(AppLockBridge(), "KlyroAppLock")
         ensureUploadNotificationChannel()
         initializeAds()
 
@@ -883,6 +939,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         // Always release screenshot protection when Klyro leaves the foreground.
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        if (appLockEnabled()) appLockNeedsGate = true
         // Stop visible media promptly when the user leaves Klyro; do not keep
         // WebView animations/video decoding running behind other apps.
         if (::webView.isInitialized) {
@@ -895,6 +952,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (appLockNeedsGate && appLockEnabled()) showAppLockGate()
         if (::webView.isInitialized && !isFinishing && !isDestroyed) {
             webView.onResume()
             webView.evaluateJavascript("window.klyroHandleAppForeground && window.klyroHandleAppForeground()", null)
@@ -914,6 +972,7 @@ class MainActivity : ComponentActivity() {
         webView.removeJavascriptInterface("AndroidAds")
         webView.removeJavascriptInterface("KlyroTranslate")
         webView.removeJavascriptInterface("KlyroDownloads")
+        webView.removeJavascriptInterface("KlyroAppLock")
         webView.removeJavascriptInterface("AndroidUploadNotifications")
         webView.destroy()
         super.onDestroy()
