@@ -986,6 +986,41 @@ body.dark .klyro-photo-panel .klyro-photo-filter{background:#283144!important;co
 @media(min-width:560px){.klyro-create-grid{grid-template-columns:1fr 1fr}.klyro-create-option{min-height:92px;align-items:flex-start;flex-wrap:wrap}.klyro-create-arrow{margin-left:auto}}
 @media(max-width:380px){#fileUpload .sheet-content{padding-left:12px;padding-right:12px}.klyro-studio-panel{padding:12px!important}.klyro-create-intro h3,.klyro-studio-intro h3{font-size:19px}}
 
+
+/* Shared Klyro screen system — align secondary pages and interaction surfaces */
+.full-page{background:var(--bg,#f7f8fc);color:var(--text,#182033)}
+.full-page .page-topbar{position:sticky;top:0;z-index:12;min-height:58px;padding:10px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--klyro-glass,rgba(255,255,255,.92));backdrop-filter:blur(18px);border-bottom:1px solid var(--klyro-line,rgba(112,126,154,.16))}
+.full-page .page-topbar h2{font-size:17px;letter-spacing:-.45px;font-weight:850;margin:0}
+.full-page .page-topbar button,.sheet-close{width:37px;height:37px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--surface,#f1f3f8);color:var(--text,#253047);font-size:18px}
+.saved-tabs{display:flex;gap:8px;padding:12px 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--klyro-line,rgba(112,126,154,.16))}
+.saved-tabs::-webkit-scrollbar,.category-bar::-webkit-scrollbar{display:none}
+.saved-tab,.main-tab{border-radius:999px;white-space:nowrap}
+.saved-tab{padding:9px 14px!important;background:var(--surface,#f1f3f8)!important;color:var(--muted,#68758b)!important;border:1px solid transparent!important;font-size:12px;font-weight:750}
+.saved-tab.active{background:rgba(83,109,254,.11)!important;color:#536dfe!important;border-color:rgba(83,109,254,.2)!important}
+.main-tabs{display:flex;align-items:center;gap:5px;padding:5px 10px;background:var(--klyro-glass,rgba(255,255,255,.94));border-bottom:1px solid var(--klyro-line,rgba(112,126,154,.16));}
+.main-tab{padding:10px 15px!important;color:var(--muted,#748096);font-size:13px;font-weight:750}
+.main-tab.active{background:rgba(83,109,254,.09);color:#536dfe;border:0}
+.category-bar{display:flex;gap:7px;padding:10px 12px;overflow-x:auto;scrollbar-width:none}
+.stories-wrap{padding:14px 12px 13px;gap:14px;background:var(--card,#fff);border-bottom:1px solid var(--klyro-line,rgba(112,126,154,.16))}
+.sheet{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sheet-header{min-height:54px;padding:14px 17px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;font-weight:850;letter-spacing:-.25px;border-bottom:1px solid var(--klyro-line,rgba(112,126,154,.16))}
+.sheet-content{scrollbar-width:thin}
+.settings-section-title{padding:16px 12px 7px;color:var(--klyro-muted,#7b879b);font-size:10px;font-weight:850;letter-spacing:1.05px;text-transform:uppercase}
+.settings-row{min-height:51px;display:flex;align-items:center;gap:12px;transition:background .18s ease}
+.settings-row:active{background:rgba(83,109,254,.07)}
+.settings-label{font-weight:650;letter-spacing:-.1px}
+.settings-chevron{margin-left:auto;color:var(--klyro-muted,#8994a8);font-size:20px}
+.post-actions{align-items:center}
+.post-actions button{min-width:34px;min-height:34px;border-radius:11px}
+.topic-discovery{border-bottom:1px solid var(--klyro-line,rgba(112,126,154,.16))}
+#trendingStrip{background:var(--card,#fff)!important;border-color:var(--klyro-line,rgba(112,126,154,.16))!important}
+body.dark .full-page{background:#111722;color:#edf1fb}
+body.dark .full-page .page-topbar,body.dark .main-tabs,body.dark .stories-wrap,body.dark #trendingStrip{background:var(--klyro-glass,#171d2a)!important;border-color:var(--klyro-line)}
+body.dark .full-page .page-topbar button,body.dark .sheet-close{background:#283144;color:#eaf0fc}
+body.dark .saved-tab{background:#252e40!important;color:#bdc6d8!important}
+body.dark .saved-tab.active,body.dark .main-tab.active{background:rgba(125,140,255,.17)!important;color:#bac5ff!important}
+@media(min-width:760px){.full-page .page-topbar{padding-left:max(18px,calc((100% - 760px)/2));padding-right:max(18px,calc((100% - 760px)/2))}.saved-tabs{padding-left:max(14px,calc((100% - 760px)/2));padding-right:max(14px,calc((100% - 760px)/2))}}
+
 </style>
 </head>
 <body>
