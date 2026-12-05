@@ -352,3 +352,17 @@ Required next design:
 - Add emulator tests for public lists, private owner lists, approved-follower lists, unrelated viewers, counts, and follow/unfollow consistency before changing client queries.
 
 No production rules, production data, or client relationship UI were changed.
+
+
+## Verification result — private relationship edge restriction (2026-12-05)
+
+- Candidate emulator run #59 passed: **52 passing**.
+- The production-rules baseline in the same workflow remains **17 passing, 7 pending**; the pending cases are known release blockers, not approvals.
+- Android builds #189, #190, and #191 passed.
+- Candidate rules commit: `8ebf7bea`; corrected test commit: `e31ac94b`; documentation checkpoint: `63cf0acf`.
+
+Important behavior contract:
+- The candidate now allows reading a follow edge only to the follower or the followed account.
+- This is deliberately conservative. It does not satisfy the existing profile UI's broad follower/following list queries or graph-wide counts.
+- Do not merge this candidate into production or claim the profile lists are migrated.
+- Next implementation should use a trusted server-side projection/aggregate strategy, then migrate the UI to those authorized read models. A client-writable count or projection would allow users to forge social proof and is not acceptable.
