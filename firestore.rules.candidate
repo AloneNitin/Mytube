@@ -303,6 +303,31 @@ service cloud.firestore {
             'text', 'image', 'voice', 'video_share', 'story_reply', 'call'
           ] && request.resource.data.read == false);
       }
+      function validReplySnapshot() {
+        return !('replyTo' in request.resource.data)
+          || request.resource.data.replyTo == null
+          || (request.resource.data.replyTo is map
+            && request.resource.data.replyTo.keys().hasOnly(['id', 'text', 'from'])
+            && request.resource.data.replyTo.keys().hasAll(['id', 'text', 'from'])
+            && request.resource.data.replyTo.id is string
+            && request.resource.data.replyTo.id.size() > 0
+            && request.resource.data.replyTo.id.size() <= 128
+            && request.resource.data.replyTo.text is string
+            && request.resource.data.replyTo.text.size() <= 2000
+            && request.resource.data.replyTo.from is string
+            && request.resource.data.replyTo.from.size() > 0
+            && request.resource.data.replyTo.from.size() <= 128);
+      }
+      function validReaction(value) {
+        return value == null
+          || value in ['❤️', '😂', '😮', '😢', '😡', '👍'];
+      }
+      function validTypeSpecificFields() {
+        return (request.resource.data.type == 'voice'
+            || !('duration' in request.resource.data))
+          && (request.resource.data.type in ['video_share', 'story_reply']
+            || !('share' in request.resource.data));
+      }
       allow read: if isParticipant(resource.data);
       allow create: if signedIn()
         && request.resource.data.from == request.auth.uid
@@ -311,11 +336,17 @@ service cloud.firestore {
         && validVoiceDuration()
         && validSharePayload()
         && validInitialReadState()
+        && validReplySnapshot()
+        && validReaction(request.resource.data.get('reaction', null))
+        && validTypeSpecificFields()
         && request.resource.data.text is string
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.to.size() > 0
+        && request.resource.data.to != request.auth.uid
         && request.resource.data.created is number
         && request.resource.data.keys().hasOnly([
           'from', 'to', 'type', 'text', 'created', 'read',
-          'reaction', 'replyTo', 'share', 'image', 'url', 'duration'
+          'reaction', 'replyTo', 'share', 'duration'
         ]);
       allow update: if isParticipant(resource.data)
         && request.resource.data.from == resource.data.from
@@ -330,7 +361,7 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
             && request.resource.data.read == true)
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reaction'])
-            && (request.resource.data.reaction == null || request.resource.data.reaction is string))
+            && validReaction(request.resource.data.reaction))
         );
       allow delete: if signedIn() && resource.data.from == request.auth.uid;
     }
