@@ -64,6 +64,32 @@ describe("Isolated candidate rules: public/private profile split", () => {
   });
 });
 
+describe("Isolated candidate rules: video and story audiences", () => {
+  it("hides videos owned by private profiles from non-owners", async () => {
+    await env.withSecurityRulesDisabled(async ctx => { const db=ctx.firestore(); await setDoc(doc(db,"public_profiles/alice"),{uid:"alice",isPrivate:true}); await setDoc(doc(db,"videos/v1"),{ownerUid:"alice",title:"Private",url:"https://example.com/v.mp4",type:"video",created:1}); });
+    await assertSucceeds(getDoc(doc(env.authenticatedContext("alice").firestore(),"videos/v1")));
+    await assertFails(getDoc(doc(env.authenticatedContext("bob").firestore(),"videos/v1")));
+  });
+  it("allows signed-in viewers to read videos from public profiles", async () => {
+    await env.withSecurityRulesDisabled(async ctx => { const db=ctx.firestore(); await setDoc(doc(db,"public_profiles/alice"),{uid:"alice",isPrivate:false}); await setDoc(doc(db,"videos/v1"),{ownerUid:"alice",title:"Public",url:"https://example.com/v.mp4",type:"video",created:1}); });
+    await assertSucceeds(getDoc(doc(env.authenticatedContext("bob").firestore(),"videos/v1")));
+  });
+  it("checks Close Friends membership in private account data, not the story document", async () => {
+    await env.withSecurityRulesDisabled(async ctx => { const db=ctx.firestore(); await setDoc(doc(db,"public_profiles/alice"),{uid:"alice",isPrivate:false}); await setDoc(doc(db,"private_users/alice"),{uid:"alice",email:"alice@example.com",closeFriendsUids:["bob"]}); await setDoc(doc(db,"stories/s1"),{ownerUid:"alice",owner:"Alice",url:"https://example.com/s.jpg",type:"image",created:1,visibility:"closeFriends"}); });
+    await assertSucceeds(getDoc(doc(env.authenticatedContext("bob").firestore(),"stories/s1")));
+    await assertFails(getDoc(doc(env.authenticatedContext("carol").firestore(),"stories/s1")));
+    await assertSucceeds(getDoc(doc(env.authenticatedContext("alice").firestore(),"stories/s1")));
+  });
+  it("rejects stories that publish the Close Friends UID list", async () => {
+    const alice=env.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(alice,"stories"),{ownerUid:"alice",owner:"Alice",url:"https://example.com/s.jpg",type:"image",created:1,visibility:"closeFriends",closeFriendsUids:["bob"]}));
+  });
+  it("keeps private-profile stories hidden until follower authorization is migrated", async () => {
+    await env.withSecurityRulesDisabled(async ctx => { const db=ctx.firestore(); await setDoc(doc(db,"public_profiles/alice"),{uid:"alice",isPrivate:true}); await setDoc(doc(db,"private_users/alice"),{uid:"alice",email:"alice@example.com",closeFriendsUids:["bob"]}); await setDoc(doc(db,"stories/s1"),{ownerUid:"alice",url:"https://example.com/s.jpg",type:"image",created:1,visibility:"closeFriends"}); });
+    await assertFails(getDoc(doc(env.authenticatedContext("bob").firestore(),"stories/s1")));
+  });
+});
+
 describe("Isolated candidate rules: messages", () => {
   it("allows a normal text message", async () => {
     const db = env.authenticatedContext("alice").firestore();
