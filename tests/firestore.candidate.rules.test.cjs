@@ -150,7 +150,7 @@ describe("Isolated candidate rules: video and story audiences", () => {
 });
 
 describe("Isolated candidate rules: feed query compatibility", () => {
-  it("allows a private creator story query only for an approved follower", async () => {
+  it("does not allow collection queries for private-profile stories; use an authorized creator-scoped path", async () => {
     await env.withSecurityRulesDisabled(async ctx => {
       const db = ctx.firestore();
       await setDoc(doc(db, "public_profiles/alice"), { uid: "alice", isPrivate: true });
@@ -158,9 +158,8 @@ describe("Isolated candidate rules: feed query compatibility", () => {
       await setDoc(doc(db, "stories/alice_story"), { ownerUid: "alice", url: "https://example.com/story.jpg", type: "image", created: 2, visibility: "public" });
     });
     const bob = env.authenticatedContext("bob").firestore();
-    const carol = env.authenticatedContext("carol").firestore();
-    await assertSucceeds(getDocs(query(collection(bob, "stories"), where("ownerUid", "==", "alice"), where("visibility", "==", "public"))));
-    await assertFails(getDocs(query(collection(carol, "stories"), where("ownerUid", "==", "alice"), where("visibility", "==", "public"))));
+    await assertSucceeds(getDoc(doc(bob, "stories/alice_story")));
+    await assertFails(getDocs(query(collection(bob, "stories"), where("ownerUid", "==", "alice"), where("visibility", "==", "public"))));
   });
 
   it("allows a creator-scoped private feed query only for an approved follower", async () => {
