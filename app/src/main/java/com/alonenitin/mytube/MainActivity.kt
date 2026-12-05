@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
     private var lastBackPressedAt = 0L
     private var offlinePlayerOverlay: FrameLayout? = null
     private var pendingUploadNotification: Triple<String, Int, Boolean>? = null
+    private var uploadNotificationPermissionAsked = false
     private val uploadNotificationId = 4201
     private val uploadNotificationChannel = "klyro_upload_progress"
 
@@ -123,9 +124,8 @@ class MainActivity : ComponentActivity() {
                 ensureUploadNotificationChannel()
                 if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                     pendingUploadNotification = Triple(safeLabel, percent.coerceIn(0, 100), false)
-                    if (!shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
-                        uploadNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
+                    if (!uploadNotificationPermissionAsked) {
+                        uploadNotificationPermissionAsked = true
                         uploadNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 } else showUploadNotification(safeLabel, percent, false)
@@ -139,6 +139,7 @@ class MainActivity : ComponentActivity() {
                     NotificationManagerCompat.from(this@MainActivity).cancel(uploadNotificationId)
                     pendingUploadNotification = null
                 }
+                uploadNotificationPermissionAsked = false
             }
         }
     }
