@@ -567,8 +567,8 @@ button img{pointer-events:none}
             <div class="profile-pic-wrap"><img id="pPic" src="https://i.pravatar.cc/150"></div>
             <div class="profile-stats-inline">
                 <div><b id="pVideosCount">0</b><small>Videos</small></div>
-                <button onclick="openRelationshipList('followers')"><b id="pFollowers">0</b><small>Followers</small></button>
-                <button onclick="openRelationshipList('following')"><b id="pFollowing">0</b><small>Following</small></button>
+                <button type="button" aria-label="View followers" onclick="openRelationshipList('followers')"><b id="pFollowers">0</b><small>Followers</small></button>
+                <button type="button" aria-label="View following" onclick="openRelationshipList('following')"><b id="pFollowing">0</b><small>Following</small></button>
             </div>
         </div>
         <div class="profile-name-bio">
@@ -3130,26 +3130,49 @@ function autoHideCallUI(){
     console.log('✅ Instagram-style DM system loaded');
 })();
 
-let relationshipMode='followers',relationshipRows=[];
-window.openRelationshipList=async function(mode){if(!currentProfileUid)return;relationshipMode=mode;document.getElementById('relationshipSheet').classList.add('open');document.getElementById('relSearch').value='';await loadRelationshipRows();};
-window.closeRelationshipList=function(){document.getElementById('relationshipSheet').classList.remove('open');};
-window.switchRelationshipList=async function(mode){relationshipMode=mode;document.getElementById('relSearch').value='';await loadRelationshipRows();};
+let relationshipMode='followers',relationshipRows=[],relationshipLoadToken=0;
+window.openRelationshipList=async function(mode){
+ if(!currentProfileUid)return;
+ relationshipMode=mode==='following'?'following':'followers';
+ document.getElementById('relationshipSheet').classList.add('open');
+ document.getElementById('relSearch').value='';
+ await loadRelationshipRows();
+};
+window.closeRelationshipList=function(){relationshipLoadToken++;document.getElementById('relationshipSheet').classList.remove('open');};
+window.switchRelationshipList=async function(mode){
+ relationshipMode=mode==='following'?'following':'followers';
+ document.getElementById('relSearch').value='';
+ await loadRelationshipRows();
+};
 async function loadRelationshipRows(){
- const uid=currentProfileUid,followers=relationshipMode==='followers',root=document.getElementById('relList');
+ const uid=currentProfileUid,mode=relationshipMode,followers=mode==='followers',root=document.getElementById('relList'),token=++relationshipLoadToken;
  document.getElementById('relTitle').innerText=followers?'Followers':'Following';
  document.getElementById('relFollowersTab').classList.toggle('active',followers);
  document.getElementById('relFollowingTab').classList.toggle('active',!followers);
  root.innerHTML='<p class="rel-empty">Loading people…</p>';
  try{
   const snap=await getDocs(query(collection(db,'follows'),where(followers?'following':'follower','==',uid)));
-  if(currentProfileUid!==uid)return;
+  if(currentProfileUid!==uid||relationshipMode!==mode||token!==relationshipLoadToken)return;
   const ids=[...new Set(snap.docs.map(d=>d.data()[followers?'follower':'following']).filter(Boolean))];
-  relationshipRows=ids.map(id=>allUsers.find(u=>u.uid===id)||{uid:id,name:'Klyro user',username:'',pic:''});
+  const known=new Map(allUsers.filter(u=>u&&u.uid).map(u=>[u.uid,u]));
+  const missing=ids.filter(id=>!known.has(id));
+  for(let i=0;i<missing.length;i+=30){
+   const chunk=missing.slice(i,i+30);
+   try{
+    const users=await getDocs(query(collection(db,'users'),where('uid','in',chunk)));
+    users.docs.forEach(d=>{const u={id:d.id,...d.data()};if(u.uid)known.set(u.uid,u);});
+   }catch(profileError){console.warn('Could not load some relationship profiles',profileError);}
+   if(currentProfileUid!==uid||relationshipMode!==mode||token!==relationshipLoadToken)return;
+  }
+  relationshipRows=ids.map(id=>known.get(id)||{uid:id,name:'Klyro user',username:'',pic:''});
   filterRelationshipList();
- }catch(e){root.innerHTML='<p class="rel-empty">Unable to load this list. Check your connection or permissions.</p>';console.error(e);}
+ }catch(e){
+  if(token===relationshipLoadToken)root.innerHTML='<p class="rel-empty">Unable to load this list. Check your connection or permissions.</p>';
+  console.error(e);
+ }
 }
 window.openRelationshipUser=function(uid){
- const u=allUsers.find(x=>x.uid===uid);
+ const u=allUsers.find(x=>x.uid===uid)||relationshipRows.find(x=>x.uid===uid);
  if(!u)return toast('This profile is not available yet');
  closeRelationshipList();
  showProfileData(u.name||'Klyro user',u.pic||'',u.bio||'',u.username||u.name||'user',uid===currentUser?.uid,uid);
@@ -3181,7 +3204,8 @@ window.relationshipFollowAction=async function(uid,button){
    toast('Following');
   }
   delete followingCache[uid];
-  if(currentProfileUid===uid){const c=await getFollowCounts(uid);document.getElementById('pFollowers').innerText=c.followers;document.getElementById('pFollowing').innerText=c.following;updateFollowBtn();}
+  if(currentUser)delete followingCache[currentUser.uid];
+  if(currentProfileUid){delete followingCache[currentProfileUid];const c=await getFollowCounts(currentProfileUid);if(currentProfileUid===uid||currentProfileUid===currentUser?.uid){document.getElementById('pFollowers').innerText=c.followers;document.getElementById('pFollowing').innerText=c.following;}updateFollowBtn();}
   filterRelationshipList();
  }catch(e){toast('Could not update follow status');console.error(e);}
  finally{if(button)button.disabled=false;}
