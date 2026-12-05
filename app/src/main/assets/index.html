@@ -2796,30 +2796,34 @@ window.showKlyroQrTab=tab=>{
  document.getElementById('klyroQrTabScan').className=mine?'klyro-qr-secondary':'klyro-qr-primary';
 };
 window.openKlyroQrCenter=()=>{if(!currentUser)return toast('Please sign in to use profile QR tools.');document.getElementById('klyroQrSheet').classList.add('open');window.showKlyroQrTab('mine');window.openKlyroMyQr();};
-let activeKlyroQrPayload='';
-window.openKlyroMyQr=()=>{
- if(!currentUser)return toast('Please sign in to show your profile QR.');
- const user=allUsers.find(x=>x.uid===currentUser.uid)||{};
- const payload='KLYRO_PROFILE_V1:'+currentUser.uid;
+let activeKlyroQrPayload='',activeKlyroQrTitle='Klyro QR';
+window.showKlyroQrPayload=(payload,title,subtitle,label)=>{
+ if(!currentUser)return toast('Please sign in to use Klyro QR tools.');
  if(!window.KlyroQr?.generateQr)return toast('QR generator is not ready. Update Klyro to the latest version.',{type:'warning'});
  try{
   const image=window.KlyroQr.generateQr(payload);
   if(!image||!image.startsWith('data:image/png;base64,'))throw new Error('QR generation failed');
-  activeKlyroQrPayload=payload;
+  activeKlyroQrPayload=payload;activeKlyroQrTitle=title||'Klyro QR';
   document.getElementById('klyroQrImage').src=image;
-  document.getElementById('klyroQrTitle').textContent='Your Klyro QR';
-  document.getElementById('klyroQrSubtitle').textContent='Scan this code to find and follow your Klyro profile';
-  document.getElementById('klyroQrUsername').textContent='@'+(user.username||currentUsername||currentName);
+  document.getElementById('klyroQrTitle').textContent=activeKlyroQrTitle;
+  document.getElementById('klyroQrSubtitle').textContent=subtitle||'Scan this code with Klyro';
+  document.getElementById('klyroQrUsername').textContent=label||'';
   document.getElementById('klyroQrSheet').classList.add('open');
- }catch(e){console.warn('Klyro QR generation failed',e);toast('Could not create your QR code.',{type:'error'});}
+  window.showKlyroQrTab('mine');
+ }catch(e){console.warn('Klyro QR generation failed',e);toast('Could not create this QR code.',{type:'error'});}
+};
+window.openKlyroMyQr=()=>{
+ if(!currentUser)return toast('Please sign in to show your profile QR.');
+ const user=allUsers.find(x=>x.uid===currentUser.uid)||{};
+ window.showKlyroQrPayload('KLYRO_PROFILE_V1:'+currentUser.uid,'Your Klyro profile QR','Scan this code to find and follow your Klyro profile','@'+(user.username||currentUsername||currentName));
 };
 window.shareKlyroQr=async()=>{
  const img=document.getElementById('klyroQrImage');
  try{
   if(navigator.share&&img?.src){
    const response=await fetch(img.src);const blob=await response.blob();
-   const file=new File([blob],'klyro-profile-qr.png',{type:'image/png'});
-   if(navigator.canShare?.({files:[file]})){await navigator.share({title:'My Klyro profile',text:'Scan to find me on Klyro',files:[file]});return;}
+   const file=new File([blob],'klyro-qr.png',{type:'image/png'});
+   if(navigator.canShare?.({files:[file]})){await navigator.share({title:activeKlyroQrTitle,text:'Scan this code with Klyro',files:[file]});return;}
   }
   await navigator.clipboard.writeText(activeKlyroQrPayload);toast('Klyro QR code data copied.');
  }catch(e){toast('Use a screenshot to share this QR code.',{type:'info'});}
@@ -4251,9 +4255,12 @@ window.openPublicStore=async(uid)=>{
   const website=/^https:\/\//i.test(b.website||"")?b.website:"";
   const products=await getDocs(query(collection(db,"products"),where("storeUid","==",uid),where("available","==",true),limit(60)));
   document.getElementById("profilePage")?.classList.add("hidden");document.getElementById("mainFeed")?.classList.add("hidden");document.getElementById("klyroPublicStore").classList.remove("hidden");
-  const cards=products.docs.map(d=>{const x=d.data();return '<article id="klyro-product-'+esc(d.id)+'" style="background:var(--card-bg,#fff);border-radius:14px;overflow:hidden;border:1px solid #eee">'+(x.image?'<img src="'+esc(x.image)+'" style="width:100%;aspect-ratio:1;object-fit:cover">':'')+'<div style="padding:10px"><b>'+esc(x.name)+'</b><p style="font-size:12px;color:#777">'+esc(x.description||"")+'</p><strong>'+esc(x.currency||"")+' '+esc(x.price)+'</strong>'+(currentUser&&currentUser.uid!==uid?'<button class="store-product-enquiry" data-product-id="'+esc(d.id)+'" data-product-name="'+esc(x.name)+'" style="display:block;width:100%;margin-top:10px">Ask about this</button>':'')+'</div></article>';}).join("");
+  const isStoreOwner=!!currentUser&&currentUser.uid===uid;
+  const cards=products.docs.map(d=>{const x=d.data();return '<article id="klyro-product-'+esc(d.id)+'" style="background:var(--card-bg,#fff);border-radius:14px;overflow:hidden;border:1px solid #eee">'+(x.image?'<img src="'+esc(x.image)+'" style="width:100%;aspect-ratio:1;object-fit:cover">':'')+'<div style="padding:10px"><b>'+esc(x.name)+'</b><p style="font-size:12px;color:#777">'+esc(x.description||"")+'</p><strong>'+esc(x.currency||"")+' '+esc(x.price)+'</strong>'+(isStoreOwner?'<button type="button" class="store-product-qr" data-product-qr="'+esc(d.id)+'" data-product-name="'+esc(x.name)+'" style="display:block;width:100%;margin-top:10px">▦ Product QR</button>':'')+(currentUser&&currentUser.uid!==uid?'<button class="store-product-enquiry" data-product-id="'+esc(d.id)+'" data-product-name="'+esc(x.name)+'" style="display:block;width:100%;margin-top:10px">Ask about this</button>':'')+'</div></article>';}).join("");
   const enquiry=currentUser&&currentUser.uid!==uid?'<section style="margin-top:18px;padding:16px;border:1px solid #e5e7eb;border-radius:16px;background:var(--card-bg,#fff)"><h3 style="margin:0 0 8px">Contact this store</h3><p id="storeEnquiryProductLabel" style="font-size:12px;color:#777">General store enquiry</p><textarea id="storeEnquiryMessage" maxlength="1000" rows="4" placeholder="Write your question…" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #ddd;border-radius:10px"></textarea><button id="sendStoreEnquiryBtn" class="auth-btn" style="width:100%;margin-top:10px">Send enquiry</button></section>':'';
-  document.getElementById("publicStoreContent").innerHTML='<div style="padding:18px;border-radius:18px;background:var(--card-bg,#fff);text-align:center"><img src="'+esc(b.logo||"https://i.pravatar.cc/120")+'" style="width:84px;height:84px;object-fit:cover;border-radius:50%"><h2>'+esc(st.name)+'</h2><p>'+esc(st.description||b.description||"")+'</p><div style="font-size:13px;color:#777">'+esc(b.category||"Business")+' · '+esc(b.location||"")+'</div>'+(b.phone?'<p>☎ '+esc(b.phone)+'</p>':'')+(b.email?'<p>✉ '+esc(b.email)+'</p>':'')+(website?'<p><a href="'+esc(website)+'" target="_blank" rel="noopener noreferrer">Visit website</a></p>':'')+'</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px">'+cards+'</div>'+enquiry;
+  document.getElementById("publicStoreContent").innerHTML='<div style="padding:18px;border-radius:18px;background:var(--card-bg,#fff);text-align:center"><img src="'+esc(b.logo||"https://i.pravatar.cc/120")+'" style="width:84px;height:84px;object-fit:cover;border-radius:50%"><h2>'+esc(st.name)+'</h2><p>'+esc(st.description||b.description||"")+'</p><div style="font-size:13px;color:#777">'+esc(b.category||"Business")+' · '+esc(b.location||"")+'</div>'+(b.phone?'<p>☎ '+esc(b.phone)+'</p>':'')+(b.email?'<p>✉ '+esc(b.email)+'</p>':'')+(website?'<p><a href="'+esc(website)+'" target="_blank" rel="noopener noreferrer">Visit website</a></p>':'')+(isStoreOwner?'<button type="button" id="storeOwnerQrBtn" style="margin-top:12px">▦ Share store QR</button>':'')+'</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px">'+cards+'</div>'+enquiry;
+  document.getElementById("storeOwnerQrBtn")?.addEventListener("click",()=>window.showKlyroQrPayload("KLYRO_STORE_V1:"+uid,"Klyro store QR","Scan to open this business store",st.name));
+  document.querySelectorAll(".store-product-qr").forEach(btn=>btn.addEventListener("click",()=>window.showKlyroQrPayload("KLYRO_PRODUCT_V1:"+btn.dataset.productQr,"Klyro product QR","Scan to open this product in its Klyro store",btn.dataset.productName||"Klyro product")));
   document.querySelectorAll(".store-product-enquiry").forEach(btn=>btn.addEventListener("click",()=>{activeEnquiryProduct={id:btn.dataset.productId||"",name:btn.dataset.productName||""};const label=document.getElementById("storeEnquiryProductLabel");if(label)label.textContent="Question about: "+activeEnquiryProduct.name;document.getElementById("storeEnquiryMessage")?.focus();}));
   const send=document.getElementById("sendStoreEnquiryBtn");if(send)send.addEventListener("click",window.sendStoreEnquiry);
  }catch(e){console.error(e);toast("Store unavailable. The Firestore business rules may not be published yet.");}
