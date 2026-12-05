@@ -226,7 +226,9 @@ service cloud.firestore {
       allow read: if signedIn() && (
         resource.data.ownerUid == request.auth.uid
         || (resource.data.visibility == 'public' && (storyOwnerIsPublic() || isApprovedFollower()))
-        || (resource.data.visibility == 'closeFriends' && isCloseFriend())
+        || (resource.data.visibility == 'closeFriends'
+          && (storyOwnerIsPublic() || isApprovedFollower())
+          && isCloseFriend())
       );
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
