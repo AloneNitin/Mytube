@@ -272,3 +272,36 @@ Re-inspection of the current `app/src/main/assets/index.html` (blob `e4c6badd41a
 - **Profile rename:** the edit flow queries videos and stories by mutable `owner == oldName`, then updates their display-name fields. This is not a safe ownership selector and may fail under owner-UID-scoped rules. Use `ownerUid == currentUser.uid` for the owner's own content, preserve immutable `ownerUid`, and update only allowed presentation fields. Add emulator tests for rename updates and for denial of edits to another creator's content.
 
 These are additional blockers for a coordinated schema/client migration. No production rules or client queries were changed in this audit checkpoint.
+
+
+## Follow graph and request acceptance — exact client audit (2026-12-05)
+
+Inspected the live client call sites in `app/src/main/assets/index.html`. This is a source audit only; no follow data or client behavior was changed.
+
+| Call site | Current behavior | Required coordinated migration |
+|---|---|---|
+| `loadMyFollowing()` | Queries `follows` by `follower == currentUser.uid`; reads random document IDs | Query the deterministic UID edge path or a supported owner-scoped index; handle legacy random-ID edges during migration |
+| `getFollowCounts(uid)` | Reads all edges matching `following == uid` and `follower == uid` | Decide whether public follower/following lists remain public; candidate rules' broad signed-in read exposes the entire social graph, while participant-only reads break these public profile lists |
+| `handleFollowClick()` | Unfollow queries by both fields then deletes random-ID docs; public follow uses `addDoc`; private request checks a query then uses `addDoc` with random ID | Use deterministic edge/request IDs consistently; make duplicate prevention atomic/rule-enforced; preserve legacy-edge compatibility until backfill is verified |
+| `openFollowRequests()` | Recipient queries all requests by `to`, filters pending in JavaScript | Use a recipient/status-constrained query and deterministic `{from}_{to}` request IDs; prove the exact query against rules |
+| `answerFollowRequest()` | Recipient reads request, creates random-ID follow edge, then deletes request in separate writes | Candidate rules expect the deterministic edge and exact pending request. A client-side two-write sequence is not atomic; use a trusted operation or a rules-safe transaction/batch with replay protection |
+| Follow notifications | Request/follow and notification are separate client writes; notification carries client-provided display name and actor UID | Notification identity and creation should be derived from the authenticated operation, not trusted from arbitrary client payloads |
+| `loadRelationshipRows()` | Public profile followers/following lists query all edges for another UID, then resolve names from global `allUsers` | Requires an explicit social-graph visibility policy and public profile projection; do not accidentally expose all private relationships while fixing private-account reads |
+
+### Migration blockers confirmed
+
+1. **Random IDs conflict with candidate rules.** Existing follow and follow-request writes use `addDoc`; candidate authorization and private-media lookup expect deterministic `follows/{followerUid}_{ownerUid}` and `follow_requests/{fromUid}_{toUid}` paths. Switching the rules alone would break current clients and existing edges.
+2. **Acceptance is split across writes.** The recipient currently creates a follow edge and deletes the request separately. A failure between writes can leave a pending request and an accepted edge, or a deleted request without a durable edge if the order is changed. A trusted atomic operation is the clean target; do not deploy an untrusted client-side workaround.
+3. **Counts and lists create a privacy trade-off.** Current public profile UI exposes followers/following lists and counts. Candidate `follows` read access for every signed-in user makes the full graph enumerable. Restricting reads to participants would break the existing profile UI. Decide whether to publish aggregate counts/public edges separately or change list visibility before final rules.
+4. **No data backfill is safe yet.** Before any deterministic-path migration, produce a read-only inventory of duplicate edges, duplicate requests, malformed records, and random-ID records; then design idempotent backfill and rollback. No production data migration was run.
+
+### Required order before a rules release
+
+- Decide public follower/following list visibility and how counts are served.
+- Design trusted, authenticated follow-request acceptance and notification creation without requiring paid infrastructure by default.
+- Add legacy-compatible read helpers and a dry-run duplicate/malformed-record report.
+- Backfill deterministic edge/request paths idempotently, verify counts and relationships, and retain rollback mapping.
+- Migrate follow/unfollow, request creation/listing/acceptance/deletion, profile lists, and private media authorization as one release.
+- Run emulator allow/deny tests against the exact migrated client queries and candidate rules; only then prepare a complete replacement rules file.
+
+**Release status:** the production client still uses random IDs and split writes. Candidate rules are not a drop-in replacement. Production Firestore rules remain unchanged.
