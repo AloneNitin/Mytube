@@ -635,7 +635,7 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
             <button id="followBtn" class="profile-action-btn" onclick="handleFollowClick()" style="display:none;background:#0095f6;color:#fff">Follow</button>
             <button onclick="openChatWithCurrentProfile()" class="profile-action-btn" style="background:#efefef">Message</button>
             <button onclick="shareProfileLink()" class="profile-action-btn">Share</button>
-        </div>
+        </div><button id="profileStoreBtn" class="profile-action-btn" style="display:none" onclick="openStoreForProfile()">🏪 Store</button>
         <button id="adminBtn" class="auth-btn" style="background:#1db954;color:#fff;display:none;margin:0 4px 12px" onclick="openAdminPanel()">Admin Panel</button>
         <div class="profile-tabs">
             <button class="pt-tab active" onclick="switchProfileTab('grid', this)">⊞ Grid</button>
@@ -651,7 +651,9 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
 <div class="settings-row" onclick="openEditProfile();closeSettings()"><span class="ico">✏️</span><span class="settings-label">Edit profile</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
 
-<div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="openPrivateVault()"><span class="ico">🔐</span><span class="settings-label">Private Vault</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openAppPrivacyTools()"><span class="ico">🛡️</span><span class="settings-label">App lock and hide apps</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openKlyroAppLockSettings()"><span class="ico">🔐</span><span class="settings-label">Lock Klyro app</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">Creator tools</div><div class="settings-row" onclick="openCreatorInsightsFromSettings()"><span class="ico">📊</span><span class="settings-label">Creator insights</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openVerificationCenter()"><span class="ico">☑️</span><span class="settings-label">Blue Tick verification</span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
+<div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="openPrivateVault()"><span class="ico">🔐</span><span class="settings-label">Private Vault</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openAppPrivacyTools()"><span class="ico">🛡️</span><span class="settings-label">App lock and hide apps</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openKlyroAppLockSettings()"><span class="ico">🔐</span><span class="settings-label">Lock Klyro app</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">Business & commerce</div>
+<div class="settings-row" onclick="openBusinessStudio()"><span class="ico">🏪</span><span class="settings-label">Business profile & store</span><span class="settings-chevron">›</span></div>
+<div class="settings-section-title">Creator tools</div><div class="settings-row" onclick="openCreatorInsightsFromSettings()"><span class="ico">📊</span><span class="settings-label">Creator insights</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openVerificationCenter()"><span class="ico">☑️</span><span class="settings-label">Blue Tick verification</span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
 <div class="settings-row" onclick="closeSettings();openKlyroDownloads()"><span class="ico">⬇️</span><span class="settings-label">Downloads</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="if(window.KlyroDownloads&&KlyroDownloads.openLocalVideoLibrary){closeSettings();KlyroDownloads.openLocalVideoLibrary()}else{alert('Local video library is available in the Android app.')}"><span class="ico">🎬</span><span class="settings-label">Local video library</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="toggleKlyroDataSaver()"><span class="ico">📶</span><span class="settings-label">Data Saver</span><span id="klyroDataSaverState" style="font-size:12px;color:#64748b;margin-left:auto;margin-right:8px">Off</span><span class="settings-chevron">›</span></div><div id="klyroDataSaverPanel" style="display:none;margin:0 10px 14px;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:var(--card,#fff)"><b style="font-size:14px">Use less mobile data</b><p style="font-size:12px;color:#777;margin:5px 0 10px">Reduces background thumbnail loading and keeps feed videos from preloading. Tap a video to play it. This does not change the quality of files already uploaded.</p><button type="button" id="klyroDataSaverToggle" onclick="setKlyroDataSaver(!getKlyroDataSaver())" style="padding:9px 12px;border:1px solid #ddd;border-radius:10px;background:transparent;font-weight:700">Turn Data Saver on</button></div>
@@ -3962,7 +3964,119 @@ window.toggleCameraRecord=async function(){
  const priorBackground=window.klyroHandleAppBackground;window.klyroHandleAppBackground=function(){window.klyroLockPrivateVault();window.klyroLockHiddenChats?.();if(typeof priorBackground==='function')priorBackground();};
 })();
 </script>
-</body>
+
+<div id="klyroBusinessStudio" class="full-page hidden" style="z-index:125;background:var(--bg,#f7f8fc);overflow-y:auto">
+ <div class="page-topbar"><button onclick="closeBusinessStudio()">‹</button><h2>Business & Store</h2><span></span></div>
+ <div style="padding:16px;max-width:640px;margin:auto">
+  <div style="padding:18px;border-radius:18px;background:var(--card-bg,#fff);border:1px solid var(--mt-line,#e5e7eb)">
+   <h3 style="margin:0 0 8px">Business profile</h3><p style="font-size:13px;color:#858b99">Create a public profile for your business, separate from your personal creator identity.</p>
+   <label>Business name</label><input id="bizName" maxlength="70" placeholder="Your business name">
+   <label>Category</label><select id="bizCategory"><option>Retail</option><option>Fashion</option><option>Beauty & wellness</option><option>Food & beverage</option><option>Electronics</option><option>Home & lifestyle</option><option>Education</option><option>Professional services</option><option>Art & handmade</option><option>Other</option></select>
+   <label>Description</label><textarea id="bizDescription" maxlength="500" rows="3" placeholder="What does your business offer?"></textarea>
+   <label>Public contact email</label><input id="bizEmail" type="email" maxlength="120" placeholder="Business email (optional)">
+   <label>Public phone</label><input id="bizPhone" type="tel" maxlength="25" placeholder="Business phone (optional)">
+   <label>Website</label><input id="bizWebsite" type="url" maxlength="200" placeholder="https://example.com">
+   <label>City / service area</label><input id="bizLocation" maxlength="100" placeholder="City, region">
+   <label>Business logo</label><input id="bizLogo" type="file" accept="image/*" onchange="previewBusinessLogo(this)">
+   <img id="bizLogoPreview" style="display:none;width:76px;height:76px;object-fit:cover;border-radius:16px;margin:8px 0">
+   <button class="auth-btn" style="width:100%;margin-top:14px" onclick="saveBusinessProfile()">Save business profile</button>
+  </div>
+  <div style="padding:18px;margin-top:14px;border-radius:18px;background:var(--card-bg,#fff);border:1px solid var(--mt-line,#e5e7eb)">
+   <h3 style="margin:0 0 8px">Your store</h3><p style="font-size:13px;color:#858b99">Create a storefront and add products to your catalogue. This first version supports product discovery and direct contact, not online payments.</p>
+   <label>Store name</label><input id="storeName" maxlength="70" placeholder="Store name">
+   <label>Store description</label><textarea id="storeDescription" maxlength="400" rows="2" placeholder="What customers can find here"></textarea>
+   <button class="auth-btn" style="width:100%;margin-top:12px" onclick="saveKlyroStore()">Create / update store</button>
+   <div id="businessProductForm" style="display:none;margin-top:18px;border-top:1px solid #eee;padding-top:16px">
+    <h3>Add product</h3><label>Product name</label><input id="productName" maxlength="90" placeholder="Product name">
+    <label>Price (display only)</label><input id="productPrice" type="number" min="0" step="0.01" placeholder="Price">
+    <label>Currency</label><select id="productCurrency"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>CAD</option><option>AUD</option></select>
+    <label>Description</label><textarea id="productDescription" maxlength="500" rows="3" placeholder="Product details"></textarea>
+    <label>Product photo</label><input id="productImage" type="file" accept="image/*">
+    <button class="auth-btn" style="width:100%;margin-top:12px" onclick="addKlyroProduct()">Add product</button>
+   </div>
+   <div id="businessProductsList" style="margin-top:14px"></div>
+  </div>
+ </div>
+</div>
+<div id="klyroPublicStore" class="full-page hidden" style="z-index:126;background:var(--bg,#f7f8fc);overflow-y:auto">
+ <div class="page-topbar"><button onclick="closePublicStore()">‹</button><h2>Store</h2><span></span></div>
+ <div id="publicStoreContent" style="padding:16px;max-width:680px;margin:auto"></div>
+</div>
+<script type="module">
+const businessImageUpload=async(file)=>{
+ if(!file)return "";
+ if(!file.type.startsWith("image/")||file.size>8*1024*1024)throw new Error("Choose an image smaller than 8 MB.");
+ const fd=new FormData();fd.append("file",file);fd.append("upload_preset",UPLOAD_PRESET);
+ const response=await fetch("https://api.cloudinary.com/v1_1/"+CLOUD_NAME+"/image/upload",{method:"POST",body:fd});
+ const data=await response.json();if(!response.ok||!data.secure_url)throw new Error("Image upload failed.");return data.secure_url;
+};
+let currentBusiness=null,currentStore=null,businessLogoFile=null;
+window.previewBusinessLogo=input=>{businessLogoFile=input.files?.[0]||null;if(businessLogoFile){const img=document.getElementById("bizLogoPreview");img.src=URL.createObjectURL(businessLogoFile);img.style.display="block";}};
+window.openBusinessStudio=async()=>{
+ if(!currentUser)return toast("Please sign in to create a business profile.");
+ document.getElementById("settingsSheet")?.classList.remove("open");document.getElementById("mainFeed")?.classList.add("hidden");document.getElementById("klyroBusinessStudio").classList.remove("hidden");
+ try{
+  const snap=await getDoc(doc(db,"businesses",currentUser.uid));currentBusiness=snap.exists()?snap.data():null;
+  const storeSnap=await getDoc(doc(db,"stores",currentUser.uid));currentStore=storeSnap.exists()?storeSnap.data():null;
+  document.getElementById("bizName").value=currentBusiness?.name||"";
+  document.getElementById("bizCategory").value=currentBusiness?.category||"Retail";
+  document.getElementById("bizDescription").value=currentBusiness?.description||"";
+  document.getElementById("bizEmail").value=currentBusiness?.email||"";
+  document.getElementById("bizPhone").value=currentBusiness?.phone||"";
+  document.getElementById("bizWebsite").value=currentBusiness?.website||"";
+  document.getElementById("bizLocation").value=currentBusiness?.location||"";
+  document.getElementById("bizLogoPreview").src=currentBusiness?.logo||"";document.getElementById("bizLogoPreview").style.display=currentBusiness?.logo?"block":"none";
+  document.getElementById("storeName").value=currentStore?.name||currentBusiness?.name||"";
+  document.getElementById("storeDescription").value=currentStore?.description||"";
+  document.getElementById("businessProductForm").style.display=currentStore?"block":"none";
+  await renderBusinessProducts();
+ }catch(e){toast("Could not load business data. Check the Firestore rules update before retrying.");console.error(e);}
+};
+window.closeBusinessStudio=()=>{document.getElementById("klyroBusinessStudio").classList.add("hidden");document.getElementById("mainFeed").classList.remove("hidden");};
+window.saveBusinessProfile=async()=>{
+ if(!currentUser)return toast("Please sign in.");
+ const name=document.getElementById("bizName").value.trim();if(!name)return toast("Enter a business name.");
+ try{
+  let logo=currentBusiness?.logo||"";if(businessLogoFile)logo=await businessImageUpload(businessLogoFile);
+  const data={ownerUid:currentUser.uid,name,category:document.getElementById("bizCategory").value,description:document.getElementById("bizDescription").value.trim(),email:document.getElementById("bizEmail").value.trim(),phone:document.getElementById("bizPhone").value.trim(),website:document.getElementById("bizWebsite").value.trim(),location:document.getElementById("bizLocation").value.trim(),logo,updatedAt:Date.now(),createdAt:currentBusiness?.createdAt||Date.now()};
+  await setDoc(doc(db,"businesses",currentUser.uid),data,{merge:true});currentBusiness=data;businessLogoFile=null;toast("Business profile saved.");
+ }catch(e){console.error(e);toast("Could not save business profile. Firestore rules may need the business collections update.");}
+};
+window.saveKlyroStore=async()=>{
+ if(!currentUser)return toast("Please sign in.");
+ if(!currentBusiness)return toast("Create your business profile first.");
+ const name=document.getElementById("storeName").value.trim();if(!name)return toast("Enter a store name.");
+ const data={ownerUid:currentUser.uid,businessUid:currentUser.uid,name,description:document.getElementById("storeDescription").value.trim(),updatedAt:Date.now(),createdAt:currentStore?.createdAt||Date.now()};
+ try{await setDoc(doc(db,"stores",currentUser.uid),data,{merge:true});currentStore=data;document.getElementById("businessProductForm").style.display="block";await renderBusinessProducts();toast("Store saved.");}catch(e){console.error(e);toast("Could not save store. Firestore rules update may be required.");}
+};
+window.addKlyroProduct=async()=>{
+ if(!currentUser||!currentStore)return toast("Create your store first.");
+ const name=document.getElementById("productName").value.trim(),price=Number(document.getElementById("productPrice").value),currency=document.getElementById("productCurrency").value,description=document.getElementById("productDescription").value.trim(),file=document.getElementById("productImage").files?.[0];
+ if(!name)return toast("Enter product name.");if(!Number.isFinite(price)||price<0)return toast("Enter a valid price.");
+ try{const image=await businessImageUpload(file);await addDoc(collection(db,"products"),{ownerUid:currentUser.uid,storeUid:currentUser.uid,name,price,currency,description,image,available:true,createdAt:Date.now(),updatedAt:Date.now()});document.getElementById("productName").value="";document.getElementById("productPrice").value="";document.getElementById("productDescription").value="";document.getElementById("productImage").value="";await renderBusinessProducts();toast("Product added to your store.");}catch(e){console.error(e);toast("Product could not be added. Check store rules and image settings.");}
+};
+async function renderBusinessProducts(){
+ const box=document.getElementById("businessProductsList");if(!box||!currentUser)return;
+ const snap=await getDocs(query(collection(db,"products"),where("ownerUid","==",currentUser.uid),limit(50)));
+ box.innerHTML="<h3>Your products ("+snap.size+")</h3>"+snap.docs.map(d=>{const x=d.data();return '<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #eee;align-items:center">'+(x.image?'<img src="'+esc(x.image)+'" style="width:58px;height:58px;object-fit:cover;border-radius:10px">':'')+'<div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b><div style="font-size:12px;color:#777">'+esc(x.currency||"")+' '+esc(x.price)+' · '+(x.available?"Available":"Unavailable")+'</div></div><button onclick="toggleKlyroProductAvailability(\''+d.id+'\','+(!x.available)+')"> '+(x.available?"Mark unavailable":"Mark available")+'</button><button onclick="deleteKlyroProduct(\''+d.id+'\')">Delete</button></div>';}).join("");
+}
+window.toggleKlyroProductAvailability=async(id,available)=>{try{await updateDoc(doc(db,"products",id),{available,updatedAt:Date.now()});await renderBusinessProducts();}catch(e){toast("Could not update product.");}};
+window.deleteKlyroProduct=async(id)=>{if(!confirm("Delete this product from your Klyro store?"))return;try{await deleteDoc(doc(db,"products",id));await renderBusinessProducts();toast("Product removed.");}catch(e){toast("Could not delete product.");}};
+window.openStoreForProfile=async()=>{
+ const uid=window.currentProfileUid;if(!uid)return toast("Business profile not found.");
+ await window.openPublicStore(uid);
+};
+window.openPublicStore=async(uid)=>{
+ try{
+  const [businessSnap,storeSnap]=await Promise.all([getDoc(doc(db,"businesses",uid)),getDoc(doc(db,"stores",uid))]);
+  if(!businessSnap.exists()||!storeSnap.exists())return toast("This profile has no public store yet.");
+  const b=businessSnap.data(),st=storeSnap.data();const products=await getDocs(query(collection(db,"products"),where("storeUid","==",uid),where("available","==",true),limit(60)));
+  document.getElementById("profilePage")?.classList.add("hidden");document.getElementById("mainFeed")?.classList.add("hidden");document.getElementById("klyroPublicStore").classList.remove("hidden");
+  document.getElementById("publicStoreContent").innerHTML='<div style="padding:18px;border-radius:18px;background:var(--card-bg,#fff);text-align:center"><img src="'+esc(b.logo||"https://i.pravatar.cc/120")+'" style="width:84px;height:84px;object-fit:cover;border-radius:50%"><h2>'+esc(st.name)+'</h2><p>'+esc(st.description||b.description||"")+'</p><div style="font-size:13px;color:#777">'+esc(b.category||"Business")+' · '+esc(b.location||"")+'</div>'+(b.phone?'<p>☎ '+esc(b.phone)+'</p>':'')+(b.email?'<p>✉ '+esc(b.email)+'</p>':'')+(b.website?'<p><a href="'+esc(b.website)+'" target="_blank" rel="noopener">Visit website</a></p>':'')+'</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px">'+products.docs.map(d=>{const x=d.data();return '<article style="background:var(--card-bg,#fff);border-radius:14px;overflow:hidden;border:1px solid #eee">'+(x.image?'<img src="'+esc(x.image)+'" style="width:100%;aspect-ratio:1;object-fit:cover">':'')+'<div style="padding:10px"><b>'+esc(x.name)+'</b><p style="font-size:12px;color:#777">'+esc(x.description||"")+'</p><strong>'+esc(x.currency||"")+' '+esc(x.price)+'</strong></div></article>';}).join("")+'</div>';
+ }catch(e){console.error(e);toast("Store unavailable. The Firestore business rules may not be published yet.");}
+};
+window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classList.add("hidden");if(window.currentProfileUid)document.getElementById("profilePage")?.classList.remove("hidden");else document.getElementById("mainFeed").classList.remove("hidden");};
+</script></body>
 </html</script>
 <div id="klyroDownloadsSheet" class="sheet" style="z-index:6400"><div class="sheet-header">Downloads <span class="sheet-close" onclick="closeKlyroDownloads()">✕</span></div><div class="sheet-content" style="padding:12px 14px"><p style="font-size:12px;color:var(--muted,#888);margin:2px 2px 12px">Media saved by Klyro on this device. Downloaded files remain in your phone's Downloads/Klyro folder.</p><div id="klyroDownloadsList" aria-live="polite"></div></div></div>
 <div id="relationshipSheet" onclick="if(event.target===this)closeRelationshipList()"><section id="relationshipPanel"><div style="padding:16px;text-align:center;border-bottom:1px solid #eee"><b id="relTitle">Followers</b><button onclick="closeRelationshipList()" style="float:right">×</button></div><div class="rel-tabs"><button id="relFollowersTab" class="active" onclick="switchRelationshipList('followers')">Followers</button><button id="relFollowingTab" onclick="switchRelationshipList('following')">Following</button></div><input id="relSearch" class="rel-search" placeholder="Search people" oninput="filterRelationshipList()"><div id="relList" class="rel-list">Loading…</div></section></div><div id="followRequestsSheet" class="sheet" style="z-index:6300"><div class="sheet-header">Follow requests <span class="sheet-close" onclick="closeFollowRequests()">×</span></div><div class="sheet-content" id="followRequestsList" style="padding:14px">Loading…</div></div>
