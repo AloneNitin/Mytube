@@ -772,6 +772,18 @@ describe("Isolated candidate rules: store order records", () => {
     const seller = env.authenticatedContext("seller").firestore();
     const buyer = env.authenticatedContext("buyer").firestore();
     const stranger = env.authenticatedContext("stranger").firestore();
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "store_enquiries/enquiry-1"), {
+        sellerUid: "seller", senderUid: "buyer", productId: "product-1",
+        productName: "Cotton shirt", senderName: "Buyer", message: "Interested",
+        status: "new", createdAt: 100, updatedAt: 100
+      });
+      await setDoc(doc(db, "products/product-1"), {
+        ownerUid: "seller", storeUid: "seller", name: "Cotton shirt",
+        price: 499, currency: "INR", sku: "SHIRT-M", stock: 10, available: true
+      });
+    });
     await assertSucceeds(setDoc(doc(seller, "store_orders/order-1"), order()));
     await assertSucceeds(getDoc(doc(seller, "store_orders/order-1")));
     await assertSucceeds(getDoc(doc(buyer, "store_orders/order-1")));
@@ -808,6 +820,9 @@ describe("Isolated candidate rules: store order records", () => {
 
   it("rejects forged ownership, invalid quantities, initial statuses and extra fields", async () => {
     const seller = env.authenticatedContext("seller").firestore();
+    await assertFails(setDoc(doc(seller, "store_orders/wrong-buyer"), { ...order(), buyerUid: "someone-else" }));
+    await assertFails(setDoc(doc(seller, "store_orders/wrong-product"), { ...order(), productId: "not-owned" }));
+    await assertFails(setDoc(doc(seller, "store_orders/wrong-price"), { ...order(), unitPrice: 1 }));
     await assertFails(setDoc(doc(seller, "store_orders/forged"), { ...order(), buyerUid: "seller" }));
     await assertFails(setDoc(doc(seller, "store_orders/zero"), { ...order(), quantity: 0 }));
     await assertFails(setDoc(doc(seller, "store_orders/status"), { ...order(), status: "completed" }));
