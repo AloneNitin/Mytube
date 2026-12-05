@@ -121,3 +121,13 @@ The current app stores and directly renders Cloudinary `secure_url` values. Fire
 - The review identifies remaining candidate-rule gaps: unvalidated `replyTo` map shape and relationship, unbounded text/URL lengths, unconstrained reactions, type-inappropriate optional fields, and client-created request markers.
 - No client message code or production Firestore rules were changed. This is an audit checkpoint, not a completed DM migration.
 - **Production decision remains HOLD.** Add allow/deny emulator tests for the identified malformed payloads and coordinate any schema change with the app before considering deployment.
+
+
+### Latest verified checkpoint — DM schema validation (2026-12-05)
+
+- Firestore Emulator Test #48 passed on commit `e7527cbc`: **41 passing, 0 failing**. This includes the latest strict message checks for bounded text, exact reply-snapshot keys and field types, supported reactions, and rejection of type-inappropriate duration/share fields.
+- Firestore Emulator Test #47 also passed on commit `2c3fef02`; Test #48 includes the latest expanded cases.
+- Android Build #171 passed on commit `2c3fef02`; Android Build #172 passed on commit `e7527cbc`. The latest workflow completed JavaScript syntax validation, Gradle debug APK build, and APK artifact upload successfully.
+- These results validate only the isolated candidate rules and automated Android build. They do not prove physical-device behaviour, client migration compatibility, or production security.
+- The actual app's voice recorder still has no client-side 300-second recording stop, while candidate rules cap voice duration at 300 seconds. This compatibility issue must be resolved and tested before rollout.
+- Production Firestore rules remain unchanged; candidate rules have not been deployed. **Production decision remains HOLD.**
