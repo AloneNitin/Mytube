@@ -653,6 +653,7 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
 <div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
 
 <div class="settings-section-title">Privacy and safety</div><div class="settings-row" onclick="openPrivateVault()"><span class="ico">🔐</span><span class="settings-label">Private Vault</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openAppPrivacyTools()"><span class="ico">🛡️</span><span class="settings-label">App lock and hide apps</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openKlyroAppLockSettings()"><span class="ico">🔐</span><span class="settings-label">Lock Klyro app</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="togglePrivateAccount()"><span class="ico">🔒</span><span class="settings-label">Private account</span><span id="privateAccountState" style="margin-left:auto;font-size:12px;color:#888">Public</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openFollowRequests()"><span class="ico">👥</span><span class="settings-label">Follow requests</span><span id="followRequestBadge" style="margin-left:auto;font-size:12px;color:#d62976"></span><span class="settings-chevron">›</span></div><div class="settings-section-title">Business & commerce</div>
+<div class="settings-row" onclick="closeSettings();openCustomerOrders()"><span class="ico">📦</span><span class="settings-label">My orders</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="openBusinessStudio()"><span class="ico">🏪</span><span class="settings-label">Business profile & store</span><span class="settings-chevron">›</span></div>
 <div class="settings-section-title">Creator tools</div><div class="settings-row" onclick="openCreatorInsightsFromSettings()"><span class="ico">📊</span><span class="settings-label">Creator insights</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openVerificationCenter()"><span class="ico">☑️</span><span class="settings-label">Blue Tick verification</span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
 <div class="settings-row" onclick="closeSettings();openKlyroDownloads()"><span class="ico">⬇️</span><span class="settings-label">Downloads</span><span class="settings-chevron">›</span></div>
@@ -3962,6 +3963,22 @@ window.sendStoreEnquiry=async()=>{
  }catch(e){console.error(e);toast("Could not send enquiry. The updated Firestore rules may need to be published.");}
  finally{if(btn){btn.disabled=false;btn.textContent="Send enquiry";}}
 };
+window.closeCustomerOrders=()=>{document.getElementById("klyroCustomerOrders")?.classList.add("hidden");document.getElementById("mainFeed")?.classList.remove("hidden");};
+window.openCustomerOrders=async()=>{
+ if(!currentUser)return toast("Please sign in to view your orders.");
+ document.getElementById("mainFeed")?.classList.add("hidden");
+ document.getElementById("profilePage")?.classList.add("hidden");
+ document.getElementById("klyroCustomerOrders")?.classList.remove("hidden");
+ const box=document.getElementById("klyroCustomerOrdersList");
+ box.innerHTML='<p style="font-size:13px;color:#888">Loading your order records…</p>';
+ try{
+  const snap=await getDocs(query(collection(db,"store_orders"),where("buyerUid","==",currentUser.uid),limit(60)));
+  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if(!rows.length){box.innerHTML='<div style="text-align:center;padding:36px 12px"><div style="font-size:38px">📦</div><b>No order records yet</b><p style="font-size:13px;color:#888">Orders recorded by stores for your account will appear here.</p></div>';return;}
+  const labels={pending_confirmation:"Awaiting confirmation",confirmed:"Confirmed",processing:"Processing",shipped:"Shipped",completed:"Completed",cancelled:"Cancelled"};
+  box.innerHTML=rows.map(x=>'<article style="background:var(--surface,#fff);border:1px solid var(--mt-line,#eee);border-radius:14px;padding:14px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(x.productName||"Order")+'</b><span style="font-size:11px;padding:5px 8px;border-radius:20px;background:var(--soft-bg,#f3f4f6)">'+esc(labels[x.status]||"Status unavailable")+'</span></div><p style="font-size:12px;color:var(--muted,#888);margin:8px 0">Order date: '+esc(new Date(x.createdAt||Date.now()).toLocaleDateString())+'</p><div style="font-size:13px">Quantity: <b>'+esc(x.quantity)+'</b></div><div style="font-size:13px;margin-top:4px">Recorded total: <b>'+esc(x.currency||"")+' '+esc((Number(x.unitPrice||0)*Number(x.quantity||0)).toFixed(2))+'</b></div>'+(x.trackingReference?'<div style="font-size:12px;margin-top:8px">Tracking / reference: <b>'+esc(x.trackingReference)+'</b></div>':'')+'<p style="font-size:11px;color:#888;margin:10px 0 0">This is a store order record, not proof of payment.</p></article>').join("");
+ }catch(e){console.error(e);box.innerHTML='<p style="font-size:13px;color:#b45309">Could not load order records. The updated Firestore rules may need to be published.</p>';}
+};
 window.createKlyroOrderFromEnquiry=async(enquiryId)=>{
  if(!currentUser)return toast("Please sign in.");
  try{
@@ -4199,6 +4216,10 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
    <div style="margin-top:20px;border-top:1px solid #eee;padding-top:16px"><h3>Customer enquiries</h3><p style="font-size:12px;color:#858b99">Messages from people interested in your store.</p><div id="businessEnquiriesList"><p style="font-size:13px;color:#888">Loading…</p></div></div>
   </div>
  </div>
+</div>
+<div id="klyroCustomerOrders" class="full-page hidden" style="z-index:127;background:var(--bg,#f7f8fc);overflow-y:auto">
+ <div class="page-topbar"><button onclick="closeCustomerOrders()">‹</button><h2>My orders</h2><span></span></div>
+ <div id="klyroCustomerOrdersList" style="padding:16px;max-width:680px;margin:auto"><p style="font-size:13px;color:#888">Loading your order records…</p></div>
 </div>
 <div id="klyroPublicStore" class="full-page hidden" style="z-index:126;background:var(--bg,#f7f8fc);overflow-y:auto">
  <div class="page-topbar"><button onclick="closePublicStore()">‹</button><h2>Store</h2><span></span></div>
