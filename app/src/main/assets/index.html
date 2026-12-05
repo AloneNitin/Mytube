@@ -510,6 +510,14 @@ button img{pointer-events:none}
 .klyro-vault-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.klyro-vault-item{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#171923}
 .klyro-vault-item img,.klyro-vault-item video{width:100%;height:100%;object-fit:cover}.klyro-vault-item button{position:absolute;top:6px;right:6px;border:0;border-radius:50%;width:28px;height:28px;background:#000a;color:white;font-size:15px}
 body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .klyro-vault-pin,body.dark .klyro-vault-lock{background:#1d2029;color:#fff}
+
+#klyroQrSheet{position:fixed;inset:0;z-index:12000;background:rgba(8,12,24,.72);display:none;align-items:center;justify-content:center;padding:22px}
+#klyroQrSheet.open{display:flex}
+#klyroQrCard{width:min(100%,360px);background:#fff;color:#172033;border-radius:24px;padding:22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.28)}
+#klyroQrImage{width:224px;height:224px;max-width:75vw;object-fit:contain;background:#fff;padding:8px;border:1px solid #edf0f5;border-radius:16px;margin:16px auto}
+#klyroQrSheet button{min-height:44px;padding:10px 16px;border-radius:12px;font-weight:700}
+.klyro-qr-primary{background:linear-gradient(110deg,#00bcd4,#356bff 55%,#a43be5);color:#fff}
+.klyro-qr-secondary{background:#f1f4f8;color:#243047}
 </style>
 </head>
 <body>
@@ -635,6 +643,8 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
             <button id="editProfileBtn" onclick="openEditProfile()" class="profile-action-btn">Edit Profile</button>
             <button id="followBtn" class="profile-action-btn" onclick="handleFollowClick()" style="display:none;background:#0095f6;color:#fff">Follow</button>
             <button onclick="openChatWithCurrentProfile()" class="profile-action-btn" style="background:#efefef">Message</button>
+            <button id="profileQrButton" onclick="openKlyroMyQr()" class="profile-action-btn" style="background:#eef6ff;color:#1769d2">▦ My QR</button>
+            <button onclick="openKlyroQrScanner()" class="profile-action-btn" style="background:#eef6ff;color:#1769d2">⌗ Scan QR</button>
             <button onclick="shareProfileLink()" class="profile-action-btn">Share</button>
         <button id="profileStoreBtn" class="profile-action-btn" onclick="openStoreForProfile()">🏪 Store</button></div>
         <button id="adminBtn" class="auth-btn" style="background:#1db954;color:#fff;display:none;margin:0 4px 12px" onclick="openAdminPanel()">Admin Panel</button>
@@ -1130,7 +1140,7 @@ body.dark #klyroPrivateVaultPage{background:#101116;color:#f5f5f7}body.dark .kly
     </div>
 </div>
 
-<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="klyroQrSheet" role="dialog" aria-modal="true" aria-label="Klyro QR code"><div id="klyroQrCard"><button type="button" onclick="closeKlyroQrSheet()" style="float:right;background:#f1f4f8;color:#243047" aria-label="Close QR">✕</button><div style="font-size:22px;font-weight:850;letter-spacing:-.7px;background:linear-gradient(110deg,#00bcd4,#356bff 55%,#a43be5);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Klyro</div><h2 id="klyroQrTitle" style="font-size:18px;margin-top:8px">Your profile QR</h2><p id="klyroQrSubtitle" style="font-size:13px;color:#64748b;margin-top:5px">Scan to find this profile on Klyro</p><img id="klyroQrImage" alt="Klyro profile QR code"><b id="klyroQrUsername" style="display:block;font-size:15px"></b><div style="display:flex;gap:8px;margin-top:18px"><button type="button" class="klyro-qr-secondary" style="flex:1" onclick="shareKlyroQr()">Share</button><button type="button" class="klyro-qr-primary" style="flex:1" onclick="closeKlyroQrSheet()">Done</button></div></div></div><div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -2710,6 +2720,71 @@ window.uploadStory=async()=>{
 // ===== PROFILE EDIT / SETTINGS / LOGOUT / DELETE (Part 3 se chhoot gaye the) =====
 window.switchProfileTab=(tab,btn)=>{currentProfileTab=tab;document.querySelectorAll('.pt-tab').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');renderProfileGrid(currentProfileName);};
 window.shareProfileLink=async()=>{let u=location.href.split('?')[0]+"?u="+encodeURIComponent(currentProfileName);try{await navigator.clipboard.writeText(u);toast("Link copied! 🔗");}catch(e){prompt("Copy:",u);}};
+window.closeKlyroQrSheet=()=>document.getElementById('klyroQrSheet')?.classList.remove('open');
+let activeKlyroQrPayload='';
+window.openKlyroMyQr=()=>{
+ if(!currentUser)return toast('Please sign in to show your profile QR.');
+ const user=allUsers.find(x=>x.uid===currentUser.uid)||{};
+ const payload='KLYRO_PROFILE_V1:'+currentUser.uid;
+ if(!window.KlyroQr?.generateQr)return toast('QR generator is not ready. Update Klyro to the latest version.',{type:'warning'});
+ try{
+  const image=window.KlyroQr.generateQr(payload);
+  if(!image||!image.startsWith('data:image/png;base64,'))throw new Error('QR generation failed');
+  activeKlyroQrPayload=payload;
+  document.getElementById('klyroQrImage').src=image;
+  document.getElementById('klyroQrTitle').textContent='Your Klyro QR';
+  document.getElementById('klyroQrSubtitle').textContent='Scan this code to find and follow your Klyro profile';
+  document.getElementById('klyroQrUsername').textContent='@'+(user.username||currentUsername||currentName);
+  document.getElementById('klyroQrSheet').classList.add('open');
+ }catch(e){console.warn('Klyro QR generation failed',e);toast('Could not create your QR code.',{type:'error'});}
+};
+window.shareKlyroQr=async()=>{
+ const img=document.getElementById('klyroQrImage');
+ try{
+  if(navigator.share&&img?.src){
+   const response=await fetch(img.src);const blob=await response.blob();
+   const file=new File([blob],'klyro-profile-qr.png',{type:'image/png'});
+   if(navigator.canShare?.({files:[file]})){await navigator.share({title:'My Klyro profile',text:'Scan to find me on Klyro',files:[file]});return;}
+  }
+  await navigator.clipboard.writeText(activeKlyroQrPayload);toast('Klyro QR code data copied.');
+ }catch(e){toast('Use a screenshot to share this QR code.',{type:'info'});}
+};
+window.openKlyroQrScanner=()=>{
+ if(!currentUser)return toast('Please sign in before scanning a profile QR.');
+ if(!window.KlyroQr?.scan)return toast('QR scanner is not available in this app version.',{type:'warning'});
+ window.KlyroQr.scan();
+};
+window.onKlyroQrScan=async raw=>{
+ const value=String(raw||'').trim();
+ if(!value)return toast('No QR content was detected.');
+ const match=value.match(/^KLYRO_PROFILE_V1:([A-Za-z0-9_-]{8,128})$/);
+ if(match){
+  try{
+   let user=allUsers.find(x=>x.uid===match[1]);
+   if(!user){
+    const snap=await getDocs(query(collection(db,'users'),where('uid','==',match[1]),limit(1)));
+    if(!snap.empty){user={...snap.docs[0].data(),uid:match[1]};allUsers.push(user);}
+   }
+   if(!user)return toast('This Klyro profile could not be found.');
+   showProfileData(user.name||'Klyro user',user.pic||'',user.bio||'',user.username||'',user.uid===currentUser?.uid,user.uid);
+   if(user.uid===currentUser?.uid)return toast('This is your own Klyro QR.');
+   if(!myFollowingIds.includes(user.uid)){
+    setTimeout(()=>{if(currentProfileUid===user.uid)window.handleFollowClick();},350);
+   }else toast('You already follow this profile.');
+  }catch(e){console.error('Klyro QR lookup failed',e);toast('Could not load this Klyro profile. Check your connection.');}
+  return;
+ }
+ const safeLink=(()=>{try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:null;}catch(e){return null;}})();
+ if(safeLink){
+  if(confirm('This is not a Klyro profile QR. Open this link in your browser?'))window.open(safeLink,'_blank','noopener,noreferrer');
+  else toast('QR link not opened.');
+ }else{
+  const clipped=value.length>1200?value.slice(0,1200)+'…':value;
+  prompt('This QR contains text, not a Klyro profile. Review its contents:',clipped);
+  try{await navigator.clipboard.writeText(clipped);toast('QR text copied.');}catch(e){}
+ }
+};
+
 window.closeProfile=()=>{document.getElementById('profilePage').classList.add('hidden');document.getElementById('mainFeed').classList.remove('hidden');};
 
 window.openEditProfile=async()=>{
