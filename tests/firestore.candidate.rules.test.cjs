@@ -4,7 +4,7 @@ const {
   assertSucceeds,
   assertFails
 } = require("@firebase/rules-unit-testing");
-const { doc, setDoc, addDoc, collection, updateDoc, getDoc, getDocs, deleteDoc, query, where } = require("firebase/firestore");
+const { doc, setDoc, addDoc, collection, updateDoc, getDoc, getDocs, deleteDoc, query, where, writeBatch } = require("firebase/firestore");
 
 let env;
 before(async () => {
@@ -255,6 +255,37 @@ describe("Isolated candidate rules: follow request authorization", () => {
       follower: "alice", following: "bob", created: 13
     }));
     await assertSucceeds(deleteDoc(doc(bob, "follow_requests/alice_bob")));
+  });
+
+  it("allows recipient to accept a pending private follow request atomically", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "public_profiles/bob"), { uid: "bob", isPrivate: true });
+      await setDoc(doc(db, "follow_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 10
+      });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    const batch = writeBatch(bob);
+    batch.set(doc(bob, "follows/alice_bob"), {
+      follower: "alice", following: "bob", created: 11
+    });
+    batch.delete(doc(bob, "follow_requests/alice_bob"));
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(getDoc(doc(bob, "follows/alice_bob")));
+    await assertFails(getDoc(doc(bob, "follow_requests/alice_bob")));
+  });
+
+  it("does not allow atomic acceptance without the matching pending request", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "public_profiles/bob"), { uid: "bob", isPrivate: true });
+    });
+    const bob = env.authenticatedContext("bob").firestore();
+    const batch = writeBatch(bob);
+    batch.set(doc(bob, "follows/alice_bob"), {
+      follower: "alice", following: "bob", created: 11
+    });
+    await assertFails(batch.commit());
   });
 
   it("prevents a stranger from creating follow requests for another user", async () => {
