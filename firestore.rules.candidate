@@ -103,14 +103,16 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'title', 'url', 'thumb', 'type', 'category', 'owner',
           'ownerUid', 'ownerPic', 'likes', 'views', 'created', 'boostUntil'
-        ]);
+        ])
+        // Clients may initialise counters only at zero; trusted backend owns increments.
+        && (!request.resource.data.keys().hasAny(['likes']) || request.resource.data.likes == 0)
+        && (!request.resource.data.keys().hasAny(['views']) || request.resource.data.views == 0);
       allow update: if signedIn() && (
         (resource.data.ownerUid == request.auth.uid
           && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'title', 'thumb', 'category', 'owner', 'ownerPic', 'likes', 'views', 'boostUntil'
+            'title', 'thumb', 'category', 'owner', 'ownerPic'
           ]))
-        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'views'])
       );
       allow delete: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
