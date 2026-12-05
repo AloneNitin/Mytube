@@ -187,6 +187,33 @@ header{background:#fff;padding:10px 16px;border-bottom:1px solid #dbdbdb;positio
 .call-minimized-banner{position:fixed;top:60px;left:10px;right:10px;background:#1db954;color:#fff;padding:10px 14px;border-radius:12px;display:none;align-items:center;gap:10px;z-index:4900;box-shadow:0 4px 12px rgba(0,0,0,0.2);font-size:13px;font-weight:600;cursor:pointer}
 .call-minimized-banner.open{display:flex}
 
+/* Klyro immersive Reels viewing refresh */
+#shortsPlayer{background:#050509;overflow:hidden;isolation:isolate;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#shortsPlayer .sp-top{position:absolute;top:env(safe-area-inset-top);left:0;right:0;height:58px;padding:8px 14px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);z-index:30}
+#shortsPlayer .sp-top>b{font-size:16px;letter-spacing:.2px;text-shadow:0 2px 8px #000}
+#shortsPlayer .sp-top button{width:38px;height:38px;border-radius:50%;background:rgba(18,18,24,.38);backdrop-filter:blur(12px);display:inline-flex;align-items:center;justify-content:center}
+#shortsPlayer .sp-video-wrap{position:absolute;inset:0;z-index:1;background:#050505}
+#shortsPlayer .sp-video-wrap video{width:100%;height:100%;object-fit:cover}
+#shortsPlayer .sp-video-wrap:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.20),transparent 23%,transparent 55%,rgba(0,0,0,.56) 100%)}
+#shortsPlayer .sp-right{right:12px;bottom:calc(112px + env(safe-area-inset-bottom));gap:17px;z-index:35}
+#shortsPlayer .sp-btn-group button{width:43px;height:43px;border-radius:50%;background:rgba(20,20,24,.25);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center}
+#shortsPlayer .sp-btn-group button .ic{width:25px;height:25px}
+#shortsPlayer .sp-btn-group small{font-size:11px;text-shadow:0 2px 5px #000}
+#shortsPlayer .sp-bottom{left:16px;right:78px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:32;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+#shortsPlayer .sp-owner-row{gap:9px;margin-bottom:10px}
+#shortsPlayer .sp-owner-row img{width:38px;height:38px;border:2px solid #fff;object-fit:cover}
+#shortsPlayer #spTitle{font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:10px}
+#shortsPlayer .sp-audio{font-size:12px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#shortsPlayer .sp-progress{top:calc(58px + env(safe-area-inset-top));left:12px;right:12px;border-radius:8px;overflow:hidden;z-index:40;height:2px}
+#shortsPlayer .sp-progress-fill{background:linear-gradient(90deg,#fff,#dbeafe);box-shadow:0 0 8px rgba(255,255,255,.65)}
+#shortsPlayer .sp-mode-tabs{display:flex;align-items:center;gap:14px;position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:31;color:#fff;white-space:nowrap}
+#shortsPlayer .sp-mode-tabs button{color:rgba(255,255,255,.68);font-size:13px;font-weight:700;padding:7px 4px;text-shadow:0 2px 8px #000}
+#shortsPlayer .sp-mode-tabs button.active{color:#fff;border-bottom:2px solid #fff}
+#shortsWrap{padding:16px 12px!important}
+#shortsWrap h3{font-size:17px;letter-spacing:-.3px;margin:0 0 12px!important}
+#shortsFeedContainer{gap:11px!important;padding:2px 1px 10px;scroll-snap-type:x mandatory}
+#shortsFeedContainer .klyro-reel-card{min-width:132px!important;width:132px;height:224px!important;border-radius:16px!important;box-shadow:0 8px 22px rgba(0,0,0,.14);scroll-snap-align:start;border:1px solid rgba(255,255,255,.13)}
+@media(min-width:700px){#shortsPlayer .sp-video-wrap video{object-fit:contain}#shortsPlayer .sp-video-wrap{background:#09090d}}
 #shortsPlayer{position:fixed;inset:0;background:#000;z-index:2000;display:none;flex-direction:column}
 #shortsPlayer.open{display:flex}
 .sp-progress{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,0.2);z-index:20}
@@ -919,12 +946,13 @@ button img{pointer-events:none}
     <div class="sp-progress"><div class="sp-progress-fill" id="spProgress"></div></div>
     <div class="sp-top">
         <button onclick="closeShortsPlayer()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
-        <b>🔥 Reels</b>
+        <b>✦ Klyro</b>
         <div>
             <button onclick="toggleMute()" id="spMuteBtn">🔊</button>
             <button onclick="closeShortsPlayer()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
         </div>
     </div>
+    <div class="sp-mode-tabs"><button id="spForYouTab" class="active" onclick="switchShortsFeed('foryou')">For You</button><button id="spFollowingTab" onclick="switchShortsFeed('following')">Following</button></div>
     <div class="sp-video-wrap" id="spVideoWrap"></div>
     <div class="sp-heart-anim" id="spHeartAnim">❤️</div>
     <div class="sp-right">
@@ -2185,7 +2213,8 @@ window.deleteVideoFromViewer=async()=>{
 window.openShortsPlayer=(idx)=>{
     if(!currentUser)return toast("Login karo!");
     shortsList=allVideos.filter(v=>v.type==='short'&&canViewerSeeVideo(v));
-    if(shortsList.length===0)return toast("Koi short nahi mili");
+    if(shortsFeedMode==='following'){const followed=shortsList.filter(v=>myFollowingIds.includes(videoOwnerUid(v)));if(followed.length)shortsList=followed;else shortsFeedMode='foryou';}
+    if(shortsList.length===0)return toast("No Reels available");
     shortIdx=idx||0;
     if(shortIdx<0)shortIdx=0;
     if(shortIdx>=shortsList.length)shortIdx=0;
@@ -2225,6 +2254,8 @@ function showHeartAnim(){
     h.style.animation='heartPop 0.8s ease-out';
     setTimeout(()=>h.style.display='none',800);
 }
+let shortsFeedMode='foryou';
+window.switchShortsFeed=(mode)=>{shortsFeedMode=mode==='following'?'following':'foryou';const a=document.getElementById('spForYouTab'),b=document.getElementById('spFollowingTab');if(a)a.classList.toggle('active',shortsFeedMode==='foryou');if(b)b.classList.toggle('active',shortsFeedMode==='following');const source=allVideos.filter(v=>v.type==='short'&&canViewerSeeVideo(v));const next=shortsFeedMode==='following'?source.filter(v=>myFollowingIds.includes(videoOwnerUid(v))):source;if(!next.length){toast('No Reels in this tab yet');if(shortsFeedMode==='following'){shortsFeedMode='foryou';if(a)a.classList.add('active');if(b)b.classList.remove('active');}return;}const id=shortsList[shortIdx]?.id;shortsList=next;const idx=shortsList.findIndex(v=>v.id===id);shortIdx=idx>=0?idx:0;renderShort();};
 function renderShort(){
     if(!shortsList[shortIdx])return;
     let v=shortsList[shortIdx];
@@ -2248,6 +2279,8 @@ function renderShort(){
         if(vid.duration){let pct=(vid.currentTime/vid.duration)*100;document.getElementById('spProgress').style.width=pct+'%';}
     });
     document.getElementById('spOwner').innerText=v.owner||'User';
+    const ownerPic=document.getElementById('spOwnerPic');if(ownerPic){ownerPic.style.cursor='pointer';ownerPic.onclick=()=>openProfile(v.owner||'');}
+    const ownerName=document.getElementById('spOwner');if(ownerName){ownerName.style.cursor='pointer';ownerName.onclick=()=>openProfile(v.owner||'');}
     document.getElementById('spOwnerPic').src=v.ownerPic||'https://i.pravatar.cc/100';
     document.getElementById('spTitle').innerText=v.title||'Untitled';
     document.getElementById('spOwnerAudio').innerText=v.musicName||v.owner||'User';
