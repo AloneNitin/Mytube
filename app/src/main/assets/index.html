@@ -1858,7 +1858,9 @@ function renderCreatorInsights(uid){
       ${topReel?`<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border-color,#e5e7eb);font-size:12px"><span style="opacity:.7">🎬 Top-performing Reel</span><div style="font-weight:700;margin-top:4px;overflow-wrap:anywhere">${esc(topReel.title||'Untitled')}</div><div style="opacity:.7;margin-top:3px">👁️ ${(Number(topReel.views)||0).toLocaleString()} views · ❤️ ${(Number(topReel.likes)||0).toLocaleString()} likes</div></div>`:''}
       ${top?`<div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border-color,#e5e7eb);font-size:12px"><span style="opacity:.7">🏆 Most-viewed post</span><div style="font-weight:700;margin-top:4px;overflow-wrap:anywhere">${esc(top.title||'Untitled')}</div><div style="opacity:.7;margin-top:3px">👁️ ${(Number(top.views)||0).toLocaleString()} views · ❤️ ${(Number(top.likes)||0).toLocaleString()} likes</div></div>`:''}
     </section>`;
-    const settingsContent=document.querySelector('#settingsSheet .insta-settings');\n    if(settingsContent){let host=document.getElementById('creatorInsightsSettings');if(!host){host=document.createElement('div');host.id='creatorInsightsSettings';settingsContent.appendChild(host);}host.innerHTML=panelHtml;}\n    grid.insertAdjacentHTML('beforebegin','');
+    const settingsContent=document.querySelector('#settingsSheet .insta-settings');
+    if(settingsContent){let host=document.getElementById('creatorInsightsSettings');if(!host){host=document.createElement('div');host.id='creatorInsightsSettings';settingsContent.appendChild(host);}host.innerHTML=panelHtml;}
+    grid.insertAdjacentHTML('beforebegin','');
 }
 
 function renderProfileGrid(name){
