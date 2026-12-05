@@ -758,3 +758,45 @@ describe("Isolated candidate rules: calls", () => {
   });
 
 });
+
+describe("Isolated candidate rules: store order records", () => {
+  const order = () => ({
+    sellerUid: "seller", buyerUid: "buyer", enquiryId: "enquiry-1",
+    productId: "product-1", productName: "Cotton shirt", sku: "SHIRT-M",
+    quantity: 2, unitPrice: 499, currency: "INR",
+    status: "pending_confirmation", trackingReference: "",
+    createdAt: 100, updatedAt: 100
+  });
+
+  it("allows seller-created order records and limits reads to buyer and seller", async () => {
+    const seller = env.authenticatedContext("seller").firestore();
+    const buyer = env.authenticatedContext("buyer").firestore();
+    const stranger = env.authenticatedContext("stranger").firestore();
+    await assertSucceeds(setDoc(doc(seller, "store_orders/order-1"), order()));
+    await assertSucceeds(getDoc(doc(seller, "store_orders/order-1")));
+    await assertSucceeds(getDoc(doc(buyer, "store_orders/order-1")));
+    await assertFails(getDoc(doc(stranger, "store_orders/order-1")));
+  });
+
+  it("allows seller status and tracking updates but blocks buyer edits and price tampering", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "store_orders/order-1"), order());
+    });
+    const seller = env.authenticatedContext("seller").firestore();
+    const buyer = env.authenticatedContext("buyer").firestore();
+    await assertSucceeds(updateDoc(doc(seller, "store_orders/order-1"), {
+      status: "shipped", trackingReference: "TRACK-123", updatedAt: 200
+    }));
+    await assertFails(updateDoc(doc(buyer, "store_orders/order-1"), { status: "completed" }));
+    await assertFails(updateDoc(doc(seller, "store_orders/order-1"), { unitPrice: 1 }));
+    await assertFails(deleteDoc(doc(seller, "store_orders/order-1")));
+  });
+
+  it("rejects forged ownership, invalid quantities, initial statuses and extra fields", async () => {
+    const seller = env.authenticatedContext("seller").firestore();
+    await assertFails(setDoc(doc(seller, "store_orders/forged"), { ...order(), buyerUid: "seller" }));
+    await assertFails(setDoc(doc(seller, "store_orders/zero"), { ...order(), quantity: 0 }));
+    await assertFails(setDoc(doc(seller, "store_orders/status"), { ...order(), status: "completed" }));
+    await assertFails(setDoc(doc(seller, "store_orders/extra"), { ...order(), paid: true }));
+  });
+});
