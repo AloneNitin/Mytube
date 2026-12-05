@@ -129,5 +129,13 @@ The current app stores and directly renders Cloudinary `secure_url` values. Fire
 - Firestore Emulator Test #47 also passed on commit `2c3fef02`; Test #48 includes the latest expanded cases.
 - Android Build #171 passed on commit `2c3fef02`; Android Build #172 passed on commit `e7527cbc`. The latest workflow completed JavaScript syntax validation, Gradle debug APK build, and APK artifact upload successfully.
 - These results validate only the isolated candidate rules and automated Android build. They do not prove physical-device behaviour, client migration compatibility, or production security.
-- The actual app's voice recorder still has no client-side 300-second recording stop, while candidate rules cap voice duration at 300 seconds. This compatibility issue must be resolved and tested before rollout.
+- The client voice recorder now automatically stops and sends at 300 seconds (commit `92e7040f`; Android Build #174 passed). This aligns the client with the candidate rule's 300-second cap. Physical-device recording, upload, and playback validation is still required before rollout.
 - Production Firestore rules remain unchanged; candidate rules have not been deployed. **Production decision remains HOLD.**
+
+
+### Voice recording duration compatibility update (2026-12-05)
+
+- Client-side DM voice recording now has a 300-second auto-stop and send timer; manually stopping earlier clears the timer.
+- Android Build #174 passed on commit `92e7040f`; Android Build #173 passed on commit `1f6b32a2`.
+- This is source-level and CI build verification only. Physical Android microphone permission, five-minute recording, Cloudinary upload, message delivery, and playback have not yet been tested on a device.
+- Candidate rules remain isolated; production Firestore rules remain unchanged. **Production decision remains HOLD.**
