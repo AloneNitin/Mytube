@@ -846,7 +846,7 @@ button img{pointer-events:none}
         <textarea id="vCaption" rows="3" placeholder="Write a caption… add context and tell your story" style="width:100%;padding:12px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px;resize:vertical"></textarea>
         <input id="vMentions" type="text" placeholder="Mention people: @username" oninput="suggestUploadMentions(this.value)" autocomplete="off" style="width:100%;padding:11px;margin-bottom:4px;border:1px solid #dbdbdb;border-radius:12px"><div id="vMentionSuggestions" style="display:none;margin:0 0 10px;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;background:var(--card,#fff);max-height:180px;overflow-y:auto"></div>
         <input id="vHashtags" type="text" placeholder="Hashtags: #travel #music" style="width:100%;padding:11px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:12px">
-        <label style="display:block;padding:12px;margin-bottom:10px;border:1px dashed #c8c8d0;border-radius:12px;font-size:13px">🎵 Add your own audio track (optional)<input type="file" id="vMusicFile" accept="audio/*" style="display:block;width:100%;margin-top:8px"></label>
+        <label style="display:block;padding:12px;margin-bottom:10px;border:1px dashed #c8c8d0;border-radius:12px;font-size:13px">🎵 Add your own audio track (optional)<input type="file" id="vMusicFile" accept="audio/*" onchange="previewCreatorAudio(this)" style="display:block;width:100%;margin-top:8px"></label><audio id="vMusicPreview" controls preload="none" style="display:none;width:100%;height:38px;margin:-4px 0 10px"></audio>
         <label style="display:block;padding:12px;margin-bottom:10px;border:1px dashed #c8c8d0;border-radius:12px;font-size:13px">🖼️ Choose a cover image (optional)<input type="file" id="vCoverFile" accept="image/*" style="display:block;width:100%;margin-top:8px"></label>
         <select id="vCategory" style="width:100%;padding:10px;margin-bottom:15px;border:1px solid #dbdbdb;border-radius:8px">
             <option value="General">Select Category (Optional)</option>
@@ -2369,6 +2369,17 @@ window.openFileUpload=()=>{
     document.getElementById('uploadChoice').classList.remove('open');
     document.getElementById('fileUpload').classList.add('open');
 };
+window.creatorAudioPreviewUrl='';
+window.previewCreatorAudio=(input)=>{
+    const player=document.getElementById('vMusicPreview');if(!player)return;
+    if(window.creatorAudioPreviewUrl){URL.revokeObjectURL(window.creatorAudioPreviewUrl);window.creatorAudioPreviewUrl='';}
+    player.pause();player.removeAttribute('src');
+    const file=input&&input.files&&input.files[0];
+    if(!file){player.style.display='none';return;}
+    if(!file.type.startsWith('audio/')){input.value='';player.style.display='none';return toast('Please choose an audio file');}
+    window.creatorAudioPreviewUrl=URL.createObjectURL(file);player.src=window.creatorAudioPreviewUrl;player.style.display='block';player.load();
+};
+window.clearCreatorAudioPreview=()=>{const player=document.getElementById('vMusicPreview');if(player){player.pause();player.removeAttribute('src');player.load();player.style.display='none';}if(window.creatorAudioPreviewUrl){URL.revokeObjectURL(window.creatorAudioPreviewUrl);window.creatorAudioPreviewUrl='';}};
 window.previewVideo=(input)=>{
     if(input.files&&input.files[0]){
         const file=input.files[0],url=URL.createObjectURL(file);
@@ -2450,7 +2461,7 @@ window.uploadVideo=async()=>{
         closeUpload();
         document.getElementById('vTitle').value='';
         document.getElementById('vCaption').value='';document.getElementById('vMentions').value='';document.getElementById('vHashtags').value='';
-        document.getElementById('vMusicFile').value='';document.getElementById('vCoverFile').value='';document.getElementById('vFile').value='';
+        document.getElementById('vMusicFile').value='';clearCreatorAudioPreview();document.getElementById('vCoverFile').value='';document.getElementById('vFile').value='';
         document.getElementById('previewBox').style.display='none';document.getElementById('previewImg').style.display='none';document.getElementById('previewVid').style.display='none';
         loadVideos();
     }catch(e){toast("Error: "+e.message);}
