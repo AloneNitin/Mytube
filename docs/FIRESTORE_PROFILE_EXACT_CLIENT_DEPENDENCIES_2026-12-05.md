@@ -55,6 +55,10 @@ Line numbers are from the reviewed version of `index.html` and may shift as the 
 6. **Compatibility is temporary.** Legacy random-ID documents remain readable only during a controlled dual-read period. Do not delete them until backfill counts, duplicate resolution, and rollback are verified.
 7. **No partial switch.** Registration, sign-in, directory, profile edit, privacy, stories, presence, admin, coins, and deletion must be migrated as a coordinated set. A half-migrated app can create duplicate accounts or lose profile edits.
 
+## Duplicate legacy UID guard — 2026-12-05
+
+The sign-in bootstrap now fails closed when `users.uid == Firebase Auth UID` returns more than one legacy document. It signs out instead of selecting the first arbitrary document, preventing profile identity from depending on Firestore query ordering. This is a defensive compatibility guard only: it does not deduplicate or migrate records, and the normal legacy read path remains in place until a verified backfill and coordinated client/rules rollout.
+
 ## Next implementation gate
 
 Before client code switches:
