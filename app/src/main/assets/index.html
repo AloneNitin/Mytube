@@ -1322,7 +1322,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2>Admin Panel</h2><button onclick="closeAdminPanel()" style="font-size:24px">✕</button></div>
     <section style="background:#fff;border:1px solid #e6e9f0;border-radius:16px;padding:14px;margin-bottom:18px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h3 style="margin:0">Safety & reports</h3><small style="color:#737b8c">Review community reports submitted by users</small></div><button class="saved-btn" onclick="loadAdminReports()">Refresh</button></div>
-      <div id="adminReportsList" style="margin-top:12px">Open this panel to load reports.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><input id="adminReportSearch" type="search" placeholder="Search reason, reporter or target…" oninput="filterKlyroAdminReports()" style="flex:1;min-width:180px;padding:10px;border:1px solid #e3e7ef;border-radius:10px"><select id="adminReportStatusFilter" onchange="filterKlyroAdminReports()" style="padding:10px;border:1px solid #e3e7ef;border-radius:10px"><option value="all">All statuses</option><option value="open">Open</option><option value="reviewed">Reviewed</option><option value="resolved">Resolved</option></select></div><div id="adminReportsSummary" style="font-size:12px;color:#737b8c;margin-top:8px"></div><div id="adminReportsList" style="margin-top:12px">Open this panel to load reports.</div>
     </section>
     <h3>Manage users</h3>
     <div id="adminUsersList"></div>
@@ -4104,20 +4104,35 @@ window.closeAdminPanel=()=>{
     document.getElementById('adminPanel').classList.add('hidden');
     document.getElementById('mainFeed').classList.remove('hidden');
 };
+window.klyroAdminReportsCache=[];
+window.filterKlyroAdminReports=()=>{
+ const el=document.getElementById('adminReportsList');if(!el)return;
+ const term=(document.getElementById('adminReportSearch')?.value||'').trim().toLowerCase();
+ const statusFilter=document.getElementById('adminReportStatusFilter')?.value||'all';
+ const all=window.klyroAdminReportsCache||[];
+ const filtered=all.filter(r=>{
+  const status=String(r.status||'open').toLowerCase();
+  const hay=[r.reason,r.targetType,r.targetId,r.reporterName,r.reporterUid].join(' ').toLowerCase();
+  return (statusFilter==='all'||status===statusFilter)&&(!term||hay.includes(term));
+ });
+ const summary=document.getElementById('adminReportsSummary');
+ if(summary)summary.textContent=filtered.length+' of '+all.length+' reports · '+all.filter(r=>(r.status||'open')==='open').length+' open · '+all.filter(r=>r.status==='reviewed').length+' reviewed · '+all.filter(r=>r.status==='resolved').length+' resolved';
+ if(!filtered.length){el.innerHTML='<p style="color:#778">No reports match these filters.</p>';return;}
+ el.innerHTML=filtered.map(r=>{
+  const id=escAttrJs(r.id),reason=esc(r.reason||'No reason provided'),type=esc(r.targetType||'content');
+  const target=esc(r.targetId||''),reporter=esc(r.reporterName||r.reporterUid||'Unknown'),status=esc(r.status||'open');
+  const date=Number(r.createdAt)||0;
+  return `<article style="padding:12px 0;border-top:1px solid #edf0f5"><div style="display:flex;justify-content:space-between;gap:8px"><b>${type.toUpperCase()} · ${reason}</b><small>${status}</small></div><small style="display:block;color:#7b8494;margin:5px 0">Reported by ${reporter} · ${date?new Date(date).toLocaleString():'Date unavailable'}</small><small style="display:block;overflow-wrap:anywhere;color:#7b8494">Target: ${target}</small><div style="display:flex;gap:8px;margin-top:9px"><button class="saved-btn" onclick="setKlyroReportStatus('${id}','reviewed')">Mark reviewed</button><button class="saved-btn" onclick="setKlyroReportStatus('${id}','resolved')">Resolve</button></div></article>`;
+ }).join('');
+};
 async function loadAdminReports(){
  const el=document.getElementById('adminReportsList');if(!el)return;
  if(!isAdmin){el.textContent='Admin access required.';return;}
  el.innerHTML='Loading reports…';
  try{
   const snap=await getDocs(query(collection(db,'reports'),limit(150)));
-  const reports=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
-  if(!reports.length){el.innerHTML='<p style="color:#778">No reports submitted yet.</p>';return;}
-  el.innerHTML=reports.map(r=>{
-   const id=escAttrJs(r.id),reason=esc(r.reason||'No reason provided'),type=esc(r.targetType||'content');
-   const target=esc(r.targetId||''),reporter=esc(r.reporterName||r.reporterUid||'Unknown'),status=esc(r.status||'open');
-   const date=Number(r.createdAt)||0;
-   return `<article style="padding:12px 0;border-top:1px solid #edf0f5"><div style="display:flex;justify-content:space-between;gap:8px"><b>${type.toUpperCase()} · ${reason}</b><small>${status}</small></div><small style="display:block;color:#7b8494;margin:5px 0">Reported by ${reporter} · ${date?new Date(date).toLocaleString():'Date unavailable'}</small><small style="display:block;overflow-wrap:anywhere;color:#7b8494">Target: ${target}</small><div style="display:flex;gap:8px;margin-top:9px"><button class="saved-btn" onclick="setKlyroReportStatus('${id}','reviewed')">Mark reviewed</button><button class="saved-btn" onclick="setKlyroReportStatus('${id}','resolved')">Resolve</button></div></article>`;
-  }).join('');
+  window.klyroAdminReportsCache=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+  filterKlyroAdminReports();
  }catch(e){console.warn('Could not load reports',e);el.innerHTML='<p style="color:#a33">Could not load reports. Check Firestore permissions.</p>';}
 }
 window.setKlyroReportStatus=async(id,status)=>{
