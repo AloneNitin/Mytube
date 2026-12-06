@@ -2226,6 +2226,7 @@ window.doSignup=async()=>{
         let pic='https://i.pravatar.cc/150?u='+encodeURIComponent(e);
         await updateProfile(c.user,{displayName:n,photoURL:pic});
         await addDoc(collection(db,"users"),{uid:c.user.uid,name:n,username:u,pic,email:e,bio:"Creator",isBlocked:false,verified:false,isAdmin:false,coins:1,created:Date.now()});
+        await setDoc(doc(db,"public_profiles",c.user.uid),{uid:c.user.uid,name:n,username:u,pic,bio:"Creator",isPrivate:false,updatedAt:Date.now()});
         const urlParams = new URLSearchParams(window.location.search);
         const refCode = urlParams.get('ref');
         if (refCode && refCode !== c.user.uid) {
@@ -2507,19 +2508,37 @@ async function loadPublicDirectory(){
         // Require the document key and stored UID to agree; never merge mismatched identities.
         if(!uid||uid!==d.id)return null;
         return {
-            id:uid,
-            uid,
+            id:uid,uid,
             name:typeof p.name==="string"?p.name:"",
             username:typeof p.username==="string"?p.username:"",
             pic:typeof p.pic==="string"?p.pic:"",
             bio:typeof p.bio==="string"?p.bio:"",
             isPrivate:p.isPrivate===true,
-            verified:p.verified===true
+            verified:p.verified===true,
+            website:typeof p.website==="string"?p.website:"",
+            instagram:typeof p.instagram==="string"?p.instagram:"",
+            youtube:typeof p.youtube==="string"?p.youtube:"",
+            tiktok:typeof p.tiktok==="string"?p.tiktok:"",
+            facebook:typeof p.facebook==="string"?p.facebook:"",
+            x:typeof p.x==="string"?p.x:"",
+            linkedin:typeof p.linkedin==="string"?p.linkedin:"",
+            publicEmail:typeof p.publicEmail==="string"?p.publicEmail:"",
+            publicPhone:typeof p.publicPhone==="string"?p.publicPhone:""
         };
     }).filter(Boolean);
 }
 
-async function loadUsers(){try{const s=await getDocs(query(collection(db,"users"),limit(100)));allUsers=s.docs.map(d=>({id:d.id,...d.data()}));}catch(e){}}
+// Creator directory now reads only the public projection. Admin tools retain their
+// separate privileged users collection workflow; private account fields are not loaded here.
+async function loadUsers(){
+    try{
+        allUsers=await loadPublicDirectory();
+        if(currentUser&&!allUsers.some(u=>u.uid===currentUser.uid)){
+            const self=await getDoc(doc(db,"public_profiles",currentUser.uid));
+            if(self.exists())allUsers.push({id:currentUser.uid,...self.data()});
+        }
+    }catch(e){console.warn("Public creator directory unavailable",e);}
+}
 
 function mapBotVideo(v){
     let u=String(v.url||v.videoUrl||v.video_url||v.src||v.link||v.file_url||'');
