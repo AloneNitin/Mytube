@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://api.cloudinary.com">
 <link rel="dns-prefetch" href="https://mytube-bot.fadehost.app">
 <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#ff3d00">
+<meta name="theme-color" content="#090b12">
 <style>
 @keyframes klyroWaterFlow{0%{background-position:100% 50%}100%{background-position:-100% 50%}}
 #uploadProgressBar,#storyUploadProgressBar{background-image:linear-gradient(105deg,#06b6d4 0%,#67e8f9 32%,#8b5cf6 58%,#22d3ee 78%,#06b6d4 100%)!important;background-size:220% 100%;animation:klyroWaterFlow 2.2s linear infinite;box-shadow:0 0 10px rgba(34,211,238,.22)}
@@ -6586,6 +6586,94 @@ svg.ic,svg.ic-sm{flex-shrink:0}
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+<style id="klyro-visual-polish-v3">
+/* KLYRO VISUAL POLISH v3 — refine the real existing screens without changing their data flows */
+:root{
+ --klyro-card-radius:20px;--klyro-control-radius:14px;
+ --klyro-ease:cubic-bezier(.2,.75,.25,1);
+}
+body{min-height:100dvh;background:
+ radial-gradient(ellipse at 12% -12%,rgba(121,104,245,.13),transparent 38%),
+ radial-gradient(ellipse at 100% 12%,rgba(72,215,196,.07),transparent 30%),
+ var(--klyro-bg)!important}
+header{min-height:60px;padding:calc(8px + env(safe-area-inset-top)) 14px 9px!important}
+.logo{font-size:27px;letter-spacing:-1.35px;text-shadow:0 5px 22px rgba(154,140,255,.16)}
+.header-icons{gap:9px}
+.header-icons button{width:42px;height:42px;border-radius:14px!important}
+.main-tabs{top:60px;overflow-x:auto;scrollbar-width:none}
+.main-tabs::-webkit-scrollbar,.category-bar::-webkit-scrollbar{display:none}
+.main-tab{min-width:max-content;padding:13px 17px;font-size:12px;letter-spacing:.2px}
+.category-bar{gap:8px;padding:12px 14px;background:transparent!important;border:0!important}
+.cat-btn{padding:9px 14px;border:1px solid var(--klyro-line)!important;border-radius:999px!important;background:var(--klyro-surface)!important;color:var(--klyro-muted)!important;font-size:12px;font-weight:750}
+.cat-btn.active{background:linear-gradient(120deg,#7968f5,#5d55c9)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 6px 18px rgba(121,104,245,.22)}
+.stories-wrap{gap:14px;padding:15px 12px 13px!important;background:linear-gradient(180deg,rgba(24,29,45,.92),rgba(9,11,18,.92))!important;border-bottom:1px solid var(--klyro-line)!important}
+.story-item{min-width:70px;padding:0 2px}
+.story-ring{width:68px;height:68px;padding:2.5px;background:conic-gradient(from 35deg,#48d7c4,#7968f5,#d98cff,#48d7c4);box-shadow:0 4px 16px rgba(121,104,245,.16)}
+.story-ring img{border:2.5px solid #111522!important;background:#20283a}
+.story-name{font-size:11px;font-weight:650;margin-top:3px}
+.feed-container{max-width:680px;padding:12px 10px 30px!important;background:transparent!important}
+.post,.mt-post{overflow:hidden;margin:0 0 14px!important;border:1px solid var(--klyro-line)!important;border-radius:var(--klyro-card-radius)!important;background:linear-gradient(155deg,rgba(25,31,48,.98),rgba(15,19,30,.98))!important;box-shadow:0 12px 34px rgba(0,0,0,.19)!important}
+.post-header{padding:13px 14px!important;gap:11px}
+.post-header img{width:40px;height:40px;border:2px solid rgba(154,140,255,.55)!important;padding:1px}
+.post-header-info b{font-size:13px;font-weight:800;letter-spacing:.1px}
+.post-header-info small{font-size:11px;color:var(--klyro-muted)!important}
+.post-video-wrap{background:#05070d}
+.post-video-wrap video{max-height:78dvh}
+.post-actions{padding:13px 14px 9px!important;gap:18px}
+.post-actions button{min-width:34px;min-height:34px;border-radius:11px;justify-content:center;color:var(--klyro-text)}
+.post-actions button:active{background:rgba(154,140,255,.13)}
+.post-likes{font-size:13px;padding:0 14px 5px}
+.post-caption{font-size:13px;line-height:1.55;padding:0 14px 5px;color:#e4e8f2!important}
+.post-time,.post-add-comment{padding-left:14px;padding-right:14px;color:var(--klyro-muted)!important}
+.bottom-nav{min-height:68px;justify-content:space-around;gap:4px;padding:7px 10px calc(7px + env(safe-area-inset-bottom))!important}
+.bottom-nav .nav-item{flex:1;max-width:68px;min-height:48px;min-width:0;border:1px solid transparent}
+.bottom-nav .nav-item[aria-current=page],.bottom-nav .nav-item.active{background:rgba(154,140,255,.12);border-color:rgba(154,140,255,.18);color:#c2baff!important}
+.bottom-nav .nav-item[aria-current=page] svg,.bottom-nav .nav-item.active svg{filter:drop-shadow(0 0 7px rgba(154,140,255,.35))}
+.sheet{height:min(88dvh,900px);border-radius:24px 24px 0 0!important;border-bottom:0!important;padding-bottom:env(safe-area-inset-bottom)}
+.sheet:before{content:"";display:block;position:absolute;top:8px;left:calc(50% - 20px);width:40px;height:4px;border-radius:9px;background:#59637a;opacity:.65}
+.sheet-header{padding:22px 16px 15px!important;font-size:15px;font-weight:800;letter-spacing:.1px}
+.sheet-close{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--klyro-surface-2);color:var(--klyro-text)}
+.sheet-content{padding:15px!important}
+.profile-header{align-items:center;padding:16px!important;border-bottom:1px solid var(--klyro-line)!important}
+.profile-info-insta{padding:18px 15px!important}
+.profile-pic-wrap{width:92px;height:92px;border:2px solid rgba(154,140,255,.65)!important;padding:2px}
+.profile-pic-wrap img{border-radius:50%}
+.profile-stats-inline b{font-size:18px;font-weight:850}
+.profile-stats-inline small{font-size:11px;color:var(--klyro-muted)!important}
+.profile-action-btn{min-height:42px;border:1px solid var(--klyro-line)!important;border-radius:13px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;font-weight:750}
+.profile-grid{gap:3px;padding:3px}
+.profile-video-cell{background:#171d2d;border-radius:7px}
+#msgListView .msg-list-header{padding:17px 15px!important}
+#msgListContainer .msg-user{padding:13px 15px!important;border-bottom:1px solid var(--klyro-line)!important;border-radius:14px;transition:background .18s var(--klyro-ease)}
+#msgListContainer .msg-user:active{background:var(--klyro-surface-2)}
+.msg-user-avatar img{border:2px solid rgba(154,140,255,.35)!important;padding:1px}
+.msg-user-info b{font-weight:800}
+.msg-user-info .msg-preview{color:var(--klyro-muted)!important}
+.msg-bubble{box-shadow:0 3px 12px rgba(0,0,0,.12)}
+.msg-me .msg-bubble{background:linear-gradient(135deg,#7968f5,#5d55c9)!important}
+.msg-other .msg-bubble{background:#20283a!important;color:#f3f5fb!important}
+.msg-input-bar{background:rgba(14,18,30,.96)!important;border-color:var(--klyro-line)!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.msg-input-bar input{background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;border-color:var(--klyro-line)!important}
+.auth-container{background:linear-gradient(155deg,#171d2d,#101522)!important;border:1px solid var(--klyro-line)!important;border-radius:24px!important;box-shadow:var(--klyro-shadow);padding:30px 22px!important}
+.auth-input{border-radius:13px!important}
+.page-topbar{min-height:58px;padding:9px 14px!important}
+.page-topbar h2{font-size:17px;font-weight:850;letter-spacing:-.25px}
+button:not(.nav-item):not(.main-tab):not(.pt-tab):not(.cat-btn){transition:transform .16s var(--klyro-ease),background .18s,border-color .18s,box-shadow .18s}
+button:active:not(:disabled){transform:scale(.97)}
+button.primary,button.primary-btn,.primary-button,.btn-primary,.auth-btn{box-shadow:0 8px 22px rgba(121,104,245,.25)!important}
+@media(min-width:760px){
+ body{padding-bottom:28px}
+ .feed-container{padding:18px 14px 36px!important}
+ .bottom-nav{left:50%;right:auto;bottom:18px;transform:translateX(-50%);width:min(520px,calc(100% - 36px));border:1px solid var(--klyro-line)!important;border-radius:22px}
+ .sheet{left:50%;right:auto;width:min(640px,100%);transform:translateX(-50%);border:1px solid var(--klyro-line)!important}
+}
+@media(max-width:380px){
+ .feed-container{padding:8px 6px 24px!important}
+ .post{border-radius:15px!important;margin-bottom:10px!important}
+ .story-ring{width:62px;height:62px}
+ .bottom-nav .nav-item{min-width:0}
 }
 </style>
 </body>
