@@ -391,6 +391,13 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     }));
   });
 
+  it("denies non-deterministic follow-edge document IDs", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(aliceDb, "follows/random-id"), {
+      follower: "alice", following: "bob", created: Date.now()
+    }));
+  });
+
   it("denies a user from creating a self-follow edge", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertFails(setDoc(doc(aliceDb, "follows/alice_alice"), {
