@@ -4413,7 +4413,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
 
     // ---------- REAL CALLS (WebRTC + Firestore signaling) ----------
-    let pc=null,lStream=null,callId=null,callUnsub=null,callTmr=null,callStart=0,callInfo=null,ringTO=null,incoming=null;
+    let pc=null,lStream=null,callId=null,callUnsub=null,callTmr=null,callStart=0,callInfo=null,ringTO=null,incoming=null,callAttemptToken=0;
     const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
     const gathered=p=>new Promise(res=>{if(p.iceGatheringState==='complete')return res();const f=()=>{if(p.iceGatheringState==='complete'){p.removeEventListener('icegatheringstatechange',f);res();}};p.addEventListener('icegatheringstatechange',f);setTimeout(res,5000);});
     function showCall(type,u,status,inc){
@@ -4463,7 +4463,7 @@ function autoHideCallUI(){
     callUIHidden = true;
   },3000);
 }
-    async function getMedia(type){lStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});if(type==='video'){$('localVid').srcObject=lStream;$('localVid').style.display='block';}}
+    async function getMedia(type){lStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});if(type==='video'){$('localVid').srcObject=lStream;$('localVid').style.display='block';}return lStream;}
     function mkPC(){
         const activePc=new RTCPeerConnection(ICE);
         pc=activePc;
@@ -4495,19 +4495,35 @@ function autoHideCallUI(){
         if(!currentUser||!peer)return;
         if(callId||pc)return toast('Pehla call chal rahi aa');
         if(!navigator.mediaDevices||!window.RTCPeerConnection)return toast('Call layi HTTPS browser chahida');
-        let to=peer;
-        try{await getMedia(type);}catch(e){return toast('Mic/Camera permission do');}
+        const to=peer,attempt=++callAttemptToken;
+        let stream;
+        try{stream=await getMedia(type);}catch(e){if(attempt===callAttemptToken)toast('Mic/Camera permission do');return;}
+        if(attempt!==callAttemptToken||peer!==to){
+            if(stream)stream.getTracks().forEach(t=>t.stop());
+            if(lStream===stream)lStream=null;
+            return;
+        }
         callInfo={role:'caller',to,type};showCall(type,user(to),'Calling...',false);
         try{
-            mkPC();let off=await pc.createOffer();await pc.setLocalDescription(off);await gathered(pc);
-            let ref=await addDoc(collection(db,'calls'),{from:ME(),to,type,status:'ringing',offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},created:Date.now()});
+            mkPC();const activePc=pc;
+            let off=await activePc.createOffer();
+            if(attempt!==callAttemptToken||pc!==activePc)return;
+            await activePc.setLocalDescription(off);
+            if(attempt!==callAttemptToken||pc!==activePc)return;
+            await gathered(activePc);
+            if(attempt!==callAttemptToken||pc!==activePc)return;
+            let ref=await addDoc(collection(db,'calls'),{from:ME(),to,type,status:'ringing',offer:{type:activePc.localDescription.type,sdp:activePc.localDescription.sdp},created:Date.now()});
+            if(attempt!==callAttemptToken||pc!==activePc){try{await updateDoc(doc(db,'calls',ref.id),{status:'ended'});}catch(e){}return;}
             callId=ref.id;
-            callUnsub=onSnapshot(ref,async s=>{let d=s.data();if(!d||!pc)return;
-                if(d.status==='accepted'&&d.answer&&!pc.currentRemoteDescription){$('callStatus').innerText='Connecting...';try{await pc.setRemoteDescription(d.answer);}catch(e){}}
+            callUnsub=onSnapshot(ref,async snap=>{
+                let d=snap.data();if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc||!d)return;
+                if(d.status==='accepted'&&d.answer&&!activePc.currentRemoteDescription){$('callStatus').innerText='Connecting...';try{await activePc.setRemoteDescription(d.answer);}catch(e){if(attempt===callAttemptToken)console.warn('Call answer failed',e);}}
+                if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc)return;
                 if(d.status==='rejected')endLocal('Call declined');
-                if(d.status==='ended'||d.status==='missed')endLocal('Call ended');});
-            ringTO=setTimeout(()=>{if(!callStart)hang('missed');},45000);
-        }catch(e){endLocal('Call fail: '+e.message);}
+                if(d.status==='ended'||d.status==='missed')endLocal('Call ended');
+            });
+            ringTO=setTimeout(()=>{if(attempt===callAttemptToken&&callId===ref.id&&!callStart)hang('missed');},45000);
+        }catch(e){if(attempt===callAttemptToken)endLocal('Call fail: '+e.message);else console.warn('Stale call setup ignored',e);}
     }
     async function accept(){
         let d=incoming;if(!d)return;
@@ -4534,7 +4550,7 @@ function autoHideCallUI(){
         if(info&&info.role==='caller'){try{await push(info.to,{type:'call',text:dur?(info.type==='video'?'📹 Video call · ':'📞 Audio call · ')+fmtDur(dur):'📵 Missed '+info.type+' call'});}catch(e){}}
     }
     function endLocal(msg){
-        clearTimeout(ringTO);clearInterval(callTmr);if(callUnsub){callUnsub();callUnsub=null;}
+        callAttemptToken++;clearTimeout(ringTO);clearInterval(callTmr);if(callUnsub){callUnsub();callUnsub=null;}
         if(pc){try{pc.close();}catch(e){}pc=null;}
         if(lStream){lStream.getTracks().forEach(t=>t.stop());lStream=null;}
         $('remoteVid').srcObject=null;$('localVid').srcObject=null;
