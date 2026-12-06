@@ -1106,6 +1106,12 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 #shortsPlayer .sp-progress-fill{border-radius:8px;pointer-events:none}
 #shortsPlayer .sp-video-wrap video{user-select:none;-webkit-user-select:none}
 @media(prefers-reduced-motion:reduce){#shortsPlayer .sp-pause-indicator{transition:none}}
+.klyro-auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:#8b91a5;font-size:10px;font-weight:800;letter-spacing:.16em}
+.klyro-auth-divider:before,.klyro-auth-divider:after{content:"";height:1px;flex:1;background:rgba(130,140,170,.22)}
+.klyro-auth-secondary{background:linear-gradient(135deg,#6d5dfc,#8b7cff)!important}
+.klyro-google-auth{background:#fff!important;color:#202536!important;border:1px solid #dce0e9!important;box-shadow:0 4px 14px rgba(15,20,40,.07)!important}
+#klyroOtpPanel[hidden]{display:none!important}
+#klyroRecaptcha{height:0;overflow:hidden}
 </style>
 <style id="klyro-professional-studio-styles">
 #cameraStudio{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);height:100dvh;overflow:hidden}
@@ -1193,6 +1199,12 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
     <input type="email" id="loginEmail" class="auth-input" aria-label="Email address" autocomplete="username" placeholder="Email">
     <input type="password" id="loginPassword" class="auth-input" aria-label="Password" autocomplete="current-password" placeholder="Password">
     <button class="auth-btn" onclick="doLogin()">Log In</button>
+    <div class="klyro-auth-divider"><span>OR CONTINUE WITH</span></div>
+    <input type="tel" id="klyroPhoneNumber" class="auth-input" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" aria-label="Phone number with country code">
+    <div id="klyroRecaptcha" aria-hidden="true"></div>
+    <button class="auth-btn klyro-auth-secondary" type="button" onclick="startKlyroPhoneOtp()">Send phone OTP</button>
+    <div id="klyroOtpPanel" hidden><input type="text" id="klyroOtpCode" class="auth-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit verification code" aria-label="Phone verification code"><button class="auth-btn" type="button" onclick="verifyKlyroPhoneOtp()">Verify and continue</button></div>
+    <button class="auth-btn klyro-google-auth" type="button" onclick="continueWithKlyroGoogle()">Continue with Google</button>
     <a href="#" class="auth-link" onclick="showSignupPage()">Don't have an account? Sign up</a>
 </div>
 
@@ -1203,6 +1215,8 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
     <input type="email" id="signupEmail" class="auth-input" aria-label="Email address" autocomplete="email" placeholder="Email">
     <input type="password" id="signupPassword" class="auth-input" aria-label="Create password" autocomplete="new-password" placeholder="Password">
     <button class="auth-btn" onclick="doSignup()">Sign Up</button>
+    <div class="klyro-auth-divider"><span>OR</span></div>
+    <button class="auth-btn klyro-google-auth" type="button" onclick="continueWithKlyroGoogle()">Continue with Google</button>
     <a href="#" class="auth-link" onclick="showLoginPage()">Have an account? Log in</a>
 </div>
 
@@ -1856,7 +1870,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 <div id="klyroQrSheet" role="dialog" aria-modal="true" aria-label="Klyro QR code and scanner"><div id="klyroQrCard"><button type="button" onclick="closeKlyroQrSheet()" style="float:right;background:#f1f4f8;color:#243047" aria-label="Close QR">✕</button><div style="font-size:22px;font-weight:850;letter-spacing:-.7px;background:linear-gradient(110deg,#00bcd4,#356bff 55%,#a43be5);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Klyro</div><h2 style="font-size:19px;margin:8px 0 4px">Connect on Klyro</h2><p style="font-size:13px;color:#64748b;margin:0 0 16px">Your profile QR and scanner in one place</p><div style="display:flex;gap:8px;background:#f1f4f8;padding:5px;border-radius:14px;margin-bottom:14px"><button id="klyroQrTabMine" type="button" class="klyro-qr-primary" style="flex:1" onclick="showKlyroQrTab('mine')">My QR</button><button id="klyroQrTabScan" type="button" class="klyro-qr-secondary" style="flex:1" onclick="showKlyroQrTab('scan')">Scan QR</button></div><section id="klyroQrMinePanel"><p id="klyroQrSubtitle" style="font-size:13px;color:#64748b;margin:4px 0">Scan this code to find and follow your profile</p><img id="klyroQrImage" alt="Klyro profile QR code"><b id="klyroQrUsername" style="display:block;font-size:15px"></b><button type="button" class="klyro-qr-secondary" style="width:100%;margin-top:14px" onclick="shareKlyroQr()">Share my QR</button></section><section id="klyroQrScanPanel" style="display:none;padding:18px 8px 10px"><div style="width:112px;height:112px;margin:0 auto 14px;border:2px dashed #9aa9bd;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:54px;color:#356bff">⌗</div><h3 style="font-size:16px;margin:0 0 7px">Scan a QR code</h3><p style="font-size:13px;color:#64748b;margin:0 0 16px">Scan Klyro profiles to connect, or scan other QR codes to open links and read text</p><button type="button" class="klyro-qr-primary" style="width:100%" onclick="startKlyroQrScan()">Open camera scanner</button></section><button type="button" class="klyro-qr-secondary" style="width:100%;margin-top:14px" onclick="closeKlyroQrSheet()">Done</button></div></div><div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile,GoogleAuthProvider,signInWithRedirect,signInWithPhoneNumber,RecaptchaVerifier} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,addDoc,setDoc,getDocs,getDoc,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment,startAfter} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBKbV1KrJM8sjiRu87usgVlCbsDoXBxDSA",authDomain:"mytube-64f4b.firebaseapp.com",projectId:"mytube-64f4b",storageBucket:"mytube-64f4b.firebasestorage.app",messagingSenderId:"847617014950",appId:"1:847617014950:web:d60f6b927ba0b81ef50867"};
@@ -2316,6 +2330,38 @@ window.toggleAuth=()=>{if(currentUser){if(confirm('Logout?'))signOut(auth);}else
 window.showSignupPage=()=>{document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.remove('hidden');};
 window.showLoginPage=()=>{document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');};
 window.doLogin=async()=>{const e=document.getElementById('loginEmail').value.trim(),p=document.getElementById('loginPassword').value;if(!e||!p)return toast("Email te password chahida!");try{await signInWithEmailAndPassword(auth,e,p);toast("Login ho gaya! 🎉");}catch(err){toast("Login Failed: "+err.message);}};
+
+let klyroPhoneConfirmation=null;
+let klyroPhoneRecaptcha=null;
+window.continueWithKlyroGoogle=async()=>{
+  try{const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});await signInWithRedirect(auth,provider);}
+  catch(error){console.error('Klyro Google sign-in failed',error);toast('Google sign-in unavailable: '+(error.code||error.message));}
+};
+window.startKlyroPhoneOtp=async()=>{
+  const input=document.getElementById('klyroPhoneNumber');
+  const phone=(input?.value||'').replace(/[\s()-]/g,'');
+  if(!/^\+[1-9]\d{7,14}$/.test(phone))return toast('Enter a valid phone number with country code, e.g. +91XXXXXXXXXX');
+  try{
+    if(klyroPhoneRecaptcha){klyroPhoneRecaptcha.clear();klyroPhoneRecaptcha=null;}
+    klyroPhoneRecaptcha=new RecaptchaVerifier(auth,'klyroRecaptcha',{size:'invisible'});
+    await klyroPhoneRecaptcha.render();
+    klyroPhoneConfirmation=await signInWithPhoneNumber(auth,phone,klyroPhoneRecaptcha);
+    document.getElementById('klyroOtpPanel').hidden=false;
+    toast('Verification code sent. Check your SMS.');
+  }catch(error){
+    if(klyroPhoneRecaptcha){klyroPhoneRecaptcha.clear();klyroPhoneRecaptcha=null;}
+    console.error('Klyro phone OTP failed',error);
+    toast('Could not send OTP: '+(error.code||error.message));
+  }
+};
+window.verifyKlyroPhoneOtp=async()=>{
+  const code=(document.getElementById('klyroOtpCode')?.value||'').trim();
+  if(!/^\d{6}$/.test(code))return toast('Enter the 6-digit verification code.');
+  if(!klyroPhoneConfirmation)return toast('Request a new verification code first.');
+  try{await klyroPhoneConfirmation.confirm(code);klyroPhoneConfirmation=null;toast('Phone verified. Welcome to Klyro!');}
+  catch(error){console.error('Klyro OTP verification failed',error);toast('Verification failed: '+(error.code||error.message));}
+};
+
 window.doSignup=async()=>{
     const n=document.getElementById('displayName').value.trim(),u=document.getElementById('usernameId').value.trim().replace(/\s/g,''),e=document.getElementById('signupEmail').value.trim(),p=document.getElementById('signupPassword').value;
     if(!n||!u||!e||!p)return toast("Sari details bharo!");
@@ -2539,7 +2585,7 @@ onAuthStateChanged(auth,async(u)=>{
     restoreKlyroUploadDraft();
     loadHiddenCreatorsForUser(u);
     if(u){
-        currentName=u.displayName||u.email.split('@')[0];
+        currentName=u.displayName||(u.email?u.email.split('@')[0]:(u.phoneNumber||'Klyro Creator'));
         currentPic=u.photoURL||"https://i.pravatar.cc/100";
         isAdmin=false;
         try { const tokenInfo=await u.getIdTokenResult(); isAdmin=tokenInfo.claims.admin===true; } catch(e) { console.warn("Could not load admin claim",e); }
@@ -2566,10 +2612,10 @@ onAuthStateChanged(auth,async(u)=>{
         }else{
             await addDoc(collection(db,"users"),{
                 uid:u.uid,
-                name:u.displayName||u.email.split('@')[0],
-                username:(u.email.split('@')[0]).replace(/\W/g,''),
+                name:u.displayName||(u.email?u.email.split('@')[0]:'Klyro Creator'),
+                username:((u.email?u.email.split('@')[0]:'creator').replace(/\W/g,'').slice(0,18)||'creator')+'_'+u.uid.slice(0,6),
                 pic:u.photoURL||('https://i.pravatar.cc/150?u='+u.uid),
-                email:u.email, bio:"Creator", isBlocked:false, verified:false,
+                ...(u.email?{email:u.email}:{}), bio:"Creator", isBlocked:false, verified:false,
                 isAdmin:false, coins:1, created:Date.now()
             });
             const snap2=await getDocs(query(collection(db,"users"),where("uid","==",u.uid)));
