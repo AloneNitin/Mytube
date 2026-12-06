@@ -345,6 +345,31 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     }));
   });
 
+  it("denies voice messages without a duration", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      from: "alice", to: "bob", type: "voice",
+      text: "https://example.invalid/voice.webm",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
+  it("denies duration metadata on non-voice messages", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      from: "alice", to: "bob", type: "text", text: "hello", duration: 12,
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
+  it("denies video shares without a share payload", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      from: "alice", to: "bob", type: "video_share", text: "A video",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
   it("denies a message sent to the sender themself", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertFails(addDoc(collection(aliceDb, "messages"), {
