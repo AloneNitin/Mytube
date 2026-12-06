@@ -364,6 +364,32 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     );
   });
 
+  it("denies a recipient from attaching an answer when rejecting a call", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "calls/call1"), {
+        from: "alice", to: "bob", type: "video", status: "ringing",
+        offer: { type: "offer", sdp: "test-offer" }, created: Date.now()
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bobDb, "calls/call1"), {
+      status: "rejected", answer: { type: "answer", sdp: "unexpected" }
+    }));
+  });
+
+  it("denies a recipient from accepting a call with a malformed answer", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "calls/call1"), {
+        from: "alice", to: "bob", type: "video", status: "ringing",
+        offer: { type: "offer", sdp: "test-offer" }, created: Date.now()
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bobDb, "calls/call1"), {
+      status: "accepted", answer: { type: "offer", sdp: 42, unexpected: true }
+    }));
+  });
+
 describe("Release-blocking privacy tests — activate after secure schema migration", () => {
   it.skip("denies unrelated users from reading private user-account documents");
   it.skip("denies non-followers from reading private creator videos");
