@@ -91,6 +91,7 @@ class MainActivity : FragmentActivity() {
     private var adShowing = false
     private var lastAdShownAt = 0L
     private var lastBackPressedAt = 0L
+    private var androidBackCheckPending = false
     private var offlinePlayerOverlay: FrameLayout? = null
     private var pendingUploadNotification: Triple<String, Int, Boolean>? = null
     private var uploadNotificationPermissionAsked = false
@@ -867,17 +868,26 @@ class MainActivity : FragmentActivity() {
                     closeOfflinePlayer()
                     return
                 }
-                val now = android.os.SystemClock.elapsedRealtime()
-                if (webView.canGoBack()) {
-                    webView.goBack()
-                    lastBackPressedAt = 0L
-                    return
-                }
-                if (now - lastBackPressedAt < 2000L) {
-                    finish()
-                } else {
-                    lastBackPressedAt = now
-                    Toast.makeText(this@MainActivity, "Press back again to exit Klyro", Toast.LENGTH_SHORT).show()
+                if (androidBackCheckPending) return
+                androidBackCheckPending = true
+                webView.evaluateJavascript("(function(){return !!(window.klyroHandleAndroidBack && window.klyroHandleAndroidBack());})()") { value ->
+                    androidBackCheckPending = false
+                    if (value == "true") {
+                        lastBackPressedAt = 0L
+                        return@evaluateJavascript
+                    }
+                    if (webView.canGoBack()) {
+                        webView.goBack()
+                        lastBackPressedAt = 0L
+                        return@evaluateJavascript
+                    }
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastBackPressedAt < 2000L) {
+                        finish()
+                    } else {
+                        lastBackPressedAt = now
+                        Toast.makeText(this@MainActivity, "Press back again to exit Klyro", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         })
