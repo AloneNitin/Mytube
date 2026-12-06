@@ -7018,5 +7018,47 @@ button.primary,button.primary-btn,.primary-button,.btn-primary,.auth-btn{box-sha
 @media(min-width:1400px){.feed-container#mainFeed{width:700px!important;max-width:700px!important}#postsContainer>.post-card,#postsContainer>.post{margin:19px 0!important}}
 @media(min-width:900px) and (prefers-reduced-motion:no-preference){.bottom-nav{transition:transform .22s ease,box-shadow .22s ease}.bottom-nav:hover{transform:translateX(-50%) translateY(-3px)!important;box-shadow:0 20px 65px rgba(0,0,0,.42)!important}}
 </style>
+
+<style id="klyro-studio-accessibility-layout-pass">
+/* Creator Studio refinement: predictable hierarchy, readable controls and resilient mobile layout */
+#fileUpload .sheet-content,#storyUpload .sheet-content{scroll-behavior:smooth;scroll-padding-bottom:92px}
+#fileUpload .klyro-studio-intro,#fileUpload .klyro-studio-panel,#fileUpload #klyroPhotoEditor,#fileUpload #klyroVideoEditor,#fileUpload #klyroMultiClipTimeline{width:100%;min-width:0}
+#fileUpload .klyro-studio-panel,#fileUpload #klyroPhotoEditor,#fileUpload #klyroVideoEditor,#fileUpload #klyroMultiClipTimeline{margin:0 0 14px!important;overflow:visible}
+#fileUpload .klyro-editor-heading{min-height:42px;align-items:center}
+#fileUpload .klyro-editor-heading>div{min-width:0}
+#fileUpload .klyro-editor-heading b{font-size:14px;line-height:1.35}
+#fileUpload .klyro-editor-heading span{font-size:11px;line-height:1.45}
+#fileUpload .klyro-studio-panel button,#fileUpload #klyroPhotoEditor button,#fileUpload #klyroVideoEditor button,#fileUpload #klyroMultiClipTimeline button{min-height:42px;padding:9px 12px;touch-action:manipulation}
+#fileUpload .klyro-studio-panel button:active,#fileUpload #klyroPhotoEditor button:active,#fileUpload #klyroVideoEditor button:active,#fileUpload #klyroMultiClipTimeline button:active{transform:translateY(1px)}
+#fileUpload .klyro-studio-panel input:focus-visible,#fileUpload .klyro-studio-panel select:focus-visible,#fileUpload .klyro-studio-panel textarea:focus-visible,#fileUpload #klyroPhotoEditor input:focus-visible,#fileUpload #klyroVideoEditor input:focus-visible,#fileUpload #klyroMultiClipTimeline input:focus-visible,#fileUpload #klyroMultiClipTimeline select:focus-visible,#fileUpload #klyroMultiClipTimeline textarea:focus-visible{outline:2px solid #a99fff;outline-offset:2px}
+#fileUpload input[type=range],#fileUpload input[type=checkbox],#fileUpload input[type=radio]{accent-color:#9a8cff}
+#fileUpload #previewBox{width:100%;max-width:100%;overflow:hidden}
+#fileUpload #previewImg,#fileUpload #previewVid{max-width:100%;max-height:48dvh;object-fit:contain}
+#fileUpload #uploadProgressWrap{position:relative;z-index:1}
+#fileUpload #uploadBtn{touch-action:manipulation}
+#fileUpload #uploadBtn:disabled{opacity:.58;filter:saturate(.55);box-shadow:none}
+#uploadChoice .klyro-create-option{min-width:0;overflow:hidden}
+#uploadChoice .klyro-create-copy small{overflow-wrap:anywhere}
+#fileUpload .klyro-studio-steps{flex-wrap:nowrap;overflow-x:auto;padding:2px 1px 6px;scrollbar-width:none}
+#fileUpload .klyro-studio-steps::-webkit-scrollbar{display:none}
+#fileUpload .klyro-studio-steps i{min-width:12px}
+@media(max-width:420px){
+ #fileUpload .sheet-content{padding-left:12px!important;padding-right:12px!important}
+ #fileUpload .klyro-studio-panel,#fileUpload #klyroPhotoEditor,#fileUpload #klyroVideoEditor,#fileUpload #klyroMultiClipTimeline{border-radius:15px!important}
+ #fileUpload .klyro-editor-heading{gap:7px}
+ #fileUpload .klyro-editor-heading button{max-width:46%;white-space:normal;line-height:1.25}
+ #fileUpload #previewImg,#fileUpload #previewVid{max-height:38dvh}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #fileUpload.sheet{height:100dvh;max-height:100dvh}
+ #fileUpload .sheet-content{max-height:calc(100dvh - 58px);padding-top:10px!important;padding-bottom:14px!important}
+ #fileUpload #previewImg,#fileUpload #previewVid{max-height:34dvh}
+ #fileUpload #uploadBtn{position:static}
+}
+@media(prefers-reduced-motion:reduce){
+ #fileUpload .sheet-content{scroll-behavior:auto}
+ #fileUpload .klyro-studio-panel button,#fileUpload #klyroPhotoEditor button,#fileUpload #klyroVideoEditor button,#fileUpload #klyroMultiClipTimeline button{transition:none!important}
+}
+</style>
 </body>
 </html>
