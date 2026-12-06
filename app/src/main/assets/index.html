@@ -6392,5 +6392,15 @@ window.klyroHandleAndroidBack = function () {
   }
 };
 </script>
+<script id="klyro-pwa-register">
+(function(){
+  if(!('serviceWorker' in navigator) || !window.isSecureContext) return;
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(function(error){
+      console.warn('Klyro offline support could not be enabled:',error);
+    });
+  },{once:true});
+})();
+</script>
 </body>
 </html>
