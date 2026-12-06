@@ -268,11 +268,11 @@ describe("Klyro Firestore baseline security rules", () => {
   });
 });
 
-describe("Known current-rule gaps — these tests document exposure, not approval", () => {
-  it("documents that video documents are currently readable without authentication", async () => {
+describe("Klyro audience read enforcement", () => {
+  it("denies unauthenticated reads of followers-only video documents", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "videos/privateVideo"), {
-        ownerUid: "alice",
+        ownerUid: "alice", visibility: "followers",
         title: "Private creator upload",
         url: "https://example.invalid/private.mp4",
         type: "video",
@@ -281,13 +281,13 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     });
 
     const anonymousDb = testEnv.unauthenticatedContext().firestore();
-    await assertSucceeds(getDoc(doc(anonymousDb, "videos/privateVideo")));
+    await assertFails(getDoc(doc(anonymousDb, "videos/privateVideo")));
   });
 
-  it("documents that story documents are currently readable without authentication", async () => {
+  it("denies unauthenticated reads of followers-only story documents", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "stories/privateStory"), {
-        ownerUid: "alice",
+        ownerUid: "alice", visibility: "followers",
         owner: "Alice",
         url: "https://example.invalid/story.jpg",
         type: "image",
@@ -296,7 +296,50 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     });
 
     const anonymousDb = testEnv.unauthenticatedContext().firestore();
-    await assertSucceeds(getDoc(doc(anonymousDb, "stories/privateStory")));
+    await assertFails(getDoc(doc(anonymousDb, "stories/privateStory")));
+  });
+
+  it("allows only listed Close Friends to read a Close Friends story", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "stories/cfStory"), {
+        ownerUid: "alice", visibility: "closeFriends", closeFriendsUids: ["bob"],
+        owner: "Alice", ownerPic: "", url: "https://example.invalid/cf.jpg",
+        type: "image", created: Date.now()
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    const mallory = testEnv.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(bob, "stories/cfStory")));
+    await assertFails(getDoc(doc(mallory, "stories/cfStory")));
+  });
+
+  it("allows a follower to read followers-only videos but denies a non-follower", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "videos/followersVideo"), {
+        ownerUid: "alice", visibility: "followers", title: "Followers",
+        url: "https://example.invalid/followers.mp4", type: "video", created: Date.now()
+      });
+      await setDoc(doc(context.firestore(), "follows/bob_alice"), {
+        follower: "bob", following: "alice", created: Date.now()
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    const mallory = testEnv.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(bob, "videos/followersVideo")));
+    await assertFails(getDoc(doc(mallory, "videos/followersVideo")));
+  });
+
+  it("denies non-owner reads of legacy posts with no visibility field", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "videos/legacyVideo"), {
+        ownerUid: "alice", title: "Legacy", url: "https://example.invalid/legacy.mp4",
+        type: "video", created: Date.now()
+      });
+    });
+    const mallory = testEnv.authenticatedContext("mallory").firestore();
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(getDoc(doc(mallory, "videos/legacyVideo")));
+    await assertSucceeds(getDoc(doc(alice, "videos/legacyVideo")));
   });
 
   it("documents that signed-in users can currently read other users' account documents", async () => {
