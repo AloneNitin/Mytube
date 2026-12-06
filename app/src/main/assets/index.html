@@ -4511,14 +4511,20 @@ function autoHideCallUI(){
     }
     async function accept(){
         let d=incoming;if(!d)return;
-        try{await getMedia(d.type);}catch(e){reject();return toast('Mic/Camera permission do');}
+        try{await getMedia(d.type);}catch(e){if(incoming===d)reject();return toast('Mic/Camera permission do');}
+        if(incoming!==d){if(lStream){lStream.getTracks().forEach(t=>t.stop());lStream=null;}return;}
         try{
             callId=d.id;callInfo={role:'callee',type:d.type};mkPC();
-            await pc.setRemoteDescription(d.offer);let ans=await pc.createAnswer();await pc.setLocalDescription(ans);await gathered(pc);
-            await updateDoc(doc(db,'calls',callId),{status:'accepted',answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
+            const acceptedId=d.id,activePc=pc;
+            await activePc.setRemoteDescription(d.offer);
+            if(callId!==acceptedId||pc!==activePc)return;
+            let ans=await activePc.createAnswer();await activePc.setLocalDescription(ans);await gathered(activePc);
+            if(callId!==acceptedId||pc!==activePc)return;
+            await updateDoc(doc(db,'calls',acceptedId),{status:'accepted',answer:{type:activePc.localDescription.type,sdp:activePc.localDescription.sdp}});
+            if(callId!==acceptedId||pc!==activePc)return;
             $('callIncoming').style.display='none';$('callActive').style.display='flex';$('callStatus').innerText='Connecting...';incoming=null;
-            callUnsub=onSnapshot(doc(db,'calls',callId),s=>{let x=s.data();if(x&&(x.status==='ended'||x.status==='missed'))endLocal('Call ended');});
-        }catch(e){endLocal('Call fail: '+e.message);}
+            callUnsub=onSnapshot(doc(db,'calls',acceptedId),s=>{let x=s.data();if(callId===acceptedId&&x&&(x.status==='ended'||x.status==='missed'))endLocal('Call ended');});
+        }catch(e){if(callId===d.id)endLocal('Call fail: '+e.message);else console.warn('Stale call acceptance ignored',e);}
     }
     async function reject(){let d=incoming;incoming=null;if(d){try{await updateDoc(doc(db,'calls',d.id),{status:'rejected'});}catch(e){}}endLocal('');}
     async function hang(status){
