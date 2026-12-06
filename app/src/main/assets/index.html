@@ -4463,10 +4463,24 @@ function autoHideCallUI(){
 }
     async function getMedia(type){lStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});if(type==='video'){$('localVid').srcObject=lStream;$('localVid').style.display='block';}}
     function mkPC(){
-        pc=new RTCPeerConnection(ICE);lStream.getTracks().forEach(t=>pc.addTrack(t,lStream));
-        pc.ontrack=e=>{let r=$('remoteVid');r.srcObject=e.streams[0];r.play().catch(()=>{});};
-        pc.onconnectionstatechange=()=>{if(!pc)return;if(pc.connectionState==='connected')connected();
-            if(pc.connectionState==='failed'||pc.connectionState==='disconnected')setTimeout(()=>{if(pc&&pc.connectionState!=='connected'){toast('Connection toot gaya');hang();}},5000);};
+        const activePc=new RTCPeerConnection(ICE);
+        pc=activePc;
+        lStream.getTracks().forEach(track=>activePc.addTrack(track,lStream));
+        activePc.ontrack=e=>{
+            if(pc!==activePc)return;
+            let r=$('remoteVid');r.srcObject=e.streams[0];r.play().catch(()=>{});
+        };
+        activePc.onconnectionstatechange=()=>{
+            if(pc!==activePc)return;
+            if(activePc.connectionState==='connected')connected();
+            if(activePc.connectionState==='failed'||activePc.connectionState==='disconnected'){
+                setTimeout(()=>{
+                    if(pc===activePc&&(activePc.connectionState==='failed'||activePc.connectionState==='disconnected')){
+                        toast('Connection toot gaya');hang();
+                    }
+                },5000);
+            }
+        };
     }
     function connected(){
         if(callStart)return;callStart=Date.now();clearTimeout(ringTO);
