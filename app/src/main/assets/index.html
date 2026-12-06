@@ -2639,6 +2639,7 @@ document.addEventListener('error',e=>{
     if(!v.dataset.failed){v.dataset.failed='1';toast('Video load nahi hoyi — link check karo');}
 },true);
 
+window.repostKlyroPost=async function(postId){if(!currentUser)return toast('Please sign in to repost.');const source=allVideos.find(v=>String(v.id)===String(postId));if(!source)return toast('This post is unavailable.');if(source.ownerUid===currentUser.uid)return toast('This is already your post.');if(navigator.onLine===false||window.klyroOfflineMode)return toast('Connect to the internet to repost.');try{const ref=await addDoc(collection(db,'videos'),{title:source.title||'',caption:source.caption||'',mentions:source.mentions||'',hashtags:source.hashtags||'',url:source.url||'',thumb:source.thumb||'',mediaKind:source.mediaKind||'text',type:source.type||'post',category:source.category||'General',owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,likes:0,views:0,created:Date.now(),repostOf:source.id,repostOwner:source.owner||'Creator',repostOwnerUid:source.ownerUid||''});await notifyFollowersOfNewPost(ref.id,source.type==='short'?'reel':'post');toast('Reposted to your profile and feed.');await loadVideos();}catch(e){console.error('Repost failed',e);toast('Could not repost this post.');}};
 function postActionsHTML(v){
     let isLiked=likedIds.includes(v.id),isSaved=isBookmarked(v.id),isLater=isWatchLater(v.id);
     let vUid=videoOwnerUid(v);
@@ -2646,7 +2647,7 @@ function postActionsHTML(v){
     let idJs=escAttrJs(v.id||'');let urlH=esc(v.url||'');
     return`<button onclick="likeVideo('${idJs}')" style="color:${isLiked?'#ed4956':'#262626'}">${IC.heart(isLiked)}</button>
         <button onclick="openComments('${idJs}')" style="color:#262626">${IC.comment}</button>
-        <button onclick="shareVideo('${idJs}')" style="color:#262626">${IC.share}</button>
+        <button onclick="shareVideo('${idJs}')" style="color:#262626">${IC.share}</button><button onclick="repostKlyroPost('${idJs}')" aria-label="Repost" title="Repost" style="color:#536dfe;font-size:18px">⟳</button>
         <button onclick="toggleBookmark('${idJs}')" style="color:${isSaved?'#ffb300':'#262626'}">${IC.bookmark(isSaved)}</button>
         <button onclick="toggleWatchLater('${idJs}')" style="color:${isLater?'#ff6b00':'#262626'}">${IC.clock(isLater)}</button>
         <button onclick="downloadVideo('${urlH}')" style="color:#262626">${IC.download}</button>
