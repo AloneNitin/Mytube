@@ -2677,13 +2677,19 @@ let _fbVids=[];
 async function loadVideos(){
     document.getElementById('postsContainer').innerHTML='<p style="text-align:center;padding:20px">Loading...</p>';
     try{
-        // Audience-constrained reads are the foundation for enforcing Firestore read rules.
+        // Keep every query scoped to a creator so Firestore can evaluate that creator's
+        // private-account and accepted-follow policy before returning media documents.
         const refs=collection(db,'videos');
-        const reads=[getDocs(query(refs,where('visibility','==','public'),orderBy('created','desc'),limit(30)))];
+        const reads=[];
+        const following=[...new Set(myFollowingIds)].filter(uid=>uid&&uid!==currentUser?.uid).slice(0,30);
+        const publicCreators=allUsers.filter(u=>u.uid&&u.isPrivate!==true&&u.uid!==currentUser?.uid&&!following.includes(u.uid)).slice(0,40);
+        for(const creator of publicCreators){
+            reads.push(getDocs(query(refs,where('ownerUid','==',creator.uid),where('visibility','==','public'),orderBy('created','desc'),limit(30))));
+        }
         if(currentUser){
             reads.push(getDocs(query(refs,where('ownerUid','==',currentUser.uid),orderBy('created','desc'),limit(30))));
-            // Query followed creators individually so each request can prove its follow edge in rules.
-            for(const uid of [...new Set(myFollowingIds)].filter(uid=>uid&&uid!==currentUser.uid).slice(0,30)){
+            for(const uid of following){
+                reads.push(getDocs(query(refs,where('ownerUid','==',uid),where('visibility','==','public'),orderBy('created','desc'),limit(30))));
                 reads.push(getDocs(query(refs,where('ownerUid','==',uid),where('visibility','==','followers'),orderBy('created','desc'),limit(30))));
             }
         }
@@ -2705,7 +2711,6 @@ async function loadVideos(){
     allVideos=mergeVideos(_fbVids,allVideos.filter(v=>v.fromBot));
     renderFeed();renderShorts();renderCategories();renderTopicDiscovery();renderTrendingStrip();
     setTimeout(()=>{renderSuggested();fillThumbnails();},800);
-    // Telegram bot videos load in background (fadehost can be slow / cold start)
     fetchBotVideos().then(bot=>{
         if(!bot.length)return;
         allVideos=mergeVideos(_fbVids,bot);
@@ -3338,20 +3343,35 @@ async function loadCommentCount(vid){
 async function loadStories(){
     try{
         const refs=collection(db,'stories');
-        const reads=[getDocs(query(refs,where('visibility','==','public'),orderBy('created','desc'),limit(50)))];
+        const reads=[];
+        const following=[...new Set(myFollowingIds)].filter(uid=>uid&&uid!==currentUser?.uid).slice(0,30);
+        const publicCreators=allUsers.filter(u=>u.uid&&u.isPrivate!==true&&u.uid!==currentUser?.uid&&!following.includes(u.uid)).slice(0,40);
+        // Query each creator separately. A collection-wide public query cannot prove
+        // that every matching owner's private-account policy permits the read.
+        for(const creator of publicCreators){
+            reads.push(getDocs(query(refs,where('ownerUid','==',creator.uid),where('visibility','==','public'),orderBy('created','desc'),limit(20))));
+        }
         if(currentUser){
             reads.push(getDocs(query(refs,where('ownerUid','==',currentUser.uid),orderBy('created','desc'),limit(50))));
-            for(const uid of [...new Set(myFollowingIds)].filter(uid=>uid&&uid!==currentUser.uid).slice(0,30)){
-                reads.push(getDocs(query(refs,where('ownerUid','==',uid),where('visibility','==','followers'),orderBy('created','desc'),limit(50))));
+            for(const uid of following){
+                reads.push(getDocs(query(refs,where('ownerUid','==',uid),where('visibility','==','public'),orderBy('created','desc'),limit(20))));
+                reads.push(getDocs(query(refs,where('ownerUid','==',uid),where('visibility','==','followers'),orderBy('created','desc'),limit(20))));
+                reads.push(getDocs(query(refs,where('ownerUid','==',uid),where('visibility','==','closeFriends'),where('closeFriendsUids','array-contains',currentUser.uid),orderBy('created','desc'),limit(20))));
             }
-            reads.push(getDocs(query(refs,where('visibility','==','closeFriends'),where('closeFriendsUids','array-contains',currentUser.uid),orderBy('created','desc'),limit(50))));
         }
         const snaps=await Promise.all(reads),byId=new Map();
         snaps.forEach(s=>s.docs.forEach(d=>byId.set(d.id,{id:d.id,...d.data()})));
-        let stories=[...byId.values()].filter(st=>st.archived!==true&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);let isOwner=!!currentUser&&st.ownerUid===currentUser.uid;let follows=isOwner||(!owner||owner.isPrivate!==true)||myFollowingIds.includes(st.ownerUid);if(st.visibility==='followers'&&!isOwner&&!myFollowingIds.includes(st.ownerUid))return false;let allowed=st.visibility!=='closeFriends'||(isOwner||(currentUser&&(Array.isArray(st.closeFriendsUids)&&st.closeFriendsUids.includes(currentUser.uid))));return follows&&allowed;})()).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,50);
-        let groups={};
+        let stories=[...byId.values()].filter(st=>st.archived!==true&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{
+            const owner=allUsers.find(u=>u.uid===st.ownerUid);
+            const isOwner=!!currentUser&&st.ownerUid===currentUser.uid;
+            const follows=isOwner||(!owner||owner.isPrivate!==true)||myFollowingIds.includes(st.ownerUid);
+            if(st.visibility==='followers'&&!isOwner&&!myFollowingIds.includes(st.ownerUid))return false;
+            const closeAllowed=st.visibility!=='closeFriends'||(isOwner||(currentUser&&Array.isArray(st.closeFriendsUids)&&st.closeFriendsUids.includes(currentUser.uid)));
+            return follows&&closeAllowed;
+        })()).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,50);
+        const groups={};
         stories.forEach(st=>{
-            let key=st.ownerUid||st.owner||'unknown';
+            const key=st.ownerUid||st.owner||'unknown';
             if(!groups[key])groups[key]={owner:st.owner,ownerUid:st.ownerUid,ownerPic:st.ownerPic,stories:[]};
             groups[key].stories.push(st);
         });
