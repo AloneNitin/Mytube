@@ -204,7 +204,7 @@ service cloud.firestore {
           (request.resource.data.type in ['video_share', 'story_reply']
             && 'share' in request.resource.data
             && request.resource.data.share is map)
-          || (request.resource.data.type not in ['video_share', 'story_reply']
+          || (!(request.resource.data.type in ['video_share', 'story_reply'])
             && !('share' in request.resource.data))
         )
         && (
