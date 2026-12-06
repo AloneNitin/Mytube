@@ -54,6 +54,8 @@ fun KlyroStoryViewer(
     stories: List<KlyroStoryFrame>,
     initialIndex: Int,
     onClose: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
     onStorySeen: (KlyroStoryFrame) -> Unit,
     onReply: (KlyroStoryFrame, String) -> Unit,
     onLike: (KlyroStoryFrame) -> Unit,
@@ -76,10 +78,7 @@ fun KlyroStoryViewer(
             elapsed = (elapsed + tick).coerceAtMost(duration)
             progress = elapsed.toFloat() / duration.toFloat()
         }
-        if (index < stories.lastIndex) {
-            // Advance is delegated to the host by a progress-completion event.
-            // Hosts can also advance with the right-side tap zone.
-        }
+        if (index < stories.lastIndex) onNext() else onClose()
     }
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
@@ -164,12 +163,8 @@ fun KlyroStoryViewer(
 
         // Navigation zones remain separate from the media renderer to preserve player gestures.
         Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index > 0) {
-                // Host can supply a new initialIndex when it handles previous-story navigation.
-            })
-            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index < stories.lastIndex) {
-                // Host can supply a new initialIndex when it handles next-story navigation.
-            })
+            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index > 0) { onPrevious() })
+            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index < stories.lastIndex) { onNext() })
         }
     }
 }
