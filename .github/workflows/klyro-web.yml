@@ -48,6 +48,26 @@ jobs:
             if (!sw.includes(asset)) throw new Error('Offline shell does not precache ' + asset);
           }
           if (!sw.includes("request.method!=='GET'")) throw new Error('Service worker must not intercept non-GET requests');
-          console.log('Klyro web entry point, PWA manifest, icon and offline shell validated.');
+          const styleIds = [...html.matchAll(/<style\\b[^>]*\\bid=["']([^"']+)["']/gi)].map(match => match[1]);
+          if (new Set(styleIds).size !== styleIds.length) throw new Error('Duplicate named style block IDs detected');
+          const requiredStyleBlocks = [
+            'klyro-visual-polish-v3',
+            'klyro-discovery-settings-polish',
+            'klyro-creator-studio-polish',
+            'klyro-real-screen-finish-pass',
+            'klyro-final-camera-story-messaging-pass',
+            'klyro-auxiliary-pages-finish',
+            'klyro-web-desktop-layout-pass'
+          ];
+          for (const id of requiredStyleBlocks) {
+            if (!styleIds.includes(id)) throw new Error('Missing Klyro design layer: ' + id);
+          }
+          for (const selector of ['#cameraStudio', '#storyViewer', '#shortsPlayer', '#msgPage', '#notifSheet', '#coinPage', '#statusMakerPage', '#klyroBusinessStudio', '#klyroQrCard', '.bottom-nav']) {
+            if (!html.includes(selector)) throw new Error('Missing responsive screen styling hook: ' + selector);
+          }
+          if (!html.includes('@media(min-width:900px)') || !html.includes('@media(max-width:420px)')) throw new Error('Desktop and compact-phone layout breakpoints are required');
+          if (!html.includes('prefers-reduced-motion')) throw new Error('Reduced-motion accessibility styling is missing');
+          if (!/<meta[^>]+name=["']viewport["'][^>]+content=["'][^"']+width=device-width/i.test(html)) throw new Error('Responsive viewport metadata is missing');
+          console.log('Klyro web entry point, PWA shell, screen design layers and responsive layout hooks validated.');
           NODE
           node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8')); console.log('firebase.json is valid JSON')"
