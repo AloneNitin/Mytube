@@ -4463,7 +4463,8 @@ function autoHideCallUI(){
     callUIHidden = true;
   },3000);
 }
-    async function getMedia(type){lStream=await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});if(type==='video'){$('localVid').srcObject=lStream;$('localVid').style.display='block';}return lStream;}
+    async function getMedia(type){return await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});}
+    function attachLocalPreview(stream,type){if(type==='video'){$('localVid').srcObject=stream;$('localVid').style.display='block';}}
     function mkPC(){
         const activePc=new RTCPeerConnection(ICE);
         pc=activePc;
@@ -4500,9 +4501,9 @@ function autoHideCallUI(){
         try{stream=await getMedia(type);}catch(e){if(attempt===callAttemptToken)toast('Mic/Camera permission do');return;}
         if(attempt!==callAttemptToken||peer!==to){
             if(stream)stream.getTracks().forEach(t=>t.stop());
-            if(lStream===stream)lStream=null;
             return;
         }
+        lStream=stream;attachLocalPreview(stream,type);
         callInfo={role:'caller',to,type};showCall(type,user(to),'Calling...',false);
         try{
             mkPC();const activePc=pc;
@@ -4527,8 +4528,10 @@ function autoHideCallUI(){
     }
     async function accept(){
         let d=incoming;if(!d)return;
-        try{await getMedia(d.type);}catch(e){if(incoming===d)reject();return toast('Mic/Camera permission do');}
-        if(incoming!==d){if(lStream){lStream.getTracks().forEach(t=>t.stop());lStream=null;}return;}
+        let stream;
+        try{stream=await getMedia(d.type);}catch(e){if(incoming===d)reject();return toast('Mic/Camera permission do');}
+        if(incoming!==d){if(stream)stream.getTracks().forEach(t=>t.stop());return;}
+        lStream=stream;attachLocalPreview(stream,d.type);
         try{
             callId=d.id;callInfo={role:'callee',type:d.type};mkPC();
             const acceptedId=d.id,activePc=pc;
