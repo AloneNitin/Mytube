@@ -281,9 +281,9 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     await assertSucceeds(getDoc(doc(malloryDb, "users/aliceDoc")));
   });
 
-  it("documents that current story creation payload with audience fields is rejected", async () => {
+  it("allows the app's story creation payload with Close Friends audience fields", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
-    await assertFails(
+    await assertSucceeds(
       addDoc(collection(aliceDb, "stories"), {
         url: "https://example.invalid/story.jpg",
         type: "image",
@@ -291,6 +291,7 @@ describe("Known current-rule gaps — these tests document exposure, not approva
         ownerUid: "alice",
         ownerPic: "https://example.invalid/alice.jpg",
         created: Date.now(),
+        caption: "A story for close friends",
         visibility: "closeFriends",
         closeFriendsUids: ["bob"]
       })
