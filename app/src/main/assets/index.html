@@ -5537,5 +5537,63 @@ body.dark .bottom-nav{background:rgba(20,22,29,.94)!important}
 @media(max-width:380px){.feed-container{padding:0 5px 24px}.post,.mt-post{border-radius:14px!important;margin:9px 0 12px!important}.post-header,.mt-post-head{padding:11px!important}.mt-post-actions,.post-actions{gap:8px!important;padding-left:11px!important;padding-right:11px!important}.stories-wrap{gap:9px!important}.story-item{flex-basis:64px}}
 </style>
 
+
+<style id="klyro-profile-screen-polish">
+/* Profile overview, relationship counters, actions and media grid */
+#profilePage{background:var(--klyro-soft,#f5f7fb)!important;color:var(--klyro-ink,#172033)}
+#profilePage .profile-header{position:sticky;top:0;z-index:8;min-height:58px;align-items:center;padding:9px 13px!important;background:var(--klyro-glass,rgba(255,255,255,.94));border-bottom:1px solid var(--klyro-line)!important;backdrop-filter:blur(16px)}
+#profilePage .profile-header button{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--klyro-soft,#f5f7fb);color:var(--klyro-ink);font-weight:700}
+#profilePage .profile-header button:active{transform:scale(.96)}
+#profilePage .profile-info-insta{max-width:760px;margin:0 auto;padding:18px 16px 14px}
+#profilePage .profile-top-row{align-items:center;gap:18px;margin-bottom:16px}
+#profilePage .profile-pic-wrap{width:94px;height:94px;padding:3px;border:2px solid #8b5cf6!important;background:linear-gradient(135deg,#f59e0b,#ec4899,#7655ee);box-shadow:0 5px 16px rgba(120,80,210,.13)}
+#profilePage .profile-pic-wrap img{border-radius:50%;border:2px solid var(--klyro-surface,#fff)}
+#profilePage .profile-stats-inline{gap:4px;align-items:center}
+#profilePage .profile-stats-inline>div,#profilePage .profile-stats-inline>button{min-width:0;flex:1;padding:7px 3px;border-radius:12px;background:transparent;color:var(--klyro-ink)}
+#profilePage .profile-stats-inline>button:active{background:var(--klyro-soft)}
+#profilePage .profile-stats-inline b{font-size:17px;font-weight:850;letter-spacing:-.35px}
+#profilePage .profile-stats-inline small{display:block;margin-top:3px;color:var(--klyro-muted);font-size:11px}
+#profilePage .profile-name-bio{padding:0 2px 12px}
+#profilePage #pName{font-size:16px!important;font-weight:850;letter-spacing:-.25px;color:var(--klyro-ink);margin:0 0 5px!important}
+#profilePage #pBio{font-size:13px!important;line-height:1.55!important;color:var(--klyro-ink)!important;white-space:pre-wrap;margin:0}
+#profilePage #profileContactLinks a{display:inline-flex;align-items:center;max-width:100%;padding:6px 9px;border-radius:999px;background:rgba(83,109,254,.08);color:#536dfe;text-decoration:none;font-weight:650}
+#profilePage .profile-buttons-row{display:flex;gap:8px;padding:0 2px 9px}
+#profilePage .profile-action-btn{min-width:0;min-height:42px;padding:9px 10px!important;border:1px solid var(--klyro-line)!important;border-radius:12px!important;background:var(--klyro-surface,#fff)!important;color:var(--klyro-ink)!important;font-size:12px!important;font-weight:750!important;box-shadow:0 2px 7px rgba(25,35,55,.035)}
+#profilePage #followBtn{background:linear-gradient(110deg,#536dfe,#8b5cf6)!important;color:#fff!important;border:0!important}
+#profilePage #profileQrButton{background:rgba(83,109,254,.08)!important;color:#536dfe!important;border-color:rgba(83,109,254,.15)!important}
+#profilePage .profile-action-btn:active{transform:scale(.98);filter:brightness(.97)}
+#profilePage #adminBtn{border-radius:12px!important}
+#profilePage .profile-tabs{position:sticky;top:58px;z-index:5;margin:5px 0 0;border-top:1px solid var(--klyro-line)!important;border-bottom:1px solid var(--klyro-line);background:var(--klyro-glass);backdrop-filter:blur(14px)}
+#profilePage .pt-tab{min-height:48px;padding:12px 8px!important;color:var(--klyro-muted);font-size:12px;font-weight:750;border-bottom:2px solid transparent}
+#profilePage .pt-tab.active{color:var(--klyro-accent,#536dfe);border-bottom-color:var(--klyro-accent,#536dfe)}
+#profilePage .profile-grid{gap:3px!important;padding:3px;background:var(--klyro-soft)}
+#profilePage .profile-video-cell{border-radius:5px;background:#e9edf4}
+#editProfileSheet{border-radius:24px 24px 0 0!important;background:var(--klyro-surface,#fff);overflow:hidden}
+#editProfileSheet .sheet-header{position:sticky;top:0;z-index:2;background:var(--klyro-glass);backdrop-filter:blur(14px)}
+#editProfileSheet input:not([type=file]),#editProfileSheet textarea{min-height:46px!important;border:1px solid var(--klyro-line)!important;border-radius:13px!important;background:var(--klyro-soft)!important;color:var(--klyro-ink)!important}
+#editProfileSheet input:focus,#editProfileSheet textarea:focus{outline:none;border-color:#8aa8ff!important;box-shadow:0 0 0 3px rgba(83,109,254,.1)}
+#editProfileSheet button[onclick="saveProfile()"]{min-height:48px;border-radius:13px!important;font-weight:800}
+body.dark #profilePage{background:#11141c!important;color:#f4f5fa}
+body.dark #profilePage .profile-header,body.dark #profilePage .profile-tabs{background:rgba(20,22,29,.94)!important}
+body.dark #profilePage .profile-header button,body.dark #profilePage .profile-action-btn{background:#252a36!important;color:#f4f5fa!important;border-color:#343b4a!important}
+body.dark #profilePage .profile-stats-inline>div,body.dark #profilePage .profile-stats-inline>button{color:#f4f5fa}
+body.dark #profilePage #pName,body.dark #profilePage #pBio{color:#f4f5fa!important}
+body.dark #profilePage .profile-stats-inline small{color:#a5aabb}
+body.dark #profilePage .profile-grid{background:#11141c}
+body.dark #profilePage #profileQrButton{background:#202a40!important;color:#9bbcff!important}
+body.dark #editProfileSheet{background:#171923}
+body.dark #editProfileSheet input:not([type=file]),body.dark #editProfileSheet textarea{background:#222638!important;color:#f4f5fa!important;border-color:#343951!important}
+@media(max-width:380px){
+ #profilePage .profile-info-insta{padding:14px 11px}
+ #profilePage .profile-pic-wrap{width:78px;height:78px}
+ #profilePage .profile-top-row{gap:9px}
+ #profilePage .profile-stats-inline b{font-size:15px}
+ #profilePage .profile-stats-inline small{font-size:10px}
+ #profilePage .profile-action-btn{padding:8px 5px!important;font-size:11px!important}
+ #profilePage .profile-buttons-row{gap:6px}
+}
+@media(prefers-reduced-motion:reduce){#profilePage .profile-action-btn{transition:none}}
+</style>
+
 </body>
 </html>
