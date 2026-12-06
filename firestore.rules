@@ -139,6 +139,9 @@ service cloud.firestore {
           'to', 'from', 'fromUid', 'type', 'message', 'read', 'created',
           'postId', 'postType'
         ])
+        && (!('message' in request.resource.data)
+          || (request.resource.data.message is string
+            && request.resource.data.message.size() <= 1000))
         && (
           (request.resource.data.type == 'following_post'
             && request.resource.data.postId is string
@@ -150,7 +153,8 @@ service cloud.firestore {
         );
       allow update: if signedIn()
         && resource.data.to == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
       allow delete: if signedIn() &&
         (resource.data.to == request.auth.uid || isAdmin());
     }
