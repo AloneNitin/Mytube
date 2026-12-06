@@ -3516,6 +3516,15 @@ window.closeStoryViewer=()=>{
 window.closeCurrentStoryViews=()=>{
     const panel=document.getElementById('svViewsPanel');
     if(panel)panel.style.display='none';
+    const viewer=document.getElementById('storyViewer');
+    // Photo Stories use a JS timer (unlike videos, which advance on "ended").
+    // Opening the viewers panel pauses that timer, so restart it when the panel closes.
+    if(viewer&&viewer.classList.contains('open')&&!document.getElementById('svVideo')&&!storyTimer){
+        const token=window.__klyroStoryRenderToken;
+        storyTimer=setTimeout(()=>{
+            if(token===window.__klyroStoryRenderToken&&viewer.classList.contains('open')&&(!panel||panel.style.display==='none'))nextStory();
+        },5000);
+    }
 };
 window.openCurrentStoryViews=async()=>{
     const group=storyGroups[currentGroupIdx];
