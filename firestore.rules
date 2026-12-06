@@ -17,6 +17,23 @@ service cloud.firestore {
         (data.from == request.auth.uid || data.to == request.auth.uid);
     }
 
+    // Audience authorization is enforced by Firestore itself, not only by client filters.
+    // Missing visibility is treated as legacy/private: only the owner may read it.
+    function canReadAudience(data) {
+      return (signedIn() && data.ownerUid == request.auth.uid)
+        || ('visibility' in data && data.visibility == 'public')
+        || (signedIn()
+          && 'visibility' in data
+          && data.visibility == 'followers'
+          && data.ownerUid is string
+          && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + data.ownerUid)))
+        || (signedIn()
+          && 'visibility' in data
+          && data.visibility == 'closeFriends'
+          && data.closeFriendsUids is list
+          && request.auth.uid in data.closeFriendsUids);
+    }
+
     match /users/{docId} {
       // The current app loads a public creator directory after login.
       // Keep reads authenticated; split public profile/private account fields
@@ -58,9 +75,7 @@ service cloud.firestore {
     }
 
     match /videos/{docId} {
-      // Public feed reads are retained until private-post queries are migrated to
-      // visibility-aware server queries and public/private content is separated.
-      allow read: if true;
+      allow read: if canReadAudience(resource.data);
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.keys().hasAll([
@@ -283,7 +298,7 @@ service cloud.firestore {
     }
 
     match /stories/{docId} {
-      allow read: if true;
+      allow read: if canReadAudience(resource.data);
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.keys().hasAll([
