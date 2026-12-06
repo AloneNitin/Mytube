@@ -1083,6 +1083,11 @@ body.dark .msg-empty b{color:#f1f4fa}
 body.dark #editProfileSheet{background:var(--klyro-surface);color:var(--klyro-text)}
 @media(max-width:380px){#editProfileSheet .sheet-content{padding-left:14px!important;padding-right:14px!important}#editProfileSheet #newPicPreview{width:92px!important;height:92px!important}}
 @media(prefers-reduced-motion:reduce){#editProfileSheet *,#profilePage *{scroll-behavior:auto!important;transition:none!important}}
+/* Normalize dynamically-created profile contact and social chips */
+#profilePage #profileContactLinks{gap:7px!important;margin:10px 0 5px!important}
+#profilePage #profileContactLinks a{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 11px!important;border:1px solid var(--klyro-line)!important;border-radius:999px!important;background:var(--klyro-surface-2);color:var(--klyro-primary)!important;font-size:11px;font-weight:800;text-decoration:none!important}
+#profilePage #profileContactLinks a:focus-visible{outline:3px solid rgba(57,120,246,.35);outline-offset:2px}
+body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3a4c6b!important;color:#bcd4ff!important}
 </style>
 </head>
 <body>
