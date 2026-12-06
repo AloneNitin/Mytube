@@ -174,11 +174,24 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.type in [
+          'text', 'image', 'voice', 'video_share', 'story_reply',
+          'call', 'request_accepted', 'request_ignored'
+        ]
+        && request.resource.data.text is string
+        && request.resource.data.created is number
         && request.resource.data.keys().hasOnly([
           'from', 'to', 'type', 'text', 'created', 'read',
           'reaction', 'replyTo', 'share', 'image', 'url', 'duration'
         ])
-        && (!('duration' in request.resource.data) || request.resource.data.duration is number);
+        && (!('duration' in request.resource.data)
+          || (request.resource.data.type == 'voice'
+            && request.resource.data.duration is number
+            && request.resource.data.duration >= 0
+            && request.resource.data.duration <= 300))
+        && (!('share' in request.resource.data)
+          || request.resource.data.share is map);
       allow update: if isParticipant(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'read', 'reaction'
