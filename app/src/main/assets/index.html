@@ -6798,5 +6798,64 @@ button.primary,button.primary-btn,.primary-button,.btn-primary,.auth-btn{box-sha
 @media(max-width:420px){#fileUpload .sheet-content,#storyUpload .sheet-content{padding:13px!important}#fileUpload .klyro-studio-intro h3{font-size:19px}#fileUpload #klyroMultiClipTimeline{padding:10px!important}#fileUpload #klyroMultiClipTimeline>div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}#fileUpload #klyroMultiClipTimeline label[style*="grid-column:1/-1"]{grid-column:1/-1!important}}
 @media(min-width:760px){#fileUpload .sheet-content,#storyUpload .sheet-content{max-height:calc(88dvh - 62px);padding:22px!important}#fileUpload .klyro-studio-intro,#fileUpload #klyroPhotoEditor,#fileUpload #klyroVideoEditor,#fileUpload #klyroMultiClipTimeline{max-width:820px;width:100%;margin-left:auto!important;margin-right:auto!important}}
 </style>
+<style id="klyro-final-camera-story-messaging-pass">
+/* Camera, Story viewer, Reels player and inbox: unify the remaining high-traffic surfaces */
+#cameraStudio{background:#080b14!important;color:#fff!important}
+#cameraStudio .klyro-camera-topbar{min-height:62px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(12,15,25,.96);border-bottom:1px solid rgba(255,255,255,.09);backdrop-filter:blur(18px)}
+#cameraStudio .klyro-camera-topbar>div{display:grid;gap:3px;text-align:center}
+#cameraStudio .klyro-camera-topbar b{font-size:11px;letter-spacing:2px;font-weight:900}
+#cameraStudio .klyro-camera-topbar small{font-size:9px;letter-spacing:1.5px;color:#b8adff;font-weight:850}
+#cameraStudio .klyro-camera-icon-btn{width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.13)!important;border-radius:14px!important;background:rgba(255,255,255,.08)!important;color:#fff!important;font-size:22px}
+#cameraStudio .klyro-camera-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#05070d}
+#cameraStudio #studioVideo{width:100%;height:100%;object-fit:cover}
+#cameraStudio .klyro-camera-grid{pointer-events:none}
+#cameraStudio .klyro-camera-stage-actions{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+#cameraStudio .klyro-camera-stage-actions button{min-height:34px;padding:8px 12px;border:1px solid rgba(255,255,255,.2)!important;border-radius:99px!important;background:rgba(8,11,20,.58)!important;color:#fff!important;font-size:11px;font-weight:800;backdrop-filter:blur(12px)}
+#cameraStudio>div:last-child{padding:14px 14px max(14px,env(safe-area-inset-bottom))!important;background:#0c101c!important;border-top:1px solid rgba(255,255,255,.09)}
+#cameraStudio .camera-filter-choice{min-height:38px;border:1px solid rgba(255,255,255,.14)!important;background:rgba(255,255,255,.08)!important;color:#e9e8f5!important;font-size:11px;font-weight:750}
+#cameraStudio .camera-filter-choice[aria-pressed=true],#cameraStudio .camera-filter-choice.active{border-color:#9a8cff!important;background:rgba(121,104,245,.32)!important;color:#fff!important}
+#cameraStudio #cameraRecordButton{box-shadow:0 0 0 6px rgba(255,255,255,.09),0 8px 25px rgba(0,0,0,.35)}
+#storyViewer{background:radial-gradient(ellipse at 50% 35%,rgba(91,75,160,.2),transparent 60%),#080a12!important}
+#storyViewer #svProgressBars>div{height:3px!important;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.27)!important}
+#storyViewer #svOwnerPic{border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 12px rgba(0,0,0,.3)}
+#storyViewer #svReplyBar{padding-bottom:max(18px,env(safe-area-inset-bottom))!important;background:linear-gradient(transparent,rgba(0,0,0,.28))}
+#storyViewer #svReplyInput{min-height:43px;border:1px solid rgba(255,255,255,.55)!important;border-radius:99px!important;background:rgba(12,15,25,.38)!important;color:#fff!important;padding:10px 15px!important;backdrop-filter:blur(12px)}
+#storyViewer #svReplyInput::placeholder{color:rgba(255,255,255,.8)}
+#storyViewer button{transition:transform .16s ease,background .16s ease}
+#storyViewer button:active{transform:scale(.94)}
+#shortsPlayer{background:#05060b!important}
+#shortsPlayer .sp-top{padding-top:max(12px,env(safe-area-inset-top))!important;background:linear-gradient(rgba(0,0,0,.45),transparent)}
+#shortsPlayer .sp-top button{width:38px;height:38px;border-radius:13px!important;background:rgba(255,255,255,.1)!important;color:#fff!important}
+#shortsPlayer .sp-mode-tabs{display:flex;justify-content:center;gap:7px;padding:8px}
+#shortsPlayer .sp-mode-tabs button{min-height:33px;padding:7px 14px;border:1px solid rgba(255,255,255,.17)!important;border-radius:99px!important;background:rgba(0,0,0,.32)!important;color:rgba(255,255,255,.72)!important;font-size:11px;font-weight:800}
+#shortsPlayer .sp-mode-tabs button.active{border-color:rgba(178,165,255,.65)!important;background:rgba(121,104,245,.34)!important;color:#fff!important}
+#shortsPlayer .sp-progress{height:3px!important;background:rgba(255,255,255,.25)!important}
+#shortsPlayer .sp-progress-fill{background:linear-gradient(90deg,#48d7c4,#a99fff)!important}
+#shortsPlayer .sp-right .sp-btn-group button{width:43px;height:43px;border:1px solid rgba(255,255,255,.15)!important;border-radius:15px!important;background:rgba(0,0,0,.28)!important;backdrop-filter:blur(9px)}
+#shortsPlayer .sp-right .sp-btn-group small{font-size:11px;font-weight:800;text-shadow:0 1px 5px #000}
+#msgPage{background:var(--klyro-bg)!important;color:var(--klyro-text)!important}
+#msgPage .msg-list-header{min-height:60px;padding:10px 14px!important;border-bottom:1px solid var(--klyro-line)!important;background:rgba(17,22,36,.98)!important;color:var(--klyro-text)!important}
+#msgPage .msg-list-header h2{font-size:19px;font-weight:900;letter-spacing:-.45px}
+#msgPage .msg-list-header button{min-width:38px;min-height:38px;border-radius:12px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important}
+#msgPage #dmPrimaryTab,#msgPage #dmRequestsTab{min-height:38px;border:1px solid var(--klyro-line)!important;border-radius:11px!important;font-size:12px!important;font-weight:800!important}
+#msgPage .msg-search{box-sizing:border-box;width:calc(100% - 26px);min-height:42px;margin:12px 13px!important;padding:10px 13px!important;border:1px solid var(--klyro-line)!important;border-radius:13px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important}
+#msgPage #msgListContainer{padding:0 10px 18px}
+#msgPage #msgChatView{background:var(--klyro-bg)!important}
+#msgPage .msg-chat-header{min-height:60px;padding:9px 12px!important;background:rgba(17,22,36,.98)!important;border-bottom:1px solid var(--klyro-line)!important}
+#msgPage .msg-chat-header .chat-avatar{width:39px;height:39px;border:2px solid rgba(154,140,255,.6)}
+#msgPage .msg-chat-header .chat-info b{font-size:13px;font-weight:850}
+#msgPage .msg-chat-header .chat-info small{font-size:10px;color:var(--klyro-muted)}
+#msgPage .call-actions{gap:5px}
+#msgPage .call-actions button{width:34px;height:34px;border:1px solid var(--klyro-line)!important;border-radius:11px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important}
+#msgPage .msg-input-bar{padding:9px 12px max(10px,env(safe-area-inset-bottom))!important;background:rgba(17,22,36,.98)!important;border-top:1px solid var(--klyro-line)!important}
+#msgPage .msg-input-bar input{min-width:0;min-height:43px;border:1px solid var(--klyro-line)!important;border-radius:99px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;padding:10px 15px!important}
+#msgPage .msg-input-bar button{min-width:39px;min-height:39px;border-radius:13px!important}
+#msgPage .msg-input-bar .send-btn{background:linear-gradient(120deg,#7968f5,#5d55c9)!important;color:white!important}
+#notifSheet .sheet-header{background:rgba(17,22,36,.98)!important;border-bottom:1px solid var(--klyro-line)!important;color:var(--klyro-text)!important}
+#notifSheet #notifList{min-height:160px;padding:14px!important;background:var(--klyro-bg)!important}
+#notifSheet #notifList>p{margin:0;padding:35px 18px;border:1px dashed var(--klyro-line);border-radius:16px;color:var(--klyro-muted);text-align:center;font-size:12px}
+@media(max-width:420px){#cameraStudio .klyro-camera-stage-actions{left:7px;right:7px;gap:5px}#cameraStudio .klyro-camera-stage-actions button{padding:7px 9px;font-size:10px}#msgPage .call-actions{gap:3px}#msgPage .call-actions button{width:31px;height:31px}}
+@media(prefers-reduced-motion:reduce){#cameraStudio *,#storyViewer *,#shortsPlayer *,#msgPage *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
 </body>
 </html>
