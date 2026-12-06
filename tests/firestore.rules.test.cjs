@@ -245,15 +245,28 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     );
   });
 
-  it("documents that current message rules reject the app's voice duration field", async () => {
+  it("allows numeric voice duration and rejects a non-numeric duration", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
-    await assertFails(
+    await assertSucceeds(
       addDoc(collection(aliceDb, "messages"), {
         from: "alice",
         to: "bob",
         type: "voice",
         text: "https://example.invalid/voice.webm",
         duration: 12,
+        created: Date.now(),
+        read: false,
+        reaction: null,
+        replyTo: null
+      })
+    );
+    await assertFails(
+      addDoc(collection(aliceDb, "messages"), {
+        from: "alice",
+        to: "bob",
+        type: "voice",
+        text: "https://example.invalid/voice.webm",
+        duration: "twelve",
         created: Date.now(),
         read: false,
         reaction: null,
