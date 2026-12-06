@@ -123,6 +123,40 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("allows an owner to create a story with supported caption and audience fields", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(
+      addDoc(collection(db, "stories"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "https://cdn.example/a.jpg",
+        created: Date.now(), caption: "Hello", visibility: "closeFriends",
+        closeFriendsUids: ["bob"], archived: false, highlighted: false
+      })
+    );
+  });
+
+  it("denies a story with an unsupported audience value", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(
+      addDoc(collection(db, "stories"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "https://cdn.example/a.jpg",
+        created: Date.now(), visibility: "everyone-but-not-public"
+      })
+    );
+  });
+
+  it("denies an oversized story caption", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(
+      addDoc(collection(db, "stories"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "https://cdn.example/a.jpg",
+        created: Date.now(), caption: "x".repeat(301)
+      })
+    );
+  });
+
   it("allows a sender to create a one-to-one message", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(
