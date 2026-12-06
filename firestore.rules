@@ -208,6 +208,7 @@ service cloud.firestore {
         ])
         && (
           (resource.data.to == request.auth.uid
+            && resource.data.status == 'ringing'
             && request.resource.data.status in ['accepted', 'rejected']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answer']))
           || (request.resource.data.status in ['ended', 'missed']
