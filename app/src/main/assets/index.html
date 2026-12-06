@@ -2310,7 +2310,7 @@ window.handleFollowClick=async()=>{
    if(target&&target.isPrivate===true){
     const pending=await getDocs(query(collection(db,'follow_requests'),where('from','==',currentUser.uid),where('to','==',currentProfileUid)));
     if(!pending.empty){toast('Follow request already sent');return;}
-    await addDoc(collection(db,'follow_requests'),{from:currentUser.uid,to:currentProfileUid,status:'pending',created:Date.now()});
+    await setDoc(doc(db,'follow_requests',currentUser.uid+'_'+currentProfileUid),{from:currentUser.uid,to:currentProfileUid,status:'pending',created:Date.now()});
     await addDoc(collection(db,'notifications'),{to:currentProfileUid,from:currentName,fromUid:currentUser.uid,type:'follow_request',read:false,created:Date.now()});
     toast('Follow request sent 🔒');
    }else{
@@ -4901,7 +4901,7 @@ window.relationshipFollowAction=async function(uid,button){
    const pending=await getDocs(query(collection(db,'follow_requests'),where('from','==',currentUser.uid),where('to','==',uid)));
    if(!pending.empty){toast('Follow request already sent');}
    else{
-    await addDoc(collection(db,'follow_requests'),{from:currentUser.uid,to:uid,status:'pending',created:Date.now()});
+    await setDoc(doc(db,'follow_requests',currentUser.uid+'_'+uid),{from:currentUser.uid,to:uid,status:'pending',created:Date.now()});
     await addDoc(collection(db,'notifications'),{to:uid,from:currentName,fromUid:currentUser.uid,type:'follow_request',read:false,created:Date.now()});
     toast('Follow request sent');
    }
