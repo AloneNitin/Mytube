@@ -1107,7 +1107,31 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 #shortsPlayer .sp-video-wrap video{user-select:none;-webkit-user-select:none}
 @media(prefers-reduced-motion:reduce){#shortsPlayer .sp-pause-indicator{transition:none}}
 </style>
-</head>
+<style id="klyro-professional-studio-styles">
+#cameraStudio{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);height:100dvh;overflow:hidden}
+#cameraStudio .klyro-camera-topbar{height:62px;flex:0 0 62px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:linear-gradient(180deg,#090909,#151515);z-index:2}
+#cameraStudio .klyro-camera-topbar>div{display:flex;flex-direction:column;align-items:center;gap:2px;letter-spacing:1.4px;font-size:12px}
+#cameraStudio .klyro-camera-topbar small{font-size:9px;color:#9ca3af;letter-spacing:2px}
+#cameraStudio .klyro-camera-icon-btn{width:42px;height:42px;border-radius:50%;background:#292929;color:#fff;font-size:25px;display:grid;place-items:center}
+#cameraStudio .klyro-camera-stage{position:relative;flex:1;min-height:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#cameraStudio #studioVideo{width:100%;height:100%;object-fit:cover}
+#cameraStudio .klyro-camera-grid{position:absolute;inset:0;display:none;pointer-events:none;background-image:linear-gradient(to right,transparent 33.1%,rgba(255,255,255,.35) 33.3%,transparent 33.6%,transparent 66.4%,rgba(255,255,255,.35) 66.7%,transparent 67%),linear-gradient(to bottom,transparent 33.1%,rgba(255,255,255,.35) 33.3%,transparent 33.6%,transparent 66.4%,rgba(255,255,255,.35) 66.7%,transparent 67%)}
+#cameraStudio .klyro-camera-grid.active{display:block}
+#cameraStudio .klyro-camera-stage-actions{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:8px}
+#cameraStudio .klyro-camera-stage-actions button{background:rgba(15,15,15,.72);color:white;border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:9px 12px;font-size:11px;backdrop-filter:blur(8px)}
+#cameraStudio>div:last-of-type{flex:0 0 auto;max-height:43dvh;overflow-y:auto;padding:12px 16px calc(14px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,#151515,#080808)!important}
+#cameraStudio .klyro-camera-settings-row{display:grid;grid-template-columns:1fr 1.2fr;gap:12px;margin:0 0 12px}
+#cameraStudio .klyro-camera-settings-row label{display:flex;flex-direction:column;gap:6px;color:#cbd5e1;font-size:10px;font-weight:700}
+#cameraStudio .klyro-camera-settings-row select{width:100%;min-height:38px;background:#292929;color:white;border:1px solid #444;border-radius:10px;padding:7px}
+#cameraStudio .klyro-camera-settings-row input{width:100%}
+.klyro-editor-heading{position:sticky;top:-14px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0 12px;background:var(--klyro-surface-2,#f7f9fc);border-bottom:1px solid var(--klyro-line,#e2e8f0);margin-bottom:12px}
+.klyro-editor-heading>div{display:flex;flex-direction:column;gap:3px}
+.klyro-editor-heading>div span{font-size:10px;color:var(--muted,#667085)}
+.klyro-editor-heading>button{min-height:40px;white-space:nowrap}
+#klyroPhotoEditor.klyro-editor-fullscreen,#klyroVideoEditor.klyro-editor-fullscreen{display:block!important;position:fixed!important;inset:0!important;z-index:8100!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain;padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))!important;margin:0!important;border:0!important;border-radius:0!important;background:var(--klyro-surface,#fff)!important;box-shadow:none!important}
+#klyroPhotoEditor.klyro-editor-fullscreen .klyro-editor-heading,#klyroVideoEditor.klyro-editor-fullscreen .klyro-editor-heading{top:calc(-14px - env(safe-area-inset-top))}
+@media(max-height:700px){#cameraStudio>div:last-of-type{max-height:48dvh}#cameraStudio .camera-filter-choice{padding:7px 10px!important}}
+</style></head>
 <body>
 
 <svg style="display:none">
@@ -1577,7 +1601,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
         </label>
         <div id="previewBox" style="width:100%;min-height:120px;background:#000;border-radius:12px;margin-bottom:10px;display:none;overflow:hidden"><video id="previewVid" controls playsinline style="width:100%;max-height:260px;display:none"></video><img id="previewImg" alt="Post preview" style="width:100%;max-height:360px;object-fit:contain;display:none"></div><div id="previewMeta" style="display:none;margin:-4px 0 10px;padding:8px 10px;border-radius:9px;background:var(--surface,#f3f4f6);color:var(--muted,#667085);font-size:12px"></div>
         <section id="klyroPhotoEditor" aria-label="Photo filters and editing tools" class="klyro-studio-panel klyro-photo-panel" style="display:none;margin:0 0 14px;padding:14px;border:1px solid #dbe2f0;border-radius:16px;background:var(--surface,#f8fafc);color:var(--text,#111827)">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><b>✦ Edit &amp; enhance</b><span style="font-size:11px;color:var(--muted,#667085)">Live preview · apply when ready</span></div>
+          <div class="klyro-editor-heading"><div><b>✦ Photo Editing Studio</b><span>Filters · crop · adjust · refine</span></div><button type="button" onclick="toggleKlyroEditorFullscreen('photo')">⛶ Full screen</button></div>
           <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">
             <button type="button" onclick="setKlyroPhotoFilter('none',this)" class="klyro-photo-filter">Original</button><button type="button" onclick="setKlyroPhotoFilter('vivid',this)" class="klyro-photo-filter">Vivid</button><button type="button" onclick="setKlyroPhotoFilter('warm',this)" class="klyro-photo-filter">Warm</button><button type="button" onclick="setKlyroPhotoFilter('cool',this)" class="klyro-photo-filter">Cool</button><button type="button" onclick="setKlyroPhotoFilter('mono',this)" class="klyro-photo-filter">B&W</button><button type="button" onclick="setKlyroPhotoFilter('fade',this)" class="klyro-photo-filter">Fade</button>
           </div>
@@ -1642,7 +1666,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
           <p id="klyroTimelineStatus" aria-live="polite" style="font-size:11px;color:var(--muted,#667085);margin:8px 0 0">Add up to 8 clips, set each clip’s in/out points, reorder, then export one combined video.</p>
         </section>
         <section id="klyroVideoEditor" aria-label="Video editing tools" class="klyro-studio-panel klyro-video-panel" style="display:none;margin:0 0 14px;padding:14px;border:1px solid #dbe2f0;border-radius:16px;background:var(--surface,#f8fafc);color:var(--text,#111827)">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><b>✦ Video edit</b><span style="font-size:11px;color:var(--muted,#667085)">Trim · speed · export</span></div>
+          <div class="klyro-editor-heading"><div><b>✦ Klyro Video Editing Studio</b><span>Timeline · effects · audio · captions · export</span></div><button type="button" onclick="toggleKlyroEditorFullscreen('video')">⛶ Full screen</button></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px"><label style="font-size:12px;font-weight:700">Start (seconds)<input id="klyroTrimStart" type="number" min="0" step=".1" value="0" style="display:block;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px"></label><label style="font-size:12px;font-weight:700">End (seconds)<input id="klyroTrimEnd" type="number" min=".1" step=".1" value="30" style="display:block;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px"></label></div>
           <label style="display:block;font-size:12px;font-weight:700;margin:10px 0">Text overlay<input id="klyroVideoOverlayText" type="text" maxlength="90" placeholder="Add a title or creator tag" style="display:block;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px"></label>
           <label style="display:block;font-size:12px;font-weight:700;margin:10px 0">Subtitles file (.srt / .vtt)<input id="klyroSubtitleFile" type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" style="display:block;width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:9px"></label>
@@ -5401,8 +5425,8 @@ window.captureKlyroPhoto=async function(){
  const video=document.getElementById('studioVideo');if(!studioStream||!video||video.readyState<2)return toast('Camera is not ready');
  const seconds=Number(document.getElementById('klyroCameraTimer')?.value||0),button=document.querySelector('#cameraStudio button[onclick="captureKlyroPhoto()"]');
  if(seconds>0){let left=seconds;if(button)button.textContent='📸 '+left;await new Promise(resolve=>{const timer=setInterval(()=>{left--;if(button)button.textContent='📸 '+Math.max(0,left);if(left<=0){clearInterval(timer);resolve();}},1000);});if(button)button.textContent='📸 Take photo';}
- const canvas=document.createElement('canvas');canvas.width=video.videoWidth||1280;canvas.height=video.videoHeight||720;const ctx=canvas.getContext('2d');ctx.filter=STUDIO_FILTERS[studioFilter]||'none';ctx.drawImage(video,0,0,canvas.width,canvas.height);
- canvas.toBlob(blob=>{if(!blob)return toast('Photo capture failed');const file=new File([blob],'klyro-camera-'+Date.now()+'.jpg',{type:'image/jpeg'}),dt=new DataTransfer();dt.items.add(file);const input=document.getElementById('vFile');input.files=dt.files;window.previewVideo(input);closeCameraStudio();document.getElementById('fileUpload').classList.add('open');const type=document.getElementById('vType');if(type)type.value='post';toast('Photo captured — ready to edit and publish');},'image/jpeg',.94);
+ const canvas=document.createElement('canvas'),sourceW=video.videoWidth||1280,sourceH=video.videoHeight||720,ratio=window.klyroCameraRatio||'full';let targetW=sourceW,targetH=sourceH;if(ratio==='9:16'){targetH=Math.min(sourceH,Math.round(sourceW*16/9));}else if(ratio==='4:5'){targetH=Math.min(sourceH,Math.round(sourceW*5/4));}else if(ratio==='1:1'){targetW=Math.min(sourceW,sourceH);targetH=targetW;}canvas.width=targetW;canvas.height=targetH;const ctx=canvas.getContext('2d');ctx.filter=STUDIO_FILTERS[studioFilter]||'none';const sx=(sourceW-targetW)/2,sy=(sourceH-targetH)/2;ctx.drawImage(video,sx,sy,targetW,targetH,0,0,targetW,targetH);
+ canvas.toBlob(blob=>{if(!blob)return toast('Photo capture failed');const file=new File([blob],'klyro-camera-'+Date.now()+'.jpg',{type:'image/jpeg'}),dt=new DataTransfer();dt.items.add(file);const input=document.getElementById('vFile');input.files=dt.files;window.previewVideo(input);closeCameraStudio();document.getElementById('fileUpload').classList.add('open');const type=document.getElementById('vType');if(type)type.value=window.klyroCameraMode==='reel'?'short':'post';toast('Photo captured — ready to edit and publish');},'image/jpeg',.94);
 };
 window.setKlyroCameraZoom=function(value){const track=studioStream?.getVideoTracks?.()[0];if(!track)return;const caps=track.getCapabilities?.();if(!caps||!caps.zoom)return;const zoom=Math.max(caps.zoom.min,Math.min(caps.zoom.max,Number(value)||1));track.applyConstraints({advanced:[{zoom}]}).catch(()=>{});};
 window.toggleKlyroTorch=function(){const track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.();if(!track||!caps?.torch)return toast('Flash is not supported by this camera');const button=document.getElementById('klyroTorchButton'),on=button?.dataset.on!=='1';track.applyConstraints({advanced:[{torch:on}]}).then(()=>{if(button){button.dataset.on=on?'1':'0';button.textContent=on?'⚡ Flash on':'⚡ Flash';}}).catch(()=>toast('Could not change flash setting'));};
@@ -5422,7 +5446,7 @@ window.flipCamera=async function(){
 function drawStudioFrame(){
  if(!studioStream||!studioCanvas)return;
  const v=document.getElementById('studioVideo'),ctx=studioCanvas.getContext('2d');
- if(v.readyState>=2){ctx.filter=STUDIO_FILTERS[studioFilter]||'none';ctx.drawImage(v,0,0,studioCanvas.width,studioCanvas.height);}
+ if(v.readyState>=2){ctx.filter=STUDIO_FILTERS[studioFilter]||'none';const sw=v.videoWidth||studioCanvas.width,sh=v.videoHeight||studioCanvas.height,scale=Math.max(studioCanvas.width/sw,studioCanvas.height/sh),cw=studioCanvas.width/scale,ch=studioCanvas.height/scale,sx=(sw-cw)/2,sy=(sh-ch)/2;ctx.drawImage(v,sx,sy,cw,ch,0,0,studioCanvas.width,studioCanvas.height);}
  studioDrawFrame=requestAnimationFrame(drawStudioFrame);
 }
 window.toggleCameraRecord=async function(){
@@ -5431,7 +5455,7 @@ window.toggleCameraRecord=async function(){
  if(!studioStream)return toast('Camera is not ready');
  try{
   const v=document.getElementById('studioVideo');studioCanvas=document.createElement('canvas');
-  studioCanvas.width=v.videoWidth||1280;studioCanvas.height=v.videoHeight||720;drawStudioFrame();
+  const sourceW=v.videoWidth||1280,sourceH=v.videoHeight||720,ratio=window.klyroCameraRatio||'full';let targetW=sourceW,targetH=sourceH;if(ratio==='9:16')targetH=Math.min(sourceH,Math.round(sourceW*16/9));else if(ratio==='4:5')targetH=Math.min(sourceH,Math.round(sourceW*5/4));else if(ratio==='1:1'){targetW=Math.min(sourceW,sourceH);targetH=targetW;}studioCanvas.width=targetW;studioCanvas.height=targetH;drawStudioFrame();
   const canvasStream=studioCanvas.captureStream(30);
   studioStream.getAudioTracks().forEach(t=>canvasStream.addTrack(t));
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
@@ -5445,7 +5469,7 @@ window.toggleCameraRecord=async function(){
    const blob=new Blob(studioChunks,{type:studioRecorder.mimeType||'video/webm'});
    const file=new File([blob],'mytube-camera-'+Date.now()+'.webm',{type:blob.type});
    const dt=new DataTransfer();dt.items.add(file);const input=document.getElementById('vFile');input.files=dt.files;previewVideo(input);
-   closeCameraStudio();document.getElementById('fileUpload').classList.add('open');toast('Recording ready — add title and upload');
+   closeCameraStudio();document.getElementById('fileUpload').classList.add('open');const type=document.getElementById('vType');if(type)type.value=window.klyroCameraMode==='reel'?'short':'video';toast('Recording ready — add title and upload');
   };
   studioRecorder.start(500);studioRecordStarted=Date.now();btn.style.background='#fff';
   document.getElementById('cameraRecordTimer').style.display='block';
@@ -5660,9 +5684,11 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
 <div id="klyroDownloadsSheet" class="sheet" style="z-index:6400"><div class="sheet-header">Downloads <span class="sheet-close" onclick="closeKlyroDownloads()">✕</span></div><div class="sheet-content" style="padding:12px 14px"><p style="font-size:12px;color:var(--muted,#888);margin:2px 2px 12px">Media saved by Klyro on this device. Downloaded files remain in your phone's Downloads/Klyro folder.</p><div id="klyroDownloadsList" aria-live="polite"></div></div></div>
 <div id="relationshipSheet" onclick="if(event.target===this)closeRelationshipList()"><section id="relationshipPanel"><div style="padding:16px;text-align:center;border-bottom:1px solid #eee"><b id="relTitle">Followers</b><button onclick="closeRelationshipList()" style="float:right">×</button></div><div class="rel-tabs"><button id="relFollowersTab" class="active" onclick="switchRelationshipList('followers')">Followers</button><button id="relFollowingTab" onclick="switchRelationshipList('following')">Following</button></div><input id="relSearch" class="rel-search" placeholder="Search people" oninput="filterRelationshipList()"><div id="relList" class="rel-list">Loading…</div></section></div><div id="followRequestsSheet" class="sheet" style="z-index:6300"><div class="sheet-header">Follow requests <span class="sheet-close" onclick="closeFollowRequests()">×</span></div><div class="sheet-content" id="followRequestsList" style="padding:14px">Loading…</div></div>
 <div id="cameraStudio" style="display:none;position:fixed;inset:0;z-index:7000;background:#090909;color:white;flex-direction:column">
- <div style="display:flex;align-items:center;justify-content:space-between;padding:14px"><button onclick="closeCameraStudio()" style="font-size:24px;color:white">×</button><b>Klyro Camera Studio</b><button onclick="flipCamera()" style="font-size:20px;color:white">🔄</button></div>
- <div style="position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden">
-  <video id="studioVideo" autoplay muted playsinline style="width:100%;height:100%;object-fit:contain"></video>
+ <div class="klyro-camera-topbar"><button onclick="closeCameraStudio()" aria-label="Close camera" class="klyro-camera-icon-btn">×</button><div><b>KLYRO CAMERA</b><small id="klyroCameraModeLabel">PHOTO</small></div><button onclick="flipCamera()" aria-label="Switch camera" class="klyro-camera-icon-btn">↻</button></div>
+ <div class="klyro-camera-stage">
+  <video id="studioVideo" autoplay muted playsinline></video>
+  <div id="klyroCameraGrid" class="klyro-camera-grid" aria-hidden="true"><i></i><i></i></div>
+  <div class="klyro-camera-stage-actions"><button type="button" onclick="toggleKlyroCameraGrid()" id="klyroCameraGridButton">▦ Grid</button><button type="button" onclick="setKlyroCameraMode('story')">Story</button><button type="button" onclick="setKlyroCameraMode('reel')">Reel</button></div>
   <div id="cameraRecordTimer" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);background:#e11d48;padding:6px 12px;border-radius:20px;display:none;font-size:12px">● REC</div>
  </div>
  <div style="padding:14px;background:#111">
@@ -5675,8 +5701,12 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
    <button onclick="changeCameraFilter('vivid',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Vivid</button>
    <button onclick="changeCameraFilter('soft',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Soft</button>
   </div>
+  <div class="klyro-camera-settings-row">
+   <label>Frame <select id="klyroCameraRatio" onchange="setKlyroCameraRatio(this.value)"><option value="full">Full sensor</option><option value="9:16" selected>9:16 Reel / Story</option><option value="4:5">4:5 Portrait</option><option value="1:1">1:1 Square</option></select></label>
+   <label>Exposure <input id="klyroCameraExposure" type="range" min="-2" max="2" step=".1" value="0" oninput="setKlyroCameraExposure(this.value)"></label>
+  </div>
   <div style="display:flex;gap:9px;align-items:center;justify-content:center;flex-wrap:wrap;margin:4px 0 12px">
-   <button type="button" onclick="captureKlyroPhoto()" style="padding:9px 12px;border-radius:12px;background:#26334b;color:#fff">📸 Take photo</button>
+   <button type="button" onclick="captureKlyroPhoto()" id="klyroCapturePhotoButton" style="padding:9px 12px;border-radius:12px;background:#26334b;color:#fff">📸 Take photo</button>
    <button type="button" onclick="toggleKlyroTorch()" id="klyroTorchButton" style="padding:9px 12px;border-radius:12px;background:#26334b;color:#fff">⚡ Flash</button>
    <label style="font-size:11px;color:#dce5f5;display:flex;align-items:center;gap:6px">Zoom <input id="klyroCameraZoom" type="range" min="1" max="4" step=".1" value="1" oninput="setKlyroCameraZoom(this.value)" style="width:92px"></label>
    <label style="font-size:11px;color:#dce5f5;display:flex;align-items:center;gap:6px">Timer <select id="klyroCameraTimer" style="padding:7px;border-radius:8px;background:#26334b;color:white"><option value="0">Off</option><option value="3">3 sec</option><option value="10">10 sec</option></select></label>
@@ -5684,7 +5714,7 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
   <div style="display:flex;align-items:center;justify-content:center;gap:25px">
    <button onclick="closeCameraStudio()" style="color:#ddd;font-size:13px">Cancel</button>
    <button id="cameraRecordButton" onclick="toggleCameraRecord()" style="width:68px;height:68px;border-radius:50%;border:5px solid white;background:#e11d48;box-shadow:0 0 0 4px #777"></button>
-   <span style="font-size:12px;color:#ccc">Record video</span>
+   <span id="klyroCameraCaptureHint" style="font-size:12px;color:#ccc">Capture a photo or record video</span>
   </div>
  </div>
 </div>
@@ -6402,5 +6432,35 @@ window.klyroHandleAndroidBack = function () {
   },{once:true});
 })();
 </script>
-</body>
+<script id="klyro-professional-studio-logic">
+window.klyroCameraMode='photo';
+window.setKlyroCameraMode=function(mode){
+ window.klyroCameraMode=mode==='story'?'story':mode==='reel'?'reel':'photo';
+ const label=document.getElementById('klyroCameraModeLabel'),hint=document.getElementById('klyroCameraCaptureHint'),type=document.getElementById('vType');
+ if(label)label.textContent=window.klyroCameraMode.toUpperCase();
+ if(hint)hint.textContent=window.klyroCameraMode==='photo'?'Capture a photo':window.klyroCameraMode==='story'?'Record a Story':'Record a Reel';
+ if(type)type.value=window.klyroCameraMode==='reel'?'short':'post';
+};
+window.toggleKlyroCameraGrid=function(){
+ const grid=document.getElementById('klyroCameraGrid'),button=document.getElementById('klyroCameraGridButton');
+ if(!grid)return;const active=!grid.classList.contains('active');grid.classList.toggle('active',active);
+ if(button)button.setAttribute('aria-pressed',String(active));
+};
+window.setKlyroCameraRatio=function(value){window.klyroCameraRatio=['9:16','4:5','1:1'].includes(value)?value:'full';};
+window.setKlyroCameraExposure=function(value){
+ const track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.();
+ if(!track||!caps?.exposureCompensation)return;
+ const v=Math.max(caps.exposureCompensation.min,Math.min(caps.exposureCompensation.max,Number(value)||0));
+ track.applyConstraints({advanced:[{exposureCompensation:v}]}).catch(()=>{});
+};
+window.toggleKlyroEditorFullscreen=function(kind){
+ const id=kind==='photo'?'klyroPhotoEditor':'klyroVideoEditor',panel=document.getElementById(id);
+ if(!panel)return;
+ const expanded=panel.classList.toggle('klyro-editor-fullscreen');
+ const button=panel.querySelector('.klyro-editor-heading button');
+ if(button){button.textContent=expanded?'✕ Close full screen':'⛶ Full screen';button.setAttribute('aria-expanded',String(expanded));}
+ document.body.style.overflow=expanded?'hidden':'';
+ if(expanded)panel.scrollTop=0;
+};
+</script></body>
 </html>
