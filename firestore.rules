@@ -300,7 +300,7 @@ service cloud.firestore {
           || (request.resource.data.caption is string
             && request.resource.data.caption.size() <= 300))
         && (!('visibility' in request.resource.data)
-          || request.resource.data.visibility in ['public', 'closeFriends'])
+          || request.resource.data.visibility in ['public', 'followers', 'closeFriends'])
         && (!('closeFriendsUids' in request.resource.data)
           || (request.resource.data.closeFriendsUids is list
             && request.resource.data.closeFriendsUids.size() <= 200));
