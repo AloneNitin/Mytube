@@ -398,15 +398,33 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     }));
   });
 
-  it("documents that a recipient cannot currently create the follow edge when accepting a request", async () => {
+  it("allows a private-account owner to create a follow edge for a pending request", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "follow_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: Date.now()
+      });
+    });
     const bobDb = testEnv.authenticatedContext("bob").firestore();
-    await assertFails(
-      setDoc(doc(bobDb, "follows/alice_bob"), {
-        follower: "alice",
-        following: "bob",
-        created: Date.now()
-      })
-    );
+    await assertSucceeds(setDoc(doc(bobDb, "follows/alice_bob"), {
+      follower: "alice", following: "bob", created: Date.now()
+    }));
+  });
+
+  it("denies a recipient from creating a follow edge without a pending request", async () => {
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(bobDb, "follows/alice_bob"), {
+      follower: "alice", following: "bob", created: Date.now()
+    }));
+  });
+
+  it("requires deterministic follow-request IDs and valid pending request data", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(aliceDb, "follow_requests/alice_bob"), {
+      from: "alice", to: "bob", status: "pending", created: Date.now()
+    }));
+    await assertFails(setDoc(doc(aliceDb, "follow_requests/random-id"), {
+      from: "alice", to: "bob", status: "pending", created: Date.now()
+    }));
   });
 
   it("denies an unrecognized message type", async () => {
