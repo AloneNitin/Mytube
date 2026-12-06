@@ -212,6 +212,39 @@ describe("Klyro Firestore baseline security rules", () => {
     await assertFails(getDoc(doc(bobDb, "stories/private_close_story")));
   });
 
+  it("allows an eligible viewer to create one immutable Story view receipt", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "stories/story_view_test"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "public"
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(setDoc(doc(bobDb, "stories/story_view_test/views/bob"), {
+      viewerUid: "bob", created: Date.now()
+    }));
+    await assertFails(setDoc(doc(bobDb, "stories/story_view_test/views/bob"), {
+      viewerUid: "bob", created: Date.now()
+    }));
+  });
+
+  it("prevents another user from forging a Story view receipt", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "stories/story_view_forge"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "public"
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(bobDb, "stories/story_view_forge/views/eve"), {
+      viewerUid: "eve", created: Date.now()
+    }));
+  });
+
   it("allows a story marked followers-only", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(addDoc(collection(aliceDb, "stories"), {
