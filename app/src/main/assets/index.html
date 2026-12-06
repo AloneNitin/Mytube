@@ -2314,7 +2314,7 @@ window.handleFollowClick=async()=>{
     await addDoc(collection(db,'notifications'),{to:currentProfileUid,from:currentName,fromUid:currentUser.uid,type:'follow_request',read:false,created:Date.now()});
     toast('Follow request sent 🔒');
    }else{
-    await addDoc(collection(db,"follows"),{follower:currentUser.uid,following:currentProfileUid,created:Date.now()});
+    await setDoc(doc(db,"follows",currentUser.uid+'_'+currentProfileUid),{follower:currentUser.uid,following:currentProfileUid,created:Date.now()});
     myFollowingIds.push(currentProfileUid);
     await addDoc(collection(db,"notifications"),{to:currentProfileUid,from:currentName,fromUid:currentUser.uid,type:'follow',read:false,created:Date.now()});
     toast("Following! ✅");
@@ -4906,7 +4906,7 @@ window.relationshipFollowAction=async function(uid,button){
     toast('Follow request sent');
    }
   }else{
-   await addDoc(collection(db,'follows'),{follower:currentUser.uid,following:uid,created:Date.now()});
+   await setDoc(doc(db,'follows',currentUser.uid+'_'+uid),{follower:currentUser.uid,following:uid,created:Date.now()});
    myFollowingIds.push(uid);
    await addDoc(collection(db,'notifications'),{to:uid,from:currentName,fromUid:currentUser.uid,type:'follow',read:false,created:Date.now()});
    toast('Following');
@@ -4961,7 +4961,7 @@ window.answerFollowRequest=async function(id,accept){
   const d=snap.data();if(d.to!==currentUser.uid)return toast('Not allowed');
   if(accept){
    const existing=await getDocs(query(collection(db,'follows'),where('follower','==',d.from),where('following','==',d.to)));
-   if(existing.empty)await addDoc(collection(db,'follows'),{follower:d.from,following:d.to,created:Date.now()});
+   if(existing.empty)await setDoc(doc(db,'follows',d.from+'_'+d.to),{follower:d.from,following:d.to,created:Date.now()});
   }
   await deleteDoc(ref);await loadMyFollowing();await openFollowRequests();
   toast(accept?'Follow request accepted':'Request deleted');
