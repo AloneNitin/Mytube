@@ -611,6 +611,24 @@ describe("Klyro app payload compatibility", () => {
     }));
   });
 
+  it("allows an owner to create a public profile projection", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(db, "public_profiles/alice"), {
+      uid: "alice", name: "Alice", username: "alice", pic: "",
+      bio: "Creator", isPrivate: false, publicEmail: "", updatedAt: Date.now()
+    }));
+  });
+
+  it("denies another user from modifying a public profile projection", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice", isPrivate: false
+      });
+    });
+    const mallory = testEnv.authenticatedContext("mallory").firestore();
+    await assertFails(updateDoc(doc(mallory, "public_profiles/alice"), { name: "Mallory" }));
+  });
+
   it("allows a user to store private contact fields in their own private profile", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(setDoc(doc(db, "private_profiles/alice"), {
