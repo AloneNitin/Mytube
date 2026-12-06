@@ -1762,7 +1762,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,addDoc,setDoc,getDocs,getDoc,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,addDoc,setDoc,getDocs,getDoc,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment,startAfter} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBKbV1KrJM8sjiRu87usgVlCbsDoXBxDSA",authDomain:"mytube-64f4b.firebaseapp.com",projectId:"mytube-64f4b",storageBucket:"mytube-64f4b.firebasestorage.app",messagingSenderId:"847617014950",appId:"1:847617014950:web:d60f6b927ba0b81ef50867"};
 const app=initializeApp(firebaseConfig);
@@ -2300,15 +2300,25 @@ async function loadMyFollowing(){
 async function migrateOwnLegacyVisibility(){
     if(!currentUser)return;
     const fallback=isPrivateAccount===true?'followers':'public';
+    async function migrateCollection(name){
+        let cursor=null,scanned=0,changed=0;
+        // Bound work per sign-in to avoid an unbounded mobile read/write burst.
+        for(let page=0;page<10;page++){
+            const constraints=[where('ownerUid','==',currentUser.uid),orderBy('created','desc'),limit(200)];
+            if(cursor)constraints.push(startAfter(cursor));
+            const snap=await getDocs(query(collection(db,name),...constraints));
+            if(snap.empty)break;
+            const updates=[];
+            snap.docs.forEach(s=>{if(!('visibility' in s.data()))updates.push(updateDoc(doc(db,name,s.id),{visibility:fallback}));});
+            if(updates.length)await Promise.all(updates);
+            scanned+=snap.size;changed+=updates.length;cursor=snap.docs[snap.docs.length-1];
+            if(snap.size<200)break;
+        }
+        return {scanned,changed};
+    }
     try{
-        const [videos,stories]=await Promise.all([
-            getDocs(query(collection(db,'videos'),where('ownerUid','==',currentUser.uid),limit(200))),
-            getDocs(query(collection(db,'stories'),where('ownerUid','==',currentUser.uid),limit(200)))
-        ]);
-        const updates=[];
-        videos.docs.forEach(s=>{const d=s.data();if(!('visibility' in d))updates.push(updateDoc(doc(db,'videos',s.id),{visibility:fallback}));});
-        stories.docs.forEach(s=>{const d=s.data();if(!('visibility' in d))updates.push(updateDoc(doc(db,'stories',s.id),{visibility:fallback}));});
-        if(updates.length)await Promise.all(updates);
+        const [videos,stories]=await Promise.all([migrateCollection('videos'),migrateCollection('stories')]);
+        if(videos.changed||stories.changed)console.info('Klyro audience metadata migration', {videos,stories});
     }catch(e){console.warn('Legacy audience metadata migration deferred',e);}
 }
 async function getFollowCounts(uid){
