@@ -48,7 +48,7 @@ jobs:
             if (!sw.includes(asset)) throw new Error('Offline shell does not precache ' + asset);
           }
           if (!sw.includes("request.method!=='GET'")) throw new Error('Service worker must not intercept non-GET requests');
-          const styleIds = [...html.matchAll(/<style\\b[^>]*\\bid=["']([^"']+)["']/gi)].map(match => match[1]);
+          const styleIds = [...html.matchAll(/<style\b[^>]*\bid=["']([^"']+)["']/gi)].map(match => match[1]);
           if (new Set(styleIds).size !== styleIds.length) throw new Error('Duplicate named style block IDs detected');
           const requiredStyleBlocks = [
             'klyro-visual-polish-v3',
