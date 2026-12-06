@@ -1754,7 +1754,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
     <div style="position:absolute; left:0; top:15%; bottom:15%; width:30%; z-index:15;" onclick="prevStory()"></div>
     <div style="position:absolute; right:0; top:15%; bottom:15%; width:70%; z-index:15;" onclick="nextStory()"></div>
     <div style="padding:10px 14px 20px; display:flex; gap:10px; z-index:20;">
-        <input type="text" id="svReplyInput" placeholder="Send message..." style="flex:1; border:1px solid #555; background:rgba(0,0,0,0.5); color:#fff; padding:12px 16px; border-radius:24px; outline:none;">
+        <input type="text" id="svReplyInput" placeholder="Send message..." aria-label="Reply to this Story" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendStoryReply();}" style="flex:1; border:1px solid #555; background:rgba(0,0,0,0.5); color:#fff; padding:12px 16px; border-radius:24px; outline:none;">
         <button onclick="sendStoryReply()" style="color:#0095f6; font-weight:600; font-size:16px;">Send</button>
     </div>
     <div id="svViewsPanel" style="display:none;position:absolute;inset:0;z-index:40;background:#f7f8fc;color:#111;flex-direction:column;">
