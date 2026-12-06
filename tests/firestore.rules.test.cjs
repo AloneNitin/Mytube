@@ -582,6 +582,25 @@ describe("Klyro app payload compatibility", () => {
     }));
   });
 
+  it("allows a private-account creator to mark a new post for followers", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "videos"), {
+      title: "Followers-only post", caption: "", url: "", thumb: "",
+      mediaKind: "text", type: "post", category: "General",
+      owner: "Alice", ownerUid: "alice", ownerPic: "",
+      likes: 0, views: 0, created: Date.now(), visibility: "followers"
+    }));
+  });
+
+  it("rejects unsupported video visibility values", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "videos"), {
+      title: "Bad visibility", url: "", mediaKind: "text", type: "post",
+      owner: "Alice", ownerUid: "alice", ownerPic: "",
+      created: Date.now(), visibility: "everyone"
+    }));
+  });
+
   it("allows a creator to publish a poll post", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(addDoc(collection(db, "videos"), {
