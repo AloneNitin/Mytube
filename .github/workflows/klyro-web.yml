@@ -1,0 +1,53 @@
+name: Klyro Web Validation
+
+on:
+  push:
+    paths:
+      - 'app/src/main/assets/**'
+      - 'firebase.json'
+      - 'docs/KLYRO_WEB.md'
+      - '.github/workflows/klyro-web.yml'
+  pull_request:
+    paths:
+      - 'app/src/main/assets/**'
+      - 'firebase.json'
+      - 'docs/KLYRO_WEB.md'
+      - '.github/workflows/klyro-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate Klyro web assets
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = 'app/src/main/assets/';
+          const required = ['index.html', 'manifest.json', 'sw.js', 'klyro-icon.svg'];
+          for (const file of required) {
+            if (!fs.existsSync(path + file)) throw new Error('Missing web asset: ' + file);
+          }
+          const html = fs.readFileSync(path + 'index.html', 'utf8');
+          const manifest = JSON.parse(fs.readFileSync(path + 'manifest.json', 'utf8'));
+          const sw = fs.readFileSync(path + 'sw.js', 'utf8');
+          if (!html.includes('href="./manifest.json"')) throw new Error('HTML manifest link is missing or not relative');
+          if (!html.includes("register('./sw.js'")) throw new Error('Service worker registration is missing');
+          if (manifest.name !== 'Klyro' || manifest.start_url !== './index.html' || manifest.scope !== './') throw new Error('Unexpected PWA manifest configuration');
+          for (const icon of manifest.icons || []) {
+            if (!fs.existsSync(path + icon.src.replace(/^\.\//, ''))) throw new Error('Missing manifest icon: ' + icon.src);
+          }
+          for (const asset of ['./index.html', './manifest.json', './klyro-icon.svg']) {
+            if (!sw.includes(asset)) throw new Error('Offline shell does not precache ' + asset);
+          }
+          if (!sw.includes("request.method!=='GET'")) throw new Error('Service worker must not intercept non-GET requests');
+          console.log('Klyro web entry point, PWA manifest, icon and offline shell validated.');
+          NODE
+          node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8')); console.log('firebase.json is valid JSON')"
