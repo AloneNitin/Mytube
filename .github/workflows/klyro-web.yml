@@ -69,6 +69,21 @@ jobs:
           if (!html.includes('prefers-reduced-motion')) throw new Error('Reduced-motion accessibility styling is missing');
           const viewportMeta = html.match(/<meta\b[^>]*name=["']viewport["'][^>]*>/i);
           if (!viewportMeta || !viewportMeta[0].includes('width=device-width')) throw new Error('Responsive viewport metadata is missing');
+          const os = require('node:os');
+          const { spawnSync } = require('node:child_process');
+          const tempDir = fs.mkdtempSync(require('node:path').join(os.tmpdir(), 'klyro-inline-js-'));
+          let inlineScriptCount = 0;
+          for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)) {
+            if (/\\bsrc\\s*=/.test(match[1]) || !match[2].trim()) continue;
+            const isModule = /\\btype\\s*=\\s*["']module["']/i.test(match[1]);
+            const file = require('node:path').join(tempDir, 'inline-' + inlineScriptCount + (isModule ? '.mjs' : '.cjs'));
+            fs.writeFileSync(file, match[2]);
+            const checked = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (checked.status !== 0) throw new Error('Inline script ' + inlineScriptCount + ' has a JavaScript syntax error: ' + (checked.stderr || checked.stdout));
+            inlineScriptCount++;
+          }
+          if (!inlineScriptCount) throw new Error('No inline application scripts were found to syntax-check');
+          console.log('JavaScript syntax checked for ' + inlineScriptCount + ' inline application scripts.');
           console.log('Klyro web entry point, PWA shell, screen design layers and responsive layout hooks validated.');
           NODE
           node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8')); console.log('firebase.json is valid JSON')"
