@@ -6857,5 +6857,51 @@ button.primary,button.primary-btn,.primary-button,.btn-primary,.auth-btn{box-sha
 @media(max-width:420px){#cameraStudio .klyro-camera-stage-actions{left:7px;right:7px;gap:5px}#cameraStudio .klyro-camera-stage-actions button{padding:7px 9px;font-size:10px}#msgPage .call-actions{gap:3px}#msgPage .call-actions button{width:31px;height:31px}}
 @media(prefers-reduced-motion:reduce){#cameraStudio *,#storyViewer *,#shortsPlayer *,#msgPage *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+<style id="klyro-auxiliary-pages-finish">
+.full-page{background:var(--klyro-bg,var(--bg,#0b0e17))!important;color:var(--klyro-text,var(--text-color,#f4f5fb))!important}
+.full-page .page-topbar{position:sticky;top:0;z-index:8;min-height:58px;padding:10px 14px!important;border-bottom:1px solid var(--klyro-line,rgba(255,255,255,.1))!important;background:rgba(15,19,31,.96)!important;color:#f7f7ff!important;backdrop-filter:blur(16px)}
+.full-page .page-topbar h2{font-size:17px;font-weight:900;letter-spacing:-.4px}
+.full-page .page-topbar button{width:38px;height:38px;border:1px solid rgba(255,255,255,.1)!important;border-radius:12px!important;background:rgba(255,255,255,.07)!important;color:#fff!important}
+.full-page .saved-tabs{display:flex;gap:8px;padding:12px 14px!important;background:var(--klyro-bg)!important}
+.full-page .saved-tab{min-height:37px;padding:8px 13px!important;border:1px solid var(--klyro-line)!important;border-radius:11px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-muted)!important;font-size:11px;font-weight:800}
+.full-page .saved-tab.active{border-color:rgba(154,140,255,.55)!important;background:rgba(121,104,245,.17)!important;color:#c5bdff!important}
+.full-page .saved-list{padding:8px 12px 24px}
+#coinPage{background:var(--klyro-bg)!important;color:var(--klyro-text)!important;padding:0 14px 40px!important}
+#coinPage>div:first-child{position:sticky;top:0;z-index:5;margin:0 -14px 16px!important;padding:13px 15px!important;border-bottom:1px solid var(--klyro-line);border-radius:0!important;background:rgba(15,19,31,.97)!important;color:var(--klyro-text)!important;backdrop-filter:blur(16px)}
+#coinPage>div:first-child h2{font-size:18px;font-weight:900}
+#coinPage>div:first-child button{width:36px;height:36px;border-radius:11px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important}
+#coinPage>div:nth-child(2){border:1px solid rgba(255,255,255,.12);background:linear-gradient(130deg,#6355d9,#9b5bd6)!important;box-shadow:0 12px 28px rgba(92,77,196,.22)}
+#coinPage h3{margin:18px 0 10px;font-size:14px;font-weight:850;color:var(--klyro-text)}
+#coinPage>div:nth-of-type(2)>div,#coinPage>div:nth-of-type(3)>div{border:1px solid var(--klyro-line)!important;border-radius:15px!important;background:var(--klyro-surface)!important;color:var(--klyro-text)!important}
+#coinPage button:not(:first-child){min-height:38px;border-radius:11px!important;font-weight:800}
+#statusMakerPage>div:nth-child(2){max-width:760px;margin:auto;padding:14px!important}
+#statusMakerPage #smCanvasWrap{overflow:hidden;border:1px solid var(--klyro-line);border-radius:19px;background:#05060a;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+#statusMakerPage #smCanvas{display:block;width:100%;height:auto;max-height:68dvh;object-fit:contain}
+#statusMakerPage .sm-box{display:grid;gap:10px;margin-top:14px;padding:15px;border:1px solid var(--klyro-line);border-radius:18px;background:var(--klyro-surface)}
+#statusMakerPage .sm-box label{font-size:12px;font-weight:800;color:var(--klyro-text)}
+#statusMakerPage .sm-box textarea,#statusMakerPage .sm-box input[type=file]{box-sizing:border-box;width:100%;min-height:42px;padding:10px;border:1px solid var(--klyro-line)!important;border-radius:11px!important;background:var(--klyro-bg)!important;color:var(--klyro-text)!important}
+#statusMakerPage .sm-box textarea{min-height:82px}
+#statusMakerPage .sm-box input[type=range]{accent-color:#9a8cff}
+#statusMakerPage .sm-box .auth-btn{min-height:46px;border-radius:13px!important;background:linear-gradient(120deg,#7968f5,#5d55c9)!important;color:#fff!important;font-weight:850}
+#klyroBusinessStudio{background:var(--klyro-bg)!important;color:var(--klyro-text)!important}
+#klyroBusinessStudio>div:nth-child(2)>div{padding:17px!important;border:1px solid var(--klyro-line)!important;border-radius:19px!important;background:var(--klyro-surface)!important;color:var(--klyro-text)!important;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+#klyroBusinessStudio label{display:block;margin:13px 0 6px;font-size:11px;font-weight:800;color:var(--klyro-muted)}
+#klyroBusinessStudio input,#klyroBusinessStudio select,#klyroBusinessStudio textarea{box-sizing:border-box;width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--klyro-line)!important;border-radius:11px!important;background:var(--klyro-bg)!important;color:var(--klyro-text)!important}
+#klyroBusinessStudio textarea{min-height:86px}
+#klyroBusinessStudio button{min-height:40px;border-radius:12px!important}
+#creatorInsightsPanel{border:1px solid var(--klyro-line)!important;border-radius:18px!important;background:var(--klyro-surface)!important;color:var(--klyro-text)!important;box-shadow:0 10px 25px rgba(0,0,0,.1)!important}
+#creatorInsightsPanel>div>div>div{border:1px solid var(--klyro-line);background:var(--klyro-surface-2)!important}
+#klyroQrSheet{background:rgba(3,5,12,.72)!important;backdrop-filter:blur(9px)}
+#klyroQrCard{width:min(92vw,410px)!important;padding:22px!important;border:1px solid var(--klyro-line)!important;border-radius:23px!important;background:var(--klyro-surface)!important;color:var(--klyro-text)!important;box-shadow:0 22px 70px rgba(0,0,0,.42)!important}
+#klyroQrCard>p{color:var(--klyro-muted)!important}
+#klyroQrCard>div[style*="background:#f1f4f8"]{background:var(--klyro-surface-2)!important}
+#klyroQrCard button{min-height:39px;border:1px solid var(--klyro-line)!important;border-radius:11px!important}
+#klyroQrCard img{max-width:100%;border-radius:13px}
+#klyroQrCard .klyro-qr-primary{background:linear-gradient(120deg,#7968f5,#5d55c9)!important;color:#fff!important}
+#klyroQrCard .klyro-qr-secondary{background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important}
+#klyroPrivateVaultPage .klyro-vault-panel,#klyroPrivateVaultPage .klyro-vault-open{border:1px solid var(--klyro-line)!important;border-radius:19px!important;background:var(--klyro-surface)!important;color:var(--klyro-text)!important;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+#klyroPrivateVaultPage .klyro-vault-primary{min-height:46px;border-radius:13px!important;background:linear-gradient(120deg,#7968f5,#5d55c9)!important;color:#fff!important;font-weight:850}
+@media(max-width:420px){#coinPage{padding-left:11px!important;padding-right:11px!important}#statusMakerPage>div:nth-child(2){padding:10px!important}#klyroBusinessStudio>div:nth-child(2){padding:12px!important}#klyroQrCard{padding:18px!important}}
+</style>
 </body>
 </html>
