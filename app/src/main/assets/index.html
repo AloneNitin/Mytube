@@ -5429,5 +5429,71 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
  if(document.body&&window.MutationObserver){new MutationObserver(enhance).observe(document.body,{childList:true,subtree:true});}
 })();
 </script>
+
+<style id="klyro-design-system-polish">
+/* Klyro shared visual system: consistent surfaces, controls and feedback. */
+body{
+ --klyro-accent:#2563eb;--klyro-accent-strong:#1d4ed8;
+ --klyro-ink:#172033;--klyro-muted:#687386;--klyro-line:#e6eaf0;
+ --klyro-surface:#fff;--klyro-soft:#f5f7fb;
+ --klyro-radius:16px;--klyro-shadow:0 8px 24px rgba(20,32,55,.055);
+ color:var(--klyro-ink);
+}
+button,a,input,select,textarea{ -webkit-tap-highlight-color:transparent; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:3px solid rgba(37,99,235,.32);outline-offset:2px;
+}
+button:disabled{cursor:not-allowed;opacity:.52}
+.page-topbar{padding:14px 16px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--klyro-line);box-shadow:0 2px 12px rgba(20,32,55,.035);backdrop-filter:blur(14px)}
+.page-topbar h2{font-size:17px;font-weight:800;letter-spacing:-.25px;color:var(--klyro-ink)}
+.page-topbar>button{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--klyro-soft);color:var(--klyro-ink);font-size:25px;transition:background .18s,transform .18s}
+.page-topbar>button:active{transform:scale(.96);background:#e9eef8}
+.full-page{background:#f6f8fc}
+.admin-card,.saved-card{border:1px solid var(--klyro-line);border-radius:var(--klyro-radius);box-shadow:var(--klyro-shadow)}
+.auth-input,.auth-container input,.auth-container select,.auth-container textarea,
+.full-page input:not([type=checkbox]):not([type=radio]):not([type=file]),
+.full-page select,.full-page textarea{
+ border:1px solid #dfe5ee;border-radius:12px;background:#fff;color:var(--klyro-ink);
+ padding:12px 13px;min-height:46px;font:inherit;transition:border-color .18s,box-shadow .18s;
+}
+.auth-input:focus,.full-page input:focus,.full-page select:focus,.full-page textarea:focus{
+ border-color:#7aa7f8;box-shadow:0 0 0 3px rgba(37,99,235,.10);outline:none;
+}
+.auth-btn{min-height:46px;border-radius:12px;background:linear-gradient(110deg,#2563eb,#4f46e5);box-shadow:0 7px 16px rgba(37,99,235,.18);font-weight:750;letter-spacing:.1px;transition:transform .16s,filter .16s,box-shadow .16s}
+.auth-btn:active{transform:translateY(1px) scale(.99);filter:brightness(.96);box-shadow:0 3px 9px rgba(37,99,235,.16)}
+.profile-action-btn{min-height:40px;border:1px solid var(--klyro-line);border-radius:11px;background:#f5f7fb;color:#263247;transition:background .18s,transform .18s}
+.profile-action-btn:active{transform:scale(.98);background:#e9eef8}
+.cat-btn{border-radius:999px;padding:8px 15px;background:#f1f4f9;color:#465166}
+.cat-btn.active{background:#1d293d;color:#fff}
+.main-tab,.pt-tab,.saved-tab{transition:color .18s,border-color .18s,background .18s}
+.stories-wrap,.category-bar,.main-tabs,.bottom-nav{border-color:var(--klyro-line)}
+.post,.msg-user,.settings-row{transition:background .16s}
+.msg-user:active{background:#f5f7fb}
+#settingsSheet .settings-row{min-height:54px;padding:15px 14px;border-bottom-color:#edf0f4}
+#settingsSheet .settings-row:active{background:#f5f7fb}
+.msg-input-bar{border-top-color:var(--klyro-line)}
+.msg-input-bar input{min-height:44px;border-radius:999px;border-color:#e4e9f1;background:#f7f8fb}
+.msg-input-bar input:focus{border-color:#8bb2f7;box-shadow:0 0 0 3px rgba(37,99,235,.09)}
+.sheet{border:1px solid rgba(20,32,55,.08);border-bottom:0;box-shadow:0 -14px 40px rgba(20,32,55,.14);border-radius:22px 22px 0 0}
+.sheet-header{border-bottom-color:var(--klyro-line);padding:17px 16px}
+@media(min-width:700px){
+ .full-page{background:#f3f6fb}
+ .full-page>div:not(.page-topbar){scroll-margin-top:70px}
+ .auth-container{border-radius:20px;box-shadow:var(--klyro-shadow);border-color:var(--klyro-line)}
+}
+@media(max-width:380px){
+ .page-topbar{padding:11px 12px}
+ .page-topbar h2{font-size:16px}
+ .profile-top-row{gap:10px}
+ .profile-pic-wrap{width:76px;height:76px}
+ .profile-stats-inline b{font-size:15px}
+ .msg-chat-header{gap:8px;padding:9px 10px}
+ .msg-bubble{max-width:84%;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+
 </body>
 </html>
