@@ -1202,7 +1202,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 </div>
 
 <nav class="bottom-nav" aria-label="Main navigation">
-    <button type="button" class="nav-item" aria-label="Home" onclick="window.location.reload()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-home"/></svg></div>
+    <button type="button" class="nav-item" aria-label="Home" onclick="klyroNavigateHome()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-home"/></svg></div>
     <button type="button" class="nav-item" aria-label="Reels" onclick="openShortsPlayer(0)"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-reels"/></svg></div>
     <button type="button" class="nav-item nav-add" aria-label="Create a post or story" onclick="showUploadChoice()"><svg fill="none" stroke="currentColor" stroke-width="2"><use href="#i-plus"/></svg></div>
     <button type="button" class="nav-item" aria-label="Messages" style="position:relative" onclick="openMessagesPage()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-msg"/></svg><span id="navMsgBadge" class="notif-badge hidden">0</span></div>
@@ -5968,5 +5968,52 @@ body.dark .klyro-vault-toolbar{background:rgba(27,34,48,.96);border-color:#343d5
 @media(max-width:380px){.klyro-vault-open{padding:10px!important}.klyro-vault-grid{gap:6px}.klyro-vault-item{border-radius:10px}}
 </style>
 
+
+<script>
+/* Klyro in-app navigation: keep Home navigation inside the current WebView. */
+window.klyroNavigateHome = function () {
+  try {
+    const reels = document.getElementById('shortsPlayer');
+    if (reels && reels.classList.contains('open') && typeof window.closeShortsPlayer === 'function') window.closeShortsPlayer();
+    const openedSheets = Array.from(document.querySelectorAll('.sheet.open')).reverse();
+    openedSheets.forEach(sheet => {
+      const close = sheet.querySelector('.sheet-close');
+      if (close) close.click(); else sheet.classList.remove('open');
+    });
+    const fileUpload = document.getElementById('fileUpload');
+    if (fileUpload) fileUpload.classList.remove('open');
+    window.scrollTo({top: 0, behavior: 'smooth'});
+    return true;
+  } catch (error) {
+    console.warn('Klyro Home navigation:', error);
+    return false;
+  }
+};
+window.klyroHandleAndroidBack = function () {
+  try {
+    const openedSheets = Array.from(document.querySelectorAll('.sheet.open')).reverse();
+    if (openedSheets.length) {
+      const sheet = openedSheets[0];
+      const close = sheet.querySelector('.sheet-close');
+      if (close) close.click(); else sheet.classList.remove('open');
+      return true;
+    }
+    const reels = document.getElementById('shortsPlayer');
+    if (reels && reels.classList.contains('open') && typeof window.closeShortsPlayer === 'function') {
+      window.closeShortsPlayer();
+      return true;
+    }
+    const fileUpload = document.getElementById('fileUpload');
+    if (fileUpload && fileUpload.classList.contains('open')) {
+      fileUpload.classList.remove('open');
+      return true;
+    }
+    return false;
+  } catch (error) {
+    console.warn('Klyro Back navigation:', error);
+    return false;
+  }
+};
+</script>
 </body>
 </html>
