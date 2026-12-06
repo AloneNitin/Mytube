@@ -4191,7 +4191,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         else $('dmChatSearchInput').focus();
     }
     function searchChat(value){chatSearchTerm=(value||'').trim().toLowerCase();renderChat();}
-    function stopChat(){chatSessionToken++;if(typeof voiceRecorder!=='undefined'&&voiceRecorder){voiceCancelled=true;if(voiceRecorder.state==='recording')try{voiceRecorder.stop();}catch(e){}if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());}chatUnsubs.forEach(u=>u());chatUnsubs=[];clearInterval(statusTimer);peer=null;peerData=null;replyTo=null;curMsgs=[];chatSearchOpen=false;chatSearchTerm='';if($('dmChatSearchBar'))$('dmChatSearchBar').style.display='none';if($('dmChatSearchInput'))$('dmChatSearchInput').value='';}
+    function stopChat(){chatSessionToken++;sendInProgress=false;if(typeof voiceRecorder!=='undefined'&&voiceRecorder){voiceCancelled=true;if(voiceRecorder.state==='recording')try{voiceRecorder.stop();}catch(e){}if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());}chatUnsubs.forEach(u=>u());chatUnsubs=[];clearInterval(statusTimer);peer=null;peerData=null;replyTo=null;curMsgs=[];chatSearchOpen=false;chatSearchTerm='';if($('dmChatSearchBar'))$('dmChatSearchBar').style.display='none';if($('dmChatSearchInput'))$('dmChatSearchInput').value='';}
     const CHAT_THEME_PALETTES={default:{bg:'#fff',mine:'#dff2ff',other:'#f0f0f0'},ocean:{bg:'#edf7ff',mine:'#087ea4',other:'#d5edf5'},sunset:{bg:'#fff4ed',mine:'#e87545',other:'#ffe0cf'},forest:{bg:'#eff8f0',mine:'#39845a',other:'#dcecdf'},lavender:{bg:'#f6f1ff',mine:'#8660c5',other:'#e9defa'}};
     window.setChatTheme=(theme)=>{if(!CHAT_THEME_PALETTES[theme])return;const uid=peer||'default';try{localStorage.setItem('klyro_chat_theme_'+uid,theme);}catch(e){}applyChatTheme(theme);};
     function applyChatTheme(theme){const p=CHAT_THEME_PALETTES[theme]||CHAT_THEME_PALETTES.default;const box=document.getElementById('msgChatMessages');if(box){box.style.background=p.bg;box.querySelectorAll('.msg-me .msg-bubble').forEach(e=>{e.style.background=p.mine;e.style.color=theme==='ocean'||theme==='sunset'||theme==='forest'||theme==='lavender'?'#fff':'';});box.querySelectorAll('.msg-other .msg-bubble').forEach(e=>{e.style.background=p.other;e.style.color='#222';});}const sel=document.getElementById('chatThemeSetting');if(sel)sel.value=theme;}
@@ -4278,14 +4278,15 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     let sendInProgress=false;
     async function send(){
         if(!currentUser)return toast('Login karo!');if(!peer||sendInProgress)return;
+        const targetUid=peer,session=chatSessionToken;
         let inp=$('msgInput'),t=inp.value.trim()||'❤️';
         if(t.length>2000)return toast('Message is too long. Maximum 2,000 characters');
         sendInProgress=true;
         inp.value='';let rt=replyTo;cancelReply();onInput();
         if(currentUserDocId)updateDoc(doc(db,'users',currentUserDocId),{typingTo:null}).catch(()=>{});
-        try{await push(peer,{text:t,replyTo:rt?{id:rt.id,text:rt.type==='image'?'📷 Photo':rt.text||'',from:rt.from}:null});}
-        catch(e){toast('Send fail: '+e.message);inp.value=t;}
-        finally{sendInProgress=false;}
+        try{await push(targetUid,{text:t,replyTo:rt?{id:rt.id,text:rt.type==='image'?'📷 Photo':rt.text||'',from:rt.from}:null});}
+        catch(e){toast('Send fail: '+e.message);if(session===chatSessionToken&&peer===targetUid){inp.value=t;onInput();}}
+        finally{if(session===chatSessionToken&&peer===targetUid)sendInProgress=false;}
     }
     let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceBusy=false,voiceLimitTimer=null,voiceTarget=null,voiceCancelled=false;
     async function toggleVoiceNote(){
