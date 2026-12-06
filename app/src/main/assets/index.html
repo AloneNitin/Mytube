@@ -1088,6 +1088,15 @@ body.dark #editProfileSheet{background:var(--klyro-surface);color:var(--klyro-te
 #profilePage #profileContactLinks a{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 11px!important;border:1px solid var(--klyro-line)!important;border-radius:999px!important;background:var(--klyro-surface-2);color:var(--klyro-primary)!important;font-size:11px;font-weight:800;text-decoration:none!important}
 #profilePage #profileContactLinks a:focus-visible{outline:3px solid rgba(57,120,246,.35);outline-offset:2px}
 body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3a4c6b!important;color:#bcd4ff!important}
+/* Reels loading, error recovery and seek interaction */
+#shortsPlayer .sp-load-state{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;color:#fff;background:rgba(5,8,16,.30);font-size:13px;text-align:center;pointer-events:none}
+#shortsPlayer .sp-load-state[hidden]{display:none}
+#shortsPlayer .sp-load-spinner{width:30px;height:30px;border:3px solid rgba(255,255,255,.28);border-top-color:#fff;border-radius:50%;animation:klyroReelSpin .8s linear infinite}
+#shortsPlayer .sp-load-state button{pointer-events:auto;border:1px solid rgba(255,255,255,.4);border-radius:22px;padding:9px 17px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;backdrop-filter:blur(10px)}
+#shortsPlayer .sp-load-state.failed .sp-load-spinner{display:none}
+#shortsPlayer .sp-progress{cursor:pointer;touch-action:pan-y}
+@keyframes klyroReelSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#shortsPlayer .sp-load-spinner{animation:none}}
 /* Reels playback feedback and accessible scrubber */
 #shortsPlayer .sp-pause-indicator{position:absolute;left:50%;top:50%;z-index:34;width:72px;height:72px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.32);border-radius:50%;background:rgba(10,14,24,.48);color:#fff;font-size:27px;opacity:0;transform:translate(-50%,-50%) scale(.82);pointer-events:none;backdrop-filter:blur(12px);transition:opacity .16s ease,transform .16s ease}
 #shortsPlayer .sp-pause-indicator.visible{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -1621,7 +1630,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 </div>
 
 <div id="shortsPlayer">
-    <div class="sp-progress"><div class="sp-progress-fill" id="spProgress"></div></div>
+    <div class="sp-progress" role="slider" tabindex="0" aria-label="Reel playback position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" onclick="seekCurrentShort(event)" onkeydown="seekCurrentShortKey(event)"><div class="sp-progress-fill" id="spProgress"></div></div>
     <div class="sp-top">
         <button onclick="closeShortsPlayer()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
         <b>✦ Klyro</b>
@@ -1631,7 +1640,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
         </div>
     </div>
     <div class="sp-mode-tabs"><button id="spForYouTab" class="active" onclick="switchShortsFeed('foryou')">For You</button><button id="spFollowingTab" onclick="switchShortsFeed('following')">Following</button></div>
-    <div class="sp-video-wrap" id="spVideoWrap"></div>
+    <div class="sp-video-wrap" id="spVideoWrap"><div class="sp-load-state" id="spLoadState" role="status" aria-live="polite"><span class="sp-load-spinner"></span><b id="spLoadMessage">Loading Reel…</b><button type="button" id="spRetryButton" onclick="retryCurrentShort()" hidden>Try again</button></div></div>
     <div class="sp-pause-indicator" id="spPauseIndicator" aria-hidden="true"><span>▶</span></div>
     <div class="sp-heart-anim" id="spHeartAnim">❤️</div>
     <div class="sp-right">
@@ -2985,7 +2994,7 @@ window.openVideoViewer=(id)=>{
     document.getElementById('videoViewer').classList.add('open');
     let vid=document.getElementById('vvVideo');vid.src=v.url;
     let th=getThumb(v);if(th)vid.poster=th;
-    vid.play().catch(()=>{});
+    vid.play().catch(()=>{if(state){state.hidden=false;state.classList.add('failed');}if(message)message.textContent='Playback needs a tap to start.';if(retry)retry.hidden=false;});
     document.getElementById('vvTitle').innerText=v.title||'Video';
     document.getElementById('vvOwner').innerText=v.owner;
     document.getElementById('vvOwnerPic').src=v.ownerPic||'https://i.pravatar.cc/100';
@@ -3084,7 +3093,12 @@ function renderShort(){
     let v=shortsList[shortIdx];
     let wrap=document.getElementById('spVideoWrap');
     let old=wrap.querySelector('video');
-    if(old){old.pause();old.src='';old.remove();}
+    if(old){old.pause();old.removeAttribute('src');old.load();old.remove();}
+    const state=document.getElementById('spLoadState'),message=document.getElementById('spLoadMessage'),retry=document.getElementById('spRetryButton');
+    if(state){state.hidden=false;state.classList.remove('failed');}
+    if(message)message.textContent='Loading Reel…';
+    if(retry)retry.hidden=true;
+    const progress=document.getElementById('spProgress');if(progress)progress.style.width='0%';
     let vid=document.createElement('video');
     vid.src=v.url;
     vid.muted=spMuted;
@@ -3095,12 +3109,17 @@ function renderShort(){
     let th=getThumb(v);
     if(th)vid.poster=th;
     vid.dataset.vid=v.id;
-    vid.onplay=()=>{incrementView(v.id);const p=document.getElementById('spPauseIndicator');if(p){p.classList.remove('visible');p.innerHTML='<span>Ⅱ</span>';}}; 
+    vid.onplay=()=>{incrementView(v.id);const p=document.getElementById('spPauseIndicator');if(p){p.classList.remove('visible');p.innerHTML='<span>Ⅱ</span>';}if(state)state.hidden=true;};
+    vid.onwaiting=()=>{if(state){state.hidden=false;state.classList.remove('failed');}if(message)message.textContent='Buffering…';if(retry)retry.hidden=true;};
+    vid.onplaying=()=>{if(state)state.hidden=true;};
+    vid.onerror=()=>{if(state){state.hidden=false;state.classList.add('failed');}if(message)message.textContent='This Reel could not be loaded.';if(retry)retry.hidden=false;};
+    vid.onloadedmetadata=()=>{if(progress)progress.setAttribute('aria-valuemax',String(Math.floor(vid.duration||0)));};
+
     vid.onpause=()=>{const p=document.getElementById('spPauseIndicator');if(p){p.innerHTML='<span>▶</span>';p.classList.add('visible');}};
     wrap.appendChild(vid);
     vid.play().catch(()=>{});
     vid.addEventListener('timeupdate',()=>{
-        if(vid.duration){let pct=(vid.currentTime/vid.duration)*100;document.getElementById('spProgress').style.width=pct+'%';}
+        if(vid.duration&&progress){let pct=(vid.currentTime/vid.duration)*100;progress.style.width=pct+'%';const bar=progress.parentElement;if(bar)bar.setAttribute('aria-valuenow',String(Math.floor(vid.currentTime)));}
     });
     document.getElementById('spOwner').innerText=v.owner||'User';
     const ownerPic=document.getElementById('spOwnerPic');if(ownerPic){ownerPic.style.cursor='pointer';ownerPic.onclick=()=>openProfile(v.owner||'');}
@@ -3126,6 +3145,9 @@ function renderShort(){
     loadCommentCount(v.id);
     attachShortGestures(wrap, vid);
 }
+window.seekCurrentShort=(event)=>{const vid=document.querySelector('#spVideoWrap video'),bar=event&&event.currentTarget;if(!vid||!bar||!Number.isFinite(vid.duration)||vid.duration<=0)return;const rect=bar.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));vid.currentTime=ratio*vid.duration;};
+window.seekCurrentShortKey=(event)=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const vid=document.querySelector('#spVideoWrap video'),bar=event.currentTarget;if(!vid||!Number.isFinite(vid.duration)||vid.duration<=0)return;if(event.key==='Home')vid.currentTime=0;else if(event.key==='End')vid.currentTime=vid.duration;else vid.currentTime=Math.max(0,Math.min(vid.duration,vid.currentTime+(event.key==='ArrowRight'?5:-5)));};
+window.retryCurrentShort=()=>{const vid=document.querySelector('#spVideoWrap video');if(!vid)return;const state=document.getElementById('spLoadState'),message=document.getElementById('spLoadMessage'),retry=document.getElementById('spRetryButton');if(state){state.hidden=false;state.classList.remove('failed');}if(message)message.textContent='Trying again…';if(retry)retry.hidden=true;try{vid.pause();vid.currentTime=0;vid.load();const p=vid.play();if(p&&p.catch)p.catch(()=>{if(state){state.hidden=false;state.classList.add('failed');}if(message)message.textContent='Tap again to start playback.';if(retry)retry.hidden=false;});}catch(e){if(state){state.hidden=false;state.classList.add('failed');}if(message)message.textContent='Playback is unavailable. Please try again.';if(retry)retry.hidden=false;}};
 window.nextShort=()=>{if(shortsList.length===0)return;shortIdx=(shortIdx+1)%shortsList.length;renderShort();countNativeAdContent();};
 window.prevShort=()=>{if(shortsList.length===0)return;shortIdx=(shortIdx-1+shortsList.length)%shortsList.length;renderShort();};
 window.toggleMute=()=>{spMuted=!spMuted;let vid=document.querySelector('#spVideoWrap video');if(vid)vid.muted=spMuted;document.getElementById('spMuteBtn').innerText=spMuted?'🔇':'🔊';};
