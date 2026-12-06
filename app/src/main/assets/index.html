@@ -1599,6 +1599,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
            <label style="grid-column:1/-1;font-size:11px;font-weight:700">Add music track<input id="klyroTimelineMusic" type="file" accept="audio/*" style="display:block;width:100%;margin-top:5px;font-size:11px"></label>
            <label style="grid-column:1/-1;font-size:11px;font-weight:700">Music volume <input id="klyroTimelineMusicVolume" type="range" min="0" max="100" value="70" style="display:block;width:100%"></label>
            <label style="grid-column:1/-1;font-size:11px;font-weight:700">Voice-over / narration track<input id="klyroTimelineVoiceover" type="file" accept="audio/*" style="display:block;width:100%;margin-top:5px;font-size:11px"></label>
+           <div style="grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" id="klyroVoiceRecordButton" onclick="toggleKlyroVoiceRecording()" style="flex:1;min-width:145px;padding:10px;border-radius:10px;background:#d9465f;color:#fff;font-weight:800">● Record voice-over</button><span id="klyroVoiceRecordStatus" aria-live="polite" style="font-size:11px;color:var(--muted,#667085)">Record narration with your microphone</span></div>
            <label style="grid-column:1/-1;font-size:11px;font-weight:700">Voice-over volume <input id="klyroTimelineVoiceoverVolume" type="range" min="0" max="150" value="100" style="display:block;width:100%;margin-top:5px"></label>
            <label style="grid-column:1/-1;font-size:11px;font-weight:700">Original clip audio <input id="klyroTimelineOriginalVolume" type="range" min="0" max="150" value="100" style="display:block;width:100%;margin-top:5px"></label>
           </div>
@@ -4008,6 +4009,34 @@ window.exportKlyroVideoEdit=async function(){
  }catch(e){console.error('Klyro video render',e);status.textContent='Could not render: '+(e.message||'unsupported format');toast('Video editing could not finish on this device');video.playbackRate=1;}
  finally{cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(musicElement){musicElement.pause();if(musicElement.src.startsWith('blob:'))URL.revokeObjectURL(musicElement.src);}video.pause();if(audioContext)try{await audioContext.close();}catch(e){}button.disabled=false;button.textContent='Render trimmed video';}
 }
+/* Microphone voice-over recording for the multi-clip editor */
+let klyroVoiceRecorder=null,klyroVoiceChunks=[],klyroVoiceStream=null,klyroVoiceRecording=false;
+window.toggleKlyroVoiceRecording=async()=>{
+ const button=document.getElementById('klyroVoiceRecordButton'),status=document.getElementById('klyroVoiceRecordStatus');
+ if(klyroVoiceRecording){
+  klyroVoiceRecording=false;if(button){button.disabled=true;button.textContent='Saving recording…';}
+  if(klyroVoiceRecorder&&klyroVoiceRecorder.state!=='inactive')klyroVoiceRecorder.stop();
+  return;
+ }
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){toast('Microphone recording is not supported in this browser');return;}
+ try{
+  klyroVoiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const types=['audio/webm;codecs=opus','audio/webm','audio/mp4'];const mime=types.find(t=>MediaRecorder.isTypeSupported(t));
+  klyroVoiceChunks=[];klyroVoiceRecorder=new MediaRecorder(klyroVoiceStream,mime?{mimeType:mime}:undefined);
+  klyroVoiceRecorder.ondataavailable=e=>{if(e.data&&e.data.size)klyroVoiceChunks.push(e.data);};
+  klyroVoiceRecorder.onerror=()=>{if(status)status.textContent='Recording failed. Check microphone permission.';};
+  klyroVoiceRecorder.onstop=()=>{
+   const blob=new Blob(klyroVoiceChunks,{type:klyroVoiceRecorder.mimeType||'audio/webm'});
+   if(blob.size){const ext=blob.type.includes('mp4')?'m4a':'webm',file=new File([blob],'klyro-voiceover-'+Date.now()+'.'+ext,{type:blob.type,lastModified:Date.now()}),input=document.getElementById('klyroTimelineVoiceover');
+    if(input){const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;if(status)status.textContent='Voice-over ready · '+(blob.size/1048576).toFixed(2)+' MB';toast('Voice-over recording added to timeline');}
+   }else if(status)status.textContent='No audio was captured.';
+   if(klyroVoiceStream)klyroVoiceStream.getTracks().forEach(t=>t.stop());klyroVoiceStream=null;klyroVoiceRecorder=null;
+   if(button){button.disabled=false;button.textContent='● Record voice-over';}
+  };
+  klyroVoiceRecorder.start(250);klyroVoiceRecording=true;
+  if(button)button.textContent='■ Stop & use recording';if(status)status.textContent='Recording… speak clearly into your microphone';
+ }catch(e){if(klyroVoiceStream)klyroVoiceStream.getTracks().forEach(t=>t.stop());klyroVoiceStream=null;klyroVoiceRecording=false;if(button){button.disabled=false;button.textContent='● Record voice-over';}if(status)status.textContent='Microphone unavailable or permission denied';toast('Allow microphone access to record narration');}
+};
 /* Klyro multi-clip timeline and sequential merge export */
 let klyroTimelineItems=[];
 let klyroTimelineUrls=[];
