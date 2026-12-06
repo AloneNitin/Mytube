@@ -4124,7 +4124,7 @@ window.renderKlyroTimeline=()=>{
   };el.addEventListener('click',seek);el.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const rect=el.getBoundingClientRect();seek({clientX:rect.left+rect.width*(e.key==='ArrowRight'?.55:.45)});}});
   }
  });
- renderKlyroVisualTimeline();
+ renderKlyroVisualTimeline();window.updateKlyroExportEstimate?.();
  const b=document.getElementById('klyroTimelineExport');if(b)b.disabled=klyroTimelineItems.length<2;
 };
 
