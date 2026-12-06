@@ -619,6 +619,14 @@ describe("Klyro app payload compatibility", () => {
     }));
   });
 
+  it("denies an owner from self-assigning the verified badge on profile creation", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(db, "public_profiles/alice"), {
+      uid: "alice", name: "Alice", username: "alice",
+      isPrivate: false, verified: true, updatedAt: Date.now()
+    }));
+  });
+
   it("denies another user from modifying a public profile projection", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "public_profiles/alice"), {
