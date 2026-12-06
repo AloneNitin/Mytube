@@ -1753,7 +1753,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
     <div id="storyViewerContent" style="flex:1; display:flex; align-items:center; justify-content:center; padding:10px; z-index:10;"></div>
     <div style="position:absolute; left:0; top:15%; bottom:15%; width:30%; z-index:15;" onclick="prevStory()"></div>
     <div style="position:absolute; right:0; top:15%; bottom:15%; width:70%; z-index:15;" onclick="nextStory()"></div>
-    <div style="padding:10px 14px 20px; display:flex; gap:10px; z-index:20;">
+    <div id="svReplyBar" style="padding:10px 14px 20px; display:flex; gap:10px; z-index:20;">
         <input type="text" id="svReplyInput" placeholder="Send message..." aria-label="Reply to this Story" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendStoryReply();}" style="flex:1; border:1px solid #555; background:rgba(0,0,0,0.5); color:#fff; padding:12px 16px; border-radius:24px; outline:none;">
         <button onclick="sendStoryReply()" style="color:#0095f6; font-weight:600; font-size:16px;">Send</button>
     </div>
@@ -3475,6 +3475,8 @@ function renderStoryViewer(){
         const countLabel=document.getElementById('svViewsCount');
         if(countLabel)countLabel.innerText=String(Number(st.viewCount)||0);
     }
+    const replyBar=document.getElementById('svReplyBar');
+    if(replyBar)replyBar.style.display=(currentUser&&st.ownerUid!==currentUser.uid)?'flex':'none';
     const viewsPanel=document.getElementById('svViewsPanel');
     if(viewsPanel)viewsPanel.style.display='none';
     const ab=document.getElementById('svArchiveBtn');if(ab){ab.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';ab.innerText=st.archived===true?'↩️':'📦';ab.title=st.archived===true?'Restore story':'Archive story';}
