@@ -134,6 +134,7 @@ service cloud.firestore {
         ])
         && request.resource.data.name is string
         && request.resource.data.username is string;
+        && (!('verified' in request.resource.data) || request.resource.data.verified == false);
       allow update: if signedIn()
         && request.auth.uid == uid
         && resource.data.uid == uid
