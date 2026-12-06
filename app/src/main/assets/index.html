@@ -3519,9 +3519,15 @@ window.closeCurrentStoryViews=()=>{
     const panel=document.getElementById('svViewsPanel');
     if(panel)panel.style.display='none';
     const viewer=document.getElementById('storyViewer');
+    const video=document.getElementById('svVideo');
+    // Resume a video only when this panel was the reason it was paused.
+    if(video&&video.dataset.klyroPausedForViews==='1'){
+        delete video.dataset.klyroPausedForViews;
+        video.play().catch(()=>{});
+    }
     // Photo Stories use a JS timer (unlike videos, which advance on "ended").
     // Opening the viewers panel pauses that timer, so restart it when the panel closes.
-    if(viewer&&viewer.classList.contains('open')&&!document.getElementById('svVideo')&&!storyTimer){
+    if(viewer&&viewer.classList.contains('open')&&!video&&!storyTimer){
         const token=window.__klyroStoryRenderToken;
         storyTimer=setTimeout(()=>{
             if(token===window.__klyroStoryRenderToken&&viewer.classList.contains('open')&&(!panel||panel.style.display==='none'))nextStory();
@@ -3533,6 +3539,8 @@ window.openCurrentStoryViews=async()=>{
     const story=group&&group.stories[currentStoryIdx];
     if(!currentUser||!story||story.ownerUid!==currentUser.uid)return;
     if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}
+    const activeVideo=document.getElementById('svVideo');
+    if(activeVideo&&!activeVideo.paused){activeVideo.dataset.klyroPausedForViews='1';activeVideo.pause();}
     const panel=document.getElementById('svViewsPanel');
     const list=document.getElementById('svViewsList');
     const subtitle=document.getElementById('svViewsSubtitle');
