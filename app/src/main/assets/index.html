@@ -2456,7 +2456,8 @@ onAuthStateChanged(auth,async(u)=>{
                 document.getElementById('coinBal').innerText=coins;
             }
         }
-        await loadUsers();await loadMyFollowing();await loadVideos();loadStories();checkDailyReward();loadNotifications();
+        try{await setDoc(doc(db,"public_profiles",u.uid),{uid:u.uid,name:currentName,username:currentUsername,pic:currentPic,bio:currentBio,isPrivate:isPrivateAccount===true,website:"",instagram:"",youtube:"",tiktok:"",facebook:"",x:"",linkedin:"",publicEmail:"",publicPhone:"",updatedAt:Date.now()},{merge:true});}catch(e){console.warn("Public profile migration write deferred",e);}
+await loadUsers();await loadMyFollowing();await loadVideos();loadStories();checkDailyReward();loadNotifications();
         notifUnsubscribe=onSnapshot(query(collection(db,"notifications"),where("to","==",u.uid)),()=>loadNotifications());
     }else{
         try{window.klyroLockPrivateVault?.();window.klyroLockHiddenChats?.();window.KlyroVaultPrivacy?.setScreenProtection(false);}catch(e){console.warn("Private surface cleanup deferred",e);}
@@ -2479,7 +2480,7 @@ async function loadSplitProfile(uid){
     let privateData={};
     // Never attempt to read another user's private document.
     if(auth.currentUser && auth.currentUser.uid===uid){
-        const privateSnap=await getDoc(doc(db,"private_users",uid));
+        const privateSnap=await getDoc(doc(db,"private_profiles",uid));
         if(privateSnap.exists())privateData=privateSnap.data();
     }
     const p=publicSnap.data();
@@ -3665,7 +3666,8 @@ window.saveProfile=async()=>{
     allVideos.forEach(v=>{if(v.owner===oldName){v.owner=n;v.ownerPic=p;}});
     try{
         await updateProfile(currentUser,{displayName:n,photoURL:p});
-        if(currentUserDocId) await updateDoc(doc(db,"users",currentUserDocId),{name:n,pic:p,bio:b,username:u,website,instagram:socials.instagram,youtube:socials.youtube,tiktok:socials.tiktok,facebook:socials.facebook,x:socials.x,linkedin:socials.linkedin,publicEmail,publicPhone});
+        if(currentUserDocId) await updateDoc(doc(db,"users",currentUserDocId),{name:n,pic:p,bio:b,username:u,website,instagram:socials.instagram,youtube:cleanUrl(val('editYoutube')),tiktok:socials.tiktok,facebook:socials.facebook,x:socials.x,linkedin:socials.linkedin,publicEmail,publicPhone});
+        await setDoc(doc(db,"public_profiles",currentUser.uid),{uid:currentUser.uid,name:n,pic:p,bio:b,username:u,isPrivate:isPrivateAccount===true,website,instagram:socials.instagram,youtube:socials.youtube,tiktok:socials.tiktok,facebook:socials.facebook,x:socials.x,linkedin:socials.linkedin,publicEmail,publicPhone,updatedAt:Date.now()},{merge:true});
         await setDoc(doc(db,"private_profiles",currentUser.uid),{uid:currentUser.uid,contactEmail,contactPhone,dob,updatedAt:Date.now()},{merge:true});
         try{let vs=await getDocs(query(collection(db,"videos"),where("owner","==",oldName)));for(let d of vs.docs)await updateDoc(doc(db,"videos",d.id),{owner:n,ownerPic:p});}catch(e){}
         try{let ss=await getDocs(query(collection(db,"stories"),where("owner","==",oldName)));for(let d of ss.docs)await updateDoc(doc(db,"stories",d.id),{owner:n,ownerPic:p});}catch(e){}
