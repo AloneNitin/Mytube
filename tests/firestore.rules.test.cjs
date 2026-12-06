@@ -351,7 +351,7 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     );
   });
 
-  it("documents that current user rules reject the app's Close Friends list update", async () => {
+  it("allows the app's Close Friends list update", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "users/aliceDoc"), {
         uid: "alice",
@@ -364,7 +364,7 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     });
 
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
-    await assertFails(
+    await assertSucceeds(
       updateDoc(doc(aliceDb, "users/aliceDoc"), { closeFriendsUids: ["bob"] })
     );
   });
