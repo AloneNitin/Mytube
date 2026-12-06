@@ -211,6 +211,7 @@ service cloud.firestore {
         && request.resource.data.created is number
         && request.resource.data.keys().hasAll(['follower', 'following', 'created'])
         && request.resource.data.keys().hasOnly(['follower', 'following', 'created'])
+        && docId == request.resource.data.follower + '_' + request.resource.data.following
         && (
           request.resource.data.follower == request.auth.uid
           || (request.resource.data.following == request.auth.uid
