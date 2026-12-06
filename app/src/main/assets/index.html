@@ -2293,6 +2293,24 @@ async function loadMyFollowing(){
     try{let s=await getDocs(query(collection(db,"follows"),where("follower","==",currentUser.uid)));myFollowingIds=s.docs.map(d=>d.data().following);}
     catch(e){myFollowingIds=[];}
 }
+
+// One-time-safe, owner-only metadata backfill for legacy content.
+// This preserves existing explicit audiences and never turns a private account's
+// unlabelled legacy posts or Stories into public content.
+async function migrateOwnLegacyVisibility(){
+    if(!currentUser)return;
+    const fallback=isPrivateAccount===true?'followers':'public';
+    try{
+        const [videos,stories]=await Promise.all([
+            getDocs(query(collection(db,'videos'),where('ownerUid','==',currentUser.uid),limit(200))),
+            getDocs(query(collection(db,'stories'),where('ownerUid','==',currentUser.uid),limit(200)))
+        ]);
+        const updates=[];
+        videos.docs.forEach(s=>{const d=s.data();if(!('visibility' in d))updates.push(updateDoc(doc(db,'videos',s.id),{visibility:fallback}));});
+        stories.docs.forEach(s=>{const d=s.data();if(!('visibility' in d))updates.push(updateDoc(doc(db,'stories',s.id),{visibility:fallback}));});
+        if(updates.length)await Promise.all(updates);
+    }catch(e){console.warn('Legacy audience metadata migration deferred',e);}
+}
 async function getFollowCounts(uid){
     if(followingCache[uid])return followingCache[uid];
     try{let f=await getDocs(query(collection(db,"follows"),where("following","==",uid)));let g=await getDocs(query(collection(db,"follows"),where("follower","==",uid)));followingCache[uid]={followers:f.size,following:g.size};return followingCache[uid];}
@@ -2462,7 +2480,7 @@ onAuthStateChanged(auth,async(u)=>{
             }
         }
         try{await setDoc(doc(db,"public_profiles",u.uid),{uid:u.uid,name:currentName,username:currentUsername,pic:currentPic,bio:currentBio,isPrivate:isPrivateAccount===true,updatedAt:Date.now()},{merge:true});}catch(e){console.warn("Public profile migration write deferred",e);}
-await loadUsers();await loadMyFollowing();await loadVideos();loadStories();checkDailyReward();loadNotifications();
+await loadUsers();await loadMyFollowing();await migrateOwnLegacyVisibility();await loadVideos();loadStories();checkDailyReward();loadNotifications();
         notifUnsubscribe=onSnapshot(query(collection(db,"notifications"),where("to","==",u.uid)),()=>loadNotifications());
     }else{
         try{window.klyroLockPrivateVault?.();window.klyroLockHiddenChats?.();window.KlyroVaultPrivacy?.setScreenProtection(false);}catch(e){console.warn("Private surface cleanup deferred",e);}
