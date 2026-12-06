@@ -2879,6 +2879,19 @@ window.replyToComment=(id,name)=>{
  if(input){input.placeholder=id?'Reply to '+(name||'comment')+'…':'Add a comment...';input.focus();}
  if(ctx){ctx.style.display=id?'block':'none';ctx.innerHTML=id?'Replying to <b>'+esc(name||'comment')+'</b> · <button type="button" onclick="replyToComment(null)" style="color:#168cff">Cancel</button>':'';}
 };
+window.reportKlyroComment=async(commentId)=>{
+ if(!currentUser)return toast('Please sign in to report comments.');
+ try{
+  const snap=await getDoc(doc(db,'comments',commentId));if(!snap.exists())return toast('Comment is no longer available.');
+  const c=snap.data();if(c.authorUid===currentUser.uid)return toast('You cannot report your own comment.');
+  const reason=prompt('Why are you reporting this comment?\n1. Spam\n2. Harassment or bullying\n3. Hate or abusive content\n4. Threats or violence\n5. Other');if(reason===null)return;
+  const labels={'1':'Spam','2':'Harassment or bullying','3':'Hate or abusive content','4':'Threats or violence','5':'Other'};
+  const clean=labels[String(reason).trim()]||String(reason).trim().slice(0,120);if(!clean)return toast('Choose a report reason.');
+  await addDoc(collection(db,'reports'),{targetType:'comment',targetId:String(commentId),targetOwnerUid:c.authorUid||'',postId:c.videoId||'',reporterUid:currentUser.uid,reporterName:currentName||'',reason:clean,status:'open',createdAt:Date.now()});
+  toast('Comment reported. Thank you for helping keep Klyro safe.');
+ }catch(e){console.warn('Comment report failed',e);toast('Could not submit report. Please try again later.');}
+};
+
 window.openComments=async(id,filter)=>{
  if(!id)return;currentVideoId=id;filter=filter||window._cf||'new';window._cf=filter;
  document.getElementById('commentSheet').classList.add('open');
@@ -2892,9 +2905,10 @@ window.openComments=async(id,filter)=>{
   const replies=all.filter(c=>!!c.parentId);
   const body=parents.map(c=>{
    const cid=escAttrJs(c.id),name=esc(c.name||'User');
+   const reportBtn='<button type="button" onclick="reportKlyroComment(\''+cid+'\')" style="color:#a33b4b;font-size:11px">Report</button>';
    const children=replies.filter(r=>r.parentId===c.id).sort((a,b)=>(a.created||0)-(b.created||0));
-   const replyHtml=children.map(r=>'<div style="margin:8px 0 0 18px;padding:8px 10px;border-left:2px solid #d9e6ff;background:rgba(80,130,220,.05);border-radius:0 10px 10px 0"><b>'+esc(r.name||'User')+'</b> '+renderCaption(r.text||'')+'<br><small style="color:#8992a3">'+new Date(r.created||Date.now()).toLocaleString()+'</small></div>').join('');
-   return '<div style="padding:12px 10px;border-bottom:1px solid #eee"><b>'+name+'</b> '+renderCaption(c.text||'')+'<br><small style="color:#8992a3">'+new Date(c.created||Date.now()).toLocaleString()+'</small><div style="display:flex;gap:14px;margin-top:7px;align-items:center"><button type="button" onclick="replyToComment(\''+cid+'\',\''+escAttrJs(c.name||'User')+'\')" style="color:#168cff;font-size:12px;font-weight:700">Reply</button><small style="color:#8b93a3">'+children.length+(children.length===1?' reply':' replies')+'</small></div>'+replyHtml+'</div>';
+   const replyHtml=children.map(r=>'<div style="margin:8px 0 0 18px;padding:8px 10px;border-left:2px solid #d9e6ff;background:rgba(80,130,220,.05);border-radius:0 10px 10px 0"><b>'+esc(r.name||'User')+'</b> '+renderCaption(r.text||'')+'<br><small style="color:#8992a3">'+new Date(r.created||Date.now()).toLocaleString()+'</small><button type="button" onclick="reportKlyroComment(\''+escAttrJs(r.id)+'\')" style="margin-left:8px;color:#a33b4b;font-size:11px">Report</button></div>').join('');
+   return '<div style="padding:12px 10px;border-bottom:1px solid #eee"><b>'+name+'</b> '+renderCaption(c.text||'')+'<br><small style="color:#8992a3">'+new Date(c.created||Date.now()).toLocaleString()+'</small><div style="display:flex;gap:14px;margin-top:7px;align-items:center"><button type="button" onclick="replyToComment(\''+cid+'\',\''+escAttrJs(c.name||'User')+'\')" style="color:#168cff;font-size:12px;font-weight:700">Reply</button><small style="color:#8b93a3">'+children.length+(children.length===1?' reply':' replies')+'</small>'+reportBtn+'</div>'+replyHtml+'</div>';
   }).join('');
   document.getElementById('commentList').innerHTML=fb+(body||'<p style="padding:20px;text-align:center;color:#888">No comments yet</p>');
  }catch(e){console.warn(e);document.getElementById('commentList').innerHTML=fb+'Could not load comments';}
