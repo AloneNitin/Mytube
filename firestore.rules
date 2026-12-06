@@ -67,13 +67,15 @@ service cloud.firestore {
           'title', 'caption', 'mentions', 'hashtags', 'url', 'thumb', 'type',
           'mediaKind', 'category', 'owner', 'ownerUid', 'ownerPic',
           'likes', 'views', 'created', 'boostUntil', 'musicUrl', 'musicName',
-          'poll', 'repostOf', 'repostOwner', 'repostOwnerUid'
+          'poll', 'repostOf', 'repostOwner', 'repostOwnerUid', 'visibility'
         ])
         && request.resource.data.title is string
         && request.resource.data.url is string
         && request.resource.data.type is string
         && request.resource.data.ownerUid is string
         && request.resource.data.created is number
+        && (!('visibility' in request.resource.data)
+          || request.resource.data.visibility in ['public', 'followers'])
         && (!('caption' in request.resource.data)
           || (request.resource.data.caption is string && request.resource.data.caption.size() <= 5000))
         && (!('mentions' in request.resource.data)
@@ -110,8 +112,10 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'title', 'caption', 'mentions', 'hashtags', 'thumb', 'category',
             'owner', 'ownerPic', 'mediaKind', 'musicUrl', 'musicName',
-            'likes', 'views', 'boostUntil', 'poll'
-          ]))
+            'likes', 'views', 'boostUntil', 'poll', 'visibility'
+          ])
+          && (!('visibility' in request.resource.data)
+            || request.resource.data.visibility in ['public', 'followers']))
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'likes', 'views'
         ])
