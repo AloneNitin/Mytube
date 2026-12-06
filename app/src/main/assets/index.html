@@ -3414,10 +3414,26 @@ window.openStoryViewer=(groupIdx)=>{
     renderStoryViewer();
 };
 window.openStoryCreatorProfile=()=>{const g=storyGroups[currentGroupIdx];if(!g)return;const uid=g.ownerUid;const u=allUsers.find(x=>uid&&x.uid===uid)||allUsers.find(x=>x.name===g.owner);if(!u){toast('Creator profile is not available');return;}if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}const video=document.getElementById('svVideo');if(video)video.pause();closeStoryViewer();showProfileData(u.name||g.owner,u.pic||g.ownerPic||'',u.bio||'',u.username||u.name||g.owner,!!(currentUser&&u.uid===currentUser.uid),u.uid||'');};
+async function recordStoryView(story){
+    if(!currentUser||!story?.id||!story.ownerUid||story.ownerUid===currentUser.uid)return;
+    try{
+        const viewRef=doc(db,'stories',story.id,'views',currentUser.uid);
+        const existing=await getDoc(viewRef);
+        if(!existing.exists()){
+            await setDoc(viewRef,{viewerUid:currentUser.uid,created:Date.now()});
+        }
+    }catch(e){
+        // Viewing should never interrupt playback; security rules decide whether the
+        // viewer is allowed to record this view.
+        console.warn('Story view could not be recorded',e?.code||e?.message||e);
+    }
+}
+
 function renderStoryViewer(){
     let g=storyGroups[currentGroupIdx];
     if(!g||!g.stories[currentStoryIdx]){closeStoryViewer();return;}
     let st=g.stories[currentStoryIdx];
+    recordStoryView(st);
     const ownerPic=document.getElementById('svOwnerPic'),ownerName=document.getElementById('svOwnerName');
     ownerPic.src=g.ownerPic||'https://i.pravatar.cc/100';
     ownerName.innerText=g.owner||'User';
