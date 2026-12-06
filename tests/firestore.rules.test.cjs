@@ -322,13 +322,34 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     );
   });
 
-  it("documents that a recipient can currently accept a call after it has ended", async () => {
+  it("denies a recipient from accepting a call after it has ended", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "calls/call1"), {
         from: "alice",
         to: "bob",
         type: "video",
         status: "ended",
+        offer: { type: "offer", sdp: "test-offer" },
+        created: Date.now()
+      });
+    });
+
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(
+      updateDoc(doc(bobDb, "calls/call1"), {
+        status: "accepted",
+        answer: { type: "answer", sdp: "test-answer" }
+      })
+    );
+  });
+
+  it("allows a recipient to accept a call while it is ringing", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "calls/call1"), {
+        from: "alice",
+        to: "bob",
+        type: "video",
+        status: "ringing",
         offer: { type: "offer", sdp: "test-offer" },
         created: Date.now()
       });
