@@ -355,7 +355,7 @@ service cloud.firestore {
       // One immutable view receipt per authenticated viewer and Story.
       match /views/{viewerUid} {
         function parentStory() {
-          return get(/databases/$(database)/documents/stories/$(storyId)).data;
+          return get(/databases/$(database)/documents/stories/$(docId)).data;
         }
         allow read: if signedIn()
           && canReadAudience(parentStory())
