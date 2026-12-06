@@ -1538,7 +1538,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
     <div style="padding:10px;border-top:1px solid #dbdbdb;display:flex;flex-direction:column;gap:6px">
         <small id="commentReplyContext" style="display:none;color:#667085"></small>
         <div style="display:flex;gap:10px;align-items:center">
-          <input type="text" id="commentInput" maxlength="1000" placeholder="Add a comment..." style="flex:1;border:none;background:transparent;outline:none">
+          <input type="text" id="commentInput" maxlength="500" oninput="updateKlyroCommentCount()" placeholder="Add a comment..." style="flex:1;border:none;background:transparent;outline:none"><small id="commentCharCount" style="color:#8992a3;min-width:34px;text-align:right">0/500</small>
           <button onclick="sendComment()" style="color:#168cff;font-weight:700">Post</button>
         </div>
     </div>
@@ -2919,14 +2919,22 @@ window.openComments=async(id,filter)=>{
  }catch(e){console.warn(e);document.getElementById('commentList').innerHTML=fb+'Could not load comments';}
 };
 window.closeComments=()=>{document.getElementById('commentSheet').classList.remove('open');window.replyToComment(null);};
+window._klyroLastCommentAt=window._klyroLastCommentAt||0;
+window.updateKlyroCommentCount=()=>{
+ const input=document.getElementById('commentInput'),counter=document.getElementById('commentCharCount');
+ if(counter)counter.textContent=(input?.value?.length||0)+'/500';
+};
 window.sendComment=async()=>{
  const input=document.getElementById('commentInput'),t=(input?.value||'').trim();if(!t||!currentVideoId)return;if(!currentUser)return toast("Please sign in.");
+ if(t.length>500)return toast('Comments can contain up to 500 characters.');
+ const wait=4000-(Date.now()-window._klyroLastCommentAt);if(wait>0)return toast('Please wait '+Math.ceil(wait/1000)+'s before posting another comment.');
  const parentId=window._klyroReplyParent||null;
  try{
   const payload={videoId:currentVideoId,authorUid:currentUser.uid,name:currentName,text:t,created:Date.now()};
   if(parentId)payload.parentId=parentId;
   await addDoc(collection(db,"comments"),payload);
-  input.value='';window.replyToComment(null);
+  window._klyroLastCommentAt=Date.now();
+  input.value='';window.updateKlyroCommentCount();window.replyToComment(null);
   if(!parentId)commentCountCache[currentVideoId]=(commentCountCache[currentVideoId]||0)+1;
   await openComments(currentVideoId);
   if(document.getElementById('shortsPlayer').classList.contains('open'))loadCommentCount(currentVideoId);
