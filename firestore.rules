@@ -40,7 +40,9 @@ service cloud.firestore {
         (resource.data.uid == request.auth.uid
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt', 'isPrivate'
+            'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt', 'isPrivate',
+          'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin',
+          'publicEmail', 'publicPhone'
           ]))
         || (isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -53,6 +55,8 @@ service cloud.firestore {
     }
 
     match /videos/{docId} {
+      // Public feed reads are retained until private-post queries are migrated to
+      // visibility-aware server queries and public/private content is separated.
       allow read: if true;
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
@@ -60,9 +64,43 @@ service cloud.firestore {
           'title', 'url', 'type', 'ownerUid', 'created'
         ])
         && request.resource.data.keys().hasOnly([
-          'title', 'url', 'thumb', 'type', 'category', 'owner',
-          'ownerUid', 'ownerPic', 'likes', 'views', 'created', 'boostUntil'
-        ]);
+          'title', 'caption', 'mentions', 'hashtags', 'url', 'thumb', 'type',
+          'mediaKind', 'category', 'owner', 'ownerUid', 'ownerPic',
+          'likes', 'views', 'created', 'boostUntil', 'musicUrl', 'musicName',
+          'poll', 'repostOf', 'repostOwner', 'repostOwnerUid'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.url is string
+        && request.resource.data.type is string
+        && request.resource.data.ownerUid is string
+        && request.resource.data.created is number
+        && (!('caption' in request.resource.data)
+          || (request.resource.data.caption is string && request.resource.data.caption.size() <= 5000))
+        && (!('mentions' in request.resource.data)
+          || (request.resource.data.mentions is string && request.resource.data.mentions.size() <= 2000))
+        && (!('hashtags' in request.resource.data)
+          || (request.resource.data.hashtags is string && request.resource.data.hashtags.size() <= 1000))
+        && (!('mediaKind' in request.resource.data)
+          || request.resource.data.mediaKind in ['text', 'image', 'video'])
+        && (!('category' in request.resource.data)
+          || (request.resource.data.category is string && request.resource.data.category.size() <= 80))
+        && (!('musicUrl' in request.resource.data)
+          || (request.resource.data.musicUrl is string && request.resource.data.musicUrl.size() <= 2000))
+        && (!('musicName' in request.resource.data)
+          || (request.resource.data.musicName is string && request.resource.data.musicName.size() <= 200))
+        && (!('poll' in request.resource.data)
+          || (request.resource.data.poll is map
+            && request.resource.data.poll.keys().hasOnly(['options', 'votes'])
+            && request.resource.data.poll.options is list
+            && request.resource.data.poll.options.size() >= 2
+            && request.resource.data.poll.options.size() <= 3
+            && request.resource.data.poll.votes is list))
+        && (!('repostOf' in request.resource.data)
+          || (request.resource.data.repostOf is string && request.resource.data.repostOf.size() <= 160))
+        && (!('repostOwner' in request.resource.data)
+          || (request.resource.data.repostOwner is string && request.resource.data.repostOwner.size() <= 120))
+        && (!('repostOwnerUid' in request.resource.data)
+          || (request.resource.data.repostOwnerUid is string && request.resource.data.repostOwnerUid.size() <= 160));
 
       // View/like counters are currently updated by signed-in clients.
       // Owners may also edit presentation fields and boostUntil.
@@ -70,8 +108,9 @@ service cloud.firestore {
         (resource.data.ownerUid == request.auth.uid
           && request.resource.data.ownerUid == resource.data.ownerUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'title', 'thumb', 'category', 'owner', 'ownerPic',
-            'likes', 'views', 'boostUntil'
+            'title', 'caption', 'mentions', 'hashtags', 'thumb', 'category',
+            'owner', 'ownerPic', 'mediaKind', 'musicUrl', 'musicName',
+            'likes', 'views', 'boostUntil', 'poll'
           ]))
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'likes', 'views'
@@ -82,13 +121,42 @@ service cloud.firestore {
         (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
+    // Private contact details and date of birth are readable only by the owner.
+    match /private_profiles/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'contactEmail', 'contactPhone', 'dob', 'updatedAt'
+        ]);
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && resource.data.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'contactEmail', 'contactPhone', 'dob', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'contactEmail', 'contactPhone', 'dob', 'updatedAt'
+        ]);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     match /comments/{docId} {
       allow read: if true;
       allow create: if signedIn()
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.keys().hasOnly([
-          'videoId', 'authorUid', 'name', 'text', 'created'
-        ]);
+          'videoId', 'authorUid', 'name', 'text', 'created', 'parentId'
+        ])
+        && request.resource.data.videoId is string
+        && request.resource.data.name is string
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 500
+        && request.resource.data.created is number
+        && (!('parentId' in request.resource.data)
+          || (request.resource.data.parentId is string && request.resource.data.parentId.size() <= 160));
       allow update: if false;
       allow delete: if signedIn() &&
         (resource.data.authorUid == request.auth.uid || isAdmin());
@@ -312,6 +380,31 @@ service cloud.firestore {
 
     match /live_chat/{docId} {
       allow read, write: if false;
+    }
+
+    // User-submitted moderation reports. Only the reporter creates a report;
+    // only a trusted admin custom claim can review or read the moderation queue.
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.targetType in ['post', 'comment', 'user']
+        && request.resource.data.targetId is string
+        && request.resource.data.targetId.size() <= 160
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.reason.size() <= 120
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt is number
+        && request.resource.data.keys().hasOnly([
+          'targetType', 'targetId', 'targetOwnerUid', 'postId',
+          'reporterUid', 'reporterName', 'reason', 'status', 'createdAt'
+        ]);
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedAt', 'reviewedBy'
+        ]);
+      allow delete: if isAdmin();
     }
 
     // Payment records must be created/read by trusted server code only.
