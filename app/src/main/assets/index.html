@@ -1131,6 +1131,12 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 #klyroPhotoEditor.klyro-editor-fullscreen,#klyroVideoEditor.klyro-editor-fullscreen{display:block!important;position:fixed!important;inset:0!important;z-index:8100!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain;padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))!important;margin:0!important;border:0!important;border-radius:0!important;background:var(--klyro-surface,#fff)!important;box-shadow:none!important}
 #klyroPhotoEditor.klyro-editor-fullscreen .klyro-editor-heading,#klyroVideoEditor.klyro-editor-fullscreen .klyro-editor-heading{top:calc(-14px - env(safe-area-inset-top))}
 @media(max-height:700px){#cameraStudio>div:last-of-type{max-height:48dvh}#cameraStudio .camera-filter-choice{padding:7px 10px!important}}
+</style><style id="klyro-fullscreen-creator-pages">
+#uploadChoice.open,#fileUpload.open,#storyUpload.open{position:fixed!important;inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;z-index:6500!important;transform:none!important;overflow:hidden!important;padding-top:env(safe-area-inset-top)}
+#uploadChoice.open .sheet-content,#fileUpload.open .sheet-content,#storyUpload.open .sheet-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#uploadChoice.open .sheet-header,#fileUpload.open .sheet-header,#storyUpload.open .sheet-header{min-height:54px;display:flex;align-items:center;justify-content:center;flex:0 0 54px}
+#fileUpload.open .sheet-content{padding-left:clamp(14px,3vw,28px);padding-right:clamp(14px,3vw,28px)}
+@media(min-width:760px){#fileUpload.open .sheet-content{max-width:900px;width:100%;margin:0 auto}}
 </style></head>
 <body>
 
@@ -5425,7 +5431,7 @@ window.captureKlyroPhoto=async function(){
  const video=document.getElementById('studioVideo');if(!studioStream||!video||video.readyState<2)return toast('Camera is not ready');
  const seconds=Number(document.getElementById('klyroCameraTimer')?.value||0),button=document.querySelector('#cameraStudio button[onclick="captureKlyroPhoto()"]');
  if(seconds>0){let left=seconds;if(button)button.textContent='📸 '+left;await new Promise(resolve=>{const timer=setInterval(()=>{left--;if(button)button.textContent='📸 '+Math.max(0,left);if(left<=0){clearInterval(timer);resolve();}},1000);});if(button)button.textContent='📸 Take photo';}
- const canvas=document.createElement('canvas'),sourceW=video.videoWidth||1280,sourceH=video.videoHeight||720,ratio=window.klyroCameraRatio||'full';let targetW=sourceW,targetH=sourceH;if(ratio==='9:16'){targetH=Math.min(sourceH,Math.round(sourceW*16/9));}else if(ratio==='4:5'){targetH=Math.min(sourceH,Math.round(sourceW*5/4));}else if(ratio==='1:1'){targetW=Math.min(sourceW,sourceH);targetH=targetW;}canvas.width=targetW;canvas.height=targetH;const ctx=canvas.getContext('2d');ctx.filter=STUDIO_FILTERS[studioFilter]||'none';const sx=(sourceW-targetW)/2,sy=(sourceH-targetH)/2;ctx.drawImage(video,sx,sy,targetW,targetH,0,0,targetW,targetH);
+ const canvas=document.createElement('canvas'),sourceW=video.videoWidth||1280,sourceH=video.videoHeight||720,ratio=window.klyroCameraRatio||'full';const outputSize=klyroCameraOutputSize(sourceW,sourceH,ratio),targetW=outputSize.width,targetH=outputSize.height;canvas.width=targetW;canvas.height=targetH;const ctx=canvas.getContext('2d');ctx.filter=STUDIO_FILTERS[studioFilter]||'none';const sx=(sourceW-targetW)/2,sy=(sourceH-targetH)/2;ctx.drawImage(video,sx,sy,targetW,targetH,0,0,targetW,targetH);
  canvas.toBlob(blob=>{if(!blob)return toast('Photo capture failed');const file=new File([blob],'klyro-camera-'+Date.now()+'.jpg',{type:'image/jpeg'}),dt=new DataTransfer();dt.items.add(file);const input=document.getElementById('vFile');input.files=dt.files;window.previewVideo(input);closeCameraStudio();document.getElementById('fileUpload').classList.add('open');const type=document.getElementById('vType');if(type)type.value=window.klyroCameraMode==='reel'?'short':'post';toast('Photo captured — ready to edit and publish');},'image/jpeg',.94);
 };
 window.setKlyroCameraZoom=function(value){const track=studioStream?.getVideoTracks?.()[0];if(!track)return;const caps=track.getCapabilities?.();if(!caps||!caps.zoom)return;const zoom=Math.max(caps.zoom.min,Math.min(caps.zoom.max,Number(value)||1));track.applyConstraints({advanced:[{zoom}]}).catch(()=>{});};
@@ -5455,7 +5461,7 @@ window.toggleCameraRecord=async function(){
  if(!studioStream)return toast('Camera is not ready');
  try{
   const v=document.getElementById('studioVideo');studioCanvas=document.createElement('canvas');
-  const sourceW=v.videoWidth||1280,sourceH=v.videoHeight||720,ratio=window.klyroCameraRatio||'full';let targetW=sourceW,targetH=sourceH;if(ratio==='9:16')targetH=Math.min(sourceH,Math.round(sourceW*16/9));else if(ratio==='4:5')targetH=Math.min(sourceH,Math.round(sourceW*5/4));else if(ratio==='1:1'){targetW=Math.min(sourceW,sourceH);targetH=targetW;}studioCanvas.width=targetW;studioCanvas.height=targetH;drawStudioFrame();
+  const sourceW=v.videoWidth||1280,sourceH=v.videoHeight||720,ratio=window.klyroCameraRatio||'full';const outputSize=klyroCameraOutputSize(sourceW,sourceH,ratio),targetW=outputSize.width,targetH=outputSize.height;studioCanvas.width=targetW;studioCanvas.height=targetH;drawStudioFrame();
   const canvasStream=studioCanvas.captureStream(30);
   studioStream.getAudioTracks().forEach(t=>canvasStream.addTrack(t));
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
@@ -6434,6 +6440,15 @@ window.klyroHandleAndroidBack = function () {
 </script>
 <script id="klyro-professional-studio-logic">
 window.klyroCameraMode='photo';
+function klyroCameraOutputSize(sourceW,sourceH,ratio){
+ const aspect=ratio==='9:16'?9/16:ratio==='4:5'?4/5:ratio==='1:1'?1:null;
+ if(!aspect)return {width:sourceW,height:sourceH};
+ const sourceAspect=sourceW/sourceH;
+ return sourceAspect>aspect
+  ?{width:Math.max(1,Math.round(sourceH*aspect)),height:sourceH}
+  :{width:sourceW,height:Math.max(1,Math.round(sourceW/aspect))};
+}
+
 window.setKlyroCameraMode=function(mode){
  window.klyroCameraMode=mode==='story'?'story':mode==='reel'?'reel':'photo';
  const label=document.getElementById('klyroCameraModeLabel'),hint=document.getElementById('klyroCameraCaptureHint'),type=document.getElementById('vType');
