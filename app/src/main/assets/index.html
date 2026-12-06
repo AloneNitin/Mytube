@@ -4542,7 +4542,16 @@ function autoHideCallUI(){
             callUnsub=onSnapshot(doc(db,'calls',acceptedId),s=>{let x=s.data();if(callId===acceptedId&&x&&(x.status==='ended'||x.status==='missed'))endLocal('Call ended');});
         }catch(e){if(callId===d.id)endLocal('Call fail: '+e.message);else console.warn('Stale call acceptance ignored',e);}
     }
-    async function reject(){let d=incoming;incoming=null;if(d){try{await updateDoc(doc(db,'calls',d.id),{status:'rejected'});}catch(e){}}endLocal('');}
+    async function reject(){
+        const d=incoming;
+        if(!d)return;
+        // Close this incoming UI synchronously before awaiting Firestore. A new call
+        // may arrive while the rejection write is pending and must not be closed.
+        incoming=null;
+        endLocal('');
+        try{await updateDoc(doc(db,'calls',d.id),{status:'rejected'});}
+        catch(e){console.warn('Could not send call rejection',e);}
+    }
     async function hang(status){
         let id=callId,info=callInfo,dur=callStart?Math.floor((Date.now()-callStart)/1000):0;
         endLocal('Call ended');
