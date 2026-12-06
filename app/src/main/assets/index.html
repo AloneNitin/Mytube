@@ -4471,7 +4471,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         chatUnsubs=[
             onSnapshot(query(collection(db,'messages'),where('from','==',ME()),where('to','==',uid)),s=>{a=docsOf(s);r();},err),
             onSnapshot(query(collection(db,'messages'),where('from','==',uid),where('to','==',ME())),s=>{b=docsOf(s);r();},err),
-            onSnapshot(query(collection(db,'users'),where('uid','==',uid)),s=>{if(session!==chatSessionToken||peer!==uid)return;if(!s.empty){peerData=s.docs[0].data();updateStatus();}})
+            onSnapshot(doc(db,'public_profiles',uid),s=>{if(session!==chatSessionToken||peer!==uid)return;if(s.exists()){peerData=s.data();updateStatus();}})
         ];
         statusTimer=setInterval(()=>{if(session===chatSessionToken&&peer===uid)updateStatus();},3000);
     }
@@ -4534,7 +4534,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     // ---------- SEND ----------
     function onInput(){
         let v=$('msgInput').value.trim();$('msgSendBtn').innerText=v?'Send':'❤️';
-        if(v&&peer&&currentUserDocId&&Date.now()-lastTyping>2500){lastTyping=Date.now();updateDoc(doc(db,'users',currentUserDocId),{typingTo:peer,typingAt:Date.now()}).catch(()=>{});}
+        if(v&&peer&&currentUserDocId&&Date.now()-lastTyping>2500){lastTyping=Date.now();updateDoc(doc(db,'users',currentUserDocId),{typingTo:peer,typingAt:Date.now()}).catch(()=>{});if(currentUser)updateDoc(doc(db,'public_profiles',currentUser.uid),{typingTo:peer,typingAt:Date.now()}).catch(()=>{});}
     }
     let sendInProgress=false;
     async function send(){
@@ -4544,7 +4544,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(t.length>2000)return toast('Message is too long. Maximum 2,000 characters');
         sendInProgress=true;
         inp.value='';let rt=replyTo;cancelReply();onInput();
-        if(currentUserDocId)updateDoc(doc(db,'users',currentUserDocId),{typingTo:null}).catch(()=>{});
+        if(currentUserDocId)updateDoc(doc(db,'users',currentUserDocId),{typingTo:null}).catch(()=>{});if(currentUser)updateDoc(doc(db,'public_profiles',currentUser.uid),{typingTo:null,typingAt:0}).catch(()=>{});
         try{await push(targetUid,{text:t,replyTo:rt?{id:rt.id,text:rt.type==='image'?'📷 Photo':rt.text||'',from:rt.from}:null});}
         catch(e){toast('Send fail: '+e.message);if(session===chatSessionToken&&peer===targetUid){inp.value=t;onInput();}}
         finally{if(session===chatSessionToken&&peer===targetUid)sendInProgress=false;}
@@ -4864,7 +4864,7 @@ function autoHideCallUI(){
         if(!uid){setBadge(0);return;}
         badgeUnsub=onSnapshot(query(collection(db,'messages'),where('to','==',uid),where('read','==',false)),s=>setBadge(s.size),()=>{});
         listenIncoming();
-        const hb=()=>{if(currentUserDocId&&document.visibilityState==='visible')updateDoc(doc(db,'users',currentUserDocId),{lastActive:Date.now()}).catch(()=>{});};
+        const hb=()=>{if(currentUserDocId&&document.visibilityState==='visible'){const now=Date.now();updateDoc(doc(db,'users',currentUserDocId),{lastActive:now}).catch(()=>{});if(currentUser)updateDoc(doc(db,'public_profiles',currentUser.uid),{lastActive:now}).catch(()=>{});}};
         hb();hbTimer=setInterval(hb,45000);
     }
     setInterval(watch,1500);
