@@ -306,9 +306,9 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     );
   });
 
-  it("documents that message creation currently accepts an unrecognized message type", async () => {
+  it("denies an unrecognized message type", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
-    await assertSucceeds(
+    await assertFails(
       addDoc(collection(aliceDb, "messages"), {
         from: "alice",
         to: "bob",
@@ -320,6 +320,23 @@ describe("Known current-rule gaps — these tests document exposure, not approva
         replyTo: null
       })
     );
+  });
+
+  it("denies voice messages with durations outside the five-minute limit", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      from: "alice", to: "bob", type: "voice",
+      text: "https://example.invalid/voice.webm", duration: 301,
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
+  it("denies a message sent to the sender themself", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      from: "alice", to: "alice", type: "text", text: "self",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
   });
 
   it("denies a recipient from accepting a call after it has ended", async () => {
