@@ -1955,7 +1955,11 @@ function canViewerSeeVideo(v){
     const uid=videoOwnerUid(v);
     if(uid&&(blockedUids.includes(uid)||hiddenCreatorUids.includes(uid)))return false;
     const owner=uid?allUsers.find(u=>u.uid===uid):null;
-    if(owner?.isPrivate===true&&(!currentUser||currentUser.uid!==uid)&&!myFollowingIds.includes(uid))return false;
+    const isOwner=!!currentUser&&currentUser.uid===uid;
+    const follows=!!currentUser&&myFollowingIds.includes(uid);
+    // Respect per-post audience even when the creator's whole profile is public.
+    if(v.visibility==='followers'&&!isOwner&&!follows)return false;
+    if(owner?.isPrivate===true&&!isOwner&&!follows)return false;
     return true;
 }
 
@@ -3278,7 +3282,7 @@ async function loadCommentCount(vid){
 async function loadStories(){
     try{
         let s=await getDocs(query(collection(db,"stories"),orderBy("created","desc"),limit(50)));
-        let stories=s.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived!==true&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);let follows=!owner||owner.isPrivate!==true||(currentUser&&st.ownerUid===currentUser.uid)||myFollowingIds.includes(st.ownerUid);let allowed=st.visibility!=='closeFriends'||(currentUser&&(st.ownerUid===currentUser.uid||(Array.isArray(st.closeFriendsUids)&&st.closeFriendsUids.includes(currentUser.uid))));return follows&&allowed;})());
+        let stories=s.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived!==true&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);let isOwner=!!currentUser&&st.ownerUid===currentUser.uid;let follows=isOwner||(!owner||owner.isPrivate!==true)||myFollowingIds.includes(st.ownerUid);if(st.visibility==='followers'&&!isOwner&&!myFollowingIds.includes(st.ownerUid))return false;let allowed=st.visibility!=='closeFriends'||(isOwner||(currentUser&&(Array.isArray(st.closeFriendsUids)&&st.closeFriendsUids.includes(currentUser.uid))));return follows&&allowed;})());
         let groups={};
         stories.forEach(st=>{
             let key=st.ownerUid||st.owner||'unknown';
