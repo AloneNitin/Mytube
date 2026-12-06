@@ -295,6 +295,20 @@ describe("Known current-rule gaps — these tests document exposure, not approva
     );
   });
 
+  it("allows a user to create a valid follow edge from their own account", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(aliceDb, "follows/alice_bob"), {
+      follower: "alice", following: "bob", created: Date.now()
+    }));
+  });
+
+  it("denies a user from creating a self-follow edge", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(aliceDb, "follows/alice_alice"), {
+      follower: "alice", following: "alice", created: Date.now()
+    }));
+  });
+
   it("documents that a recipient cannot currently create the follow edge when accepting a request", async () => {
     const bobDb = testEnv.authenticatedContext("bob").firestore();
     await assertFails(
