@@ -17,21 +17,38 @@ service cloud.firestore {
         (data.from == request.auth.uid || data.to == request.auth.uid);
     }
 
+    function isFollowingOwner(ownerUid) {
+      return signedIn()
+        && ownerUid is string
+        && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + ownerUid));
+    }
+
+    // A private creator's content must never become public merely because an individual
+    // post/story was accidentally labelled public. Missing profile documents remain
+    // compatible with legacy public creators; profile backfill should precede rollout.
+    function isPrivateOwner(ownerUid) {
+      return ownerUid is string
+        && exists(/databases/$(database)/documents/public_profiles/$(ownerUid))
+        && get(/databases/$(database)/documents/public_profiles/$(ownerUid)).data.isPrivate == true;
+    }
+
     // Audience authorization is enforced by Firestore itself, not only by client filters.
     // Missing visibility is treated as legacy/private: only the owner may read it.
     function canReadAudience(data) {
       return (signedIn() && data.ownerUid == request.auth.uid)
-        || ('visibility' in data && data.visibility == 'public')
+        || ('visibility' in data
+          && data.visibility == 'public'
+          && (!isPrivateOwner(data.ownerUid) || isFollowingOwner(data.ownerUid)))
         || (signedIn()
           && 'visibility' in data
           && data.visibility == 'followers'
-          && data.ownerUid is string
-          && exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + data.ownerUid)))
+          && isFollowingOwner(data.ownerUid))
         || (signedIn()
           && 'visibility' in data
           && data.visibility == 'closeFriends'
           && data.closeFriendsUids is list
-          && request.auth.uid in data.closeFriendsUids);
+          && request.auth.uid in data.closeFriendsUids
+          && (!isPrivateOwner(data.ownerUid) || isFollowingOwner(data.ownerUid)));
     }
 
     match /users/{docId} {
