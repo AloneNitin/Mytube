@@ -165,7 +165,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'name', 'username', 'pic', 'bio', 'isPrivate', 'website',
           'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin',
-          'publicEmail', 'publicPhone', 'updatedAt'
+          'publicEmail', 'publicPhone', 'updatedAt',
+          'lastActive', 'typingTo', 'typingAt'
         ])
         && request.resource.data.keys().hasOnly([
           'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified',
