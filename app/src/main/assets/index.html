@@ -4413,7 +4413,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
 
     // ---------- REAL CALLS (WebRTC + Firestore signaling) ----------
-    let pc=null,lStream=null,callId=null,callUnsub=null,callTmr=null,callStart=0,callInfo=null,ringTO=null,incoming=null,callAttemptToken=0;
+    let pc=null,lStream=null,callId=null,callUnsub=null,callTmr=null,callDropTO=null,callStart=0,callInfo=null,ringTO=null,incoming=null,callAttemptToken=0;
     const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
     const gathered=p=>new Promise(res=>{if(p.iceGatheringState==='complete')return res();const f=()=>{if(p.iceGatheringState==='complete'){p.removeEventListener('icegatheringstatechange',f);res();}};p.addEventListener('icegatheringstatechange',f);setTimeout(res,5000);});
     function showCall(type,u,status,inc){
@@ -4475,17 +4475,25 @@ function autoHideCallUI(){
         };
         activePc.onconnectionstatechange=()=>{
             if(pc!==activePc)return;
-            if(activePc.connectionState==='connected')connected();
-            if(activePc.connectionState==='failed'||activePc.connectionState==='disconnected'){
-                setTimeout(()=>{
+            const state=activePc.connectionState;
+            if(state==='connected'){
+                clearTimeout(callDropTO);callDropTO=null;
+                connected();
+                return;
+            }
+            if(state==='failed'||state==='disconnected'){
+                if(callDropTO)return;
+                callDropTO=setTimeout(()=>{
+                    callDropTO=null;
                     if(pc===activePc&&(activePc.connectionState==='failed'||activePc.connectionState==='disconnected')){
                         toast('Connection toot gaya');hang();
                     }
-                },5000);
+                },state==='failed'?3000:8000);
             }
         };
     }
     function connected(){
+        clearTimeout(callDropTO);callDropTO=null;
         if(callStart)return;callStart=Date.now();clearTimeout(ringTO);
         $('callStatus').innerText='Connected';$('callTimer').style.display='block';$('callIncoming').style.display='none';$('callActive').style.display='flex';
         $('callRipple1').style.display=$('callRipple2').style.display='none';
@@ -4562,7 +4570,7 @@ function autoHideCallUI(){
         if(info&&info.role==='caller'){try{await push(info.to,{type:'call',text:dur?(info.type==='video'?'📹 Video call · ':'📞 Audio call · ')+fmtDur(dur):'📵 Missed '+info.type+' call'});}catch(e){}}
     }
     function endLocal(msg){
-        callAttemptToken++;clearTimeout(ringTO);clearInterval(callTmr);if(callUnsub){callUnsub();callUnsub=null;}
+        callAttemptToken++;clearTimeout(ringTO);clearTimeout(callDropTO);callDropTO=null;clearInterval(callTmr);if(callUnsub){callUnsub();callUnsub=null;}
         if(pc){try{pc.close();}catch(e){}pc=null;}
         if(lStream){lStream.getTracks().forEach(t=>t.stop());lStream=null;}
         $('remoteVid').srcObject=null;$('localVid').srcObject=null;
