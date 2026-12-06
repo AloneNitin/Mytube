@@ -1320,6 +1320,11 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 
 <div id="adminPanel" class="hidden" style="background:#fafafa;min-height:100vh;padding:20px;padding-bottom:60px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2>Admin Panel</h2><button onclick="closeAdminPanel()" style="font-size:24px">✕</button></div>
+    <section style="background:#fff;border:1px solid #e6e9f0;border-radius:16px;padding:14px;margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h3 style="margin:0">Safety & reports</h3><small style="color:#737b8c">Review community reports submitted by users</small></div><button class="saved-btn" onclick="loadAdminReports()">Refresh</button></div>
+      <div id="adminReportsList" style="margin-top:12px">Open this panel to load reports.</div>
+    </section>
+    <h3>Manage users</h3>
     <div id="adminUsersList"></div>
 </div>
 
@@ -4093,12 +4098,35 @@ window.openAdminPanel=async()=>{
     if(!isAdmin)return toast("Admin only!");
     document.getElementById('profilePage').classList.add('hidden');
     document.getElementById('adminPanel').classList.remove('hidden');
-    await loadAdminUsers();
+    await Promise.all([loadAdminUsers(),loadAdminReports()]);
 };
 window.closeAdminPanel=()=>{
     document.getElementById('adminPanel').classList.add('hidden');
     document.getElementById('mainFeed').classList.remove('hidden');
 };
+async function loadAdminReports(){
+ const el=document.getElementById('adminReportsList');if(!el)return;
+ if(!isAdmin){el.textContent='Admin access required.';return;}
+ el.innerHTML='Loading reports…';
+ try{
+  const snap=await getDocs(query(collection(db,'reports'),limit(150)));
+  const reports=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+  if(!reports.length){el.innerHTML='<p style="color:#778">No reports submitted yet.</p>';return;}
+  el.innerHTML=reports.map(r=>{
+   const id=escAttrJs(r.id),reason=esc(r.reason||'No reason provided'),type=esc(r.targetType||'content');
+   const target=esc(r.targetId||''),reporter=esc(r.reporterName||r.reporterUid||'Unknown'),status=esc(r.status||'open');
+   const date=Number(r.createdAt)||0;
+   return '<article style="padding:12px 0;border-top:1px solid #edf0f5"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+type.toUpperCase()+' · '+reason+'</b><small>'+status+'</small></div><small style="display:block;color:#7b8494;margin:5px 0">Reported by '+reporter+' · '+(date?new Date(date).toLocaleString():'Date unavailable')+'</small><small style="display:block;overflow-wrap:anywhere;color:#7b8494">Target: '+target+'</small><div style="display:flex;gap:8px;margin-top:9px"><button class="saved-btn" onclick="setKlyroReportStatus(\\''+id+'\\',\\'reviewed\\')">Mark reviewed</button><button class="saved-btn" onclick="setKlyroReportStatus(\\''+id+'\\',\\'resolved\\')">Resolve</button></div></article>';
+  }).join('');
+ }catch(e){console.warn('Could not load reports',e);el.innerHTML='<p style="color:#a33">Could not load reports. Check Firestore permissions.</p>';}
+}
+window.setKlyroReportStatus=async(id,status)=>{
+ if(!isAdmin)return toast('Admin access required.');
+ if(!['reviewed','resolved'].includes(status))return;
+ try{await updateDoc(doc(db,'reports',id),{status,reviewedAt:Date.now(),reviewedBy:currentUser?.uid||''});toast('Report marked '+status+'.');await loadAdminReports();}
+ catch(e){console.warn('Report status update failed',e);toast('Could not update report. Check Firestore rules.');}
+};
+
 async function loadAdminUsers(){
     let el=document.getElementById('adminUsersList');
     el.innerHTML='Loading...';
