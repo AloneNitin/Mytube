@@ -5787,5 +5787,34 @@ body.dark #editProfileSheet details,body.dark #settingsSheet #klyroDataSaverPane
 @media(prefers-reduced-motion:reduce){#settingsSheet .settings-row{transition:none!important}}
 </style>
 
+
+<style id="klyro-business-store-polish">
+/* Business workspace, catalogue and customer-facing storefront */
+#klyroBusinessStudio,#klyroCustomerOrders,#klyroPublicStore{background:var(--klyro-soft,#f5f7fb)!important;color:var(--klyro-ink)}
+#klyroBusinessStudio .page-topbar,#klyroCustomerOrders .page-topbar,#klyroPublicStore .page-topbar{position:sticky;top:0;z-index:8;background:var(--klyro-glass,rgba(255,255,255,.96));border-bottom:1px solid var(--klyro-line);backdrop-filter:blur(16px)}
+#klyroBusinessStudio>div:not(.page-topbar),#klyroCustomerOrders #klyroCustomerOrdersList,#klyroPublicStore #publicStoreContent{padding:15px 14px 32px!important}
+#klyroBusinessStudio>div:not(.page-topbar)>div{background:var(--klyro-surface,#fff)!important;border:1px solid var(--klyro-line)!important;border-radius:20px!important;box-shadow:0 8px 26px rgba(25,38,66,.045);padding:18px!important}
+#klyroBusinessStudio h3{color:var(--klyro-ink);font-size:16px;font-weight:850;letter-spacing:-.2px}
+#klyroBusinessStudio p{color:var(--klyro-muted)!important;line-height:1.55}
+#klyroBusinessStudio label{display:block;margin:13px 0 6px;color:var(--klyro-muted);font-size:11px;font-weight:800;letter-spacing:.2px}
+#klyroBusinessStudio input:not([type=file]),#klyroBusinessStudio select,#klyroBusinessStudio textarea{width:100%;min-width:0;min-height:44px;padding:11px 12px!important;border:1px solid var(--klyro-line)!important;border-radius:12px!important;background:var(--klyro-soft)!important;color:var(--klyro-ink)!important;font-size:13px!important}
+#klyroBusinessStudio input[type=file]{width:100%;max-width:100%;padding:10px;border:1px dashed var(--klyro-line);border-radius:12px;background:var(--klyro-soft);color:var(--klyro-muted);font-size:12px}
+#klyroBusinessStudio input:focus,#klyroBusinessStudio select:focus,#klyroBusinessStudio textarea:focus{outline:2px solid rgba(99,102,241,.16);border-color:#8174f5!important}
+#klyroBusinessStudio .auth-btn{min-height:46px;border-radius:13px!important;background:linear-gradient(110deg,#6259e8,#8b5bd7)!important;box-shadow:0 7px 16px rgba(98,89,232,.16);font-size:13px;font-weight:800}
+#bizLogoPreview{width:82px!important;height:82px!important;border-radius:18px!important;border:1px solid var(--klyro-line);object-fit:cover}
+#businessProductForm,#businessOrdersList,#businessEnquiriesList{border-color:var(--klyro-line)!important}
+#businessProductsList>*,#businessOrdersList>*,#businessEnquiriesList>*{border-radius:13px}
+#klyroCustomerOrdersList>*,#publicStoreContent>*{max-width:100%}
+#klyroBusinessStudio .page-topbar h2,#klyroCustomerOrders .page-topbar h2,#klyroPublicStore .page-topbar h2{font-weight:850;letter-spacing:-.3px}
+body.dark #klyroBusinessStudio,body.dark #klyroCustomerOrders,body.dark #klyroPublicStore{background:#10141d!important;color:#f4f5fa}
+body.dark #klyroBusinessStudio .page-topbar,body.dark #klyroCustomerOrders .page-topbar,body.dark #klyroPublicStore .page-topbar{background:rgba(20,23,32,.97)!important;border-color:#303748}
+body.dark #klyroBusinessStudio>div:not(.page-topbar)>div{background:#171d29!important;border-color:#303748!important}
+body.dark #klyroBusinessStudio h3,body.dark #klyroBusinessStudio label{color:#f4f5fa}
+body.dark #klyroBusinessStudio input:not([type=file]),body.dark #klyroBusinessStudio select,body.dark #klyroBusinessStudio textarea{background:#202638!important;border-color:#343d50!important;color:#f4f5fa!important}
+body.dark #klyroBusinessStudio input[type=file]{background:#202638;border-color:#343d50;color:#c3cada}
+@media(max-width:380px){#klyroBusinessStudio>div:not(.page-topbar)>div{padding:14px!important;border-radius:16px!important}#klyroBusinessStudio>div:not(.page-topbar){padding:11px 9px 26px!important}}
+@media(min-width:700px){#klyroBusinessStudio>div:not(.page-topbar){max-width:700px!important}#klyroCustomerOrders #klyroCustomerOrdersList,#klyroPublicStore #publicStoreContent{max-width:720px!important}}
+</style>
+
 </body>
 </html>
