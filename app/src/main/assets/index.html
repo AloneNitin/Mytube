@@ -3946,7 +3946,7 @@ window.previewVideo=(input)=>{
         pi.removeAttribute('src');pi.style.display='none';pv.src=url;pv.style.display='block';
         if(document.getElementById('vType').value==='post')document.getElementById('vType').value='video';
         meta.innerText='Video · '+size;
-        pv.onloadedmetadata=()=>{const seconds=Number.isFinite(pv.duration)?pv.duration:0,duration=seconds?Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0'):'Unknown duration';meta.innerText='Video · '+duration+' · '+size;const a=document.getElementById('klyroTrimStart'),b=document.getElementById('klyroTrimEnd');if(a&&b){a.value=0;b.value=seconds.toFixed(1);a.max=seconds;b.max=seconds;}};
+        pv.onloadedmetadata=()=>{const seconds=Number.isFinite(pv.duration)?pv.duration:0,duration=seconds?Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0'):'Unknown duration';meta.innerText='Video · '+duration+' · '+size;const a=document.getElementById('klyroTrimStart'),b=document.getElementById('klyroTrimEnd');if(a&&b){a.value=0;b.value=seconds.toFixed(1);a.max=seconds;b.max=seconds;}if(klyroTimelineItems[0]&&klyroTimelineItems[0].file===file){klyroTimelineItems[0].start=0;klyroTimelineItems[0].end=seconds;renderKlyroTimeline();}};
     }else{input.value='';pb.style.display='none';meta.style.display='none';toast('Choose an image or video file');}
 };
 window.suggestUploadMentions=(value)=>{
