@@ -6707,5 +6707,52 @@ button.primary,button.primary-btn,.primary-button,.btn-primary,.auth-btn{box-sha
 @media(min-width:760px){#settingsSheet .sheet-content{max-height:78dvh}.insta-settings{padding:15px 20px 30px!important}}
 @media(prefers-reduced-motion:reduce){.klyro-reel-card,.settings-row,button{transition:none!important}}
 </style>
+<style id="klyro-creator-studio-polish">
+/* Creator Studio: consistent controls, clear editing hierarchy and mobile-safe spacing */
+#uploadChoice .klyro-create-intro,#fileUpload .klyro-studio-intro{padding:7px 4px 15px}
+.klyro-eyebrow{display:inline-flex;align-items:center;gap:7px;color:#a99fff;font-size:10px;font-weight:900;letter-spacing:1.35px}
+.klyro-create-intro h3,.klyro-studio-intro h3{margin:7px 0 5px;color:var(--klyro-text);font-size:21px;line-height:1.2;letter-spacing:-.65px}
+.klyro-create-intro p,.klyro-studio-intro p{margin:0;color:var(--klyro-muted);font-size:12px;line-height:1.55}
+.klyro-create-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.klyro-create-option{position:relative;display:flex;align-items:center;gap:10px;min-width:0;min-height:88px;padding:13px!important;text-align:left;border:1px solid var(--klyro-line)!important;border-radius:18px!important;background:linear-gradient(145deg,var(--klyro-surface-2),var(--klyro-surface))!important;color:var(--klyro-text)!important;box-shadow:0 8px 22px rgba(0,0,0,.12)}
+.klyro-create-option:focus-visible{outline:2px solid #a99fff;outline-offset:3px}
+.klyro-create-icon{width:39px;height:39px;display:grid;place-items:center;flex:0 0 39px;border-radius:13px;background:rgba(154,140,255,.14);color:#c2baff;font-size:19px;font-weight:850}
+.klyro-create-copy{display:grid;gap:4px;min-width:0}
+.klyro-create-copy b{font-size:12px;font-weight:850;line-height:1.25}
+.klyro-create-copy small{font-size:10px;line-height:1.35;color:var(--klyro-muted)}
+.klyro-create-arrow{margin-left:auto;color:#a99fff;font-size:19px}
+.klyro-create-camera{border-color:rgba(154,140,255,.38)!important;background:linear-gradient(145deg,rgba(121,104,245,.2),var(--klyro-surface))!important}
+.klyro-studio-steps{display:flex;align-items:center;gap:7px;margin-top:15px;color:var(--klyro-muted);font-size:10px;font-weight:750}
+.klyro-studio-steps span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.klyro-studio-steps span b{display:grid;place-items:center;width:21px;height:21px;border-radius:7px;background:var(--klyro-surface-2);font-size:9px}
+.klyro-studio-steps span.active{color:#c2baff}
+.klyro-studio-steps span.active b{background:rgba(121,104,245,.2);color:#c2baff}
+.klyro-studio-steps i{height:1px;flex:1;background:var(--klyro-line)}
+#fileUpload .sheet-content,#storyUpload .sheet-content{scrollbar-width:thin;overscroll-behavior:contain}
+#fileUpload .sheet-content>input[type=text],#fileUpload .sheet-content>textarea,#fileUpload .sheet-content>select,#storyUpload textarea{box-sizing:border-box;min-height:44px;border:1px solid var(--klyro-line)!important;border-radius:13px!important;background:var(--klyro-surface)!important;color:var(--klyro-text)!important;padding:11px 13px!important;font:inherit}
+#fileUpload input::placeholder,#fileUpload textarea::placeholder,#storyUpload textarea::placeholder{color:var(--klyro-muted);opacity:.85}
+#fileUpload .sheet-content>label:has(input[type=file]),#fileUpload .sheet-content>label:has(#vMusicFile),#fileUpload .sheet-content>label:has(#vCoverFile),#storyUpload .sheet-content>label:has(#sFile){border:1px dashed rgba(154,140,255,.55)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(121,104,245,.09),var(--klyro-surface))!important;color:var(--klyro-text)!important}
+.klyro-media-picker-title{display:block;font-size:14px;font-weight:850;color:var(--klyro-text)}
+.klyro-media-picker-hint{display:block;margin-top:5px;color:var(--klyro-muted);font-size:11px}
+#previewBox,#sPreviewBox{border:1px solid var(--klyro-line);box-shadow:0 12px 28px rgba(0,0,0,.16)}
+.klyro-studio-panel{border:1px solid var(--klyro-line)!important;border-radius:18px!important;background:linear-gradient(150deg,var(--klyro-surface),var(--klyro-bg))!important;box-shadow:0 9px 25px rgba(0,0,0,.12)}
+.klyro-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.klyro-editor-heading>div{display:grid;gap:4px;min-width:0}
+.klyro-editor-heading b{font-size:14px;font-weight:900;letter-spacing:-.2px}
+.klyro-editor-heading span{font-size:10px;color:var(--klyro-muted)}
+.klyro-editor-heading button,.klyro-photo-filter{min-height:36px;padding:8px 11px;border:1px solid var(--klyro-line)!important;border-radius:11px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;font-size:11px;font-weight:750}
+.klyro-photo-filter:focus-visible,.klyro-editor-heading button:focus-visible{outline:2px solid #a99fff;outline-offset:2px}
+#klyroPhotoEditor label,#klyroVideoEditor label,#klyroMultiClipTimeline label{color:var(--klyro-text);line-height:1.5}
+#klyroPhotoEditor input:not([type=range]):not([type=checkbox]),#klyroPhotoEditor select,#klyroVideoEditor input:not([type=range]):not([type=checkbox]),#klyroVideoEditor select,#klyroMultiClipTimeline input:not([type=range]):not([type=checkbox]):not([type=file]),#klyroMultiClipTimeline select,#klyroMultiClipTimeline textarea{box-sizing:border-box;max-width:100%;border:1px solid var(--klyro-line)!important;border-radius:10px!important;background:var(--klyro-surface)!important;color:var(--klyro-text)!important}
+#klyroPhotoEditor input[type=range],#klyroVideoEditor input[type=range],#klyroMultiClipTimeline input[type=range]{accent-color:#9a8cff}
+#klyroPhotoEditor button,#klyroVideoEditor button,#klyroMultiClipTimeline button{min-height:38px;border-radius:11px!important;font-size:11px;font-weight:750}
+#fileUpload #uploadBtn,#storyUpload .auth-btn{min-height:49px;border-radius:15px!important;font-size:14px;letter-spacing:.15px}
+#uploadProgressWrap,#storyUploadProgressWrap{padding:11px 12px;border:1px solid var(--klyro-line);border-radius:13px;background:var(--klyro-surface)}
+#uploadProgressWrap>div:last-child,#storyUploadProgressWrap>div:last-child{height:8px!important;background:var(--klyro-surface-2)!important}
+#uploadProgressBar,#storyUploadProgressBar{border-radius:99px}
+#fileUpload .sheet-content>label:focus-within,#storyUpload .sheet-content>label:focus-within{border-color:#9a8cff!important;box-shadow:0 0 0 3px rgba(121,104,245,.12)}
+@media(max-width:420px){.klyro-create-grid{gap:8px}.klyro-create-option{min-height:82px;padding:10px!important;gap:8px}.klyro-create-icon{width:34px;height:34px;flex-basis:34px}.klyro-create-copy b{font-size:11px}.klyro-create-copy small{font-size:9px}.klyro-editor-heading{align-items:flex-start}.klyro-editor-heading button{flex:0 0 auto}}
+@media(min-width:760px){#uploadChoice .sheet-content,#fileUpload .sheet-content,#storyUpload .sheet-content{padding:20px 22px 28px!important}.klyro-create-grid{gap:13px}.klyro-create-option{min-height:98px;padding:16px!important}}
+</style>
 </body>
 </html>
