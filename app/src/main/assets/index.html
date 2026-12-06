@@ -1568,7 +1568,8 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 
 <div id="fileUpload" class="sheet">
     <div class="sheet-header">Creator Studio <span class="sheet-close" onclick="closeUpload()">✕</span></div>
-    <div class="sheet-content">
+    <div class="sheet-content klyro-upload-content">
+        <div class="klyro-studio-intro"><span class="klyro-eyebrow">CREATE SOMETHING GREAT</span><h3>Make it yours. Share it everywhere.</h3><p>Choose your media, refine it with the editing tools, then publish to your Klyro audience.</p><div class="klyro-studio-steps" aria-label="Creator Studio workflow"><span class="active"><b>01</b> Media</span><i></i><span><b>02</b> Edit</span><i></i><span><b>03</b> Publish</span></div></div>
         <input type="text" id="vTitle" placeholder="Title (+ #hashtags)" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:8px">
         <div style="margin-bottom:12px;padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px"><label for="storyVisibility" style="display:block;font-weight:700;margin-bottom:6px">Post audience</label><select id="storyVisibility" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px"><option value="public">Everyone (account privacy applies)</option><option value="closeFriends">💚 Close Friends only</option></select><button type="button" onclick="openCloseFriends()" style="margin-top:8px;color:#15803d;font-weight:700">Manage Close Friends →</button></div>
         <label style="display:block;padding:20px;background:#fafafa;border:2px dashed #dbdbdb;border-radius:8px;text-align:center;margin-bottom:10px;cursor:pointer">
@@ -5593,6 +5594,31 @@ body.dark #editProfileSheet input:not([type=file]),body.dark #editProfileSheet t
  #profilePage .profile-buttons-row{gap:6px}
 }
 @media(prefers-reduced-motion:reduce){#profilePage .profile-action-btn{transition:none}}
+</style>
+
+
+<style id="klyro-creator-studio-finish">
+/* Creator Studio form hierarchy and media workflow */
+#fileUpload .klyro-upload-content{gap:0;padding-top:16px}
+#fileUpload .klyro-studio-intro{padding:4px 2px 16px;margin:0 0 15px}
+#fileUpload .klyro-studio-intro h3{max-width:430px;font-size:22px;line-height:1.17;letter-spacing:-.8px}
+#fileUpload .klyro-studio-steps{margin-top:15px;gap:9px}
+#fileUpload .klyro-studio-steps span{font-size:10px;color:var(--klyro-muted,#8a94a8)}
+#fileUpload .klyro-studio-steps span.active{color:#536dfe}
+#fileUpload .klyro-studio-steps span b{display:grid;place-items:center;width:23px;height:23px;border-radius:8px;background:rgba(83,109,254,.1);color:#536dfe;font-size:10px}
+#fileUpload #vTitle{min-height:48px;padding:13px 14px!important;border:1px solid var(--klyro-line)!important;border-radius:13px!important;background:var(--klyro-surface-2,#f8f9fd)!important;color:var(--klyro-ink,#172033)!important;font-size:14px}
+#fileUpload #storyVisibility{min-height:44px;border-radius:11px!important;background:var(--klyro-surface,#fff);color:var(--klyro-ink,#172033)}
+#fileUpload label:has(#vFile){min-height:124px!important;margin:0 0 14px!important}
+#fileUpload .klyro-studio-panel{scroll-margin-top:14px}
+#fileUpload #previewMeta{line-height:1.5}
+#fileUpload #vCaption{line-height:1.5;padding:12px!important;border:1px solid var(--klyro-line)!important;border-radius:13px!important;background:var(--klyro-surface-2,#f8f9fd)!important}
+#fileUpload #vType,#fileUpload #vCategory,#fileUpload #vMentions,#fileUpload #vHashtags{border:1px solid var(--klyro-line)!important;border-radius:12px!important;background:var(--klyro-surface-2,#f8f9fd)!important;color:var(--klyro-ink,#172033)!important;padding:10px 12px!important}
+#fileUpload #uploadBtn{position:sticky;bottom:0;z-index:3;box-shadow:0 8px 24px rgba(83,109,254,.25),0 0 0 8px var(--klyro-surface,#fff)}
+#fileUpload #uploadProgressWrap{margin:13px 0 3px!important}
+body.dark #fileUpload #vTitle,body.dark #fileUpload #vCaption,body.dark #fileUpload #vType,body.dark #fileUpload #vCategory,body.dark #fileUpload #vMentions,body.dark #fileUpload #vHashtags{background:#202737!important;color:#edf1fb!important;border-color:#3a465e!important}
+body.dark #fileUpload #storyVisibility{background:#202737!important;color:#edf1fb!important;border-color:#3a465e!important}
+body.dark #fileUpload #uploadBtn{box-shadow:0 8px 24px rgba(83,109,254,.25),0 0 0 8px #171d2a}
+@media(max-width:380px){#fileUpload .klyro-studio-intro h3{font-size:20px}#fileUpload .klyro-studio-steps{gap:6px}#fileUpload .klyro-studio-steps span{font-size:9px}#fileUpload #uploadBtn{position:static;box-shadow:0 8px 20px rgba(83,109,254,.2)}}
 </style>
 
 </body>
