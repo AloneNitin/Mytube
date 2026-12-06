@@ -91,6 +91,28 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("denies notification message payloads that are not short strings", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(
+      addDoc(collection(db, "notifications"), {
+        to: "bob", from: "Alice", fromUid: "alice",
+        type: "mention", message: { html: "<script>" },
+        read: false, created: Date.now()
+      })
+    );
+  });
+
+  it("denies recipients from setting a non-boolean notification read state", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "notifications/n1"), {
+        to: "bob", from: "Alice", fromUid: "alice",
+        type: "mention", read: false, created: Date.now()
+      });
+    });
+    const db = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(db, "notifications/n1"), { read: "yes" }));
+  });
+
   it("denies a user from creating a notification addressed to themselves", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertFails(
