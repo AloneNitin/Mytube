@@ -4573,7 +4573,14 @@ function autoHideCallUI(){
         callAttemptToken++;clearTimeout(ringTO);clearTimeout(callDropTO);callDropTO=null;clearInterval(callTmr);if(callUnsub){callUnsub();callUnsub=null;}
         if(pc){try{pc.close();}catch(e){}pc=null;}
         if(lStream){lStream.getTracks().forEach(t=>t.stop());lStream=null;}
-        $('remoteVid').srcObject=null;$('localVid').srcObject=null;
+        $('remoteVid').srcObject=null;$('remoteVid').pause();$('remoteVid').style.display='none';
+        $('localVid').srcObject=null;$('localVid').pause();$('localVid').style.display='none';
+        $('callAvatarWrap').style.display='flex';$('callIncoming').style.display='none';$('callActive').style.display='none';
+        $('callTimer').style.display='none';$('callTimer').innerText='00:00';
+        $('callMuteBtn').classList.remove('active');$('callMuteBtn').innerText='🎤';
+        $('callCamBtn').classList.remove('active');$('callCamBtn').innerText='📷';
+        $('callRipple1').style.display=$('callRipple2').style.display='block';
+        callUIHidden=false;let callTop=document.querySelector('.call-top');if(callTop)callTop.style.display='flex';
         callId=null;callInfo=null;callStart=0;incoming=null;$('callOverlay').classList.remove('open');if(msg)toast(msg);
     }
     function toggleMute(){if(!lStream)return;let t=lStream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('callMuteBtn').classList.toggle('active',!t.enabled);$('callMuteBtn').innerText=t.enabled?'🎤':'🔇';}
