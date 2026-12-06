@@ -4331,6 +4331,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
     async function sendImage(inp){
         let f=inp.files&&inp.files[0];inp.value='';if(!f||!peer)return;
+        const targetUid=peer;
         if(!f.type||!f.type.startsWith('image/'))return toast('Please choose an image file');
         if(f.size>12*1024*1024)return toast('Image is too large. Maximum size is 12 MB');
         toast('Photo bhej reha...');
@@ -4339,7 +4340,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
             let r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,{method:'POST',body:fd});
             let d=await r.json();
             if(!r.ok||!d.secure_url)throw new Error(d.error?.message||'Upload failed');
-            await push(peer,{type:'image',text:d.secure_url});
+            await push(targetUid,{type:'image',text:d.secure_url});
         }catch(e){toast('Photo fail: '+e.message);}
     }
     function insertEmoji(e){let i=$('msgInput');i.value+=e;i.focus();onInput();}
