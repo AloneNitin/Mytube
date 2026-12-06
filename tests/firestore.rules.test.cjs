@@ -342,7 +342,7 @@ describe("Klyro audience read enforcement", () => {
     await assertSucceeds(getDoc(doc(alice, "videos/legacyVideo")));
   });
 
-  it("documents that signed-in users can currently read other users' account documents", async () => {
+  it("denies another signed-in user from reading private account documents", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "users/aliceDoc"), {
         uid: "alice",
@@ -356,7 +356,42 @@ describe("Klyro audience read enforcement", () => {
     });
 
     const malloryDb = testEnv.authenticatedContext("mallory").firestore();
-    await assertSucceeds(getDoc(doc(malloryDb, "users/aliceDoc")));
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(getDoc(doc(malloryDb, "users/aliceDoc")));
+    await assertSucceeds(getDoc(doc(aliceDb, "users/aliceDoc")));
+  });
+
+  it("allows a trusted admin claim to read account documents", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/aliceDoc"), {
+        uid: "alice", name: "Alice", coins: 1,
+        isAdmin: false, isBlocked: false, verified: false
+      });
+    });
+    const adminDb = testEnv.authenticatedContext("moderator", {admin: true}).firestore();
+    await assertSucceeds(getDoc(doc(adminDb, "users/aliceDoc")));
+  });
+
+  it("allows owners to update safe presence in their public profile", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice", isPrivate: false
+      });
+    });
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(updateDoc(doc(aliceDb, "public_profiles/alice"), {
+      lastActive: Date.now(), typingTo: "bob", typingAt: Date.now()
+    }));
+  });
+
+  it("denies another user from changing public presence", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice", isPrivate: false
+      });
+    });
+    const mallory = testEnv.authenticatedContext("mallory").firestore();
+    await assertFails(updateDoc(doc(mallory, "public_profiles/alice"), {lastActive: Date.now()}));
   });
 
   it("allows the app's story creation payload with Close Friends audience fields", async () => {
