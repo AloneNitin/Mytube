@@ -3263,7 +3263,10 @@ function renderStoryViewer(){
     pb.innerHTML=g.stories.map((_,i)=>{
         return `<div style="flex:1;height:3px;background:rgba(255,255,255,0.3);border-radius:2px;overflow:hidden"><div id="svProg${i}" style="height:100%;width:${i<currentStoryIdx?100:0}%;background:#fff;transition:width 0.1s linear"></div></div>`;
     }).join('');
+    const renderToken=(window.__klyroStoryRenderToken=(window.__klyroStoryRenderToken||0)+1);
     let content=document.getElementById('storyViewerContent');
+    const previousVideo=content.querySelector('video');
+    if(previousVideo){previousVideo.pause();previousVideo.removeAttribute('src');previousVideo.load();}
     let isVid = st.type==='video' || (st.url||'').match(/\.(mp4|webm|mov)/i);
     let urlH=esc(st.url||'');
     if(isVid){
@@ -3277,8 +3280,11 @@ function renderStoryViewer(){
     const hb=document.getElementById('svHighlightBtn');if(hb){hb.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';hb.innerText=st.highlighted===true?'★':'☆';hb.title=st.highlighted===true?'Remove from Highlights':'Add to Highlights';}
     if(storyTimer)clearTimeout(storyTimer);
     let vid=document.getElementById('svVideo');
-    if(vid){ vid.onended=()=>nextStory(); vid.play().catch(()=>{}); }
-    else { storyTimer=setTimeout(()=>nextStory(), 5000); }
+    if(vid){
+        vid.onended=()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))nextStory();};
+        vid.onerror=()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))toast('This Story could not be played.');};
+        vid.play().catch(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))toast('Tap the Story video to start playback.',{type:'info'});});
+    } else { storyTimer=setTimeout(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))nextStory();}, 5000); }
 }
 let nativeAdContentCount=0;
 function countNativeAdContent(){
@@ -3301,8 +3307,10 @@ window.prevStory=()=>{
 };
 window.closeStoryViewer=()=>{
     document.getElementById('storyViewer').classList.remove('open');
-    if(storyTimer)clearTimeout(storyTimer);
-    let vid=document.getElementById('svVideo');if(vid)vid.pause();
+    window.__klyroStoryRenderToken=(window.__klyroStoryRenderToken||0)+1;
+    if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}
+    let vid=document.getElementById('svVideo');
+    if(vid){vid.pause();vid.removeAttribute('src');vid.load();vid.remove();}
 };
 window.toggleStoryMute=()=>{
     storyMuted=!storyMuted;
