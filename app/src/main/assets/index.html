@@ -2633,8 +2633,20 @@ let _fbVids=[];
 async function loadVideos(){
     document.getElementById('postsContainer').innerHTML='<p style="text-align:center;padding:20px">Loading...</p>';
     try{
-        const s=await getDocs(query(collection(db,"videos"),orderBy("created","desc"),limit(30)));
-        _fbVids=s.docs.map(d=>({id:d.id,...d.data()}));
+        // Audience-constrained reads are the foundation for enforcing Firestore read rules.
+        const refs=collection(db,'videos');
+        const reads=[getDocs(query(refs,where('visibility','==','public'),orderBy('created','desc'),limit(30)))];
+        if(currentUser){
+            reads.push(getDocs(query(refs,where('ownerUid','==',currentUser.uid),orderBy('created','desc'),limit(30))));
+            // Query followed creators individually so each request can prove its follow edge in rules.
+            for(const uid of [...new Set(myFollowingIds)].filter(uid=>uid&&uid!==currentUser.uid).slice(0,30)){
+                reads.push(getDocs(query(refs,where('ownerUid','==',uid),where('visibility','==','followers'),orderBy('created','desc'),limit(30))));
+            }
+        }
+        const snaps=await Promise.all(reads);
+        const byId=new Map();
+        snaps.forEach(s=>s.docs.forEach(d=>byId.set(d.id,{id:d.id,...d.data()})));
+        _fbVids=[...byId.values()].sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,30);
     }catch(e){
         console.error(e);
         const cached=loadKlyroOfflineFeed();
@@ -3281,8 +3293,18 @@ async function loadCommentCount(vid){
 // ===== STORIES =====
 async function loadStories(){
     try{
-        let s=await getDocs(query(collection(db,"stories"),orderBy("created","desc"),limit(50)));
-        let stories=s.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived!==true&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);let isOwner=!!currentUser&&st.ownerUid===currentUser.uid;let follows=isOwner||(!owner||owner.isPrivate!==true)||myFollowingIds.includes(st.ownerUid);if(st.visibility==='followers'&&!isOwner&&!myFollowingIds.includes(st.ownerUid))return false;let allowed=st.visibility!=='closeFriends'||(isOwner||(currentUser&&(Array.isArray(st.closeFriendsUids)&&st.closeFriendsUids.includes(currentUser.uid))));return follows&&allowed;})());
+        const refs=collection(db,'stories');
+        const reads=[getDocs(query(refs,where('visibility','==','public'),orderBy('created','desc'),limit(50)))];
+        if(currentUser){
+            reads.push(getDocs(query(refs,where('ownerUid','==',currentUser.uid),orderBy('created','desc'),limit(50))));
+            for(const uid of [...new Set(myFollowingIds)].filter(uid=>uid&&uid!==currentUser.uid).slice(0,30)){
+                reads.push(getDocs(query(refs,where('ownerUid','==',uid),where('visibility','==','followers'),orderBy('created','desc'),limit(50))));
+            }
+            reads.push(getDocs(query(refs,where('visibility','==','closeFriends'),where('closeFriendsUids','array-contains',currentUser.uid),orderBy('created','desc'),limit(50))));
+        }
+        const snaps=await Promise.all(reads),byId=new Map();
+        snaps.forEach(s=>s.docs.forEach(d=>byId.set(d.id,{id:d.id,...d.data()})));
+        let stories=[...byId.values()].filter(st=>st.archived!==true&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{let owner=allUsers.find(u=>u.uid===st.ownerUid);let isOwner=!!currentUser&&st.ownerUid===currentUser.uid;let follows=isOwner||(!owner||owner.isPrivate!==true)||myFollowingIds.includes(st.ownerUid);if(st.visibility==='followers'&&!isOwner&&!myFollowingIds.includes(st.ownerUid))return false;let allowed=st.visibility!=='closeFriends'||(isOwner||(currentUser&&(Array.isArray(st.closeFriendsUids)&&st.closeFriendsUids.includes(currentUser.uid))));return follows&&allowed;})()).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,50);
         let groups={};
         stories.forEach(st=>{
             let key=st.ownerUid||st.owner||'unknown';
