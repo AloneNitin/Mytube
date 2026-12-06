@@ -42,8 +42,11 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt', 'isPrivate',
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin',
-          'publicEmail', 'publicPhone'
-          ]))
+          'publicEmail', 'publicPhone', 'closeFriendsUids'
+          ])
+          && (!('closeFriendsUids' in request.resource.data)
+            || (request.resource.data.closeFriendsUids is list
+              && request.resource.data.closeFriendsUids.size() <= 200)))
         || (isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'verified', 'isBlocked'
