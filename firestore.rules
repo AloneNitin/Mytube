@@ -38,7 +38,7 @@ service cloud.firestore {
       // The current app loads a public creator directory after login.
       // Keep reads authenticated; split public profile/private account fields
       // before making user documents publicly readable.
-      allow read: if signedIn();
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
 
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
@@ -152,7 +152,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified',
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x',
-          'linkedin', 'publicEmail', 'publicPhone', 'updatedAt'
+          'linkedin', 'publicEmail', 'publicPhone', 'updatedAt',
+          'lastActive', 'typingTo', 'typingAt'
         ])
         && request.resource.data.name is string
         && request.resource.data.username is string
@@ -169,7 +170,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified',
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x',
-          'linkedin', 'publicEmail', 'publicPhone', 'updatedAt'
+          'linkedin', 'publicEmail', 'publicPhone', 'updatedAt',
+          'lastActive', 'typingTo', 'typingAt'
         ]);
       allow delete: if signedIn() && request.auth.uid == uid;
     }
