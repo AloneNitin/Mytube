@@ -4116,7 +4116,7 @@ async function loadAdminReports(){
    const id=escAttrJs(r.id),reason=esc(r.reason||'No reason provided'),type=esc(r.targetType||'content');
    const target=esc(r.targetId||''),reporter=esc(r.reporterName||r.reporterUid||'Unknown'),status=esc(r.status||'open');
    const date=Number(r.createdAt)||0;
-   return '<article style="padding:12px 0;border-top:1px solid #edf0f5"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+type.toUpperCase()+' · '+reason+'</b><small>'+status+'</small></div><small style="display:block;color:#7b8494;margin:5px 0">Reported by '+reporter+' · '+(date?new Date(date).toLocaleString():'Date unavailable')+'</small><small style="display:block;overflow-wrap:anywhere;color:#7b8494">Target: '+target+'</small><div style="display:flex;gap:8px;margin-top:9px"><button class="saved-btn" onclick="setKlyroReportStatus(\\''+id+'\\',\\'reviewed\\')">Mark reviewed</button><button class="saved-btn" onclick="setKlyroReportStatus(\\''+id+'\\',\\'resolved\\')">Resolve</button></div></article>';
+   return \`<article style="padding:12px 0;border-top:1px solid #edf0f5"><div style="display:flex;justify-content:space-between;gap:8px"><b>\${type.toUpperCase()} · \${reason}</b><small>\${status}</small></div><small style="display:block;color:#7b8494;margin:5px 0">Reported by \${reporter} · \${date?new Date(date).toLocaleString():'Date unavailable'}</small><small style="display:block;overflow-wrap:anywhere;color:#7b8494">Target: \${target}</small><div style="display:flex;gap:8px;margin-top:9px"><button class="saved-btn" onclick="setKlyroReportStatus('\${id}','reviewed')">Mark reviewed</button><button class="saved-btn" onclick="setKlyroReportStatus('\${id}','resolved')">Resolve</button></div></article>\`;
   }).join('');
  }catch(e){console.warn('Could not load reports',e);el.innerHTML='<p style="color:#a33">Could not load reports. Check Firestore permissions.</p>';}
 }
@@ -4126,7 +4126,6 @@ window.setKlyroReportStatus=async(id,status)=>{
  try{await updateDoc(doc(db,'reports',id),{status,reviewedAt:Date.now(),reviewedBy:currentUser?.uid||''});toast('Report marked '+status+'.');await loadAdminReports();}
  catch(e){console.warn('Report status update failed',e);toast('Could not update report. Check Firestore rules.');}
 };
-
 async function loadAdminUsers(){
     let el=document.getElementById('adminUsersList');
     el.innerHTML='Loading...';
