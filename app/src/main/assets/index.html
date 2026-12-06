@@ -1635,7 +1635,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
         <button onclick="closeShortsPlayer()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
         <b>✦ Klyro</b>
         <div>
-            <button onclick="toggleMute()" id="spMuteBtn">🔊</button>
+            <button onclick="toggleMute()" id="spMuteBtn" type="button" aria-label="Mute Reel and creator audio" aria-pressed="false">🔊</button>
             <button onclick="closeShortsPlayer()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
         </div>
     </div>
@@ -1676,7 +1676,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
     <div class="sp-bottom">
         <div class="sp-owner-row"><img id="spOwnerPic" src="https://i.pravatar.cc/100"><b id="spOwner">User</b></div>
         <p id="spTitle">Title</p>
-        <div class="sp-audio">🎵 Creator audio - <span id="spOwnerAudio">User</span></div><audio id="spMusicAudio" controls preload="none" style="display:none;width:100%;height:32px;margin-top:6px"></audio>
+        <div class="sp-audio">🎵 Creator audio - <span id="spOwnerAudio">User</span></div><audio id="spMusicAudio" controls preload="none" aria-label="Creator audio track" style="display:none;width:100%;height:32px;margin-top:6px"></audio>
     </div>
 </div>
 
@@ -3049,8 +3049,11 @@ window.openShortsPlayer=(idx)=>{
 window.closeShortsPlayer=()=>{
     document.getElementById('shortsPlayer').classList.remove('open');
     let vid=document.querySelector('#spVideoWrap video');
-    if(vid){vid.pause();vid.src='';vid.remove();}
-    let musicEl=document.getElementById('spMusicAudio');if(musicEl){musicEl.pause();musicEl.removeAttribute('src');musicEl.load();}
+    if(vid){vid.pause();vid.removeAttribute('src');vid.load();vid.remove();}
+    let musicEl=document.getElementById('spMusicAudio');
+    if(musicEl){musicEl.pause();musicEl.removeAttribute('src');musicEl.load();musicEl.style.display='none';musicEl.currentTime=0;}
+    const progress=document.getElementById('spProgress');if(progress)progress.style.width='0%';
+    const bar=progress&&progress.parentElement;if(bar)bar.setAttribute('aria-valuenow','0');
 };
 function attachShortGestures(wrap, vid){
     let lastTap=0,tapTimer=null,startX=0,startY=0,startAt=0;
@@ -3127,7 +3130,7 @@ function renderShort(){
     document.getElementById('spOwnerPic').src=v.ownerPic||'https://i.pravatar.cc/100';
     document.getElementById('spTitle').innerText=v.title||'Untitled';
     document.getElementById('spOwnerAudio').innerText=v.musicName||v.owner||'User';
-    let musicEl=document.getElementById('spMusicAudio');if(musicEl){musicEl.pause();musicEl.removeAttribute('src');if(v.musicUrl){musicEl.src=v.musicUrl;musicEl.style.display='block';musicEl.load();}else{musicEl.style.display='none';}}
+    let musicEl=document.getElementById('spMusicAudio');if(musicEl){musicEl.pause();musicEl.removeAttribute('src');musicEl.currentTime=0;musicEl.muted=spMuted;if(v.musicUrl){musicEl.src=v.musicUrl;musicEl.style.display='block';musicEl.load();}else{musicEl.style.display='none';}}
     document.getElementById('spLikeCount').innerText=v.likes||0;
     document.getElementById('spCommentCount').innerText=commentCountCache[v.id]||0;
     document.getElementById('spMuteBtn').innerText=spMuted?'🔇':'🔊';
@@ -3150,7 +3153,13 @@ window.seekCurrentShortKey=(event)=>{if(!['ArrowLeft','ArrowRight','Home','End']
 window.retryCurrentShort=()=>{const vid=document.querySelector('#spVideoWrap video');if(!vid)return;const state=document.getElementById('spLoadState'),message=document.getElementById('spLoadMessage'),retry=document.getElementById('spRetryButton');if(state){state.hidden=false;state.classList.remove('failed');}if(message)message.textContent='Trying again…';if(retry)retry.hidden=true;try{vid.pause();vid.currentTime=0;vid.load();const p=vid.play();if(p&&p.catch)p.catch(()=>{if(state){state.hidden=false;state.classList.add('failed');}if(message)message.textContent='Tap again to start playback.';if(retry)retry.hidden=false;});}catch(e){if(state){state.hidden=false;state.classList.add('failed');}if(message)message.textContent='Playback is unavailable. Please try again.';if(retry)retry.hidden=false;}};
 window.nextShort=()=>{if(shortsList.length===0)return;shortIdx=(shortIdx+1)%shortsList.length;renderShort();countNativeAdContent();};
 window.prevShort=()=>{if(shortsList.length===0)return;shortIdx=(shortIdx-1+shortsList.length)%shortsList.length;renderShort();};
-window.toggleMute=()=>{spMuted=!spMuted;let vid=document.querySelector('#spVideoWrap video');if(vid)vid.muted=spMuted;document.getElementById('spMuteBtn').innerText=spMuted?'🔇':'🔊';};
+window.toggleMute=()=>{
+    spMuted=!spMuted;
+    let vid=document.querySelector('#spVideoWrap video');if(vid)vid.muted=spMuted;
+    let musicEl=document.getElementById('spMusicAudio');if(musicEl)musicEl.muted=spMuted;
+    const btn=document.getElementById('spMuteBtn');
+    if(btn){btn.innerText=spMuted?'🔇':'🔊';btn.setAttribute('aria-pressed',String(spMuted));btn.setAttribute('aria-label',spMuted?'Unmute Reel and creator audio':'Mute Reel and creator audio');}
+};
 window.likeCurrentShort=()=>{if(!shortsList[shortIdx])return;likeVideo(shortsList[shortIdx].id);};
 window.getCurrentShortId=()=>{return shortsList[shortIdx]?shortsList[shortIdx].id:null;};
 window.deleteCurrentShort=async()=>{
