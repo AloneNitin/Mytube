@@ -1,5 +1,6 @@
 package com.alonenitin.mytube.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +10,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -23,6 +27,72 @@ enum class KlyroDestination(val label: String, val glyph: String) {
     Create("Create", "+"),
     Reels("Reels", "▶"),
     Profile("Profile", "●")
+}
+
+/**
+ * Small back-stack holder for top-level native destinations.
+ * Re-selecting a destination brings it to the top instead of duplicating it.
+ */
+class KlyroNavigationState {
+    private val backStack = mutableStateListOf(KlyroDestination.Home)
+
+    val current: KlyroDestination
+        get() = backStack.last()
+
+    val canGoBack: Boolean
+        get() = backStack.size > 1
+
+    fun navigate(destination: KlyroDestination) {
+        if (current == destination) return
+        backStack.remove(destination)
+        backStack.add(destination)
+    }
+
+    fun back(): Boolean {
+        if (!canGoBack) return false
+        backStack.removeAt(backStack.lastIndex)
+        return true
+    }
+
+    fun returnHome() {
+        backStack.clear()
+        backStack.add(KlyroDestination.Home)
+    }
+}
+
+@Composable
+fun rememberKlyroNavigationState(): KlyroNavigationState =
+    remember { KlyroNavigationState() }
+
+/**
+ * Native Compose app shell. Screen content is supplied by the caller, allowing
+ * each destination to be migrated independently from the existing WebView UI.
+ */
+@Composable
+fun KlyroNativeScaffold(
+    navigationState: KlyroNavigationState,
+    modifier: Modifier = Modifier,
+    content: @Composable (KlyroDestination) -> Unit
+) {
+    BackHandler(enabled = navigationState.canGoBack) {
+        navigationState.back()
+    }
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            KlyroBottomNavigation(
+                selected = navigationState.current,
+                onSelect = navigationState::navigate
+            )
+        }
+    ) { innerPadding ->
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            content(navigationState.current)
+        }
+    }
 }
 
 /**
