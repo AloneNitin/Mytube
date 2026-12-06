@@ -1747,6 +1747,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
         <button onclick="toggleCurrentStoryArchive()" id="svArchiveBtn" title="Archive story" style="color:#fff;font-size:18px;display:none;">📦</button>
         <button onclick="toggleCurrentStoryHighlight()" id="svHighlightBtn" title="Add to Highlights" style="color:#fff;font-size:18px;display:none;">☆</button>
         <button onclick="deleteCurrentStory()" id="svDeleteBtn" style="color:#ff4444; font-size:18px; display:none;">🗑️</button>
+        <button onclick="openCurrentStoryViews()" id="svViewsBtn" title="See Story viewers" style="color:#fff;font-size:13px;display:none;padding:6px 9px;border:1px solid rgba(255,255,255,.45);border-radius:18px;">👁 <span id="svViewsCount">0</span></button>
         <button onclick="closeStoryViewer()" style="color:#fff; margin-left:10px;"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
     </div>
     <div id="storyViewerContent" style="flex:1; display:flex; align-items:center; justify-content:center; padding:10px; z-index:10;"></div>
@@ -1755,6 +1756,15 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
     <div style="padding:10px 14px 20px; display:flex; gap:10px; z-index:20;">
         <input type="text" id="svReplyInput" placeholder="Send message..." style="flex:1; border:1px solid #555; background:rgba(0,0,0,0.5); color:#fff; padding:12px 16px; border-radius:24px; outline:none;">
         <button onclick="sendStoryReply()" style="color:#0095f6; font-weight:600; font-size:16px;">Send</button>
+    </div>
+    <div id="svViewsPanel" style="display:none;position:absolute;inset:0;z-index:40;background:#f7f8fc;color:#111;flex-direction:column;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;background:#fff;border-bottom:1px solid #e5e7eb;">
+            <div><b style="font-size:17px;">Story viewers</b><div id="svViewsSubtitle" style="font-size:12px;color:#777;margin-top:3px;">People who viewed this Story</div></div>
+            <button onclick="closeCurrentStoryViews()" aria-label="Close viewers" style="font-size:25px;padding:2px 8px;">×</button>
+        </div>
+        <div id="svViewsList" style="overflow-y:auto;padding:8px 14px 24px;flex:1;">
+            <p style="text-align:center;color:#777;padding:28px 8px;">Loading viewers…</p>
+        </div>
     </div>
 </div>
 
@@ -3458,6 +3468,15 @@ function renderStoryViewer(){
     }
     if(st.caption){content.insertAdjacentHTML('beforeend',`<div class="sv-caption" style="position:absolute;left:16px;right:16px;bottom:24px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.48);color:#fff;font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere">${esc(st.caption)}</div>`);}
     document.getElementById('svDeleteBtn').style.display=(currentUser && st.ownerUid===currentUser.uid)?'block':'none';
+    const viewsBtn=document.getElementById('svViewsBtn');
+    if(viewsBtn){
+        const ownsStory=!!(currentUser&&st.ownerUid===currentUser.uid);
+        viewsBtn.style.display=ownsStory?'inline-flex':'none';
+        const countLabel=document.getElementById('svViewsCount');
+        if(countLabel)countLabel.innerText=String(Number(st.viewCount)||0);
+    }
+    const viewsPanel=document.getElementById('svViewsPanel');
+    if(viewsPanel)viewsPanel.style.display='none';
     const ab=document.getElementById('svArchiveBtn');if(ab){ab.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';ab.innerText=st.archived===true?'↩️':'📦';ab.title=st.archived===true?'Restore story':'Archive story';}
     const hb=document.getElementById('svHighlightBtn');if(hb){hb.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';hb.innerText=st.highlighted===true?'★':'☆';hb.title=st.highlighted===true?'Remove from Highlights':'Add to Highlights';}
     if(storyTimer)clearTimeout(storyTimer);
@@ -3493,6 +3512,51 @@ window.closeStoryViewer=()=>{
     if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}
     let vid=document.getElementById('svVideo');
     if(vid){vid.pause();vid.removeAttribute('src');vid.load();vid.remove();}
+};
+window.closeCurrentStoryViews=()=>{
+    const panel=document.getElementById('svViewsPanel');
+    if(panel)panel.style.display='none';
+};
+window.openCurrentStoryViews=async()=>{
+    const group=storyGroups[currentGroupIdx];
+    const story=group&&group.stories[currentStoryIdx];
+    if(!currentUser||!story||story.ownerUid!==currentUser.uid)return;
+    if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}
+    const panel=document.getElementById('svViewsPanel');
+    const list=document.getElementById('svViewsList');
+    const subtitle=document.getElementById('svViewsSubtitle');
+    if(!panel||!list)return;
+    panel.style.display='flex';
+    list.innerHTML='<p style="text-align:center;color:#777;padding:28px 8px;">Loading viewers…</p>';
+    try{
+        const snapshot=await getDocs(collection(db,'stories',story.id,'views'));
+        const viewers=snapshot.docs.map(d=>({id:d.id,...d.data()}))
+            .sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
+        const count=viewers.length;
+        const countLabel=document.getElementById('svViewsCount');
+        if(countLabel)countLabel.innerText=String(count);
+        if(subtitle)subtitle.innerText=count+' '+(count===1?'view':'views');
+        story.viewCount=count;
+        if(!viewers.length){
+            list.innerHTML='<div style="text-align:center;padding:42px 14px;color:#777;"><div style="font-size:32px;margin-bottom:10px;">👀</div><b style="color:#222;">No viewers yet</b><p style="font-size:13px;margin-top:6px;">Viewer names will appear here after people watch your Story.</p></div>';
+            return;
+        }
+        list.innerHTML=viewers.map(view=>{
+            const user=allUsers.find(item=>item.uid===view.viewerUid)||{};
+            const name=esc(user.name||user.username||'Klyro user');
+            const handle=user.username?'@'+esc(user.username):'';
+            const pic=esc(user.pic||'https://i.pravatar.cc/100');
+            const viewedAt=Number(view.created)>0?new Date(Number(view.created)).toLocaleString():'Viewed';
+            return '<div style="display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #e8eaf0;">'+
+                '<img src="'+pic+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;background:#e5e7eb;">'+
+                '<div style="min-width:0;flex:1;"><b style="display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+name+'</b>'+
+                (handle?'<small style="display:block;color:#777;margin-top:2px;">'+handle+'</small>':'')+
+                '</div><small style="color:#888;font-size:11px;text-align:right;">'+esc(viewedAt)+'</small></div>';
+        }).join('');
+    }catch(error){
+        console.warn('Could not load Story viewers',error?.code||error?.message||error);
+        list.innerHTML='<div style="text-align:center;padding:34px 12px;color:#b42318;"><b>Could not load viewers</b><p style="font-size:12px;color:#777;margin-top:6px;">Check your connection and Firestore permissions, then try again.</p><button onclick="openCurrentStoryViews()" style="margin-top:10px;padding:9px 16px;border-radius:18px;background:#111;color:#fff;">Retry</button></div>';
+    }
 };
 window.toggleStoryMute=()=>{
     storyMuted=!storyMuted;
