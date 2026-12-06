@@ -5694,7 +5694,7 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
  <div class="klyro-camera-stage">
   <video id="studioVideo" autoplay muted playsinline></video>
   <div id="klyroCameraGrid" class="klyro-camera-grid" aria-hidden="true"><i></i><i></i></div>
-  <div class="klyro-camera-stage-actions"><button type="button" onclick="toggleKlyroCameraGrid()" id="klyroCameraGridButton">▦ Grid</button><button type="button" onclick="setKlyroCameraMode('story')">Story</button><button type="button" onclick="setKlyroCameraMode('reel')">Reel</button></div>
+  <div class="klyro-camera-stage-actions"><button type="button" onclick="toggleKlyroCameraGrid()" id="klyroCameraGridButton">▦ Grid</button><button type="button" onclick="setKlyroCameraMode('photo')">Photo</button><button type="button" onclick="setKlyroCameraMode('story')">Story</button><button type="button" onclick="setKlyroCameraMode('reel')">Reel</button></div>
   <div id="cameraRecordTimer" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);background:#e11d48;padding:6px 12px;border-radius:20px;display:none;font-size:12px">● REC</div>
  </div>
  <div style="padding:14px;background:#111">
@@ -6477,5 +6477,18 @@ window.toggleKlyroEditorFullscreen=function(kind){
  document.body.style.overflow=expanded?'hidden':'';
  if(expanded)panel.scrollTop=0;
 };
+window.klyroCloseExpandedEditor=function(){
+ const panel=document.querySelector('.klyro-editor-fullscreen');
+ if(!panel)return false;
+ panel.classList.remove('klyro-editor-fullscreen');
+ const button=panel.querySelector('.klyro-editor-heading button');
+ if(button){button.textContent='⛶ Full screen';button.setAttribute('aria-expanded','false');}
+ document.body.style.overflow='';
+ return true;
+};
+document.addEventListener('keydown',function(event){
+ if(event.key!=='Escape')return;
+ if(window.klyroCloseExpandedEditor())event.stopPropagation();
+},true);
 </script></body>
 </html>
