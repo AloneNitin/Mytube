@@ -544,3 +544,102 @@ describe("Release-blocking privacy tests — activate after secure schema migrat
   it.skip("accepts follow requests only through a validated trusted operation");
   it.skip("validates voice message duration and all message type payloads");
 });
+
+
+describe("Klyro app payload compatibility", () => {
+  it("allows a creator to publish a text post with caption metadata", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "videos"), {
+      title: "Hello Klyro", caption: "", mentions: "", hashtags: "",
+      url: "", mediaKind: "text", thumb: "", type: "post",
+      category: "General", owner: "Alice", ownerUid: "alice",
+      ownerPic: "", likes: 0, views: 0, created: Date.now()
+    }));
+  });
+
+  it("allows a creator to publish a poll post", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "videos"), {
+      title: "Choose one", caption: "", url: "", thumb: "",
+      mediaKind: "text", type: "post", category: "General",
+      owner: "Alice", ownerUid: "alice", ownerPic: "",
+      likes: 0, views: 0, created: Date.now(),
+      poll: { options: ["A", "B"], votes: [] }
+    }));
+  });
+
+  it("allows a creator to publish a repost with source attribution", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "videos"), {
+      title: "Original", caption: "", mentions: "", hashtags: "",
+      url: "https://cdn.example/video.mp4", thumb: "",
+      mediaKind: "video", type: "short", category: "General",
+      owner: "Alice", ownerUid: "alice", ownerPic: "",
+      likes: 0, views: 0, created: Date.now(),
+      repostOf: "source123", repostOwner: "Bob", repostOwnerUid: "bob"
+    }));
+  });
+
+  it("rejects a poll with fewer than two options", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "videos"), {
+      title: "Bad poll", url: "", mediaKind: "text", type: "post",
+      owner: "Alice", ownerUid: "alice", ownerPic: "",
+      created: Date.now(), poll: { options: ["Only one"], votes: [] }
+    }));
+  });
+
+  it("allows a creator to publish a reply comment", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "comments"), {
+      videoId: "post1", authorUid: "alice", name: "Alice",
+      text: "A reply", created: Date.now(), parentId: "comment1"
+    }));
+  });
+
+  it("allows a user to update supported public profile links", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/aliceDoc"), {
+        uid: "alice", name: "Alice", coins: 1,
+        isAdmin: false, isBlocked: false, verified: false
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(updateDoc(doc(db, "users/aliceDoc"), {
+      website: "https://example.com", instagram: "@alice",
+      publicEmail: "", publicPhone: ""
+    }));
+  });
+
+  it("allows a user to store private contact fields in their own private profile", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(db, "private_profiles/alice"), {
+      uid: "alice", contactEmail: "alice@example.com",
+      contactPhone: "", dob: "1995-01-01", updatedAt: Date.now()
+    }));
+  });
+
+  it("denies another user from reading a private profile", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "private_profiles/alice"), {
+        uid: "alice", contactEmail: "alice@example.com", updatedAt: Date.now()
+      });
+    });
+    const mallory = testEnv.authenticatedContext("mallory").firestore();
+    await assertFails(getDoc(doc(mallory, "private_profiles/alice")));
+  });
+
+  it("allows a user to submit a report only under their own reporter UID", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "reports"), {
+      targetType: "comment", targetId: "comment1", targetOwnerUid: "bob",
+      postId: "post1", reporterUid: "alice", reporterName: "Alice",
+      reason: "Spam", status: "open", createdAt: Date.now()
+    }));
+    await assertFails(addDoc(collection(db, "reports"), {
+      targetType: "comment", targetId: "comment2",
+      reporterUid: "mallory", reporterName: "Mallory",
+      reason: "Spam", status: "open", createdAt: Date.now()
+    }));
+  });
+});
