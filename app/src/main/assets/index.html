@@ -4185,7 +4185,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         else $('dmChatSearchInput').focus();
     }
     function searchChat(value){chatSearchTerm=(value||'').trim().toLowerCase();renderChat();}
-    function stopChat(){chatUnsubs.forEach(u=>u());chatUnsubs=[];clearInterval(statusTimer);peer=null;peerData=null;replyTo=null;curMsgs=[];chatSearchOpen=false;chatSearchTerm='';if($('dmChatSearchBar'))$('dmChatSearchBar').style.display='none';if($('dmChatSearchInput'))$('dmChatSearchInput').value='';}
+    function stopChat(){if(typeof voiceRecorder!=='undefined'&&voiceRecorder){voiceCancelled=true;if(voiceRecorder.state==='recording')try{voiceRecorder.stop();}catch(e){}if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());}chatUnsubs.forEach(u=>u());chatUnsubs=[];clearInterval(statusTimer);peer=null;peerData=null;replyTo=null;curMsgs=[];chatSearchOpen=false;chatSearchTerm='';if($('dmChatSearchBar'))$('dmChatSearchBar').style.display='none';if($('dmChatSearchInput'))$('dmChatSearchInput').value='';}
     const CHAT_THEME_PALETTES={default:{bg:'#fff',mine:'#dff2ff',other:'#f0f0f0'},ocean:{bg:'#edf7ff',mine:'#087ea4',other:'#d5edf5'},sunset:{bg:'#fff4ed',mine:'#e87545',other:'#ffe0cf'},forest:{bg:'#eff8f0',mine:'#39845a',other:'#dcecdf'},lavender:{bg:'#f6f1ff',mine:'#8660c5',other:'#e9defa'}};
     window.setChatTheme=(theme)=>{if(!CHAT_THEME_PALETTES[theme])return;const uid=peer||'default';try{localStorage.setItem('klyro_chat_theme_'+uid,theme);}catch(e){}applyChatTheme(theme);};
     function applyChatTheme(theme){const p=CHAT_THEME_PALETTES[theme]||CHAT_THEME_PALETTES.default;const box=document.getElementById('msgChatMessages');if(box){box.style.background=p.bg;box.querySelectorAll('.msg-me .msg-bubble').forEach(e=>{e.style.background=p.mine;e.style.color=theme==='ocean'||theme==='sunset'||theme==='forest'||theme==='lavender'?'#fff':'';});box.querySelectorAll('.msg-other .msg-bubble').forEach(e=>{e.style.background=p.other;e.style.color='#222';});}const sel=document.getElementById('chatThemeSetting');if(sel)sel.value=theme;}
@@ -4281,14 +4281,17 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         catch(e){toast('Send fail: '+e.message);inp.value=t;}
         finally{sendInProgress=false;}
     }
-    let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceBusy=false,voiceLimitTimer=null;
+    let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceStartedAt=0,voiceBusy=false,voiceLimitTimer=null,voiceTarget=null,voiceCancelled=false;
     async function toggleVoiceNote(){
         if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();return;}
         if(voiceBusy)return;
         if(!peer)return toast('Pehle chat open karo');
+        const targetUid=peer;
         if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')return toast('Voice recording is not supported on this device');
         try{
             voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
+            if(peer!==targetUid){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;return;}
+            voiceTarget=targetUid;voiceCancelled=false;
             let mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
             voiceRecorder=new MediaRecorder(voiceStream,mime?{mimeType:mime}:undefined);
             voiceChunks=[];voiceStartedAt=Date.now();
@@ -4296,9 +4299,12 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
             voiceRecorder.onstop=async()=>{
                 if(voiceLimitTimer){clearTimeout(voiceLimitTimer);voiceLimitTimer=null;}
                 const stream=voiceStream;voiceStream=null;if(stream)stream.getTracks().forEach(t=>t.stop());
+                const cancelled=voiceCancelled,target=voiceTarget;voiceCancelled=false;voiceTarget=null;
                 const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'});
                 const seconds=Math.max(1,Math.round((Date.now()-voiceStartedAt)/1000));
                 voiceRecorder=null;voiceChunks=[];
+                if(cancelled)return;
+                if(!target||peer!==target){toast('Voice recording cancelled because the chat changed.');return;}
                 if(blob.size<1000){toast('Voice message too short');return;}
                 voiceBusy=true;toast('Sending voice message…');
                 try{
@@ -4307,7 +4313,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
                     const fd=new FormData();fd.append('file',file);fd.append('upload_preset',UPLOAD_PRESET);
                     const res=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`,{method:'POST',body:fd});
                     const data=await res.json();if(!data.secure_url)throw new Error(data.error?.message||'Audio upload failed');
-                    await push(peer,{type:'voice',text:data.secure_url,duration:seconds});
+                    await push(target,{type:'voice',text:data.secure_url,duration:seconds});
                     toast('Voice message sent 🎙️');
                 }catch(err){toast('Voice message failed: '+err.message);}
                 finally{voiceBusy=false;}
@@ -4315,7 +4321,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
             voiceRecorder.start();
             voiceLimitTimer=setTimeout(()=>{if(voiceRecorder&&voiceRecorder.state==='recording'){toast('5-minute voice limit reached. Sending your recording…');voiceRecorder.stop();}},300000);
             toast('Recording… tap 🎙️ again to send (max 5 minutes)');
-        }catch(err){if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;toast('Microphone unavailable: '+err.message);}
+        }catch(err){if(voiceStream)voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;voiceTarget=null;voiceCancelled=false;toast('Microphone unavailable: '+err.message);}
     }
     async function sendImage(inp){
         let f=inp.files&&inp.files[0];inp.value='';if(!f||!peer)return;
