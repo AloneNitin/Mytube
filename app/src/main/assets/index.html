@@ -4610,7 +4610,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(m.type==='voice')return `<div class="msg-bubble voice-bubble" data-id="${esc(m.id)}"><div class="voice-head">🎙️ Voice message</div><audio controls preload="metadata" src="${esc(m.text)}"></audio></div>`;
         if(m.type==='image')return `<div class="msg-bubble img" data-id="${esc(m.id)}"><img src="${esc(m.text)}" loading="lazy"></div>`;
         if(m.type==='video_share'){let s=m.share||{};let v=allVideos.find(x=>x.id===s.id)||s;let th=getThumb(v)||s.thumb||'';return `<div class="msg-bubble" data-id="${esc(m.id)}" style="padding:0;background:transparent!important"><div class="msg-share" style="margin:0" data-openvid="${esc(s.id||'')}"><div class="th" style="${th?`background-image:url('${esc(th)}')`:''}">${th?'':'▶️'}</div><div class="tt"><b>${esc(v.owner||'')}</b><br>${esc((v.title||'Video').slice(0,60))}</div></div></div>`;}
-        if(m.type==='story_reply'){let s=m.share||{};return `<div class="msg-bubble" data-id="${esc(m.id)}">${q}<div style="font-size:11px;opacity:.8;margin-bottom:4px">↩️ ${m.from===ME()?'You replied to their story':'Replied to your story'}</div>${s.url&&s.type!=='video'?`<img src="${esc(s.url)}" style="width:70px;height:110px;object-fit:cover;border-radius:10px;display:block;margin-bottom:5px">`:''}${linkify(m.text)}</div>`;}
+        if(m.type==='story_reply'){let s=m.share||{};let preview=s.thumbnail||((s.url&&s.type!=='video')?s.url:'');return `<div class="msg-bubble" data-id="${esc(m.id)}">${q}<div style="font-size:11px;opacity:.8;margin-bottom:5px">↩️ ${m.from===ME()?'You replied to their story':'Replied to your story'}</div><div style="display:flex;align-items:center;gap:9px;padding:7px;margin-bottom:7px;border-radius:10px;background:rgba(127,127,127,.12);max-width:220px;">${preview?`<img src="${esc(preview)}" alt="Story preview" style="width:42px;height:56px;object-fit:cover;border-radius:6px;flex-shrink:0">`:`<span style="width:42px;height:56px;display:grid;place-items:center;border-radius:6px;background:rgba(127,127,127,.18);flex-shrink:0">${s.type==='video'?'▶️':'📷'}</span>`}<span style="font-size:11px;line-height:1.35;min-width:0;"> <b style="display:block;">${s.type==='video'?'Video Story':'Photo Story'}</b>${esc((s.caption||'').slice(0,90)||'Story shared in reply')}</span></div>${linkify(m.text)}</div>`;}
         return `<div class="msg-bubble" data-id="${esc(m.id)}">${q}${linkify(m.text)}</div>`;
     }
     function renderChat(){
@@ -5008,7 +5008,7 @@ function autoHideCallUI(){
         let g=storyGroups[currentGroupIdx];if(!g||!g.ownerUid)return;
         if(g.ownerUid===currentUser.uid)return toast('Apni story te reply nahi!');
         let st=g.stories[currentStoryIdx]||{};
-        try{await push(g.ownerUid,{type:'story_reply',text:t,share:{url:st.url||'',type:st.type||'image'}});inp.value='';toast('Reply bhej ditta! 📩');}
+        try{await push(g.ownerUid,{type:'story_reply',text:t,share:{storyId:st.id||'',url:st.url||'',type:st.type||'image',caption:(st.caption||'').slice(0,500),thumbnail:st.thumbnail||st.thumb||'',created:st.created||0}});inp.value='';toast('Reply bhej ditta! 📩');}
         catch(e){toast('Error: '+e.message);}
     };
     console.log('✅ Instagram-style DM system loaded');
