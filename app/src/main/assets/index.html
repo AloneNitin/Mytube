@@ -6903,5 +6903,34 @@ button.primary,button.primary-btn,.primary-button,.btn-primary,.auth-btn{box-sha
 #klyroPrivateVaultPage .klyro-vault-primary{min-height:46px;border-radius:13px!important;background:linear-gradient(120deg,#7968f5,#5d55c9)!important;color:#fff!important;font-weight:850}
 @media(max-width:420px){#coinPage{padding-left:11px!important;padding-right:11px!important}#statusMakerPage>div:nth-child(2){padding:10px!important}#klyroBusinessStudio>div:nth-child(2){padding:12px!important}#klyroQrCard{padding:18px!important}}
 </style>
+<style id="klyro-web-desktop-layout-pass">
+@media(min-width:900px){
+ body{padding-bottom:100px}
+ body>header{position:sticky;top:0;z-index:90;padding:12px max(24px,calc((100vw - 1180px)/2))!important;background:rgba(10,13,23,.94)!important;border-bottom:1px solid rgba(255,255,255,.09)!important;backdrop-filter:blur(20px)}
+ body>header>div{max-width:1180px;margin:0 auto}
+ body>header .logo{font-size:25px;letter-spacing:-1.2px}
+ body>header .header-icons{gap:12px}
+ body>header .header-icons button{width:42px;height:42px;border:1px solid var(--klyro-line,rgba(255,255,255,.1))!important;border-radius:13px!important;background:var(--klyro-surface,rgba(255,255,255,.06))!important}
+ body>header .search-bar{max-width:720px;margin:12px auto 0}
+ #klyroSearchTools,#klyroWebSearchPanel{max-width:760px;margin-left:auto!important;margin-right:auto!important}
+ .feed-container#mainFeed{width:min(100% - 40px,680px)!important;max-width:680px!important;margin:24px auto 110px!important}
+ #mainFeed .main-tabs{position:sticky;top:72px;z-index:12;border:1px solid var(--klyro-line)!important;border-radius:15px!important;background:rgba(16,20,33,.94)!important;backdrop-filter:blur(16px)}
+ #mainFeed .stories-wrap{border:1px solid var(--klyro-line)!important;border-radius:18px!important;background:var(--klyro-surface)!important;margin:14px 0!important}
+ #mainFeed #klyroTweetComposer{margin:16px 0!important;border:1px solid var(--klyro-line)!important;border-radius:18px!important}
+ #postsContainer>.post-card,#postsContainer>.post{margin:16px 0!important;border:1px solid var(--klyro-line)!important;border-radius:19px!important;overflow:hidden;background:var(--klyro-surface)!important;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+ .bottom-nav{position:fixed!important;left:50%!important;right:auto!important;bottom:18px!important;transform:translateX(-50%)!important;width:min(560px,calc(100vw - 48px))!important;height:66px!important;padding:7px 14px!important;border:1px solid rgba(255,255,255,.13)!important;border-radius:22px!important;background:rgba(14,18,30,.94)!important;box-shadow:0 16px 55px rgba(0,0,0,.35)!important;backdrop-filter:blur(22px)!important;z-index:120!important}
+ .bottom-nav .nav-item{min-width:48px;min-height:48px;border-radius:15px!important}
+ #profilePage{inset:22px max(20px,calc((100vw - 1120px)/2)) 22px!important;border:1px solid var(--klyro-line)!important;border-radius:24px!important;box-shadow:0 28px 90px rgba(0,0,0,.5)!important}
+ #profilePage .profile-header{position:sticky;top:0;z-index:10;border-radius:24px 24px 0 0;background:rgba(15,19,31,.96)!important;backdrop-filter:blur(16px)}
+ #profilePage .profile-info-insta,#profilePage #profileHighlights,#profilePage #profilePosts{max-width:900px;margin-left:auto!important;margin-right:auto!important}
+ #msgPage{inset:18px max(18px,calc((100vw - 1120px)/2))!important;border:1px solid var(--klyro-line)!important;border-radius:24px!important;box-shadow:0 28px 90px rgba(0,0,0,.5)!important}
+ #msgPage #msgListView{border-radius:24px;overflow:hidden}
+ #cameraStudio{max-width:920px!important;max-height:calc(100dvh - 36px)!important;inset:18px!important;margin:auto!important;border:1px solid rgba(255,255,255,.15)!important;border-radius:24px!important;overflow:hidden!important;box-shadow:0 28px 90px rgba(0,0,0,.6)!important}
+ #notifSheet .sheet-content{max-width:620px;margin-left:auto;margin-right:auto}
+ .sheet-panel,.bottom-sheet{max-width:760px!important;margin-left:auto!important;margin-right:auto!important;border:1px solid var(--klyro-line)!important;border-radius:24px 24px 0 0!important}
+}
+@media(min-width:1400px){.feed-container#mainFeed{width:700px!important;max-width:700px!important}#postsContainer>.post-card,#postsContainer>.post{margin:19px 0!important}}
+@media(min-width:900px) and (prefers-reduced-motion:no-preference){.bottom-nav{transition:transform .22s ease,box-shadow .22s ease}.bottom-nav:hover{transform:translateX(-50%) translateY(-3px)!important;box-shadow:0 20px 65px rgba(0,0,0,.42)!important}}
+</style>
 </body>
 </html>
