@@ -161,6 +161,57 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("blocks non-followers from reading a public-labelled story owned by a private account", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice", isPrivate: true
+      });
+      await setDoc(doc(db, "stories/private_public_story"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "public"
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bobDb, "stories/private_public_story")));
+  });
+
+  it("allows an accepted follower to read a public-labelled story from a private account", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice", isPrivate: true
+      });
+      await setDoc(doc(db, "follows/bob_alice"), {
+        follower: "bob", following: "alice", created: Date.now()
+      });
+      await setDoc(doc(db, "stories/private_public_story"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "public"
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(getDoc(doc(bobDb, "stories/private_public_story")));
+  });
+
+  it("requires private-account followers as well as close-friends membership", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice", isPrivate: true
+      });
+      await setDoc(doc(db, "stories/private_close_story"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "closeFriends", closeFriendsUids: ["bob"]
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bobDb, "stories/private_close_story")));
+  });
+
   it("allows a story marked followers-only", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(addDoc(collection(aliceDb, "stories"), {
