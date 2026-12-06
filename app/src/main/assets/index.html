@@ -5739,5 +5739,53 @@ body.dark #msgChatView .msg-input-bar .send-btn{background:#253354;color:#a9c3ff
 @media(prefers-reduced-motion:reduce){#msgListContainer .msg-user{transition:none!important}}
 </style>
 
+
+<style id="klyro-settings-privacy-polish">
+/* Settings and account preference visual system */
+#settingsSheet{background:var(--klyro-surface,#fff)!important;color:var(--klyro-ink,#172033);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#settingsSheet .sheet-header{position:sticky;top:0;z-index:5;min-height:58px;padding:14px 17px!important;background:var(--klyro-glass,rgba(255,255,255,.96))!important;color:var(--klyro-ink)!important;border-bottom:1px solid var(--klyro-line)!important;backdrop-filter:blur(16px);font-size:17px;font-weight:850;letter-spacing:-.3px}
+#settingsSheet .sheet-close{width:34px;height:34px;border-radius:11px;background:var(--klyro-soft);display:grid;place-items:center;color:var(--klyro-ink);font-size:17px}
+#settingsSheet .sheet-content{padding:8px 12px 26px!important;background:var(--klyro-surface)!important}
+#settingsSheet .settings-section-title{padding:19px 7px 8px!important;color:var(--klyro-muted)!important;font-size:10px!important;font-weight:850!important;letter-spacing:1px;text-transform:uppercase}
+#settingsSheet .settings-row{min-height:54px;padding:10px 11px!important;margin:2px 0;border:1px solid transparent!important;border-radius:13px;gap:11px!important;color:var(--klyro-ink);font-size:13px!important;font-weight:650;transition:background .15s,border-color .15s}
+#settingsSheet .settings-row:active{background:var(--klyro-soft);border-color:var(--klyro-line)!important}
+#settingsSheet .settings-row .ico{width:34px!important;height:34px;border-radius:11px;background:var(--klyro-soft);display:grid;place-items:center;font-size:17px!important;flex-shrink:0}
+#settingsSheet .settings-label{flex:1;min-width:0}
+#settingsSheet .settings-chevron{color:var(--klyro-muted);font-size:21px;font-weight:400}
+#settingsSheet .settings-row select{max-width:132px!important;min-height:36px;padding:7px 9px!important;border:1px solid var(--klyro-line)!important;border-radius:10px!important;background:var(--klyro-soft)!important;color:var(--klyro-ink)!important;font-size:12px;font-weight:650}
+#settingsSheet .settings-row input,#settingsSheet .settings-row select{accent-color:#6d5dfc}
+#settingsSheet .language-note{padding:4px 9px 12px!important;color:var(--klyro-muted)!important;font-size:11px!important;line-height:1.5}
+#settingsSheet #klyroDataSaverPanel,#settingsSheet #klyroInterestControls{background:var(--klyro-soft)!important;border-color:var(--klyro-line)!important;border-radius:14px!important;color:var(--klyro-ink)}
+#settingsSheet #klyroDataSaverPanel p,#settingsSheet #klyroInterestControls p{color:var(--klyro-muted)!important;line-height:1.5}
+#settingsSheet .logout-setting .ico{background:rgba(56,130,246,.10);color:#397be8}
+#settingsSheet .danger-setting{color:#d94355!important}
+#settingsSheet .danger-setting .ico{background:rgba(217,67,85,.10)}
+#editProfileSheet{background:var(--klyro-surface,#fff)!important;color:var(--klyro-ink);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#editProfileSheet>div:first-child{position:sticky;top:0;z-index:4;background:var(--klyro-glass,rgba(255,255,255,.96))!important;border-bottom-color:var(--klyro-line)!important;color:var(--klyro-ink);backdrop-filter:blur(16px);min-height:56px}
+#editProfileSheet .sheet-content{background:var(--klyro-surface)!important}
+#editProfileSheet .sheet-content>label{display:block;color:var(--klyro-muted)!important;font-size:11px!important;font-weight:800!important;letter-spacing:.25px}
+#editProfileSheet input:not([type=checkbox]):not([type=file]),#editProfileSheet textarea{background:var(--klyro-soft)!important;color:var(--klyro-ink)!important;border:1px solid var(--klyro-line)!important;border-radius:12px!important;min-height:43px;padding:11px 13px!important;font-size:13px!important}
+#editProfileSheet input:focus,#editProfileSheet textarea:focus{outline:2px solid rgba(109,93,252,.2);border-color:#8174f5!important}
+#editProfileSheet details{background:var(--klyro-soft)!important;border-color:var(--klyro-line)!important;border-radius:14px!important;color:var(--klyro-ink)}
+#editProfileSheet details summary{padding:2px 0 7px;font-size:13px!important}
+#editProfileSheet details p{line-height:1.5}
+#editProfileSheet details label{display:block;margin:11px 0 5px;color:var(--klyro-muted);font-size:11px;font-weight:750}
+#editProfileSheet button[onclick="saveProfile()"]{min-height:46px;border-radius:13px!important;background:linear-gradient(110deg,#6259e8,#9a55cf)!important;box-shadow:0 8px 18px rgba(98,89,232,.2);font-size:13px!important;font-weight:800!important}
+body.dark #settingsSheet,body.dark #settingsSheet .sheet-content,body.dark #editProfileSheet,body.dark #editProfileSheet .sheet-content{background:#12151e!important;color:#f4f5fa!important}
+body.dark #settingsSheet .sheet-header,body.dark #editProfileSheet>div:first-child{background:rgba(20,23,32,.97)!important;color:#f4f5fa!important;border-color:#303748!important}
+body.dark #settingsSheet .settings-row{color:#f4f5fa}
+body.dark #settingsSheet .settings-row .ico,body.dark #settingsSheet .sheet-close{background:#252b3a;color:#f4f5fa}
+body.dark #settingsSheet .settings-row select,body.dark #editProfileSheet input:not([type=checkbox]):not([type=file]),body.dark #editProfileSheet textarea{background:#202638!important;color:#f4f5fa!important;border-color:#343d50!important}
+body.dark #editProfileSheet details,body.dark #settingsSheet #klyroDataSaverPanel,body.dark #settingsSheet #klyroInterestControls{background:#1b2230!important;border-color:#343d50!important;color:#f4f5fa}
+@media(max-width:380px){
+ #settingsSheet .sheet-content{padding-left:8px!important;padding-right:8px!important}
+ #settingsSheet .settings-row{min-height:51px;padding:8px!important;gap:8px!important}
+ #settingsSheet .settings-row .ico{width:31px!important;height:31px}
+ #settingsSheet .settings-row select{max-width:112px!important;font-size:11px}
+ #editProfileSheet .sheet-content{padding-left:13px!important;padding-right:13px!important}
+}
+@media(prefers-reduced-motion:reduce){#settingsSheet .settings-row{transition:none!important}}
+</style>
+
 </body>
 </html>
