@@ -163,15 +163,33 @@ service cloud.firestore {
       allow read: if true;
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasAll([
+          'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created'
+        ])
         && request.resource.data.keys().hasOnly([
           'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created',
-          'archived', 'highlighted', 'title'
-        ]);
+          'archived', 'highlighted', 'title', 'caption',
+          'visibility', 'closeFriendsUids'
+        ])
+        && request.resource.data.url is string
+        && request.resource.data.type in ['image', 'video']
+        && request.resource.data.owner is string
+        && request.resource.data.ownerPic is string
+        && request.resource.data.created is number
+        && (!('caption' in request.resource.data)
+          || (request.resource.data.caption is string
+            && request.resource.data.caption.size() <= 300))
+        && (!('visibility' in request.resource.data)
+          || request.resource.data.visibility in ['public', 'closeFriends'])
+        && (!('closeFriendsUids' in request.resource.data)
+          || (request.resource.data.closeFriendsUids is list
+            && request.resource.data.closeFriendsUids.size() <= 200));
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'url', 'type', 'owner', 'ownerPic', 'archived', 'highlighted', 'title'
+          'url', 'type', 'owner', 'ownerPic', 'archived', 'highlighted',
+          'title', 'caption', 'visibility', 'closeFriendsUids'
         ]);
       allow delete: if signedIn() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
