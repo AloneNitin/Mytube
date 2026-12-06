@@ -351,6 +351,25 @@ service cloud.firestore {
         ]);
       allow delete: if signedIn() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
+
+      // One immutable view receipt per authenticated viewer and Story.
+      match /views/{viewerUid} {
+        function parentStory() {
+          return get(/databases/$(database)/documents/stories/$(storyId)).data;
+        }
+        allow read: if signedIn()
+          && canReadAudience(parentStory())
+          && (request.auth.uid == viewerUid
+            || parentStory().ownerUid == request.auth.uid);
+        allow create: if signedIn()
+          && request.auth.uid == viewerUid
+          && viewerUid != parentStory().ownerUid
+          && canReadAudience(parentStory())
+          && request.resource.data.keys().hasOnly(['viewerUid', 'created'])
+          && request.resource.data.viewerUid == request.auth.uid
+          && request.resource.data.created is number;
+        allow update, delete: if false;
+      }
     }
 
     // Legacy collections are denied until their schemas and access patterns
