@@ -135,6 +135,15 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("allows a story marked followers-only", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(aliceDb, "stories"), {
+      url: "https://cdn.example/story.jpg", type: "image",
+      owner: "Alice", ownerUid: "alice", ownerPic: "",
+      created: Date.now(), visibility: "followers", closeFriendsUids: []
+    }));
+  });
+
   it("denies a story with an unsupported audience value", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertFails(
