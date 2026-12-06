@@ -3317,6 +3317,20 @@ window.toggleStoryMute=()=>{
     document.getElementById('svMuteBtn').innerText=storyMuted?'🔇':'🔊';
     let vid=document.getElementById('svVideo');if(vid)vid.muted=storyMuted;
 };
+document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){
+        if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}
+        return;
+    }
+    const viewer=document.getElementById('storyViewer');
+    if(viewer&&viewer.classList.contains('open')&&!document.getElementById('svVideo')&&!storyTimer){
+        const token=window.__klyroStoryRenderToken;
+        storyTimer=setTimeout(()=>{
+            storyTimer=null;
+            if(token===window.__klyroStoryRenderToken&&viewer.classList.contains('open'))nextStory();
+        },5000);
+    }
+});
 window.toggleCurrentStoryHighlight=async()=>{
     const g=storyGroups[currentGroupIdx];if(!g||!currentUser)return;
     const st=g.stories[currentStoryIdx];if(!st||st.ownerUid!==currentUser.uid)return;
