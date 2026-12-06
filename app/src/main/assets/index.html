@@ -1088,6 +1088,15 @@ body.dark #editProfileSheet{background:var(--klyro-surface);color:var(--klyro-te
 #profilePage #profileContactLinks a{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 11px!important;border:1px solid var(--klyro-line)!important;border-radius:999px!important;background:var(--klyro-surface-2);color:var(--klyro-primary)!important;font-size:11px;font-weight:800;text-decoration:none!important}
 #profilePage #profileContactLinks a:focus-visible{outline:3px solid rgba(57,120,246,.35);outline-offset:2px}
 body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3a4c6b!important;color:#bcd4ff!important}
+/* Reels playback feedback and accessible scrubber */
+#shortsPlayer .sp-pause-indicator{position:absolute;left:50%;top:50%;z-index:34;width:72px;height:72px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.32);border-radius:50%;background:rgba(10,14,24,.48);color:#fff;font-size:27px;opacity:0;transform:translate(-50%,-50%) scale(.82);pointer-events:none;backdrop-filter:blur(12px);transition:opacity .16s ease,transform .16s ease}
+#shortsPlayer .sp-pause-indicator.visible{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#shortsPlayer .sp-pause-indicator span{margin-left:3px}
+#shortsPlayer .sp-progress{height:5px!important;cursor:pointer;touch-action:pan-y;padding:1px 0}
+#shortsPlayer .sp-progress:focus-visible{outline:2px solid #fff;outline-offset:4px}
+#shortsPlayer .sp-progress-fill{border-radius:8px;pointer-events:none}
+#shortsPlayer .sp-video-wrap video{user-select:none;-webkit-user-select:none}
+@media(prefers-reduced-motion:reduce){#shortsPlayer .sp-pause-indicator{transition:none}}
 </style>
 </head>
 <body>
@@ -1623,6 +1632,7 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
     </div>
     <div class="sp-mode-tabs"><button id="spForYouTab" class="active" onclick="switchShortsFeed('foryou')">For You</button><button id="spFollowingTab" onclick="switchShortsFeed('following')">Following</button></div>
     <div class="sp-video-wrap" id="spVideoWrap"></div>
+    <div class="sp-pause-indicator" id="spPauseIndicator" aria-hidden="true"><span>▶</span></div>
     <div class="sp-heart-anim" id="spHeartAnim">❤️</div>
     <div class="sp-right">
         <div class="sp-btn-group">
@@ -3034,24 +3044,31 @@ window.closeShortsPlayer=()=>{
     let musicEl=document.getElementById('spMusicAudio');if(musicEl){musicEl.pause();musicEl.removeAttribute('src');musicEl.load();}
 };
 function attachShortGestures(wrap, vid){
-    let lastTap=0, touchStartY=0, touchStartTime=0;
-    wrap.ontouchstart=(e)=>{touchStartY=e.touches[0].clientY;touchStartTime=Date.now();};
-    wrap.ontouchend=(e)=>{
-        let dy=e.changedTouches[0].clientY - touchStartY;
-        let dt=Date.now()-touchStartTime;
-        if(Math.abs(dy)<50 && dt<300){
-            let now=Date.now();
-            if(now-lastTap<300){ likeCurrentShort(); showHeartAnim(); lastTap=0; }
-            else{ lastTap=now; setTimeout(()=>{ if(lastTap===now){ if(vid.paused)vid.play();else vid.pause(); } },300); }
-        } else if(dy<-100){ nextShort(); } else if(dy>100){ prevShort(); }
+    let lastTap=0,tapTimer=null,startX=0,startY=0,startAt=0;
+    const interactive=(target)=>!!(target&&target.closest('.sp-right,.sp-bottom,.sp-top,.sp-mode-tabs,.sp-progress'));
+    wrap.onpointerdown=(e)=>{if(interactive(e.target))return;startX=e.clientX;startY=e.clientY;startAt=Date.now();};
+    wrap.onpointerup=(e)=>{
+        if(interactive(e.target))return;
+        const dx=e.clientX-startX,dy=e.clientY-startY,elapsed=Date.now()-startAt;
+        if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>90){return;}
+        if(Math.abs(dy)>85&&elapsed<700){if(dy<0)nextShort();else prevShort();return;}
+        if(Math.abs(dy)>35||elapsed>650)return;
+        const now=Date.now();
+        if(now-lastTap<280){
+            clearTimeout(tapTimer);tapTimer=null;lastTap=0;
+            likeCurrentShort();showHeartAnim();
+        }else{
+            lastTap=now;
+            tapTimer=setTimeout(()=>{
+                if(lastTap!==now)return;
+                if(vid.paused)vid.play().catch(()=>{});else vid.pause();
+                lastTap=0;tapTimer=null;
+            },280);
+        }
     };
-    wrap.onclick=(e)=>{
-        if(e.target.closest('.sp-right')||e.target.closest('.sp-bottom')||e.target.closest('.sp-top'))return;
-        let now=Date.now();
-        if(now-lastTap<300){ likeCurrentShort(); showHeartAnim(); lastTap=0; }
-        else{ lastTap=now; setTimeout(()=>{ if(lastTap===now){ if(vid.paused)vid.play();else vid.pause(); } },300); }
-    };
+    wrap.onclick=null;
 }
+
 function showHeartAnim(){
     let h=document.getElementById('spHeartAnim');
     h.style.display='block';
@@ -3078,7 +3095,8 @@ function renderShort(){
     let th=getThumb(v);
     if(th)vid.poster=th;
     vid.dataset.vid=v.id;
-    vid.onplay=()=>incrementView(v.id);
+    vid.onplay=()=>{incrementView(v.id);const p=document.getElementById('spPauseIndicator');if(p){p.classList.remove('visible');p.innerHTML='<span>Ⅱ</span>';}}; 
+    vid.onpause=()=>{const p=document.getElementById('spPauseIndicator');if(p){p.innerHTML='<span>▶</span>';p.classList.add('visible');}};
     wrap.appendChild(vid);
     vid.play().catch(()=>{});
     vid.addEventListener('timeupdate',()=>{
