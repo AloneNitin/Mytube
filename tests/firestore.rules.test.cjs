@@ -69,6 +69,38 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("allows a follower to notify a creator about a new post", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(
+      setDoc(doc(db, "notifications/post_1_bob"), {
+        to: "bob", from: "Alice", fromUid: "alice",
+        type: "following_post", postId: "post_1", postType: "text",
+        read: false, created: Date.now()
+      })
+    );
+  });
+
+  it("denies a following-post notification without its post reference", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(
+      setDoc(doc(db, "notifications/post_1_bob"), {
+        to: "bob", from: "Alice", fromUid: "alice",
+        type: "following_post", postType: "text",
+        read: false, created: Date.now()
+      })
+    );
+  });
+
+  it("denies a user from creating a notification addressed to themselves", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(
+      addDoc(collection(db, "notifications"), {
+        to: "alice", from: "Alice", fromUid: "alice",
+        type: "follow", read: false, created: Date.now()
+      })
+    );
+  });
+
   it("allows a sender to create a one-to-one message", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(
