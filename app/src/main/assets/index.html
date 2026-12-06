@@ -2459,6 +2459,7 @@ onAuthStateChanged(auth,async(u)=>{
         await loadUsers();await loadMyFollowing();await loadVideos();loadStories();checkDailyReward();loadNotifications();
         notifUnsubscribe=onSnapshot(query(collection(db,"notifications"),where("to","==",u.uid)),()=>loadNotifications());
     }else{
+        try{window.klyroLockPrivateVault?.();window.klyroLockHiddenChats?.();window.KlyroVaultPrivacy?.setScreenProtection(false);}catch(e){console.warn("Private surface cleanup deferred",e);}
         currentUser=null;currentUserDocId=null;
         document.getElementById('headerPic').style.display='none';document.getElementById('authBtn').style.display='block';document.getElementById('navPic').style.display='none';
         document.getElementById('navDefaultIcon').style.display='block';
@@ -5856,6 +5857,40 @@ body.dark #notifSheet #notifList>div[role=button]{background:#1b2230!important;b
 body.dark #notifSheet #notifList>div[role=button] b{color:#f4f5fa}
 body.dark #notifSheet #notifList>div[role=button]:before{background:#252b3a;box-shadow:inset 0 0 0 1px #394257}
 body.dark #notifSheet #notifList>p{color:#aab4c7!important}
+</style>
+
+
+<style id="klyro-vault-security-polish">
+#klyroPrivateVaultPage{background:var(--klyro-bg,#f5f7fb)!important;color:var(--klyro-ink,#172033);padding-bottom:env(safe-area-inset-bottom)}
+#klyroPrivateVaultPage .page-topbar{position:sticky;top:0;z-index:5;background:var(--klyro-glass,rgba(255,255,255,.97))!important;border-bottom:1px solid var(--klyro-line)!important;backdrop-filter:blur(16px)}
+#klyroPrivateVaultPage .page-topbar h2{font-size:16px;font-weight:850;letter-spacing:-.3px}
+#klyroPrivateVaultPage .page-topbar button{width:38px;height:38px;border-radius:12px;background:var(--klyro-soft);color:var(--klyro-ink);font-size:21px}
+.klyro-vault-panel{max-width:460px!important;margin:clamp(28px,8vh,90px) auto 0!important;padding:26px 20px!important}
+.klyro-vault-panel h2{font-size:23px!important;font-weight:850;letter-spacing:-.5px}
+.klyro-vault-panel p,.klyro-vault-footnote{line-height:1.6!important;color:var(--klyro-muted,#778196)!important;font-size:12px!important}
+.klyro-vault-label{color:var(--klyro-muted);font-size:11px!important;font-weight:850!important;letter-spacing:.3px}
+.klyro-vault-pin{min-height:52px!important;border:1px solid var(--klyro-line)!important;border-radius:14px!important;background:var(--klyro-surface)!important;color:var(--klyro-ink)!important;outline-offset:2px}
+.klyro-vault-pin:focus{border-color:#8174f5!important;outline:3px solid rgba(109,93,252,.14)}
+.klyro-vault-primary{min-height:48px!important;border-radius:14px!important;font-size:13px!important;font-weight:850!important;box-shadow:0 8px 20px rgba(99,102,241,.18)}
+.klyro-vault-open{max-width:760px;margin:0 auto;padding:15px!important}
+.klyro-vault-toolbar{position:sticky;top:58px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px!important;border:1px solid var(--klyro-line);border-radius:15px;background:var(--klyro-glass,rgba(255,255,255,.95));backdrop-filter:blur(14px)}
+.klyro-vault-toolbar b{font-size:13px;font-weight:850;color:var(--klyro-ink)}
+.klyro-vault-toolbar small{display:block;margin-top:3px;color:var(--klyro-muted);font-size:10px}
+.klyro-vault-lock{min-height:38px;padding:8px 12px;border:1px solid var(--klyro-line);border-radius:11px;background:var(--klyro-soft);color:var(--klyro-ink);font-size:11px;font-weight:800}
+.klyro-vault-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:120px;margin:13px 0;padding:18px;border:1.5px dashed var(--klyro-line);border-radius:17px;background:var(--klyro-surface);color:var(--klyro-ink);text-align:center}
+.klyro-vault-add>span{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(99,102,241,.12);color:#7567ed;font-size:22px}
+.klyro-vault-add b{font-size:13px;font-weight:850}.klyro-vault-add small{color:var(--klyro-muted);font-size:11px}
+.klyro-vault-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.klyro-vault-item{position:relative;overflow:hidden;aspect-ratio:1;border:1px solid var(--klyro-line);border-radius:13px;background:#111827}
+.klyro-vault-item img,.klyro-vault-item video{width:100%;height:100%;object-fit:cover}
+.klyro-vault-item>button{position:absolute;top:6px;right:6px;width:30px;height:30px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(10,14,24,.72);color:#fff;font-size:20px;backdrop-filter:blur(8px)}
+body.dark #klyroPrivateVaultPage{background:#10141d!important;color:#f4f5fa}
+body.dark #klyroPrivateVaultPage .page-topbar{background:rgba(20,23,32,.97)!important;border-color:#303748!important}
+body.dark #klyroPrivateVaultPage .page-topbar h2,body.dark .klyro-vault-toolbar b{color:#f4f5fa}
+body.dark #klyroPrivateVaultPage .page-topbar button,body.dark .klyro-vault-lock{background:#252b3a;color:#f4f5fa;border-color:#394257}
+body.dark .klyro-vault-pin,body.dark .klyro-vault-add{background:#1b2230!important;color:#f4f5fa!important;border-color:#343d50!important}
+body.dark .klyro-vault-toolbar{background:rgba(27,34,48,.96);border-color:#343d50}
+@media(max-width:380px){.klyro-vault-open{padding:10px!important}.klyro-vault-grid{gap:6px}.klyro-vault-item{border-radius:10px}}
 </style>
 
 </body>
