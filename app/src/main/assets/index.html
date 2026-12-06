@@ -2381,8 +2381,8 @@ window.openKlyroNotificationActor=async(uid)=>{
  try{
   let user=allUsers.find(x=>x.uid===uid);
   if(!user){
-   const snap=await getDocs(query(collection(db,'users'),where('uid','==',uid),limit(1)));
-   if(!snap.empty){user={...snap.docs[0].data(),uid};allUsers.push(user);}
+   const snap=await getDoc(doc(db,'public_profiles',uid));
+   if(snap.exists()){user={uid,...snap.data()};allUsers.push(user);}
   }
   if(!user)return toast('This profile is no longer available.');
   window.closeNotifications();
@@ -3618,8 +3618,8 @@ window.onKlyroQrScan=async raw=>{
   try{
    let user=allUsers.find(x=>x.uid===match[1]);
    if(!user){
-    const snap=await getDocs(query(collection(db,'users'),where('uid','==',match[1]),limit(1)));
-    if(!snap.empty){user={...snap.docs[0].data(),uid:match[1]};allUsers.push(user);}
+    const snap=await getDoc(doc(db,'public_profiles',match[1]));
+    if(snap.exists()){user={uid:match[1],...snap.data()};allUsers.push(user);}
    }
    if(!user)return toast('This Klyro profile could not be found.');
    showProfileData(user.name||'Klyro user',user.pic||'',user.bio||'',user.username||'',user.uid===currentUser?.uid,user.uid);
@@ -4867,8 +4867,8 @@ async function loadRelationshipRows(){
   for(let i=0;i<missing.length;i+=30){
    const chunk=missing.slice(i,i+30);
    try{
-    const users=await getDocs(query(collection(db,'users'),where('uid','in',chunk)));
-    users.docs.forEach(d=>{const u={id:d.id,...d.data()};if(u.uid)known.set(u.uid,u);});
+    const users=await getDocs(query(collection(db,'public_profiles'),where('uid','in',chunk)));
+    users.docs.forEach(d=>{const u={id:d.id,...d.data()};if(u.uid===d.id)known.set(u.uid,u);});
    }catch(profileError){console.warn('Could not load some relationship profiles',profileError);}
    if(currentProfileUid!==uid||relationshipMode!==mode||token!==relationshipLoadToken)return;
   }
