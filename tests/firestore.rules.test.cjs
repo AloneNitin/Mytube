@@ -51,6 +51,32 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("allows an owner to save a bounded Close Friends UID list", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/aliceDoc"), {
+        uid: "alice", name: "Alice", coins: 1,
+        isAdmin: false, isBlocked: false, verified: false
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(updateDoc(doc(db, "users/aliceDoc"), {
+      closeFriendsUids: ["bob", "carol"]
+    }));
+  });
+
+  it("rejects an oversized Close Friends UID list", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "users/aliceDoc"), {
+        uid: "alice", name: "Alice", coins: 1,
+        isAdmin: false, isBlocked: false, verified: false
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(db, "users/aliceDoc"), {
+      closeFriendsUids: Array.from({length: 201}, (_, i) => "user" + i)
+    }));
+  });
+
   it("denies a user from changing their own coin balance", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "users/aliceDoc"), {
