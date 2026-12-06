@@ -121,6 +121,36 @@ service cloud.firestore {
         (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
+    // Public profile projection: excludes private account data and balances.
+    match /public_profiles/{uid} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified',
+          'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x',
+          'linkedin', 'publicEmail', 'publicPhone', 'updatedAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.username is string;
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && resource.data.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'username', 'pic', 'bio', 'isPrivate', 'website',
+          'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin',
+          'publicEmail', 'publicPhone', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified',
+          'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x',
+          'linkedin', 'publicEmail', 'publicPhone', 'updatedAt'
+        ]);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     // Private contact details and date of birth are readable only by the owner.
     match /private_profiles/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
