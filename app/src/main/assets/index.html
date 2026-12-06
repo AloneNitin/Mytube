@@ -3529,7 +3529,7 @@ window.uploadStory=async()=>{
         setUploadProgress('story','Uploading Story…',0);
         let d=await uploadToCloudinary(f,'auto',pct=>setUploadProgress('story','Uploading Story…',pct));
         let type=f.type.startsWith('video')?'video':'image';
-        await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,caption:(document.getElementById('sCaption')?.value||'').trim().slice(0,300),owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created:Date.now(),visibility:(document.getElementById('storyVisibility')?.value||'public'),closeFriendsUids:(document.getElementById('storyVisibility')?.value==='closeFriends'?(allUsers.find(u=>u.uid===currentUser.uid)?.closeFriendsUids||[]):[])});
+        await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,caption:(document.getElementById('sCaption')?.value||'').trim().slice(0,300),owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created:Date.now(),visibility:(document.getElementById('storyVisibility')?.value==='closeFriends'?'closeFriends':(isPrivateAccount===true?'followers':'public')),closeFriendsUids:(document.getElementById('storyVisibility')?.value==='closeFriends'?(allUsers.find(u=>u.uid===currentUser.uid)?.closeFriendsUids||[]):[])});
         window.finishKlyroUploadNotification?.(true,'Your Story is live');
         toast("Story upload ho gayi! 📸");
         closeStoryUpload();
