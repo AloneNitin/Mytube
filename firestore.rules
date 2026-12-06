@@ -193,17 +193,29 @@ service cloud.firestore {
         (resource.data.authorUid == request.auth.uid || isAdmin());
     }
 
+    function hasPendingFollowRequest(follower, following) {
+      return exists(/databases/$(database)/documents/follow_requests/$(follower + '_' + following))
+        && get(/databases/$(database)/documents/follow_requests/$(follower + '_' + following)).data.from == follower
+        && get(/databases/$(database)/documents/follow_requests/$(follower + '_' + following)).data.to == following
+        && get(/databases/$(database)/documents/follow_requests/$(follower + '_' + following)).data.status == 'pending';
+    }
+
     match /follows/{docId} {
       allow read: if true;
+      // A follower may create their own edge, or the private-account owner may
+      // create it while accepting that follower's deterministic pending request.
       allow create: if signedIn()
-        && request.resource.data.follower == request.auth.uid
+        && request.resource.data.follower is string
         && request.resource.data.following is string
-        && request.resource.data.following != request.auth.uid
+        && request.resource.data.following != request.resource.data.follower
         && request.resource.data.created is number
         && request.resource.data.keys().hasAll(['follower', 'following', 'created'])
-        && request.resource.data.keys().hasOnly([
-          'follower', 'following', 'created'
-        ]);
+        && request.resource.data.keys().hasOnly(['follower', 'following', 'created'])
+        && (
+          request.resource.data.follower == request.auth.uid
+          || (request.resource.data.following == request.auth.uid
+            && hasPendingFollowRequest(request.resource.data.follower, request.resource.data.following))
+        );
       allow update: if false;
       allow delete: if signedIn() &&
         (resource.data.follower == request.auth.uid || isAdmin());
@@ -212,10 +224,14 @@ service cloud.firestore {
     match /follow_requests/{docId} {
       allow read: if signedIn() &&
         (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      // Deterministic IDs let rules verify the exact request during acceptance.
       allow create: if signedIn()
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
         && request.resource.data.status == 'pending'
+        && request.resource.data.created is number
+        && docId == request.resource.data.from + '_' + request.resource.data.to
         && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'created']);
       allow update: if false;
       allow delete: if signedIn() && resource.data.to == request.auth.uid;
