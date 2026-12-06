@@ -84,6 +84,12 @@ fun KlyroStoryViewer(
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         mediaContent(story)
 
+        // Navigation zones remain behind controls so reply and close actions stay interactive.
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index > 0) { onPrevious() })
+            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index < stories.lastIndex) { onNext() })
+        }
+
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 14.dp)
         ) {
