@@ -2992,9 +2992,10 @@ window.openVideoViewer=(id)=>{
     let v=allVideos.find(x=>x.id===id);if(!v)return toast("Video nahi");if(!canViewerSeeVideo(v))return toast("This content is not available to you");
     vvCurrentVideo=v;currentVideoId=id;
     document.getElementById('videoViewer').classList.add('open');
-    let vid=document.getElementById('vvVideo');vid.src=v.url;
+    let vid=document.getElementById('vvVideo');
+    if(vid){vid.pause();vid.removeAttribute('src');vid.load();vid.removeAttribute('poster');vid.src=v.url;}
     let th=getThumb(v);if(th)vid.poster=th;
-    vid.play().catch(()=>{if(state){state.hidden=false;state.classList.add('failed');}if(message)message.textContent='Playback needs a tap to start.';if(retry)retry.hidden=false;});
+    vid.play().catch(()=>{toast('Tap the video to start playback.',{type:'info'});});
     document.getElementById('vvTitle').innerText=v.title||'Video';
     document.getElementById('vvOwner').innerText=v.owner;
     document.getElementById('vvOwnerPic').src=v.ownerPic||'https://i.pravatar.cc/100';
@@ -3006,7 +3007,12 @@ window.openVideoViewer=(id)=>{
     document.getElementById('vvBlockBtn').style.display=(vUid&&vUid!==currentUser?.uid)?'flex':'none';
     updateVideoViewerUI();
 };
-window.closeVideoViewer=()=>{document.getElementById('videoViewer').classList.remove('open');let vid=document.getElementById('vvVideo');if(vid){vid.pause();vid.src='';}vvCurrentVideo=null;};
+window.closeVideoViewer=()=>{
+    document.getElementById('videoViewer').classList.remove('open');
+    let vid=document.getElementById('vvVideo');
+    if(vid){vid.pause();vid.removeAttribute('src');vid.removeAttribute('poster');vid.load();vid.currentTime=0;}
+    vvCurrentVideo=null;
+};
 function updateVideoViewerUI(){
     if(!vvCurrentVideo)return;
     let f=allVideos.find(x=>x.id===vvCurrentVideo.id);if(f)vvCurrentVideo=f;
