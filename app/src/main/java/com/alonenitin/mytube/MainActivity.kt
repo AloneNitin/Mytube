@@ -99,6 +99,7 @@ class MainActivity : FragmentActivity() {
     private val appLockPrefs by lazy { getSharedPreferences("klyro_native_app_lock", MODE_PRIVATE) }
     private var appLockGateShowing = false
     private var appLockNeedsGate = true
+    private var privateVaultScreenProtection = false
 
     private fun ensureUploadNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -237,6 +238,7 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface
         fun setScreenProtection(enabled: Boolean) {
             runOnUiThread {
+                privateVaultScreenProtection = enabled
                 if (enabled) window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
                 else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
             }
@@ -1006,8 +1008,9 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onPause() {
-        // Always release screenshot protection when Klyro leaves the foreground.
-        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        // Keep screenshot protection while the private vault session is active,
+        // including the Android app-switcher snapshot. The vault stays locked on background.
+        if (!privateVaultScreenProtection) window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         if (appLockEnabled()) appLockNeedsGate = true
         // Stop visible media promptly when the user leaves Klyro; do not keep
         // WebView animations/video decoding running behind other apps.
