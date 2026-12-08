@@ -1078,7 +1078,7 @@ describe("Klyro audience read enforcement", () => {
       await setDoc(doc(context.firestore(), "calls/accepted-timeout"), {
         from: "alice", to: "bob", type: "audio", status: "accepted",
         offer: { type: "offer", sdp: "test-offer" },
-        answer: { type: "answer', sdp: "test-answer" }, created: Date.now()
+        answer: { type: "answer", sdp: "test-answer" }, created: Date.now()
       });
     });
     await assertSucceeds(updateDoc(doc(alice, "calls/accepted-timeout"), {
