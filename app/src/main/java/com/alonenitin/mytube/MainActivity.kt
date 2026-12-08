@@ -761,7 +761,7 @@ class MainActivity : FragmentActivity() {
             setSupportMultipleWindows(false)
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            userAgentString = "$userAgentString MyTubeAndroid/1.0"
+            userAgentString = "$userAgentString KlyroAndroid/1.0"
         }
 
         CookieManager.getInstance().setAcceptCookie(true)
