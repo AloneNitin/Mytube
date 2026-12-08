@@ -1148,6 +1148,26 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(updateDoc(doc(bob, "calls/end-by-recipient"), { status: "accepted" }));
   });
 
+  it("prevents deleting active calls and permits caller cleanup after termination", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      await setDoc(doc(db, "calls/active-delete"), {
+        from: "alice", to: "bob", type: "audio", status: "accepted",
+        offer: { type: "offer", sdp: "test-offer" },
+        answer: { type: "answer", sdp: "test-answer" }, created: Date.now()
+      });
+      await setDoc(doc(db, "calls/ended-delete"), {
+        from: "alice", to: "bob", type: "audio", status: "ended",
+        offer: { type: "offer", sdp: "test-offer" }, created: Date.now()
+      });
+    });
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(deleteDoc(doc(alice, "calls/active-delete")));
+    await assertFails(deleteDoc(doc(bob, "calls/ended-delete")));
+    await assertSucceeds(deleteDoc(doc(alice, "calls/ended-delete")));
+  });
+
   it("prevents changing an accepted call answer after acceptance", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "calls/answer-immutable"), {
