@@ -92,12 +92,12 @@ jobs:
           const unnamedIconButtons = buttonTags.filter(match => !match[2].replace(/<[^>]*>/g, '').replace(/&nbsp;|&#\d+;|&#x[\da-f]+;/gi, '').trim() && !/\baria-label\s*=|\btitle\s*=/.test(match[1]));
           if (unnamedIconButtons.length) throw new Error('Icon-only buttons missing accessible names: ' + unnamedIconButtons.length);
           const globalFunctionNames = new Set([
-            ...[...html.matchAll(/\\bfunction\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)].map(match => match[1]),
-            ...[...html.matchAll(/\\b(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*(?:async\\s*)?(?:function\\b|\\([^=]*\\)\\s*=>|[A-Za-z_$][\\w$]*\\s*=>)/g)].map(match => match[1]),
-            ...[...html.matchAll(/\\b(?:window|globalThis)\\.([A-Za-z_$][\\w$]*)\\s*=/g)].map(match => match[1])
+            ...[...html.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(match => match[1]),
+            ...[...html.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function\b|\([^=]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)/g)].map(match => match[1]),
+            ...[...html.matchAll(/\b(?:window|globalThis)\.([A-Za-z_$][\w$]*)\s*=/g)].map(match => match[1])
           ]);
-          const inlineHandlerCalls = [...html.matchAll(/\\bonclick=["']([\\s\\S]*?)["']/gi)]
-            .flatMap(match => [...match[1].matchAll(/(?:^|[;,{]\\s*)([A-Za-z_$][\\w$]*)\\s*\\(/g)].map(call => call[1]));
+          const inlineHandlerCalls = [...html.matchAll(/\bonclick=["']([\s\S]*?)["']/gi)]
+            .flatMap(match => [...match[1].matchAll(/(?:^|[;,{]\s*)([A-Za-z_$][\w$]*)\s*\(/g)].map(call => call[1]));
           const browserBuiltins = new Set(['if', 'for', 'while', 'switch', 'alert', 'confirm', 'prompt']);
           const unresolvedInlineHandlers = [...new Set(inlineHandlerCalls.filter(name => !globalFunctionNames.has(name) && !browserBuiltins.has(name)))];
           if (unresolvedInlineHandlers.length) throw new Error('Inline click handlers reference undefined functions: ' + unresolvedInlineHandlers.join(', '));
