@@ -156,7 +156,7 @@ describe("Klyro Firestore baseline security rules", () => {
         url: "https://cdn.example/story.jpg", type: "image",
         owner: "Alice", ownerUid: "alice", ownerPic: "https://cdn.example/a.jpg",
         created: Date.now(), caption: "Hello", visibility: "closeFriends",
-        closeFriendsUids: ["bob"], archived: false, highlighted: false
+        archived: false, highlighted: false
       })
     );
   });
@@ -250,7 +250,7 @@ describe("Klyro Firestore baseline security rules", () => {
     await assertSucceeds(addDoc(collection(aliceDb, "stories"), {
       url: "https://cdn.example/story.jpg", type: "image",
       owner: "Alice", ownerUid: "alice", ownerPic: "",
-      created: Date.now(), visibility: "followers", closeFriendsUids: []
+      created: Date.now(), visibility: "followers"
     }));
   });
 
