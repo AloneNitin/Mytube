@@ -896,6 +896,27 @@ describe("Klyro app payload compatibility", () => {
     await assertFails(getDoc(doc(mallory, "private_profiles/alice")));
   });
 
+  it("authorizes Close Friends Stories through private per-member documents", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "stories/close_story_private"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "closeFriends"
+      });
+      await setDoc(doc(db, "close_friends/alice/members/bob"), {
+        uid: "bob", created: Date.now()
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    const mallory = testEnv.authenticatedContext("mallory").firestore();
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(getDoc(doc(bob, "stories/close_story_private")));
+    await assertFails(getDoc(doc(mallory, "stories/close_story_private")));
+    await assertSucceeds(getDoc(doc(alice, "close_friends/alice/members/bob")));
+    await assertFails(getDoc(doc(bob, "close_friends/alice/members/bob")));
+  });
+
   it("allows a user to submit a report only under their own reporter UID", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(addDoc(collection(db, "reports"), {
