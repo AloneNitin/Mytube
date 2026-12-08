@@ -4687,7 +4687,7 @@ window.uploadToCloudinary=(file,resource,onProgress)=>new Promise((resolve,rejec
     xhr.send(fd);
 });
 window.setUploadProgress=(kind,label,pct)=>{
-    try{if(window.AndroidUploadNotifications?.update)AndroidUploadNotifications.update(String(label||"Uploading media"),Math.max(0,Math.min(100,Math.round(Number(pct)||0))));}catch(e){console.debug("Upload notification unavailable",e);}
+    try{if(window.KlyroNative?.postMessage)window.KlyroNative.postMessage(JSON.stringify({version:1,action:"upload.notification.update",label:String(label||"Uploading media").slice(0,90),percent:Math.max(0,Math.min(100,Math.round(Number(pct)||0)))}));}catch(e){console.debug("Upload notification unavailable",e);}
     const prefix=kind==='story'?'storyUpload':'upload';
     const wrap=document.getElementById(prefix+'ProgressWrap'),text=document.getElementById(prefix+'ProgressLabel'),number=document.getElementById(prefix+'ProgressPct'),bar=document.getElementById(prefix+'ProgressBar');
     if(!wrap||!text||!number||!bar)return;
@@ -4698,7 +4698,7 @@ window.resetUploadProgress=(kind)=>{
     const wrap=document.getElementById(prefix+'ProgressWrap'),number=document.getElementById(prefix+'ProgressPct'),bar=document.getElementById(prefix+'ProgressBar');
     if(wrap)wrap.style.display='none';if(number)number.innerText='0%';if(bar)bar.style.width='0%';
 };
-window.finishKlyroUploadNotification=(success,message)=>{try{if(window.AndroidUploadNotifications?.finish)AndroidUploadNotifications.finish(!!success,String(message||''));}catch(e){console.debug('Upload notification finish unavailable',e);}};
+window.finishKlyroUploadNotification=(success,message)=>{try{if(window.KlyroNative?.postMessage)window.KlyroNative.postMessage(JSON.stringify({version:1,action:'upload.notification.finish',success:!!success,message:String(message||'').slice(0,90)}));}catch(e){console.debug('Upload notification finish unavailable',e);}};
 let klyroTranslationSequence=0;
 const klyroPendingTranslations={};
 const klyroNativeRequests={};
