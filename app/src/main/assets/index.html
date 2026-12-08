@@ -5475,7 +5475,13 @@ function autoHideCallUI(){
             await updateDoc(doc(db,'calls',acceptedId),{status:'accepted',answer:{type:activePc.localDescription.type,sdp:activePc.localDescription.sdp}});
             if(callId!==acceptedId||pc!==activePc)return;
             $('callIncoming').style.display='none';$('callActive').style.display='flex';$('callStatus').innerText='Connecting...';incoming=null;
-            callUnsub=onSnapshot(doc(db,'calls',acceptedId),s=>{let x=s.data();if(callId===acceptedId&&x&&(x.status==='ended'||x.status==='missed'))endLocal('Call ended');});
+            callUnsub=onSnapshot(doc(db,'calls',acceptedId),s=>{
+                if(callId!==acceptedId)return;
+                if(!s.exists()){endLocal('Call ended');return;}
+                const x=s.data();
+                if(x.status==='rejected'){endLocal('Call declined');return;}
+                if(x.status==='ended'||x.status==='missed'||x.status==='cancelled')endLocal('Call ended');
+            },e=>{if(callId===acceptedId)console.warn('Call status listener failed',e);});
         }catch(e){if(callId===d.id)endLocal('Call fail: '+e.message);else console.warn('Stale call acceptance ignored',e);}
     }
     async function reject(){
