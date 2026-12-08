@@ -111,6 +111,27 @@ service cloud.firestore {
           || after.views == before.get('views', 0) + 1);
     }
 
+    // Poll votes are immutable, one-per-user records scoped to a readable post.
+    match /videos/{postId}/poll_votes/{voterUid} {
+      allow read: if exists(/databases/$(database)/documents/videos/$(postId))
+        && canReadAudience(get(/databases/$(database)/documents/videos/$(postId)).data);
+      allow create: if signedIn()
+        && request.auth.uid == voterUid
+        && exists(/databases/$(database)/documents/videos/$(postId))
+        && canReadAudience(get(/databases/$(database)/documents/videos/$(postId)).data)
+        && get(/databases/$(database)/documents/videos/$(postId)).data.poll is map
+        && get(/databases/$(database)/documents/videos/$(postId)).data.poll.options is list
+        && request.resource.data.keys().hasOnly(['uid', 'optionIndex', 'created'])
+        && request.resource.data.keys().hasAll(['uid', 'optionIndex', 'created'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.optionIndex is int
+        && request.resource.data.optionIndex >= 0
+        && request.resource.data.optionIndex < get(/databases/$(database)/documents/videos/$(postId)).data.poll.options.size()
+        && request.resource.data.created is number
+        && request.resource.data.created >= 0;
+      allow update, delete: if false;
+    }
+
     match /videos/{docId} {
       allow read: if canReadAudience(resource.data);
       allow create: if signedIn()
