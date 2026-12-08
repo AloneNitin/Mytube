@@ -107,3 +107,46 @@ test('rejects negative, non-finite and reversed clip timing', () => {
   assert.throws(() => validateProject({ items: [validClip(3, 2)] }), /Saved project is damaged/);
   assert.throws(() => validateProject({ items: [validClip(NaN, 4)] }), /Saved project is damaged/);
 });
+
+const splitCalculatorStart = html.indexOf('window.calculateKlyroClipSplit=(items,position)=>{');
+assert.notEqual(splitCalculatorStart, -1, 'Timeline split calculator must exist in the app');
+const splitCalculatorEnd = html.indexOf('};', splitCalculatorStart);
+assert.notEqual(splitCalculatorEnd, -1, 'Timeline split calculator must have a complete function body');
+vm.runInNewContext(html.slice(splitCalculatorStart, splitCalculatorEnd + 2), { window });
+const calculateSplit = window.calculateKlyroClipSplit;
+const clip = (start, end, speed = 1) => ({ file: { name: 'clip.mp4' }, start, end, speed });
+
+test('calculates a split at the playhead and preserves clip metadata', () => {
+  const item = clip(2, 12);
+  item.filter = 'warm';
+  const result = calculateSplit([item], 4);
+  assert.equal(result.error, undefined);
+  assert.equal(result.index, 0);
+  assert.equal(result.nextPosition, 4);
+  assert.equal(result.left.start, 2);
+  assert.equal(result.left.end, 6);
+  assert.equal(result.right.start, 6);
+  assert.equal(result.right.end, 12);
+  assert.equal(result.right.filter, 'warm');
+});
+
+test('accounts for clip playback speed when mapping timeline time to source time', () => {
+  const result = calculateSplit([clip(0, 10, 2)], 2);
+  assert.equal(result.left.end, 4);
+  assert.equal(result.right.start, 4);
+});
+
+test('rejects split positions outside the timeline and near clip edges', () => {
+  assert.equal(calculateSplit([clip(0, 5)], 6).error, 'outside');
+  assert.equal(calculateSplit([clip(0, 5)], 0.01).error, 'edge');
+  assert.equal(calculateSplit([clip(0, 5)], 4.99).error, 'edge');
+});
+
+test('does not exceed the eight-clip timeline limit', () => {
+  const items = Array.from({ length: 8 }, () => clip(0, 10));
+  assert.equal(calculateSplit(items, 5).error, 'limit');
+});
+
+test('rejects an empty timeline', () => {
+  assert.equal(calculateSplit([], 0).error, 'empty');
+});
