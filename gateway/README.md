@@ -3,6 +3,7 @@
 This Worker is a non-production scaffold for server-signed Cloudinary uploads.
 
 ## Implemented
+- Automated unit tests for canonical signature ordering and media preflight validation. CI runs both typechecking and tests.
 - Firebase Auth ID-token signature verification against Firebase Secure Token public certificates.
 - Strict Firebase project issuer/audience checks and RS256-only validation.
 - Origin allowlist and no-store responses.
@@ -21,6 +22,7 @@ The API key and cloud name are non-secret Cloudinary identifiers; the API secret
 ```sh
 npm install
 npm run typecheck
+npm test
 npm run dev
 ```
 
