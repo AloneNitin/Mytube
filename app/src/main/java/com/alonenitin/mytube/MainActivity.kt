@@ -836,8 +836,17 @@ class MainActivity : FragmentActivity() {
                     putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("video/*", "image/*", "audio/*"))
                     putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
                 }
-                return try { filePicker.launch(intent); true }
-                catch (_: Exception) { fileCallback = null; false }
+                return try {
+                    filePicker.launch(intent)
+                    true
+                } catch (_: Exception) {
+                    // Complete the WebView callback even if Android cannot open the picker.
+                    if (fileCallback === callback) {
+                        fileCallback = null
+                        callback.onReceiveValue(null)
+                    }
+                    false
+                }
             }
 
             override fun onPermissionRequest(request: PermissionRequest) {
