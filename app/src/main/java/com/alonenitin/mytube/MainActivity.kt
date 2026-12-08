@@ -137,6 +137,8 @@ class MainActivity : FragmentActivity() {
                     "ads.contentMilestone" -> runOnUiThread { showNativeAdIfReady() }
                     "translation.translate" -> handleTranslationRequest(payload.optString("text"), payload.optString("target"), payload.optString("callbackId"), replyProxy)
                     "downloads.list", "downloads.save", "downloads.localLibrary", "downloads.play", "downloads.open", "downloads.remove", "downloads.pickLocal" -> handleDownloadsMessage(payload, replyProxy)
+                    "upload.notification.update" -> handleUploadNotificationUpdate(payload)
+                    "upload.notification.finish" -> handleUploadNotificationFinish(payload)
                     else -> android.util.Log.w("KlyroBridge", "Ignored unknown native bridge action.")
                 }
             } catch (error: Exception) {
@@ -183,34 +185,29 @@ class MainActivity : FragmentActivity() {
         if (granted && pending != null) showUploadNotification(pending.first, pending.second, pending.third)
     }
 
-    private inner class UploadNotificationsBridge {
-        @JavascriptInterface fun update(label: String, percent: Int) {
-            val safeLabel = label.replace(Regex("[\\r\\n\\t]"), " ").take(90).ifBlank { "Preparing media" }
-            runOnUiThread {
-                ensureUploadNotificationChannel()
-                if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                    pendingUploadNotification = Triple(safeLabel, percent.coerceIn(0, 100), false)
-                    if (!uploadNotificationPermissionAsked) {
-                        uploadNotificationPermissionAsked = true
-                        uploadNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                } else showUploadNotification(safeLabel, percent, false)
-            }
-        }
-        @JavascriptInterface fun finish(success: Boolean, message: String) {
-            val safeMessage = message.replace(Regex("[\\r\\n\\t]"), " ").take(90).ifBlank { if (success) "Your post is ready" else "You can retry from Klyro" }
-            runOnUiThread {
-                if (success) showUploadNotification(safeMessage, 100, true)
-                else {
-                    NotificationManagerCompat.from(this@MainActivity).cancel(uploadNotificationId)
-                    pendingUploadNotification = null
-                }
-                uploadNotificationPermissionAsked = false
-            }
+    private fun handleUploadNotificationUpdate(payload: JSONObject) {
+        val label = payload.optString("label", "Uploading media").take(90)
+        val percent = payload.optInt("percent", -1)
+        if (percent !in 0..100) return
+        val safeLabel = label.replace(Regex("[\\r\\n\\t]"), " ").ifBlank { "Preparing media" }
+        runOnUiThread {
+            ensureUploadNotificationChannel()
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                pendingUploadNotification = Triple(safeLabel, percent, false)
+                if (!uploadNotificationPermissionAsked) { uploadNotificationPermissionAsked = true; uploadNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            } else showUploadNotification(safeLabel, percent, false)
         }
     }
 
-
+    private fun handleUploadNotificationFinish(payload: JSONObject) {
+        val success = payload.optBoolean("success", false)
+        val message = payload.optString("message", "").replace(Regex("[\\r\\n\\t]"), " ").take(90).ifBlank { if (success) "Your post is ready" else "You can retry from Klyro" }
+        runOnUiThread {
+            if (success) showUploadNotification(message, 100, true)
+            else { NotificationManagerCompat.from(this).cancel(uploadNotificationId); pendingUploadNotification = null }
+            uploadNotificationPermissionAsked = false
+        }
+    }
     private fun appLockEnabled() = appLockPrefs.getBoolean("enabled", false)
     private fun appLockHasPin() = !appLockPrefs.getString("pin_hash", null).isNullOrBlank()
     private fun appLockHash(pin: String, salt: ByteArray): String {
@@ -785,7 +782,6 @@ class MainActivity : FragmentActivity() {
         rootLayout.addView(webView, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootLayout)
         handleIncomingVideoIntent(intent)
-        webView.addJavascriptInterface(UploadNotificationsBridge(), "AndroidUploadNotifications")
         webView.addJavascriptInterface(VaultPrivacyBridge(), "KlyroVaultPrivacy")
         webView.addJavascriptInterface(AppPrivacyBridge(), "KlyroAppPrivacy")
         webView.addJavascriptInterface(AppLockBridge(), "KlyroAppLock")
@@ -1153,7 +1149,6 @@ class MainActivity : FragmentActivity() {
             webView.stopLoading()
             webView.removeJavascriptInterface("KlyroTranslate")
             webView.removeJavascriptInterface("KlyroAppLock")
-            webView.removeJavascriptInterface("AndroidUploadNotifications")
             webView.removeJavascriptInterface("KlyroVaultPrivacy")
             webView.removeJavascriptInterface("KlyroAppPrivacy")
             webView.removeJavascriptInterface("KlyroQr")
