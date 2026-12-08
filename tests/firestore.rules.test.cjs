@@ -682,6 +682,19 @@ describe("Klyro audience read enforcement", () => {
     }));
   });
 
+  it("rejects malformed DM read, reaction, and reply metadata", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const base = {
+      from: "alice", to: "bob", type: "text", text: "hello",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    };
+    await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, read: "false" }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, reaction: { emoji: "❤️" } }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, reaction: "this reaction is too long" }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, replyTo: 42 }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, replyTo: "x".repeat(129) }));
+  });
+
   it("denies a message sent to the sender themself", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertFails(addDoc(collection(aliceDb, "messages"), {
