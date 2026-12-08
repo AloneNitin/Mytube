@@ -139,6 +139,10 @@ class MainActivity : FragmentActivity() {
                     "downloads.list", "downloads.save", "downloads.localLibrary", "downloads.play", "downloads.open", "downloads.remove", "downloads.pickLocal" -> handleDownloadsMessage(payload, replyProxy)
                     "upload.notification.update" -> handleUploadNotificationUpdate(payload)
                     "upload.notification.finish" -> handleUploadNotificationFinish(payload)
+                    "vault.screenProtection" -> handleVaultScreenProtection(payload)
+                    "privacy.openSecuritySettings" -> openAndroidSettings(android.provider.Settings.ACTION_SECURITY_SETTINGS, "Open Settings and choose Security or Privacy.")
+                    "privacy.openAppsSettings" -> openAndroidSettings(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS, "Could not open installed-app settings.")
+                    "appLock.openSettings" -> runOnUiThread { showAppLockSettings() }
                     else -> android.util.Log.w("KlyroBridge", "Ignored unknown native bridge action.")
                 }
             } catch (error: Exception) {
@@ -250,43 +254,22 @@ class MainActivity : FragmentActivity() {
         dialog.setOnDismissListener { appLockGateShowing = false }
         dialog.show()
     }
-    private inner class AppLockBridge { @JavascriptInterface fun openSettings() { runOnUiThread { showAppLockSettings() } } }
-    private inner class AppPrivacyBridge {
-        @JavascriptInterface
-        fun openSecuritySettings() {
-            runOnUiThread {
-                try {
-                    startActivity(Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))
-                } catch (e: Exception) {
-                    Toast.makeText(this@MainActivity, "Open Settings and choose Security or Privacy.", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun openAppsSettings() {
-            runOnUiThread {
-                try {
-                    startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS))
-                } catch (e: Exception) {
-                    Toast.makeText(this@MainActivity, "Could not open installed-app settings.", Toast.LENGTH_LONG).show()
-                }
-            }
+    private fun openAndroidSettings(action: String, fallbackMessage: String) {
+        runOnUiThread {
+            try { startActivity(Intent(action)) }
+            catch (_: Exception) { Toast.makeText(this@MainActivity, fallbackMessage, Toast.LENGTH_LONG).show() }
         }
     }
 
-    private inner class VaultPrivacyBridge {
-        @JavascriptInterface
-        fun setScreenProtection(enabled: Boolean) {
-            runOnUiThread {
-                privateVaultScreenProtection = enabled
-                if (enabled) window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
-                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
-            }
+    private fun handleVaultScreenProtection(payload: JSONObject) {
+        if (!payload.has("enabled") || payload.isNull("enabled")) return
+        val enabled = payload.optBoolean("enabled", false)
+        runOnUiThread {
+            privateVaultScreenProtection = enabled
+            if (enabled) window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
-
-
     private inner class KlyroQrBridge {
         @JavascriptInterface
         fun generateQr(payload: String): String {
@@ -782,9 +765,6 @@ class MainActivity : FragmentActivity() {
         rootLayout.addView(webView, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootLayout)
         handleIncomingVideoIntent(intent)
-        webView.addJavascriptInterface(VaultPrivacyBridge(), "KlyroVaultPrivacy")
-        webView.addJavascriptInterface(AppPrivacyBridge(), "KlyroAppPrivacy")
-        webView.addJavascriptInterface(AppLockBridge(), "KlyroAppLock")
         webView.addJavascriptInterface(KlyroQrBridge(), "KlyroQr")
         installRestrictedWebMessageBridge()
         ensureUploadNotificationChannel()
@@ -1148,9 +1128,6 @@ class MainActivity : FragmentActivity() {
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.removeJavascriptInterface("KlyroTranslate")
-            webView.removeJavascriptInterface("KlyroAppLock")
-            webView.removeJavascriptInterface("KlyroVaultPrivacy")
-            webView.removeJavascriptInterface("KlyroAppPrivacy")
             webView.removeJavascriptInterface("KlyroQr")
             (webView.parent as? android.view.ViewGroup)?.removeView(webView)
             webView.destroy()
