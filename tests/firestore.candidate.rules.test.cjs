@@ -60,16 +60,27 @@ describe("Isolated candidate rules: public/private profile split", () => {
     await assertFails(updateDoc(doc(bob, "videos/v1"), { likes: 1 }));
   });
 
-  it("allows an owner to create a public profile without private account fields", async () => {
+  it("accepts the exact public profile shape emitted by doSignup()", async () => {
     const alice = env.authenticatedContext("alice").firestore();
+    // Mirrors the current app signup payload: it uses updatedAt and does not
+    // require client-provided created/verified fields.
     await assertSucceeds(setDoc(doc(alice, "public_profiles/alice"), {
-      uid: "alice", name: "Alice", username: "alice", pic: "https://example.com/a.png",
-      bio: "Creator", isPrivate: true, verified: false, created: 100
+      uid: "alice", name: "Alice", username: "alice",
+      pic: "https://example.com/a.png", bio: "Creator",
+      isPrivate: false, updatedAt: 100
     }));
     await assertFails(setDoc(doc(alice, "public_profiles/alice"), {
-      uid: "alice", name: "Alice", username: "alice", pic: "https://example.com/a.png",
-      bio: "Creator", isPrivate: true, verified: false, email: "alice@example.com",
-      coins: 500, created: 100
+      uid: "alice", name: "Alice", username: "alice",
+      pic: "https://example.com/a.png", bio: "Creator",
+      isPrivate: false, updatedAt: 100, email: "alice@example.com"
+    }));
+  });
+
+  it("rejects client-created public profiles with a forged verified flag", async () => {
+    const alice = env.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(alice, "public_profiles/alice"), {
+      uid: "alice", name: "Alice", username: "alice",
+      isPrivate: false, verified: true, updatedAt: 100
     }));
   });
 
