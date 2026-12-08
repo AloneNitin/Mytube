@@ -172,7 +172,8 @@ service cloud.firestore {
             && request.resource.data.poll.options is list
             && request.resource.data.poll.options.size() >= 2
             && request.resource.data.poll.options.size() <= 3
-            && request.resource.data.poll.votes is list))
+            && request.resource.data.poll.votes is list
+            && request.resource.data.poll.votes.size() == 0))
         && (!('repostOf' in request.resource.data)
           || (request.resource.data.repostOf is string && request.resource.data.repostOf.size() <= 160))
         && (!('repostOwner' in request.resource.data)
@@ -188,7 +189,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'title', 'caption', 'mentions', 'hashtags', 'thumb', 'category',
             'owner', 'ownerPic', 'mediaKind', 'musicUrl', 'musicName',
-            'likes', 'views', 'boostUntil', 'poll', 'visibility'
+            'likes', 'views', 'boostUntil', 'visibility'
           ])
           && (!('visibility' in request.resource.data)
             || request.resource.data.visibility in ['public', 'followers']))
