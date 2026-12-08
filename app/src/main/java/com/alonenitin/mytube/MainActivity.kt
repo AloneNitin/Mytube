@@ -143,6 +143,7 @@ class MainActivity : FragmentActivity() {
                     "privacy.openSecuritySettings" -> openAndroidSettings(android.provider.Settings.ACTION_SECURITY_SETTINGS, "Open Settings and choose Security or Privacy.")
                     "privacy.openAppsSettings" -> openAndroidSettings(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS, "Could not open installed-app settings.")
                     "appLock.openSettings" -> runOnUiThread { showAppLockSettings() }
+                    "qr.generate", "qr.scan" -> handleQrMessage(payload, replyProxy)
                     else -> android.util.Log.w("KlyroBridge", "Ignored unknown native bridge action.")
                 }
             } catch (error: Exception) {
@@ -270,61 +271,58 @@ class MainActivity : FragmentActivity() {
             else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
-    private inner class KlyroQrBridge {
-        @JavascriptInterface
-        fun generateQr(payload: String): String {
-            if (payload.isBlank() || payload.length > 512) return ""
-            return try {
-                val hints = mapOf(
-                    EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
-                    EncodeHintType.MARGIN to 2
-                )
-                val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 640, 640, hints)
-                val bitmap = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
-                for (y in 0 until matrix.height) {
-                    for (x in 0 until matrix.width) {
-                        bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-                    }
-                }
-                val output = ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
-                bitmap.recycle()
-                "data:image/png;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
-            } catch (error: Exception) {
-                android.util.Log.e("KlyroQr", "QR generation failed", error)
-                ""
+    private fun handleQrMessage(payload: JSONObject, replyProxy: JavaScriptReplyProxy) {
+        val requestId = payload.optString("requestId")
+        if (!requestId.matches(Regex("[0-9]{1,12}"))) return
+        fun respond(result: Any? = JSONObject.NULL, error: String? = null) {
+            val response = JSONObject().put("version", 1).put("action", "qr.result")
+                .put("requestId", requestId).put("result", result ?: JSONObject.NULL)
+                .put("error", error ?: JSONObject.NULL).toString()
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) try { replyProxy.postMessage(response) }
+                catch (failure: Exception) { android.util.Log.w("KlyroBridge", "Could not return QR response.", failure) }
             }
         }
-
-        @JavascriptInterface
-        fun scan() {
-            runOnUiThread {
+        when (payload.optString("action")) {
+            "qr.generate" -> {
+                val value = payload.optString("payload")
+                if (value.isBlank() || value.length > 512) { respond(error = "QR content is empty or too long."); return }
+                try {
+                    val hints = mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 2)
+                    val matrix = QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, 640, 640, hints)
+                    val bitmap = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+                    for (y in 0 until matrix.height) for (x in 0 until matrix.width) {
+                        bitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+                    }
+                    val output = ByteArrayOutputStream()
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    bitmap.recycle()
+                    respond("data:image/png;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP))
+                } catch (error: Exception) {
+                    android.util.Log.e("KlyroQr", "QR generation failed", error)
+                    respond(error = "Could not generate this QR code.")
+                }
+            }
+            "qr.scan" -> runOnUiThread {
                 try {
                     val options = GmsBarcodeScannerOptions.Builder()
-                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
-                        .enableAutoZoom()
-                        .build()
-                    GmsBarcodeScanning.getClient(this@MainActivity, options).startScan()
+                        .setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
+                    GmsBarcodeScanning.getClient(this, options).startScan()
                         .addOnSuccessListener { barcode ->
                             val raw = barcode.rawValue.orEmpty()
-                            if (raw.isNotBlank()) {
-                                webView.evaluateJavascript("window.onKlyroQrScan && window.onKlyroQrScan(" + JSONObject.quote(raw) + ")", null)
-                            } else {
-                                Toast.makeText(this@MainActivity, "No QR content found.", Toast.LENGTH_SHORT).show()
-                            }
+                            if (raw.isNotBlank()) respond(raw) else respond(error = "No QR content found.")
                         }
-                        .addOnCanceledListener {
-                            // The user closed the scanner; no action is needed.
-                        }
+                        .addOnCanceledListener { respond(error = "QR scan cancelled.") }
                         .addOnFailureListener { error ->
                             android.util.Log.w("KlyroQr", "QR scan failed", error)
-                            Toast.makeText(this@MainActivity, "Could not scan this QR code. Please try again.", Toast.LENGTH_LONG).show()
+                            respond(error = "Could not scan this QR code. Please try again.")
                         }
                 } catch (error: Exception) {
                     android.util.Log.e("KlyroQr", "Could not start QR scanner", error)
-                    Toast.makeText(this@MainActivity, "QR scanner is unavailable on this device.", Toast.LENGTH_LONG).show()
+                    respond(error = "QR scanner is unavailable on this device.")
                 }
             }
+            else -> respond(error = "Unsupported QR action.")
         }
     }
 
