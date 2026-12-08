@@ -439,8 +439,9 @@ service cloud.firestore {
           (request.resource.data.type == 'voice'
             && 'duration' in request.resource.data
             && request.resource.data.duration is number
-            && request.resource.data.duration >= 0
+            && request.resource.data.duration >= 1
             && request.resource.data.duration <= 300
+            && request.resource.data.text.size() <= 2000
             && request.resource.data.text.matches('https://.*'))
           || (request.resource.data.type != 'voice'
             && !('duration' in request.resource.data))
@@ -469,13 +470,16 @@ service cloud.firestore {
             && request.resource.data.share.url is string
             && request.resource.data.share.url.size() > 0
             && request.resource.data.share.url.size() <= 2000
+            && request.resource.data.share.url.matches('https://.*')
             && request.resource.data.share.type in ['image', 'video'])
           || (!(request.resource.data.type in ['video_share', 'story_reply'])
             && !('share' in request.resource.data))
         )
         && (
           request.resource.data.type != 'image'
-          || request.resource.data.text.matches('https://.*')
+          || (request.resource.data.text.size() > 0
+            && request.resource.data.text.size() <= 2000
+            && request.resource.data.text.matches('https://.*'))
         );
       allow update: if isParticipant(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
