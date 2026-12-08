@@ -216,9 +216,18 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
+    // Comments inherit the visibility of their parent video/post.
+    // A missing parent is denied; client-side filtering is not an authorization boundary.
+    function canReadCommentParent(videoId) {
+      return videoId is string
+        && exists(/databases/$(database)/documents/videos/$(videoId))
+        && canReadAudience(get(/databases/$(database)/documents/videos/$(videoId)).data);
+    }
+
     match /comments/{docId} {
-      allow read: if true;
+      allow read: if canReadCommentParent(resource.data.videoId);
       allow create: if signedIn()
+        && canReadCommentParent(request.resource.data.videoId)
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.keys().hasOnly([
           'videoId', 'authorUid', 'name', 'text', 'created', 'parentId'
