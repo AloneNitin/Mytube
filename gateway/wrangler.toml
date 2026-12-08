@@ -1,0 +1,8 @@
+name = "klyro-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-12-08"
+
+[vars]
+FIREBASE_PROJECT_ID = "mytube-64f4b"
+CLOUDINARY_CLOUD_NAME = "cfshiajg"
+ALLOWED_ORIGINS = "https://mytube-64f4b.web.app,https://mytube-64f4b.firebaseapp.com"
