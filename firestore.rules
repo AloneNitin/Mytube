@@ -152,7 +152,7 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 200
         && request.resource.data.url is string
         && request.resource.data.url.size() <= 2000
-        && ((request.resource.data.mediaKind == 'text' && request.resource.data.url == '')
+        && ((('mediaKind' in request.resource.data) && request.resource.data.mediaKind == 'text' && request.resource.data.url == '')
           || (request.resource.data.url.size() > 0 && request.resource.data.url.matches('https://.*')))
         && request.resource.data.type is string
         && request.resource.data.created >= 0
