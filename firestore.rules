@@ -164,7 +164,15 @@ service cloud.firestore {
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'likes', 'views'
         ])
-      );
+      )
+      && (!('likes' in request.resource.data)
+        || (request.resource.data.likes is number
+          && request.resource.data.likes >= 0
+          && request.resource.data.likes <= 1000000000000))
+      && (!('views' in request.resource.data)
+        || (request.resource.data.views is number
+          && request.resource.data.views >= 0
+          && request.resource.data.views <= 1000000000000));
 
       allow delete: if signedIn() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
