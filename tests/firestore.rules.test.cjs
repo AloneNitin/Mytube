@@ -1149,11 +1149,50 @@ describe("Klyro app payload compatibility", () => {
     }));
   });
 
-  it("allows a creator to publish a reply comment", async () => {
+  it("allows a creator to publish a reply comment on a readable post and matching parent", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "videos/post1"), {
+        ownerUid: "alice", visibility: "public"
+      });
+      await setDoc(doc(db, "comments/comment1"), {
+        videoId: "post1", authorUid: "bob", name: "Bob",
+        text: "Parent", created: 1
+      });
+    });
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(addDoc(collection(db, "comments"), {
       videoId: "post1", authorUid: "alice", name: "Alice",
       text: "A reply", created: Date.now(), parentId: "comment1"
+    }));
+  });
+
+  it("rejects comments on private posts the author cannot read", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "videos/private_post"), {
+        ownerUid: "bob", visibility: "followers"
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "comments"), {
+      videoId: "private_post", authorUid: "alice", name: "Alice",
+      text: "Should be blocked", created: Date.now()
+    }));
+  });
+
+  it("rejects replies whose parent comment belongs to another post", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "videos/post_a"), { ownerUid: "alice", visibility: "public" });
+      await setDoc(doc(db, "videos/post_b"), { ownerUid: "alice", visibility: "public" });
+      await setDoc(doc(db, "comments/parent_b"), {
+        videoId: "post_b", authorUid: "bob", name: "Bob", text: "Other post", created: 1
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "comments"), {
+      videoId: "post_a", authorUid: "alice", name: "Alice",
+      text: "Cross-thread reply", created: Date.now(), parentId: "parent_b"
     }));
   });
 
