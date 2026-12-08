@@ -1506,3 +1506,32 @@ describe("Klyro Story creation metadata validation", () => {
     }
   });
 });
+
+
+describe("Klyro notification schema hardening", () => {
+  const base = (overrides = {}) => ({
+    to: "bob", from: "Alice", fromUid: "alice",
+    type: "like", read: false, created: Date.now(), ...overrides
+  });
+
+  it("accepts the app's supported mention and like notification types", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "notifications"), base()));
+    await assertSucceeds(addDoc(collection(db, "notifications"), base({
+      type: "mention", message: "mentioned you in a post"
+    })));
+  });
+
+  it("rejects unsupported notification types and oversized sender labels", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "notifications"), base({ type: "admin_grant" })));
+    await assertFails(addDoc(collection(db, "notifications"), base({ from: "x".repeat(121) })));
+  });
+
+  it("rejects oversized following-post references", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(db, "notifications/oversized_post_ref"), base({
+      type: "following_post", postId: "p".repeat(161), postType: "post"
+    })));
+  });
+});
