@@ -20,13 +20,21 @@ service cloud.firestore {
     // Isolated public/private profile migration prototype. This is NOT live rules.
     match /public_profiles/{uid} {
       allow read: if signedIn();
+      // Match the current signup projection emitted by doSignup() and the
+      // published rules contract: updatedAt is used, while created/verified
+      // are not required client-supplied fields.
       allow create: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.uid == uid
-        && request.resource.data.verified == false
+        && request.resource.data.name is string
+        && request.resource.data.username is string
         && request.resource.data.isPrivate is bool
+        && (!('verified' in request.resource.data) || request.resource.data.verified == false)
         && request.resource.data.keys().hasOnly([
-          'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified', 'created'
+          'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified',
+          'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x',
+          'linkedin', 'publicEmail', 'publicPhone', 'updatedAt',
+          'lastActive', 'typingTo', 'typingAt'
         ]);
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.uid == resource.data.uid
