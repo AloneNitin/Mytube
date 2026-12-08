@@ -502,7 +502,9 @@ service cloud.firestore {
                 && request.resource.data.answer is map
                 && request.resource.data.answer.keys().hasOnly(['type', 'sdp'])
                 && request.resource.data.answer.type == 'answer'
-                && request.resource.data.answer.sdp is string)
+                && request.resource.data.answer.sdp is string
+                && request.resource.data.answer.sdp.size() > 0
+                && request.resource.data.answer.sdp.size() <= 200000)
               || (request.resource.data.status == 'rejected'
                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
             ))
