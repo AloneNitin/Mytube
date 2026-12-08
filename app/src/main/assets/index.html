@@ -4763,11 +4763,15 @@ window.uploadVideo=async()=>{
             likes:0,views:0,created:Date.now(),visibility:isPrivateAccount===true?'followers':'public'
         });
         uploadSucceeded=true;
-        await notifyFollowersOfNewPost(postId,type==='short'?'reel':mediaKind==='image'?'photo':'video');
         window.finishKlyroUploadNotification?.(true,'Your post is live');
         localStorage.removeItem(pendingPostKey);
         window.clearKlyroUploadDraft?.();
-        await notifyMentionedCreators(mentions);
+        // The post is already persisted. Notification failures must not turn a
+        // successful publish into a misleading upload failure or duplicate retry.
+        try{await notifyFollowersOfNewPost(postId,type==='short'?'reel':mediaKind==='image'?'photo':'video');}
+        catch(notificationError){console.warn('Follower notification delivery failed',notificationError);}
+        try{await notifyMentionedCreators(mentions);}
+        catch(mentionError){console.warn('Mention notification delivery failed',mentionError);}
         awardCoins(10);
         toast("Upload ho gaya! 🎉 +10 Coins");
         closeUpload();
