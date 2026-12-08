@@ -436,6 +436,13 @@ service cloud.firestore {
         ])
         && request.resource.data.text.size() <= 2000
         && (
+          !(request.resource.data.type in ['request_accepted', 'request_ignored'])
+          || (request.resource.data.text == ''
+            && request.resource.data.read == true
+            && request.resource.data.reaction == null
+            && request.resource.data.replyTo == null)
+        )
+        && (
           (request.resource.data.type == 'voice'
             && 'duration' in request.resource.data
             && request.resource.data.duration is number
