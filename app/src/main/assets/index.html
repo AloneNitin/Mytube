@@ -2037,7 +2037,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile,GoogleAuthProvider,signInWithRedirect,getRedirectResult,signInWithPhoneNumber,RecaptchaVerifier} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,addDoc,setDoc,getDocs,getDoc,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment,startAfter,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,addDoc,setDoc,getDocs,getDoc,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment,startAfter,runTransaction,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBKbV1KrJM8sjiRu87usgVlCbsDoXBxDSA",authDomain:"mytube-64f4b.firebaseapp.com",projectId:"mytube-64f4b",storageBucket:"mytube-64f4b.firebasestorage.app",messagingSenderId:"847617014950",appId:"1:847617014950:web:d60f6b927ba0b81ef50867"};
 const app=initializeApp(firebaseConfig);
@@ -5781,7 +5781,13 @@ window.togglePrivateAccount=async function(){
  if(!currentUser||!currentUserDocId)return toast('Login first');
  const next=!isPrivateAccount;
  try{
-  await updateDoc(doc(db,'users',currentUserDocId),{isPrivate:next});
+  const batch=writeBatch(db),now=Date.now();
+  batch.update(doc(db,'users',currentUserDocId),{isPrivate:next});
+  batch.set(doc(db,'public_profiles',currentUser.uid),{
+   uid:currentUser.uid,name:currentName,username:currentUsername,pic:currentPic,
+   bio:currentBio,isPrivate:next,updatedAt:now
+  },{merge:true});
+  await batch.commit();
   isPrivateAccount=next;updatePrivateAccountUI();
   toast(next?'Private account enabled 🔒':'Account is public');
  }catch(e){toast('Could not update privacy settings');console.error(e);}
