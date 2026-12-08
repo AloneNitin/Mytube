@@ -4245,7 +4245,7 @@ function translateKlyroInterface(target){
     const poll=()=>{const pending=Object.values(klyroPendingTranslations).filter(x=>x.uiNodes).length;if(!pending){if(note)note.textContent=failed?'Some interface labels could not be translated.':'Interface translation finished on this device.';return;}setTimeout(poll,350);};
     setTimeout(poll,350);
 }
-window.setAppLanguage=c=>{try{localStorage.setItem(MT_LANG,c)}catch(e){}applyMTLang(c);translateKlyroInterface(c);if(typeof toast==='function')toast('Language preference saved');};(()=>{let c='en';try{c=localStorage.getItem(MT_LANG)||'en'}catch(e){}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>applyMTLang(c));else applyMTLang(c)})();
+window.setAppLanguage=c=>{try{localStorage.setItem(MT_LANG,c)}catch(e){}translateKlyroInterface(c);applyMTLang(c);if(typeof toast==='function')toast('Language preference saved');};(()=>{let c='en';try{c=localStorage.getItem(MT_LANG)||'en'}catch(e){}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>applyMTLang(c));else applyMTLang(c)})();
 window.doLogout=async()=>{if(confirm('Logout?')){closeSettings();await signOut(auth);}};
 window.deleteAccount=async()=>{
     if(!currentUser)return;
