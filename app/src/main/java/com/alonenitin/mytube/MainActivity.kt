@@ -12,7 +12,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
-import android.webkit.JavascriptInterface
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.PermissionRequest
@@ -328,7 +327,6 @@ class MainActivity : FragmentActivity() {
 
     private inner class DownloadsBridge {
         private val prefs get() = getSharedPreferences("klyro_downloads", MODE_PRIVATE)
-        @JavascriptInterface
         fun openLocalVideoPicker() {
             runOnUiThread {
                 try {
@@ -343,13 +341,9 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
-
-        @JavascriptInterface
         fun openLocalVideoLibrary() {
             runOnUiThread { showLocalVideoLibrary() }
         }
-
-        @JavascriptInterface
         fun saveMedia(rawUrl: String, rawName: String) {
             runOnUiThread {
                 try {
@@ -373,8 +367,6 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
-
-        @JavascriptInterface
         fun listDownloads(): String {
             val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
             val result = JSONArray()
@@ -406,8 +398,6 @@ class MainActivity : FragmentActivity() {
             }
             return result.toString()
         }
-
-        @JavascriptInterface
         fun playDownload(rawId: String) {
             runOnUiThread {
                 val id = rawId.toLongOrNull() ?: return@runOnUiThread
@@ -428,8 +418,6 @@ class MainActivity : FragmentActivity() {
                 showOfflinePlayer(uri)
             }
         }
-
-        @JavascriptInterface
         fun openDownload(rawId: String) {
             runOnUiThread {
                 val id = rawId.toLongOrNull() ?: return@runOnUiThread
@@ -451,8 +439,6 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
-
-        @JavascriptInterface
         fun removeDownload(rawId: String) {
             runOnUiThread {
                 val id = rawId.toLongOrNull() ?: return@runOnUiThread
