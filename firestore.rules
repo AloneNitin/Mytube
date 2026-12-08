@@ -416,8 +416,7 @@ service cloud.firestore {
         && request.resource.data.read is bool
         && ('reaction' in request.resource.data)
         && (request.resource.data.reaction == null
-          || (request.resource.data.reaction is string
-            && request.resource.data.reaction.size() <= 16))
+          || request.resource.data.reaction in ['❤️', '😂', '😮', '😢', '😡', '👍'])
         && ('replyTo' in request.resource.data)
         && (request.resource.data.replyTo == null
           || (request.resource.data.replyTo is map
@@ -465,8 +464,7 @@ service cloud.firestore {
           || request.resource.data.read is bool)
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['reaction'])
           || request.resource.data.reaction == null
-          || (request.resource.data.reaction is string
-            && request.resource.data.reaction.size() <= 16))
+          || request.resource.data.reaction in ['❤️', '😂', '😮', '😢', '😡', '👍'])
         && (
           (resource.data.to == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']))
