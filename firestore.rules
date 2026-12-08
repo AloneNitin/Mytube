@@ -235,6 +235,17 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
+    function validPrivateProfile(data) {
+      return (!('contactEmail' in data)
+          || (data.contactEmail is string && data.contactEmail.size() <= 254))
+        && (!('contactPhone' in data)
+          || (data.contactPhone is string && data.contactPhone.size() <= 30))
+        && (!('dob' in data)
+          || (data.dob is string && data.dob.size() <= 20))
+        && (!('updatedAt' in data)
+          || (data.updatedAt is number && data.updatedAt >= 0));
+    }
+
     // Private contact details and date of birth are readable only by the owner.
     match /private_profiles/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
@@ -243,7 +254,8 @@ service cloud.firestore {
         && request.resource.data.uid == uid
         && request.resource.data.keys().hasOnly([
           'uid', 'contactEmail', 'contactPhone', 'dob', 'updatedAt'
-        ]);
+        ])
+        && validPrivateProfile(request.resource.data);
       allow update: if signedIn()
         && request.auth.uid == uid
         && resource.data.uid == uid
@@ -253,7 +265,8 @@ service cloud.firestore {
         ])
         && request.resource.data.keys().hasOnly([
           'uid', 'contactEmail', 'contactPhone', 'dob', 'updatedAt'
-        ]);
+        ])
+        && validPrivateProfile(request.resource.data);
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
