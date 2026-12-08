@@ -448,6 +448,7 @@ service cloud.firestore {
             && request.resource.data.duration is number
             && request.resource.data.duration >= 1
             && request.resource.data.duration <= 300
+            && request.resource.data.text.size() > 0
             && request.resource.data.text.size() <= 2000
             && request.resource.data.text.matches('https://.*'))
           || (request.resource.data.type != 'voice'
