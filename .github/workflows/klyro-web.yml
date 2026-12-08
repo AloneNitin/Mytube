@@ -85,6 +85,9 @@ jobs:
             return !id || !labelledIds.has(id);
           });
           if (missingControlNames.length) throw new Error('Form controls missing accessible names: ' + missingControlNames.length);
+          const buttonOpenTags = [...html.matchAll(/<button\b([^>]*)>/gi)];
+          const buttonsWithoutType = buttonOpenTags.filter(match => !/\btype\s*=/.test(match[1]));
+          if (buttonsWithoutType.length) throw new Error('Buttons missing explicit type="button" or type="submit": ' + buttonsWithoutType.length);
           const buttonTags = [...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)];
           const unnamedIconButtons = buttonTags.filter(match => !match[2].replace(/<[^>]*>/g, '').replace(/&nbsp;|&#\d+;|&#x[\da-f]+;/gi, '').trim() && !/\baria-label\s*=|\btitle\s*=/.test(match[1]));
           if (unnamedIconButtons.length) throw new Error('Icon-only buttons missing accessible names: ' + unnamedIconButtons.length);
