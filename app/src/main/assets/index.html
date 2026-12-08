@@ -1234,6 +1234,32 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 @media(max-width:420px){#adminPanel{padding-left:12px!important;padding-right:12px!important}#adminPanel section>div:first-child{align-items:flex-start!important;flex-direction:column}#adminPanel section>div:first-child>div{width:100%}#adminPanel section>div:first-child button{flex:1}#klyroBusinessStudio>div:nth-child(2){padding:12px!important}}
 @media(prefers-reduced-motion:reduce){#adminPanel *,#klyroBusinessStudio *{transition:none!important;animation:none!important}}
 
+
+/* Verification center and final shared settings-sheet polish */
+#klyroVerificationSheet{box-sizing:border-box;position:fixed!important;left:0!important;right:0!important;width:min(100%,760px)!important;margin:0 auto!important;height:min(88dvh,820px)!important;max-height:calc(100dvh - env(safe-area-inset-top) - 8px)!important;overflow:hidden!important;border:1px solid var(--klyro-line,#e3e8f0)!important;border-bottom:0!important;border-radius:24px 24px 0 0!important;background:var(--surface,#fff)!important;color:var(--text,#202638)!important;box-shadow:0 -18px 60px rgba(14,25,45,.22)!important}
+#klyroVerificationSheet .sheet-header{position:sticky!important;top:0;z-index:2;display:flex;align-items:center;justify-content:center;min-height:60px;padding:12px 58px!important;border-bottom:1px solid var(--klyro-line,#e5eaf2)!important;background:var(--surface,#fff)!important;color:var(--text,#202638)!important;font-size:16px;font-weight:800}
+#klyroVerificationSheet .sheet-close{position:absolute;right:12px;top:10px;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:var(--bg,#f2f4f8);color:var(--muted,#687386);font-size:25px;cursor:pointer}
+#klyroVerificationSheet .sheet-content{height:calc(100% - 60px);overflow-y:auto;overscroll-behavior:contain;padding:18px 18px calc(28px + env(safe-area-inset-bottom))!important;color:var(--text,#202638)}
+#klyroVerificationSheet .sheet-content>div:first-child{padding:16px 8px 22px!important}
+#klyroVerificationSheet .sheet-content>div:nth-child(2){background:var(--bg,#f5f7fb)!important;border:1px solid var(--klyro-line,#e0e7f2)!important;border-radius:16px!important;color:var(--text,#202638)}
+#klyroVerificationSheet .sheet-content h2{font-size:24px;letter-spacing:-.5px}
+#klyroVerificationSheet .sheet-content h3{font-size:14px!important;font-weight:800;letter-spacing:.2px}
+#klyroVerificationSheet .sheet-content ul{padding-left:21px!important;color:var(--muted,#687386)!important}
+#klyroVerificationSheet .sheet-content p{overflow-wrap:anywhere}
+#klyroVerificationSheet .sheet-content button{min-height:48px;border-radius:13px!important;font-size:13px}
+#settingsSheet{max-height:calc(100dvh - env(safe-area-inset-top) - 8px)!important;background:var(--surface,#fff)!important;color:var(--text,#202638)!important;border:1px solid var(--klyro-line,#e4e9f0);border-bottom:0}
+#settingsSheet .insta-settings{overscroll-behavior:contain;scrollbar-width:thin}
+#settingsSheet .settings-row{min-height:56px;display:flex;align-items:center;cursor:pointer}
+#settingsSheet .settings-row:focus-visible,#settingsSheet button:focus-visible{outline:3px solid rgba(83,112,255,.3);outline-offset:-3px}
+#settingsSheet .settings-row:active{background:var(--bg,#f4f6fa)}
+body.dark #klyroVerificationSheet{background:#17191f!important;color:#f4f6fb!important;border-color:#303541!important}
+body.dark #klyroVerificationSheet .sheet-header{background:#17191f!important;color:#f4f6fb!important;border-color:#303541!important}
+body.dark #klyroVerificationSheet .sheet-close{background:#292e38;color:#d7dce6}
+body.dark #klyroVerificationSheet .sheet-content>div:nth-child(2){background:#202631!important;border-color:#343d4c!important;color:#f4f6fb!important}
+body.dark #klyroVerificationSheet .sheet-content ul{color:#c0c8d6!important}
+@media(max-width:420px){#klyroVerificationSheet .sheet-content{padding-left:14px!important;padding-right:14px!important}#klyroVerificationSheet .sheet-content h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){#klyroVerificationSheet *,#settingsSheet *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>
