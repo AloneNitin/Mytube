@@ -1042,4 +1042,32 @@ describe("Klyro app payload compatibility", () => {
   });
 
 
+  it("denies members from reading legacy Stories that still expose UID snapshots", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "close_friends/alice/members/bob"), {uid:"bob",created:Date.now()});
+      await setDoc(doc(db, "stories/legacy_close_story"), {
+        url:"https://cdn.example/story.jpg",type:"image",owner:"Alice",
+        ownerUid:"alice",ownerPic:"",created:Date.now(),visibility:"closeFriends",
+        closeFriendsUids:["bob","carol"]
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bob, "stories/legacy_close_story")));
+  });
+
+  it("allows a Story owner to remove a legacy embedded Close Friends UID snapshot", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "stories/legacy_owner_story"), {
+        url:"https://cdn.example/story.jpg",type:"image",owner:"Alice",
+        ownerUid:"alice",ownerPic:"",created:Date.now(),visibility:"closeFriends",
+        closeFriendsUids:["bob"]
+      });
+    });
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(updateDoc(doc(alice, "stories/legacy_owner_story"), {
+      closeFriendsUids: (await import("firebase/firestore")).deleteField()
+    }));
+  });
+
 });
