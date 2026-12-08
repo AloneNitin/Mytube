@@ -4246,8 +4246,8 @@ function translateKlyroInterface(target){
     document.documentElement.lang=target;
     const note=document.getElementById('languageNote');
     if(target==='en'){if(note)note.textContent='English selected.';return;}
-    const bridge=window.KlyroTranslate;
-    if(!bridge||typeof bridge.translate!=='function'){if(note)note.textContent='Interface translation requires the Klyro Android app and an available on-device language model.';return;}
+    const bridge=window.KlyroNative;
+    if(!bridge||typeof bridge.postMessage!=='function'){if(note)note.textContent='Interface translation requires the Klyro Android app and an available on-device language model.';return;}
     const supported=['af','ar','be','bg','bn','ca','cs','cy','da','de','el','eo','es','et','fa','fi','fr','ga','gl','gu','he','hi','hr','ht','hu','id','is','it','ja','ka','kn','ko','lt','lv','mk','mr','ms','mt','nl','no','pl','pt','ro','ru','sk','sl','sq','sv','sw','ta','te','th','tl','tr','uk','ur','vi','zh'];
     if(!supported.includes(target)){if(note)note.textContent='This language is listed, but full on-device interface translation is not currently supported. Choose a supported language.';return;}
     const roots=document.querySelectorAll('button,label,h1,h2,h3,h4,h5,h6,nav,[role="tab"],.settings-label,.settings-section-title,.settings-row,.tab-btn,.nav-item,.language-note');
@@ -4265,7 +4265,7 @@ function translateKlyroInterface(target){
     if(!batches.length){if(note)note.textContent='Language preference saved.';return;}
     if(note)note.textContent='Translating interface on this device…';
     window.klyroInterfaceTranslationErrors=0;
-    batches.forEach(items=>{const id=++klyroTranslationSequence;const payload=items.map(x=>x.original.trim()).join(separator);klyroPendingTranslations[id]={uiNodes:items,separator};try{bridge.translate(payload,target,String(id));}catch(e){delete klyroPendingTranslations[id];window.klyroInterfaceTranslationErrors++;}});
+    batches.forEach(items=>{const id=++klyroTranslationSequence;const payload=items.map(x=>x.original.trim()).join(separator);klyroPendingTranslations[id]={uiNodes:items,separator};try{bridge.postMessage(JSON.stringify({version:1,action:'translation.translate',callbackId:String(id),text:payload,target}));}catch(e){delete klyroPendingTranslations[id];window.klyroInterfaceTranslationErrors++;}});
     const poll=()=>{const pending=Object.values(klyroPendingTranslations).filter(x=>x.uiNodes).length;if(!pending){if(note)note.textContent=window.klyroInterfaceTranslationErrors?'Some labels could not be translated. Check the connection and retry.':'Interface translation finished on this device.';return;}setTimeout(poll,350);};
     setTimeout(poll,350);
 }
@@ -4704,6 +4704,7 @@ window.resetUploadProgress=(kind)=>{
 window.finishKlyroUploadNotification=(success,message)=>{try{if(window.AndroidUploadNotifications?.finish)AndroidUploadNotifications.finish(!!success,String(message||''));}catch(e){console.debug('Upload notification finish unavailable',e);}};
 let klyroTranslationSequence=0;
 const klyroPendingTranslations={};
+if(window.KlyroNative){window.KlyroNative.onmessage=(event)=>{try{const response=JSON.parse(event.data||'{}');if(response.version!==1||response.action!=='translation.result'||!/^\\d{1,12}$/.test(String(response.callbackId||'')))return;window.onKlyroTranslationResult?.(String(response.callbackId),response.translated??null,response.error??null);}catch(error){console.warn('Ignored malformed Klyro native response',error);}};}
 window.onKlyroTranslationResult=(id,translated,error)=>{
     const pending=klyroPendingTranslations[id];if(!pending)return;
     delete klyroPendingTranslations[id];
@@ -4728,13 +4729,13 @@ window.translateKlyroPost=(postId)=>{
     const hostId='klyroTranslation_'+String(postId).replace(/[^a-zA-Z0-9_-]/g,'');
     const host=document.getElementById(hostId);
     if(!host)return;
-    if(!window.KlyroTranslate||typeof window.KlyroTranslate.translate!=='function'){
+    if(!window.KlyroNative||typeof window.KlyroNative.postMessage!=='function'){
         host.style.display='block';host.innerText='On-device translation is available in the Klyro Android app.';
         return;
     }
     const id=++klyroTranslationSequence;klyroPendingTranslations[id]={hostId};
     host.style.display='block';host.innerText='Detecting language and preparing translation…';
-    try{window.KlyroTranslate.translate(source,target,String(id));}
+    try{window.KlyroNative.postMessage(JSON.stringify({version:1,action:'translation.translate',callbackId:String(id),text:source,target}));}
     catch(e){delete klyroPendingTranslations[id];host.innerText='Could not start translation on this device.';}
 };
 window.runKlyroCreatorAssist=()=>{
