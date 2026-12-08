@@ -5607,12 +5607,17 @@ function autoHideCallUI(){
             if(callId!==acceptedId||pc!==activePc)return;
             $('callIncoming').style.display='none';$('callActive').style.display='flex';$('callStatus').innerText='Connecting...';incoming=null;
             callUnsub=onSnapshot(doc(db,'calls',acceptedId),s=>{
-                if(callId!==acceptedId)return;
+                if(callId!==acceptedId||pc!==activePc)return;
                 if(!s.exists()){endLocal('Call ended');return;}
                 const x=s.data();
                 if(x.status==='rejected'){endLocal('Call declined');return;}
                 if(x.status==='ended'||x.status==='missed'||x.status==='cancelled')endLocal('Call ended');
-            },e=>{if(callId===acceptedId)console.warn('Call status listener failed',e);});
+            },e=>{
+                if(callId!==acceptedId||pc!==activePc)return;
+                console.warn('Call status listener failed',e);
+                hang();
+                toast('Call status connection lost');
+            });
         }catch(e){if(callId===d.id)endLocal('Call fail: '+e.message);else console.warn('Stale call acceptance ignored',e);}
     }
     async function reject(){
