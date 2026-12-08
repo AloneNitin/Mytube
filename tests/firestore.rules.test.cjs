@@ -2205,3 +2205,32 @@ describe("Klyro immutable poll vote records", () => {
     await assertFails(deleteDoc(vote));
   });
 });
+
+
+describe("Klyro notification read receipts are one-way", () => {
+  async function seedNotification() {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "notifications/n1"), {
+        to: "bob", from: "Alice", fromUid: "alice",
+        type: "like", read: false, created: 100
+      });
+    });
+  }
+
+  it("allows the recipient to mark a notification read exactly once", async () => {
+    await seedNotification();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    const notification = doc(bobDb, "notifications/n1");
+    await assertSucceeds(updateDoc(notification, { read: true }));
+    await assertFails(updateDoc(notification, { read: false }));
+    await assertFails(updateDoc(notification, { read: true }));
+  });
+
+  it("does not allow the sender or an unrelated user to change read status", async () => {
+    await seedNotification();
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const malloryDb = testEnv.authenticatedContext("mallory").firestore();
+    await assertFails(updateDoc(doc(aliceDb, "notifications/n1"), { read: true }));
+    await assertFails(updateDoc(doc(malloryDb, "notifications/n1"), { read: true }));
+  });
+});
