@@ -669,7 +669,7 @@ describe("Klyro audience read enforcement", () => {
   });
 });
 
-  it("documents that an unrelated signed-in client can currently alter video likes and views", async () => {
+  it("blocks arbitrary engagement counter changes by unrelated signed-in clients", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "videos/video1"), {
         ownerUid: "alice",
@@ -683,7 +683,7 @@ describe("Klyro audience read enforcement", () => {
     });
 
     const malloryDb = testEnv.authenticatedContext("mallory").firestore();
-    await assertSucceeds(
+    await assertFails(
       updateDoc(doc(malloryDb, "videos/video1"), { likes: 999999, views: 999999 })
     );
   });
@@ -1776,6 +1776,7 @@ describe("Klyro engagement counters allow only real interaction deltas", () => {
     const db = testEnv.authenticatedContext("bob").firestore();
     const ref = doc(db, "videos/like_jump");
     await assertFails(updateDoc(ref, { likes: 500 }));
+    await assertSucceeds(updateDoc(ref, { likes: increment(-1) }));
     await assertSucceeds(updateDoc(ref, { likes: increment(-1) }));
     await assertFails(updateDoc(ref, { likes: increment(-1) }));
   });
