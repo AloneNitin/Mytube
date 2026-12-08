@@ -325,7 +325,7 @@ service cloud.firestore {
           'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created'
         ])
         && request.resource.data.keys().hasOnly([
-          'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created',
+          'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created', 'expiresAt',
           'archived', 'highlighted', 'title', 'caption',
           'visibility', 'closeFriendsUids'
         ])
@@ -334,6 +334,9 @@ service cloud.firestore {
         && request.resource.data.owner is string
         && request.resource.data.ownerPic is string
         && request.resource.data.created is number
+        && request.resource.data.expiresAt is number
+        && request.resource.data.expiresAt > request.resource.data.created
+        && request.resource.data.expiresAt <= request.resource.data.created + 86400000
         && (!('caption' in request.resource.data)
           || (request.resource.data.caption is string
             && request.resource.data.caption.size() <= 300))
