@@ -7130,5 +7130,53 @@ button.primary,button.primary-btn,.primary-button,.btn-primary,.auth-btn{box-sha
 }
 @media(prefers-reduced-motion:reduce){#klyroMultiClipTimeline *,#klyroVideoEditor *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+
+<style id="klyro-social-ui-completion-pass">
+/* Social experience completion pass: discovery, conversations, safe-area layout and consistent states. */
+#searchInput{width:100%;min-width:0;min-height:48px;border-radius:15px!important;padding-inline:44px 14px!important;color:var(--klyro-ink,#172033)!important}
+#klyroSearchTools{position:sticky;top:0;z-index:6;display:flex;gap:8px;overflow-x:auto;padding:9px 12px!important;background:var(--klyro-glass,rgba(255,255,255,.94))!important;border-bottom:1px solid var(--klyro-line)!important;backdrop-filter:blur(14px);scrollbar-width:none}
+#klyroSearchTools::-webkit-scrollbar{display:none}
+#klyroSearchTools button{flex:0 0 auto;min-height:38px;padding:8px 13px!important;border:1px solid var(--klyro-line)!important;border-radius:999px!important;background:var(--klyro-surface)!important;color:var(--klyro-muted)!important;font-size:12px;font-weight:750}
+#klyroSearchTools button.active,#klyroSearchTools button[aria-pressed=true]{background:var(--klyro-accent,#6259e8)!important;color:#fff!important;border-color:transparent!important}
+#klyroWebSearchPanel{min-width:0;padding:12px!important;background:var(--klyro-bg)!important}
+#klyroWebSearchFrame{display:block;width:100%;max-width:100%;border:1px solid var(--klyro-line)!important;border-radius:16px!important;background:var(--klyro-surface)!important}
+#msgPage{overflow:hidden;background:var(--klyro-surface)!important;color:var(--klyro-ink,#172033)!important}
+#msgPage .msg-list-header,#msgPage .msg-chat-header{min-height:60px;padding:10px 14px!important;background:var(--klyro-glass,rgba(255,255,255,.96))!important;border-bottom:1px solid var(--klyro-line)!important;backdrop-filter:blur(16px)}
+#msgPage .msg-list-header h2{font-size:17px;font-weight:850;letter-spacing:-.3px}
+#msgPage .msg-chat-header .call-actions button{width:40px;height:40px;border:1px solid var(--klyro-line)!important;border-radius:13px!important;background:var(--klyro-soft)!important;color:var(--klyro-ink)!important}
+#msgPage .msg-chat-header .chat-info b{font-size:14px;font-weight:850}
+#msgPage .msg-chat-header .chat-info small{font-size:11px}
+#msgPage #msgChatMessages{overscroll-behavior:contain;scrollbar-gutter:stable}
+#msgPage .msg-input-bar{position:sticky;bottom:0;z-index:7;min-height:60px;gap:8px;padding:9px 12px max(10px,env(safe-area-inset-bottom))!important;background:var(--klyro-glass,rgba(255,255,255,.96))!important;border-top:1px solid var(--klyro-line)!important;backdrop-filter:blur(16px)}
+#msgPage .msg-input-bar input{min-width:0;min-height:42px;border:1px solid var(--klyro-line)!important;border-radius:999px!important;padding:9px 14px!important}
+#msgPage #msgSendBtn{flex:0 0 42px;width:42px;height:42px;border-radius:14px!important;background:linear-gradient(135deg,#6259e8,#8a62e8)!important;color:#fff!important}
+#msgPage .msg-user{min-height:76px;border-bottom:1px solid var(--klyro-line)!important}
+#msgPage .msg-user:focus-visible{outline:3px solid rgba(98,89,232,.25);outline-offset:-3px}
+#profilePage,#msgPage,#settingsSheet,#editProfileSheet{overscroll-behavior:contain}
+#profilePage .profile-grid img,#profilePage .profile-grid video{background:var(--klyro-soft,#f5f7fb)}
+#profilePage button,#msgPage button,#settingsSheet button{touch-action:manipulation}
+#profilePage button:disabled,#msgPage button:disabled,#settingsSheet button:disabled{opacity:.48;filter:saturate(.6)}
+#profilePage :focus-visible,#msgPage :focus-visible,#settingsSheet :focus-visible{outline:3px solid rgba(98,89,232,.32);outline-offset:2px}
+.bottom-nav{padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+body{scroll-padding-top:calc(64px + env(safe-area-inset-top));scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+@media(max-width:520px){
+ #msgPage{inset:0!important;width:100%!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border:0!important}
+ #msgPage #msgListView,#msgPage #msgChatView{height:100%;min-height:0}
+ #msgPage .msg-chat-header{padding-top:max(9px,env(safe-area-inset-top))!important}
+ #msgPage .msg-input-bar{padding-bottom:max(12px,env(safe-area-inset-bottom))!important}
+ #profilePage{inset:0!important;border-radius:0!important;border:0!important}
+ #profilePage .profile-header{padding-top:max(9px,env(safe-area-inset-top))!important}
+ .bottom-nav{bottom:max(8px,env(safe-area-inset-bottom))!important}
+}
+@media(min-width:900px){
+ #msgPage{display:flex;flex-direction:column}
+ #msgPage #msgListView{max-width:100%;min-width:0}
+ #msgPage #msgChatView{min-width:0;min-height:0}
+ #profilePage{max-width:1120px;margin-inline:auto}
+}
+@media(prefers-reduced-motion:reduce){
+ #msgPage *,#profilePage *,#settingsSheet *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+</style>
 </body>
 </html>
