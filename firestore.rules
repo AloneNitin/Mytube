@@ -178,6 +178,30 @@ service cloud.firestore {
         (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
+    function validPublicProfile(data) {
+      return data.name is string
+        && data.name.size() <= 120
+        && data.username is string
+        && data.username.size() <= 40
+        && (!('pic' in data) || (data.pic is string && data.pic.size() <= 2000))
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && (!('isPrivate' in data) || data.isPrivate is bool)
+        && (!('verified' in data) || data.verified == false)
+        && (!('website' in data) || (data.website is string && data.website.size() <= 500))
+        && (!('instagram' in data) || (data.instagram is string && data.instagram.size() <= 500))
+        && (!('youtube' in data) || (data.youtube is string && data.youtube.size() <= 500))
+        && (!('tiktok' in data) || (data.tiktok is string && data.tiktok.size() <= 500))
+        && (!('facebook' in data) || (data.facebook is string && data.facebook.size() <= 500))
+        && (!('x' in data) || (data.x is string && data.x.size() <= 500))
+        && (!('linkedin' in data) || (data.linkedin is string && data.linkedin.size() <= 500))
+        && (!('publicEmail' in data) || (data.publicEmail is string && data.publicEmail.size() <= 254))
+        && (!('publicPhone' in data) || (data.publicPhone is string && data.publicPhone.size() <= 30))
+        && (!('updatedAt' in data) || (data.updatedAt is number && data.updatedAt >= 0))
+        && (!('lastActive' in data) || (data.lastActive is number && data.lastActive >= 0))
+        && (!('typingTo' in data) || data.typingTo == null || (data.typingTo is string && data.typingTo.size() <= 160))
+        && (!('typingAt' in data) || (data.typingAt is number && data.typingAt >= 0));
+    }
+
     // Public profile projection: excludes private account data and balances.
     match /public_profiles/{uid} {
       allow read: if true;
@@ -190,9 +214,7 @@ service cloud.firestore {
           'linkedin', 'publicEmail', 'publicPhone', 'updatedAt',
           'lastActive', 'typingTo', 'typingAt'
         ])
-        && request.resource.data.name is string
-        && request.resource.data.username is string
-        && (!('verified' in request.resource.data) || request.resource.data.verified == false);
+        && validPublicProfile(request.resource.data);
       allow update: if signedIn()
         && request.auth.uid == uid
         && resource.data.uid == uid
@@ -208,7 +230,8 @@ service cloud.firestore {
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x',
           'linkedin', 'publicEmail', 'publicPhone', 'updatedAt',
           'lastActive', 'typingTo', 'typingAt'
-        ]);
+        ])
+        && validPublicProfile(request.resource.data);
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
