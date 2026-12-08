@@ -609,6 +609,7 @@ service cloud.firestore {
         ]
         && request.resource.data.text is string
         && request.resource.data.created is number
+        && request.resource.data.created >= 0
         && request.resource.data.read is bool
         && ('reaction' in request.resource.data)
         && (request.resource.data.reaction == null
