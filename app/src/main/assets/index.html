@@ -5631,15 +5631,20 @@ function autoHideCallUI(){
             if(callId!==acceptedId||pc!==activePc)return;
             let ans=await activePc.createAnswer();await activePc.setLocalDescription(ans);await gathered(activePc);
             if(callId!==acceptedId||pc!==activePc)return;
-            // Re-check authoritative state after permission and ICE negotiation delays.
-            const latestCall=await getDoc(doc(db,'calls',acceptedId));
+            // Atomically claim the ringing call so a simultaneous caller cancellation
+            // cannot slip between a separate read and the accepted-status write.
+            const acceptedRef=doc(db,'calls',acceptedId);
+            const answerData={type:activePc.localDescription.type,sdp:activePc.localDescription.sdp};
+            const claimed=await runTransaction(db,async tx=>{
+                const latestCall=await tx.get(acceptedRef);
+                if(!latestCall.exists())return false;
+                const latestData=latestCall.data();
+                if(latestData.status!=='ringing'||latestData.to!==ME()||latestData.from!==d.from)return false;
+                tx.update(acceptedRef,{status:'accepted',answer:answerData});
+                return true;
+            });
             if(callId!==acceptedId||pc!==activePc)return;
-            const latestData=latestCall.exists()?latestCall.data():null;
-            if(!latestData||latestData.status!=='ringing'||latestData.to!==ME()||latestData.from!==d.from){
-                endLocal('Call is no longer available');return;
-            }
-            await updateDoc(doc(db,'calls',acceptedId),{status:'accepted',answer:{type:activePc.localDescription.type,sdp:activePc.localDescription.sdp}});
-            if(callId!==acceptedId||pc!==activePc)return;
+            if(!claimed){endLocal('Call is no longer available');return;}
             $('callIncoming').style.display='none';$('callActive').style.display='flex';$('callStatus').innerText='Connecting...';incoming=null;
             callUnsub=onSnapshot(doc(db,'calls',acceptedId),s=>{
                 if(callId!==acceptedId||pc!==activePc)return;
