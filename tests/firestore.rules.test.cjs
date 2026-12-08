@@ -2094,8 +2094,9 @@ describe("Klyro follow request privacy and document integrity", () => {
     await assertFails(setDoc(doc(db, "follow_requests/alice_"), {
       ...valid, to: ""
     }));
-    await assertFails(setDoc(doc(db, "follow_requests/alice_bob"), {
-      ...valid, from: "x".repeat(129), to: "bob"
+    const oversizedTarget = "b".repeat(129);
+    await assertFails(setDoc(doc(db, "follow_requests/alice_" + oversizedTarget), {
+      ...valid, to: oversizedTarget
     }));
   });
 });
