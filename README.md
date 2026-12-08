@@ -12,6 +12,7 @@ The first APK is a hybrid Android app: the existing HTML interface is bundled lo
 - Verify Firebase Authentication and Firestore security rules, including owner-only edits/deletes and admin authorization enforced server-side.
 - Replace or secure the public unsigned Cloudinary upload preset and enforce upload size/type limits.
 - Replace demo coin purchases with a real payment provider and server-verified receipts. The uploaded HTML currently labels coin purchase as demo mode.
+- Follow [the rewards and creator-ledger backend contract](docs/KLYRO_REWARDS_BACKEND_CONTRACT.md) before enabling rewards, boosts, gifts, subscriptions, or payouts.
 - Test uploads, video playback, stories, direct messages, WebRTC calls, notifications, downloads, account deletion and moderation on physical devices.
 - Add privacy policy, report/block workflows, retention controls, and store-compliant data disclosures.
 - Never place service-account credentials or private API secrets in the Android app.
