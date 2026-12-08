@@ -1140,6 +1140,28 @@ describe("Klyro app payload compatibility", () => {
     }));
   });
 
+  it("rejects poll creation with pre-seeded embedded votes", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "videos"), {
+      title: "Forged poll", url: "", mediaKind: "text", type: "post",
+      owner: "Alice", ownerUid: "alice", ownerPic: "", created: Date.now(),
+      poll: { options: ["A", "B"], votes: [{ uid: "fake", optionIndex: 0, created: 1 }] }
+    }));
+  });
+
+  it("prevents a poll owner from changing poll options or embedded vote history", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "videos/locked-poll"), {
+        ownerUid: "alice", visibility: "public", title: "Poll",
+        poll: { options: ["A", "B"], votes: [] }
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(db, "videos/locked-poll"), {
+      poll: { options: ["Changed", "B"], votes: [] }
+    }));
+  });
+
   it("rejects a poll with fewer than two options", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertFails(addDoc(collection(db, "videos"), {
