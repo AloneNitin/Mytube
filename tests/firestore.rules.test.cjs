@@ -2456,3 +2456,29 @@ describe("Klyro DM request timestamp validation", () => {
     }));
   });
 });
+
+
+describe("Klyro Story media URL validation", () => {
+  it("rejects non-HTTPS Story media on create", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(db, "stories/insecure_story"), {
+      url: "http://cdn.example/story.jpg", type: "image",
+      owner: "Alice", ownerUid: "alice", ownerPic: "",
+      created: 100, visibility: "public"
+    }));
+  });
+
+  it("rejects changing an existing Story media URL to non-HTTPS", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "stories/secure_story"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: 100, visibility: "public"
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(db, "stories/secure_story"), {
+      url: "http://cdn.example/replaced.jpg"
+    }));
+  });
+});
