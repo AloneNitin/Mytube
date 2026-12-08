@@ -47,7 +47,7 @@ test('sorts valid cues and ignores malformed or reversed timing blocks', async (
 });
 
 test('returns no cues for a missing subtitle file', async () => {
-  assert.deepEqual(await parse(null), []);
+  assert.equal((await parse(null)).length, 0);
 });
 
 test('rejects subtitle files larger than 2 MB before reading them', async () => {
