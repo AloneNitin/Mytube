@@ -5068,7 +5068,6 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
 
     const push=async(to,f={})=>{
         const payload=Object.assign({from:ME(),to,type:'text',text:'',created:Date.now(),read:false,reaction:null,replyTo:null},f);
-        if(['request_accepted','request_ignored'].includes(payload.type))return addDoc(collection(db,'messages'),payload);
         const ownRef=doc(db,'dm_requests',ME()+'_'+to);
         const reverseRef=doc(db,'dm_requests',to+'_'+ME());
         const messageRef=doc(collection(db,'messages'));
@@ -5169,8 +5168,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
                     tx.update(requestRef,{status:'accepted',resolvedBy:ME(),resolvedAt:Date.now()});
                 });
             }else{
-                const now=Date.now();
-                await setDoc(requestRef,{from:uid,to:ME(),status:'accepted',created:now,resolvedBy:ME(),resolvedAt:now});
+                throw new Error('This is a legacy request. It needs secure migration before it can be accepted.');
             }
             toast('Request accepted');switchInbox('primary');openChat(uid);
         }catch(e){toast('Could not accept request: '+e.message);}
@@ -5186,8 +5184,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
                     tx.update(requestRef,{status:'ignored',resolvedBy:ME(),resolvedAt:Date.now()});
                 });
             }else{
-                const now=Date.now();
-                await setDoc(requestRef,{from:uid,to:ME(),status:'ignored',created:now,resolvedBy:ME(),resolvedAt:now});
+                throw new Error('This is a legacy request. It needs secure migration before it can be ignored.');
             }
             const incoming=lastList.filter(m=>m.from===uid&&m.to===ME()&&!m.read&&!['request_accepted','request_ignored'].includes(m.type));
             for(const m of incoming){try{await updateDoc(doc(db,'messages',m.id),{read:true});}catch(markError){console.warn('Could not mark ignored request as read',markError);}}
