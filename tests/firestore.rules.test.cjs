@@ -11,7 +11,8 @@ const {
   deleteDoc,
   getDoc,
   addDoc,
-  collection
+  collection,
+  runTransaction
 } = require("firebase/firestore");
 
 let testEnv;
@@ -278,20 +279,39 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
-  it("allows a sender to create a one-to-one message", async () => {
+  it("allows the first message only when its pending request is created atomically", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
-    await assertSucceeds(
-      addDoc(collection(db, "messages"), {
-        from: "alice",
-        to: "bob",
-        type: "text",
-        text: "Hello",
-        created: Date.now(),
-        read: false,
-        reaction: null,
-        replyTo: null
-      })
-    );
+    await assertSucceeds(runTransaction(db, async tx => {
+      tx.set(doc(db, "dm_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: Date.now()
+      });
+      tx.set(doc(collection(db, "messages")), {
+        from: "alice", to: "bob", type: "text", text: "Hello",
+        created: Date.now(), read: false, reaction: null, replyTo: null
+      });
+    }));
+  });
+
+  it("denies a message that bypasses DM request state", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "text", text: "Bypass",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
+  it("allows messages after either participant has an accepted request", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "dm_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "accepted", created: 100,
+        resolvedBy: "bob", resolvedAt: 200
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "text", text: "After accept",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
   });
 
   it("allows a message recipient to read the message", async () => {
