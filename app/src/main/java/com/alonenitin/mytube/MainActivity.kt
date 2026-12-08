@@ -776,6 +776,10 @@ class MainActivity : FragmentActivity() {
             setSupportMultipleWindows(false)
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            // Enable Chromium Safe Browsing on Android versions that support it.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                safeBrowsingEnabled = true
+            }
             userAgentString = "$userAgentString KlyroAndroid/1.0"
         }
 
