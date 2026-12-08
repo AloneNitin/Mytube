@@ -322,7 +322,12 @@ service cloud.firestore {
             && request.resource.data.postId.size() <= 160
             && request.resource.data.postType is string
             && request.resource.data.postType in ['post', 'text', 'video', 'reel', 'story'])
-          || (request.resource.data.type != 'following_post'
+          || (request.resource.data.type in ['comment', 'reply']
+            && request.resource.data.postId is string
+            && request.resource.data.postId.size() > 0
+            && request.resource.data.postId.size() <= 160
+            && !('postType' in request.resource.data))
+          || (request.resource.data.type in ['follow_request', 'follow', 'mention', 'like']
             && !('postId' in request.resource.data)
             && !('postType' in request.resource.data))
         );
