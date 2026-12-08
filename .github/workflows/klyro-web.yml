@@ -48,7 +48,7 @@ jobs:
           const html = fs.readFileSync(path + 'index.html', 'utf8');
           if (/<iframe\\b/i.test(html)) throw new Error('Embedded third-party frames are not allowed in the bridged Android WebView');
           const externalSearch = html.match(/window\\.openKlyroWebSearch\\s*=\\s*\\(\\s*\\)\\s*=>\\s*\\{([\\s\\S]*?)\\n\\};/);
-          if (!externalSearch || !/window\\.location\\.href\\s*=\\s*['"]https:\\/\\/www\\.google\\.com\\/search\\?q=/.test(externalSearch[1])) throw new Error('Internet search must navigate externally through the top-level WebView URL');
+          if (!externalSearch || !externalSearch[1].includes("window.location.href='https://www.google.com/search?q='")) throw new Error('Internet search must navigate externally through the top-level WebView URL');
           if (html.includes('klyroWebSearchFrame')) throw new Error('Legacy embedded Google Search frame must not return');
           const manifest = JSON.parse(fs.readFileSync(path + 'manifest.json', 'utf8'));
           const sw = fs.readFileSync(path + 'sw.js', 'utf8');
