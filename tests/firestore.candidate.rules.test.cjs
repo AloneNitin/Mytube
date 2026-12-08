@@ -126,6 +126,11 @@ describe("Isolated candidate rules: public/private profile split", () => {
     }));
     await assertSucceeds(getDoc(doc(alice, "private_users/alice")));
     await assertFails(getDoc(doc(bob, "private_users/alice")));
+    await assertFails(setDoc(doc(alice, "private_users/oversized"), {
+      uid: "alice", email: "alice@example.com",
+      closeFriendsUids: Array.from({ length: 201 }, (_, index) => "user" + index),
+      created: 100
+    }));
     await assertSucceeds(updateDoc(doc(alice, "private_users/alice"), {
       closeFriendsUids: ["bob", "carol"]
     }));
@@ -133,6 +138,9 @@ describe("Isolated candidate rules: public/private profile split", () => {
       closeFriendsUids: ["bob"]
     }));
     await assertFails(updateDoc(doc(alice, "private_users/alice"), { email: "new@example.com" }));
+    await assertFails(updateDoc(doc(alice, "private_users/alice"), {
+      closeFriendsUids: Array.from({ length: 201 }, (_, index) => "user" + index)
+    }));
   });
 });
 
