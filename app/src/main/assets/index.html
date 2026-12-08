@@ -5574,11 +5574,18 @@ function autoHideCallUI(){
             if(attempt!==callAttemptToken||pc!==activePc){try{await updateDoc(doc(db,'calls',ref.id),{status:'ended'});}catch(e){}return;}
             callId=ref.id;
             callUnsub=onSnapshot(ref,async snap=>{
-                let d=snap.data();if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc||!d)return;
+                if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc)return;
+                if(!snap.exists()){endLocal('Call request no longer exists');return;}
+                let d=snap.data();if(!d)return;
                 if(d.status==='accepted'&&d.answer&&!activePc.currentRemoteDescription){$('callStatus').innerText='Connecting...';try{await activePc.setRemoteDescription(d.answer);}catch(e){if(attempt===callAttemptToken)console.warn('Call answer failed',e);}}
                 if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc)return;
                 if(d.status==='rejected')endLocal('Call declined');
-                if(d.status==='ended'||d.status==='missed')endLocal('Call ended');
+                if(d.status==='ended'||d.status==='missed'||d.status==='cancelled')endLocal('Call ended');
+            },e=>{
+                if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc)return;
+                console.warn('Call status listener failed',e);
+                hang();
+                toast('Call status connection lost');
             });
             ringTO=setTimeout(()=>{if(attempt===callAttemptToken&&callId===ref.id&&!callStart)hang('missed');},45000);
         }catch(e){if(attempt===callAttemptToken)endLocal('Call fail: '+e.message);else console.warn('Stale call setup ignored',e);}
