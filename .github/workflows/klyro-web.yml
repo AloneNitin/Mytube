@@ -46,6 +46,10 @@ jobs:
             if (!fs.existsSync(path + file)) throw new Error('Missing web asset: ' + file);
           }
           const html = fs.readFileSync(path + 'index.html', 'utf8');
+          if (/<iframe\\b/i.test(html)) throw new Error('Embedded third-party frames are not allowed in the bridged Android WebView');
+          const externalSearch = html.match(/window\\.openKlyroWebSearch\\s*=\\s*\\(\\s*\\)\\s*=>\\s*\\{([\\s\\S]*?)\\n\\};/);
+          if (!externalSearch || !/window\\.location\\.href\\s*=\\s*['"]https:\\/\\/www\\.google\\.com\\/search\\?q=/.test(externalSearch[1])) throw new Error('Internet search must navigate externally through the top-level WebView URL');
+          if (html.includes('klyroWebSearchFrame')) throw new Error('Legacy embedded Google Search frame must not return');
           const manifest = JSON.parse(fs.readFileSync(path + 'manifest.json', 'utf8'));
           const sw = fs.readFileSync(path + 'sw.js', 'utf8');
           if (!html.includes('href="./manifest.json"')) throw new Error('HTML manifest link is missing or not relative');
