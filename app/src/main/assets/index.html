@@ -1544,26 +1544,26 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
         <h1 style="font-size:48px;margin:0" id="coinBalPage">0</h1>
         <p style="margin:5px 0 0 0">Total Balance</p>
     </div>
-    <h3>🛍️ Coin purchases (not available yet)</h3>
+    <h3>🛍️ Coin purchases (temporarily unavailable)</h3><p role="status" style="color:#667085;font-size:13px;margin:0 0 12px">Rewards, purchases and boosts will be enabled after secure server-side verification.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
         <div style="background:#fff;padding:15px;border-radius:12px;text-align:center;border:1px solid #ddd">
             <b style="font-size:18px">10,000 Coins</b><br><small style="color:#666">₹100</small><br>
-            <button type="button" onclick="buyCoins(10000, 100)" style="background:#0095f6;color:#fff;padding:8px;border-radius:8px;width:100%;margin-top:8px;font-weight:bold">Buy</button>
+            <button type="button" disabled aria-disabled="true" onclick="buyCoins(10000, 100)" style="background:#0095f6;color:#fff;padding:8px;border-radius:8px;width:100%;margin-top:8px;font-weight:bold">Buy</button>
         </div>
         <div style="background:#fff;padding:15px;border-radius:12px;text-align:center;border:1px solid #ddd">
             <b style="font-size:18px">5,000 Coins</b><br><small style="color:#666">₹50</small><br>
-            <button type="button" onclick="buyCoins(5000, 50)" style="background:#0095f6;color:#fff;padding:8px;border-radius:12px;width:100%;margin-top:8px;font-weight:bold">Buy</button>
+            <button type="button" disabled aria-disabled="true" onclick="buyCoins(5000, 50)" style="background:#0095f6;color:#fff;padding:8px;border-radius:12px;width:100%;margin-top:8px;font-weight:bold">Buy</button>
         </div>
     </div>
     <h3>🚀 Video Boost</h3>
     <div style="display:grid;grid-template-columns:1fr;gap:10px">
         <div style="background:#fff;padding:15px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd">
             <div><b style="font-size:16px">1 Month Boost</b><br><small style="color:#666">20,000 Coins</small></div>
-            <button type="button" onclick="boostVideo(20000, 30)" style="background:#f00;color:#fff;padding:10px 15px;border-radius:8px;font-weight:bold">Boost</button>
+            <button type="button" disabled aria-disabled="true" onclick="boostVideo(20000, 30)" style="background:#f00;color:#fff;padding:10px 15px;border-radius:8px;font-weight:bold">Boost</button>
         </div>
         <div style="background:#fff;padding:15px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd">
             <div><b style="font-size:16px">7 Days Boost</b><br><small style="color:#666">5,000 Coins</small></div>
-            <button type="button" onclick="boostVideo(5000, 7)" style="background:#f00;color:#fff;padding:10px 15px;border-radius:8px;font-weight:bold">Boost</button>
+            <button type="button" disabled aria-disabled="true" onclick="boostVideo(5000, 7)" style="background:#f00;color:#fff;padding:10px 15px;border-radius:8px;font-weight:bold">Boost</button>
         </div>
     </div>
 </div>
@@ -2025,11 +2025,11 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
         <button type="button" onclick="document.getElementById('dailyRewardPopup').style.display='none'" style="position:absolute;top:10px;right:14px;font-size:22px">✕</button>
         <div style="font-size:64px;margin-bottom:10px">🎁</div>
         <h2 style="font-size:22px;margin-bottom:6px">Daily Reward!</h2>
-        <p style="color:#666;margin-bottom:16px">Roz app kholne te coins milange</p>
+        <p style="color:#666;margin-bottom:16px">Daily rewards will return after secure server verification.</p>
         <div style="background:linear-gradient(45deg,#f09433,#dc2743);color:#fff;padding:20px;border-radius:16px;margin-bottom:16px">
             <div style="font-size:36px;font-weight:800" id="dailyRewardAmount">+10</div><small>Coins</small>
         </div>
-        <button type="button" class="auth-btn" onclick="claimDailyReward()">Claim Karo</button>
+        <button type="button" class="auth-btn" disabled aria-disabled="true" onclick="claimDailyReward()">Claim Karo</button>
     </div>
 </div>
 
@@ -2095,25 +2095,14 @@ const videoCategories = ['All', 'Gaming', 'Music', 'Comedy', 'Movies', 'Vlogs', 
 let currentCategory = 'All';
 let currentFeedTab = 'foryou';
 
-// ===== COIN HELPERS (atomic + debounced) =====
-let coinFlushTimer = null;
-let coinFlushPending = 0;
-function awardCoins(n){
-    coins += n;
-    const bal=document.getElementById('coinBal'); if(bal)bal.innerText=coins;
-    const cp=document.getElementById('coinBalPage'); if(cp)cp.innerText=coins;
-    coinFlushPending += n;
-    clearTimeout(coinFlushTimer);
-    coinFlushTimer = setTimeout(flushCoinsToServer, 1200);
+// ===== COIN REWARDS (server-authoritative; client grants disabled) =====
+// Client-side balance increments are intentionally disabled. Reward issuance,
+// purchases and boosts must be granted by a trusted server after validation.
+function awardCoins(_amount){
+    console.warn('Coin rewards are temporarily unavailable until server verification is enabled.');
+    return false;
 }
-async function flushCoinsToServer(){
-    if(!currentUser || !currentUserDocId || coinFlushPending<=0)return;
-    const n=coinFlushPending; coinFlushPending=0;
-    try{ await updateDoc(doc(db,"users",currentUserDocId),{coins:increment(n)}); }
-    catch(e){ coinFlushPending += n; console.error('coin flush failed',e); }
-}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushCoinsToServer();});
-window.addEventListener('beforeunload',()=>{if(coinFlushPending>0)flushCoinsToServer();});
+async function flushCoinsToServer(){ return false; }
 
 // ===== LOCALSTORAGE PRUNER =====
 function pruneLocalStorage(){
@@ -2559,10 +2548,7 @@ window.doSignup=async()=>{
             try {
                 let refSnap = await getDocs(query(collection(db,"users"), where("uid","==",refCode)));
                 if(!refSnap.empty){
-                    await updateDoc(doc(db,"users",refSnap.docs[0].id), { coins: increment(100) });
-                    let meSnap = await getDocs(query(collection(db,"users"), where("uid","==",c.user.uid)));
-                    if(!meSnap.empty) await updateDoc(doc(db,"users",meSnap.docs[0].id), { coins: increment(100) });
-                    toast("Referral Bonus: +100 Coins! 🎁");
+                    console.info("Referral code recorded for future server-side reward processing.");
                 }
             } catch(err) { console.log("Ref error", err); }
         } else { toast("Account Ban Gaya! 🎉"); }
@@ -2755,10 +2741,8 @@ function checkDailyReward(){
 }
 window.claimDailyReward=async()=>{
     if(!currentUser)return;
-    localStorage.setItem('mytube_last_reward_'+currentUser.uid,new Date().toDateString());
-    awardCoins(10);
     document.getElementById('dailyRewardPopup').style.display='none';
-    toast("+10 coins! 🎉");
+    toast("Daily rewards are temporarily unavailable.");
 };
 
 onAuthStateChanged(auth,async(u)=>{
@@ -4849,8 +4833,7 @@ window.uploadVideo=async()=>{
         catch(notificationError){console.warn('Follower notification delivery failed',notificationError);}
         try{await notifyMentionedCreators(mentions);}
         catch(mentionError){console.warn('Mention notification delivery failed',mentionError);}
-        awardCoins(10);
-        toast("Upload ho gaya! 🎉 +10 Coins");
+        toast("Upload ho gaya! 🎉");
         closeUpload();
         document.getElementById('vTitle').value='';
         document.getElementById('vCaption').value='';document.getElementById('vMentions').value='';document.getElementById('vHashtags').value='';
@@ -4879,12 +4862,16 @@ window.closeCoinPage=()=>{
     else document.getElementById('mainFeed').classList.remove('hidden');
 };
 window.buyCoins=async(amount,price)=>{
+    toast("Coin purchases are not available until secure payment verification is enabled.");
+    return;
     if(!currentUser)return toast("Login karo!");
     // Purchases stay disabled until a secure payment provider and server-side
     // receipt verification are configured. Never award paid coins from the client.
     toast("Coin purchases are not available yet. No payment has been taken.");
 };
 window.boostVideo=async(cost,days)=>{
+    toast("Video boosts are temporarily unavailable until server-side coin validation is enabled.");
+    return;
     if(!currentUser)return toast("Login karo!");
     if(coins<cost)return toast("Enough coins nahi!");
     let myVids=allVideos.filter(v=>{
