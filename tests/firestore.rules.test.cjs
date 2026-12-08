@@ -716,6 +716,18 @@ describe("Klyro audience read enforcement", () => {
       share: { id: "v1", title: "Title", owner: "Alice", url: "https://cdn.example/v.mp4", thumb: "" }
     }));
     await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "video_share",
+      share: { id: "v2", title: "Title", owner: "Alice", url: "http://cdn.example/v.mp4", thumb: "" }
+    }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "video_share",
+      share: { id: "v3", title: "Title", owner: "Alice", url: "", thumb: "javascript:alert(1)" }
+    }));
+    await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "video_share",
+      share: { id: "v4", title: "Text post", owner: "Alice", url: "", thumb: "" }
+    }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
       ...common, type: "story_reply",
       share: { url: "https://cdn.example/story.jpg", type: "image", extra: "bad" }
     }));
