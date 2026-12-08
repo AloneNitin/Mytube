@@ -691,6 +691,8 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, read: "false" }));
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, reaction: { emoji: "❤️" } }));
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, reaction: "this reaction is too long" }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, reaction: "🔥" }));
+    await assertSucceeds(addDoc(collection(aliceDb, "messages"), { ...base, reaction: "😂" }));
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, replyTo: 42 }));
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, replyTo: "x".repeat(129) }));
     await assertFails(addDoc(collection(aliceDb, "messages"), {
@@ -717,6 +719,7 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(updateDoc(message(bobDb), { read: "yes" }));
     await assertFails(updateDoc(message(aliceDb), { reaction: { emoji: "❤️" } }));
     await assertFails(updateDoc(message(bobDb), { reaction: "reaction-too-long" }));
+    await assertFails(updateDoc(message(bobDb), { reaction: "🔥" }));
     await assertSucceeds(updateDoc(message(bobDb), { read: true }));
     await assertSucceeds(updateDoc(message(aliceDb), { reaction: "❤️" }));
   });
