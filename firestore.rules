@@ -702,7 +702,7 @@ service cloud.firestore {
           'from', 'to', 'type', 'status', 'offer', 'created'
         ]);
       // Receiver may accept/reject and attach the answer.
-      // Either participant may end/miss the call.
+      // Either participant may end the call; only the caller may mark an unanswered call missed.
       allow update: if isParticipant(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'answer'
