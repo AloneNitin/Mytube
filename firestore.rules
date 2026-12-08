@@ -452,7 +452,7 @@ service cloud.firestore {
           'title', 'caption', 'visibility'
         ])
         && (!('url' in request.resource.data)
-          || (request.resource.data.url is string && request.resource.data.url.size() <= 2000))
+          || (request.resource.data.url is string && request.resource.data.url.size() > 0 && request.resource.data.url.size() <= 2000))
         && (!('type' in request.resource.data)
           || request.resource.data.type in ['image', 'video'])
         && (!('owner' in request.resource.data)
