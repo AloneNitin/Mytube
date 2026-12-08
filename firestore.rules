@@ -768,9 +768,17 @@ service cloud.firestore {
         ]);
       allow read: if isAdmin();
       allow update: if isAdmin()
+        && resource.data.status == 'open'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'reviewedAt', 'reviewedBy'
-        ]);
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasAll([
+          'status', 'reviewedAt', 'reviewedBy'
+        ])
+        && request.resource.data.status in ['reviewed', 'resolved']
+        && request.resource.data.reviewedAt is number
+        && request.resource.data.reviewedAt >= resource.data.createdAt
+        && request.resource.data.reviewedBy == request.auth.uid;
       allow delete: if isAdmin();
     }
 
