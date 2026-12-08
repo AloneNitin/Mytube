@@ -2275,6 +2275,30 @@ describe("Klyro report moderation access controls", () => {
     }));
   });
 
+  it("requires valid moderation status, timestamp, and the acting admin UID", async () => {
+    await seedReport();
+    const adminDb = testEnv.authenticatedContext("moderator", { admin: true }).firestore();
+    const report = doc(adminDb, "reports/report_1");
+    await assertFails(updateDoc(report, {
+      status: "deleted", reviewedAt: 200, reviewedBy: "moderator"
+    }));
+    await assertFails(updateDoc(report, {
+      status: "resolved", reviewedAt: 99, reviewedBy: "moderator"
+    }));
+    await assertFails(updateDoc(report, {
+      status: "resolved", reviewedAt: 200, reviewedBy: "someone_else"
+    }));
+    await assertFails(updateDoc(report, {
+      status: "resolved", reviewedAt: 200
+    }));
+    await assertSucceeds(updateDoc(report, {
+      status: "resolved", reviewedAt: 200, reviewedBy: "moderator"
+    }));
+    await assertFails(updateDoc(report, {
+      status: "reviewed", reviewedAt: 300, reviewedBy: "moderator"
+    }));
+  });
+
   it("accepts a well-formed report only from its authenticated reporter", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(setDoc(doc(aliceDb, "reports/new_report"), {
