@@ -1104,6 +1104,8 @@ describe("Klyro audience read enforcement", () => {
     await assertSucceeds(updateDoc(receiverCall, { status: "rejected" }));
     // A rejected call is terminal; the caller cannot relabel it as missed.
     await assertFails(updateDoc(callerCall, { status: "missed" }));
+    await assertFails(updateDoc(callerCall, { status: "ended" }));
+    await assertFails(updateDoc(receiverCall, { status: "ended" }));
 
     // If the recipient accepted but WebRTC never connected, only the caller
     // may finish the unanswered attempt as missed after the ring timeout.
@@ -1120,6 +1122,9 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(updateDoc(doc(bob, "calls/accepted-timeout"), {
       status: "missed"
     }));
+    // Once missed, neither participant may rewrite the terminal status.
+    await assertFails(updateDoc(doc(alice, "calls/accepted-timeout"), { status: "ended" }));
+    await assertFails(updateDoc(doc(bob, "calls/accepted-timeout"), { status: "ended" }));
   });
 
   it("prevents changing an accepted call answer after acceptance", async () => {
