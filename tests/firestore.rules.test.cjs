@@ -1127,6 +1127,27 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(updateDoc(doc(bob, "calls/accepted-timeout"), { status: "ended" }));
   });
 
+  it("allows either participant to end an active call but not revive it", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "calls/end-by-caller"), {
+        from: "alice", to: "bob", type: "audio", status: "accepted",
+        offer: { type: "offer", sdp: "test-offer" },
+        answer: { type: "answer", sdp: "test-answer" }, created: Date.now()
+      });
+      await setDoc(doc(context.firestore(), "calls/end-by-recipient"), {
+        from: "alice", to: "bob", type: "audio", status: "accepted",
+        offer: { type: "offer", sdp: "test-offer" },
+        answer: { type: "answer", sdp: "test-answer" }, created: Date.now()
+      });
+    });
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(updateDoc(doc(alice, "calls/end-by-caller"), { status: "ended" }));
+    await assertSucceeds(updateDoc(doc(bob, "calls/end-by-recipient"), { status: "ended" }));
+    await assertFails(updateDoc(doc(alice, "calls/end-by-caller"), { status: "accepted" }));
+    await assertFails(updateDoc(doc(bob, "calls/end-by-recipient"), { status: "accepted" }));
+  });
+
   it("prevents changing an accepted call answer after acceptance", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "calls/answer-immutable"), {
