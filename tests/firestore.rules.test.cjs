@@ -1071,6 +1071,22 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(updateDoc(callerCall, { status: "rejected" }));
     await assertFails(updateDoc(receiverCall, { status: "missed" }));
     await assertSucceeds(updateDoc(receiverCall, { status: "rejected" }));
+
+    // If the recipient accepted but WebRTC never connected, only the caller
+    // may finish the unanswered attempt as missed after the ring timeout.
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "calls/accepted-timeout"), {
+        from: "alice", to: "bob", type: "audio", status: "accepted",
+        offer: { type: "offer", sdp: "test-offer" },
+        answer: { type: "answer', sdp: "test-answer" }, created: Date.now()
+      });
+    });
+    await assertSucceeds(updateDoc(doc(alice, "calls/accepted-timeout"), {
+      status: "missed"
+    }));
+    await assertFails(updateDoc(doc(bob, "calls/accepted-timeout"), {
+      status: "missed"
+    }));
   });
 
   it("prevents changing an accepted call answer after acceptance", async () => {
