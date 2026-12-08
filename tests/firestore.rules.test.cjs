@@ -1090,6 +1090,9 @@ describe("Klyro audience read enforcement", () => {
       offer: { type: "offer", sdp: "valid-offer-sdp" }, created: Date.now()
     };
     await assertFails(addDoc(collection(aliceDb, "calls"), { ...base, to: "alice" }));
+    await assertFails(addDoc(collection(aliceDb, "calls"), { ...base, to: "" }));
+    await assertFails(addDoc(collection(aliceDb, "calls"), { ...base, to: "u".repeat(129) }));
+    await assertFails(addDoc(collection(aliceDb, "calls"), { ...base, created: -1 }));
     await assertFails(addDoc(collection(aliceDb, "calls"), { ...base, type: "screen" }));
     await assertFails(addDoc(collection(aliceDb, "calls"), {
       ...base, offer: { type: "answer", sdp: "not-an-offer" }
