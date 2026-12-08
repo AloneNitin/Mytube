@@ -865,8 +865,16 @@ class MainActivity : FragmentActivity() {
                     ) needed.add(Manifest.permission.RECORD_AUDIO)
                     if (needed.isEmpty()) request.grant(request.resources)
                     else {
+                        // A WebView can issue overlapping permission requests. Resolve the
+                        // older one before replacing it so no Chromium callback is stranded.
+                        pendingWebPermission?.deny()
                         pendingWebPermission = request
-                        mediaPermissionLauncher.launch(needed.toTypedArray())
+                        try {
+                            mediaPermissionLauncher.launch(needed.toTypedArray())
+                        } catch (_: Exception) {
+                            if (pendingWebPermission == request) pendingWebPermission = null
+                            request.deny()
+                        }
                     }
                 }
             }
