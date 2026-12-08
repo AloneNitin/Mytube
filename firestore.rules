@@ -402,7 +402,7 @@ service cloud.firestore {
           return get(/databases/$(database)/documents/stories/$(docId)).data;
         }
         allow read: if signedIn()
-          && canReadAudience(parentStory())
+          && canReadStoryAudience(parentStory())
           && (request.auth.uid == viewerUid
             || parentStory().ownerUid == request.auth.uid);
         allow create: if signedIn()
