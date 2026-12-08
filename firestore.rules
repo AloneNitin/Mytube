@@ -151,7 +151,11 @@ service cloud.firestore {
         && request.resource.data.title is string
         && request.resource.data.title.size() <= 200
         && request.resource.data.url is string
+        && request.resource.data.url.size() > 0
+        && request.resource.data.url.size() <= 2000
+        && request.resource.data.url.matches('https://.*')
         && request.resource.data.type is string
+        && request.resource.data.created >= 0
         && request.resource.data.ownerUid is string
         && request.resource.data.created is number
         && (!('visibility' in request.resource.data)
@@ -167,7 +171,8 @@ service cloud.firestore {
         && (!('category' in request.resource.data)
           || (request.resource.data.category is string && request.resource.data.category.size() <= 80))
         && (!('musicUrl' in request.resource.data)
-          || (request.resource.data.musicUrl is string && request.resource.data.musicUrl.size() <= 2000))
+          || (request.resource.data.musicUrl is string && request.resource.data.musicUrl.size() <= 2000
+            && (request.resource.data.musicUrl == '' || request.resource.data.musicUrl.matches('https://.*'))))
         && (!('musicName' in request.resource.data)
           || (request.resource.data.musicName is string && request.resource.data.musicName.size() <= 200))
         && (!('poll' in request.resource.data)
