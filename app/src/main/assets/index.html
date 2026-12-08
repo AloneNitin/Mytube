@@ -5525,6 +5525,23 @@ function autoHideCallUI(){
             if(pc!==activePc)return;
             let r=$('remoteVid');r.srcObject=e.streams[0];r.play().catch(()=>{});
         };
+        // ICE can fail before every browser updates connectionState; watch it directly too.
+        activePc.oniceconnectionstatechange=()=>{
+            if(pc!==activePc)return;
+            const state=activePc.iceConnectionState;
+            if(state==='connected'||state==='completed'){
+                clearTimeout(callDropTO);callDropTO=null;
+                return;
+            }
+            if(state==='failed'){
+                clearTimeout(callDropTO);callDropTO=setTimeout(()=>{
+                    callDropTO=null;
+                    if(pc===activePc&&activePc.iceConnectionState==='failed'){
+                        toast('Call network path failed');hang();
+                    }
+                },3000);
+            }
+        };
         activePc.onconnectionstatechange=()=>{
             if(pc!==activePc)return;
             const state=activePc.connectionState;
