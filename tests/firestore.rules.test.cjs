@@ -768,6 +768,7 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(updateDoc(message(bobDb), { reaction: "reaction-too-long" }));
     await assertFails(updateDoc(message(bobDb), { reaction: "🔥" }));
     await assertSucceeds(updateDoc(message(bobDb), { read: true }));
+    await assertFails(updateDoc(message(bobDb), { read: false }));
     await assertSucceeds(updateDoc(message(aliceDb), { reaction: "❤️" }));
   });
 
