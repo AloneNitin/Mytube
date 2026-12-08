@@ -524,7 +524,6 @@ class MainActivity : FragmentActivity() {
         val mediaController = MediaController(this)
         mediaController.setAnchorView(player)
         player.setMediaController(mediaController)
-        activeNativeAd = ad
         val close = TextView(this).apply {
             text = "✕"
             textSize = 22f
@@ -630,6 +629,7 @@ class MainActivity : FragmentActivity() {
                 cornerRadius = 5f
             }
         }
+        activeNativeAd = ad
         val close = TextView(this).apply {
             text = "✕"
             textSize = 20f
