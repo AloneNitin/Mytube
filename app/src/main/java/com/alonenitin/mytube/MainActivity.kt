@@ -763,7 +763,6 @@ class MainActivity : FragmentActivity() {
         rootLayout.addView(webView, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootLayout)
         handleIncomingVideoIntent(intent)
-        webView.addJavascriptInterface(KlyroQrBridge(), "KlyroQr")
         installRestrictedWebMessageBridge()
         ensureUploadNotificationChannel()
         initializeAds()
