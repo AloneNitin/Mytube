@@ -309,6 +309,52 @@ describe("Klyro Firestore baseline security rules", () => {
     }));
   });
 
+  it("denies a second message while the first request is still pending", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(runTransaction(db, async tx => {
+      tx.set(doc(db, "dm_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: Date.now()
+      });
+      tx.set(doc(db, "messages/first_pending"), {
+        from: "alice", to: "bob", type: "text", text: "First request",
+        created: Date.now(), read: false, reaction: null, replyTo: null
+      });
+    }));
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "text", text: "Second before acceptance",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
+  it("denies the recipient from replying before accepting the request", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "dm_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 100
+      });
+    });
+    const db = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "bob", to: "alice", type: "text", text: "Reply before accept",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
+  it("denies a sender from reopening an ignored request with another first message", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "dm_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "ignored", created: 100,
+        resolvedBy: "bob", resolvedAt: 200
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(runTransaction(db, async tx => {
+      tx.set(doc(db, "messages/reopen_ignored"), {
+        from: "alice", to: "bob", type: "text", text: "Try again",
+        created: Date.now(), read: false, reaction: null, replyTo: null
+      });
+    }));
+  });
+
   it("allows messages after either participant has an accepted request", async () => {
     await testEnv.withSecurityRulesDisabled(async context => {
       await setDoc(doc(context.firestore(), "dm_requests/alice_bob"), {
