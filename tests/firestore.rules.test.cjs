@@ -1162,6 +1162,15 @@ describe("Klyro app payload compatibility", () => {
     }));
   });
 
+  it("rejects poll options that are not bounded non-empty strings", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "videos"), {
+      title: "Invalid option", url: "", mediaKind: "text", type: "post",
+      owner: "Alice", ownerUid: "alice", ownerPic: "", created: Date.now(),
+      poll: { options: ["A", " ".repeat(81)], votes: [] }
+    }));
+  });
+
   it("rejects a poll with fewer than two options", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertFails(addDoc(collection(db, "videos"), {
