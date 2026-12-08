@@ -366,3 +366,24 @@ Important behavior contract:
 - This is deliberately conservative. It does not satisfy the existing profile UI's broad follower/following list queries or graph-wide counts.
 - Do not merge this candidate into production or claim the profile lists are migrated.
 - Next implementation should use a trusted server-side projection/aggregate strategy, then migrate the UI to those authorized read models. A client-writable count or projection would allow users to forge social proof and is not acceptable.
+
+
+## Latest source audit — 2026-12-08
+
+The following implementation details were rechecked against the current `main` branch:
+
+- `loadUsers()` now assigns its creator directory from `loadPublicDirectory()`, which queries up to 100 `public_profiles` documents and validates that the stored UID matches the document ID.
+- `doSignup()` still creates the legacy random-ID `users` document first, then writes `public_profiles/{uid}`. The public profile write currently includes `updatedAt`, while the candidate rule's allowed create-field list currently expects `created`; this is a schema mismatch that must be reconciled before that candidate rule can be deployed.
+- Signup does not yet create `private_users/{uid}`. The current `loadSplitProfile()` reads owner-only `private_profiles/{uid}` and maps email/Close Friends from that document, while the candidate rules define `private_users/{uid}` as the owner-only account/Close Friends document. The client and candidate schema therefore still disagree on the private-document path and responsibilities.
+- The signup flow still performs referral coin increments directly from the client against legacy `users` documents. This remains a privileged-operation release blocker and must not be migrated into client-writable private profile data.
+- The existing legacy write is still needed by other app paths and production rules have not been coordinated with the split schema. Do not remove it or add mandatory writes to a new collection until the exact production rules and all dependent call sites are coordinated.
+
+### Safe next implementation gates
+
+1. Normalize the schema contract first: decide whether account email/Close Friends belong in `private_users` and contact details belong in `private_profiles`; make the candidate rules and client readers agree exactly.
+2. Align public-profile create fields (`created` versus `updatedAt`) and add a strict emulator test for the exact document emitted by signup.
+3. Confirm the live rules permit the current signup sequence before adding any new mandatory write. Until then, preserve the existing signup path.
+4. Replace direct referral coin increments only after a trusted, authenticated, idempotent server operation exists. Do not make coin balances client-editable to make the flow pass.
+5. Add migration/backfill tooling and dry-run duplicate/missing-field reporting before relying on new public profiles for every existing account.
+
+No production Firestore rules, live user documents, or Firebase account settings were changed during this audit.
