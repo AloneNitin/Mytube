@@ -4084,7 +4084,7 @@ window.shareKlyroQr=async()=>{
  }catch(e){toast('Use a screenshot to share this QR code.',{type:'info'});}
 };
 window.openKlyroQrScanner=()=>{window.openKlyroQrCenter();window.showKlyroQrTab('scan');};
-window.startKlyroQrScan=()=>{
+window.startKlyroQrScan=async()=>{
  if(!currentUser)return toast('Please sign in before scanning a profile QR.');
  if(!window.KlyroNative?.postMessage)return toast('QR scanner is not available in this app version.',{type:'warning'});
  try{const raw=await window.klyroNativeRequest('qr.scan');await window.onKlyroQrScan?.(String(raw||''));}
