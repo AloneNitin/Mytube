@@ -5597,11 +5597,19 @@ function autoHideCallUI(){
             let ref=await addDoc(collection(db,'calls'),{from:ME(),to,type,status:'ringing',offer:{type:activePc.localDescription.type,sdp:activePc.localDescription.sdp},created:Date.now()});
             if(attempt!==callAttemptToken||pc!==activePc){try{await updateDoc(doc(db,'calls',ref.id),{status:'ended'});}catch(e){}return;}
             callId=ref.id;
+            let applyingAnswer=false;
             callUnsub=onSnapshot(ref,async snap=>{
                 if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc)return;
                 if(!snap.exists()){endLocal('Call request no longer exists');return;}
                 let d=snap.data();if(!d)return;
-                if(d.status==='accepted'&&d.answer&&!activePc.currentRemoteDescription){$('callStatus').innerText='Connecting...';try{await activePc.setRemoteDescription(d.answer);}catch(e){if(attempt===callAttemptToken)console.warn('Call answer failed',e);}}
+                // Firestore may deliver repeated accepted snapshots while SDP is applying.
+                // Serialize this one-time transition to avoid concurrent setRemoteDescription calls.
+                if(d.status==='accepted'&&d.answer&&!activePc.currentRemoteDescription&&!applyingAnswer){
+                    applyingAnswer=true;$('callStatus').innerText='Connecting...';
+                    try{await activePc.setRemoteDescription(d.answer);}
+                    catch(e){if(attempt===callAttemptToken&&callId===ref.id&&pc===activePc)console.warn('Call answer failed',e);}
+                    finally{applyingAnswer=false;}
+                }
                 if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc)return;
                 if(d.status==='rejected'){
                     clearTimeout(ringTO);ringTO=null;endLocal('Call declined');return;
