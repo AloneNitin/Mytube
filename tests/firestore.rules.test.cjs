@@ -437,6 +437,32 @@ describe("Klyro Firestore baseline security rules", () => {
     await assertFails(getDoc(doc(malloryDb, "messages/testMessage")));
   });
 
+  it("denies the sender from forging a recipient read receipt", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "messages/testMessage"), {
+        from: "alice", to: "bob", type: "text", text: "Hello",
+        created: 100, read: false, reaction: null, replyTo: null
+      });
+    });
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(aliceDb, "messages/testMessage"), {
+      read: true, readAt: Date.now()
+    }));
+  });
+
+  it("denies a read receipt timestamp earlier than message creation", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "messages/testMessage"), {
+        from: "alice", to: "bob", type: "text", text: "Hello",
+        created: 200, read: false, reaction: null, replyTo: null
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bobDb, "messages/testMessage"), {
+      read: true, readAt: 100
+    }));
+  });
+
   it("allows the recipient to mark a message as read", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "messages/testMessage"), {
@@ -453,7 +479,7 @@ describe("Klyro Firestore baseline security rules", () => {
 
     const bobDb = testEnv.authenticatedContext("bob").firestore();
     await assertSucceeds(
-      updateDoc(doc(bobDb, "messages/testMessage"), { read: true })
+      updateDoc(doc(bobDb, "messages/testMessage"), { read: true, readAt: Date.now() })
     );
   });
 });
