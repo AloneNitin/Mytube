@@ -456,9 +456,21 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.type in ['audio', 'video']
         && request.resource.data.status == 'ringing'
+        && request.resource.data.offer is map
+        && request.resource.data.offer.keys().hasOnly(['type', 'sdp'])
+        && request.resource.data.offer.type == 'offer'
+        && request.resource.data.offer.sdp is string
+        && request.resource.data.offer.sdp.size() > 0
+        && request.resource.data.offer.sdp.size() <= 200000
+        && request.resource.data.created is number
+        && request.resource.data.keys().hasAll([
+          'from', 'to', 'type', 'status', 'offer', 'created'
+        ])
         && request.resource.data.keys().hasOnly([
-          'from', 'to', 'type', 'status', 'offer', 'answer', 'created'
+          'from', 'to', 'type', 'status', 'offer', 'created'
         ]);
       // Receiver may accept/reject and attach the answer.
       // Either participant may end/miss the call.
