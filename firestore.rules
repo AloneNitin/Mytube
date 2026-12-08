@@ -28,8 +28,10 @@ service cloud.firestore {
     // compatible with legacy public creators; profile backfill should precede rollout.
     function isPrivateOwner(ownerUid) {
       return ownerUid is string
-        && exists(/databases/$(database)/documents/public_profiles/$(ownerUid))
-        && get(/databases/$(database)/documents/public_profiles/$(ownerUid)).data.isPrivate == true;
+        && ((exists(/databases/$(database)/documents/public_profiles/$(ownerUid))
+            && get(/databases/$(database)/documents/public_profiles/$(ownerUid)).data.isPrivate == true)
+          || (exists(/databases/$(database)/documents/users/$(ownerUid))
+            && get(/databases/$(database)/documents/users/$(ownerUid)).data.isPrivate == true));
     }
 
     // Audience authorization is enforced by Firestore itself, not only by client filters.
