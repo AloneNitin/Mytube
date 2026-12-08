@@ -5534,11 +5534,15 @@ function autoHideCallUI(){
                 return;
             }
             if(state==='failed'||state==='disconnected'){
+                // A terminal ICE failure should not inherit the longer transient-disconnect grace period.
+                if(state==='failed'&&callDropTO){clearTimeout(callDropTO);callDropTO=null;}
                 if(callDropTO)return;
                 callDropTO=setTimeout(()=>{
                     callDropTO=null;
-                    if(pc===activePc&&(activePc.connectionState==='failed'||activePc.connectionState==='disconnected')){
-                        toast('Connection toot gaya');hang();
+                    if(pc===activePc&&activePc.connectionState==='failed'){
+                        toast('Call connection failed');hang();
+                    }else if(pc===activePc&&activePc.connectionState==='disconnected'){
+                        toast('Connection lost');hang();
                     }
                 },state==='failed'?3000:8000);
             }
