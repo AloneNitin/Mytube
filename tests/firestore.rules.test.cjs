@@ -1741,3 +1741,42 @@ describe("Klyro private profile field validation", () => {
     }));
   });
 });
+
+
+describe("Klyro engagement counters allow only real interaction deltas", () => {
+  async function seedPost(id, likes = 2, views = 5) {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), `videos/${id}`), {
+        title: "Counter delta test", url: "", type: "post",
+        ownerUid: "alice", created: Date.now(), likes, views,
+        visibility: "public"
+      });
+    });
+  }
+
+  it("allows a like increment and unlike decrement of exactly one", async () => {
+    await seedPost("like_delta");
+    const db = testEnv.authenticatedContext("bob").firestore();
+    const ref = doc(db, "videos/like_delta");
+    await assertSucceeds(updateDoc(ref, { likes: increment(1) }));
+    await assertSucceeds(updateDoc(ref, { likes: increment(-1) }));
+  });
+
+  it("allows only one-step view increments", async () => {
+    await seedPost("view_delta");
+    const db = testEnv.authenticatedContext("bob").firestore();
+    const ref = doc(db, "videos/view_delta");
+    await assertSucceeds(updateDoc(ref, { views: increment(1) }));
+    await assertFails(updateDoc(ref, { views: increment(-1) }));
+    await assertFails(updateDoc(ref, { views: 50 }));
+  });
+
+  it("rejects arbitrary jumps in likes and likes below zero", async () => {
+    await seedPost("like_jump", 2, 0);
+    const db = testEnv.authenticatedContext("bob").firestore();
+    const ref = doc(db, "videos/like_jump");
+    await assertFails(updateDoc(ref, { likes: 500 }));
+    await assertSucceeds(updateDoc(ref, { likes: increment(-1) }));
+    await assertFails(updateDoc(ref, { likes: increment(-1) }));
+  });
+});
