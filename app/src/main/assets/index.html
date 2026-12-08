@@ -5189,7 +5189,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
                 throw new Error('This is a legacy request. It needs secure migration before it can be ignored.');
             }
             const incoming=lastList.filter(m=>m.from===uid&&m.to===ME()&&!m.read&&!['request_accepted','request_ignored'].includes(m.type));
-            for(const m of incoming){try{await updateDoc(doc(db,'messages',m.id),{read:true});}catch(markError){console.warn('Could not mark ignored request as read',markError);}}
+            for(const m of incoming){try{await updateDoc(doc(db,'messages',m.id),{read:true,readAt:Date.now()});}catch(markError){console.warn('Could not mark ignored request as read',markError);}}
             toast('Request ignored');renderList();
         }catch(e){toast('Could not ignore request: '+e.message);}
     }
