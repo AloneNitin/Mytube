@@ -8,6 +8,7 @@ on:
       - 'docs/KLYRO_WEB.md'
       - 'tests/klyro-editor-subtitles.test.cjs'
       - 'tests/klyro-rewards-safety.test.cjs'
+      - 'tests/klyro-upload-safety.test.cjs'
       - 'package.json'
       - '.github/workflows/klyro-web.yml'
   pull_request:
@@ -33,6 +34,8 @@ jobs:
         run: npm run test:editor
       - name: Test Klyro reward and coin safety
         run: npm run test:rewards
+      - name: Test Klyro media upload guardrails
+        run: npm run test:uploads
       - name: Validate Klyro web assets
         run: |
           node <<'NODE'
