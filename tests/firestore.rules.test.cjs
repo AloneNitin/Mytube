@@ -118,6 +118,26 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("rejects malformed notification identities and negative timestamps", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    const base = {
+      from: "Alice", fromUid: "alice", type: "mention",
+      read: false, created: Date.now()
+    };
+    await assertFails(setDoc(doc(db, "notifications/empty-recipient"), {
+      ...base, to: ""
+    }));
+    await assertFails(setDoc(doc(db, "notifications/oversized-recipient"), {
+      ...base, to: "b".repeat(129)
+    }));
+    await assertFails(setDoc(doc(db, "notifications/empty-sender-name"), {
+      ...base, to: "bob", from: ""
+    }));
+    await assertFails(setDoc(doc(db, "notifications/negative-created"), {
+      ...base, to: "bob", created: -1
+    }));
+  });
+
   it("denies a following-post notification without its post reference", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertFails(
