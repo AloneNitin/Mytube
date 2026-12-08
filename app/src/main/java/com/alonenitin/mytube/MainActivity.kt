@@ -136,6 +136,7 @@ class MainActivity : FragmentActivity() {
                 when (payload.optString("action")) {
                     "ads.contentMilestone" -> runOnUiThread { showNativeAdIfReady() }
                     "translation.translate" -> handleTranslationRequest(payload.optString("text"), payload.optString("target"), payload.optString("callbackId"), replyProxy)
+                    "downloads.list", "downloads.save", "downloads.localLibrary", "downloads.play", "downloads.open", "downloads.remove", "downloads.pickLocal" -> handleDownloadsMessage(payload, replyProxy)
                     else -> android.util.Log.w("KlyroBridge", "Ignored unknown native bridge action.")
                 }
             } catch (error: Exception) {
@@ -485,6 +486,26 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+    private fun handleDownloadsMessage(payload: JSONObject, replyProxy: JavaScriptReplyProxy) {
+        val requestId = payload.optString("requestId")
+        if (!requestId.matches(Regex("[0-9]{1,12}"))) return
+        val action = payload.optString("action")
+        val downloads = DownloadsBridge()
+        fun respond(result: Any? = JSONObject.NULL, error: String? = null) {
+            val response = JSONObject().put("version", 1).put("action", "downloads.result").put("requestId", requestId).put("result", result ?: JSONObject.NULL).put("error", error ?: JSONObject.NULL).toString()
+            runOnUiThread { if (!isFinishing && !isDestroyed) try { replyProxy.postMessage(response) } catch (failure: Exception) { android.util.Log.w("KlyroBridge", "Could not return downloads response.", failure) } }
+        }
+        when (action) {
+            "downloads.list" -> respond(downloads.listDownloads())
+            "downloads.save" -> { downloads.saveMedia(payload.optString("url"), payload.optString("name")); respond(true) }
+            "downloads.localLibrary" -> { downloads.openLocalVideoLibrary(); respond(true) }
+            "downloads.pickLocal" -> { downloads.openLocalVideoPicker(); respond(true) }
+            "downloads.play" -> { downloads.playDownload(payload.optString("id")); respond(true) }
+            "downloads.open" -> { downloads.openDownload(payload.optString("id")); respond(true) }
+            "downloads.remove" -> { downloads.removeDownload(payload.optString("id")); respond(true) }
+            else -> respond(error = "Unsupported downloads action.")
+        }
+    }
     private fun handleTranslationRequest(text: String, targetTag: String, callbackId: String, replyProxy: JavaScriptReplyProxy) {
         if (text.isBlank() || text.length > 5000 || !callbackId.matches(Regex("[0-9]{1,12}")) || targetTag.length > 20) {
             deliverTranslation(replyProxy, callbackId, null, "Text is empty or too long.")
@@ -764,7 +785,6 @@ class MainActivity : FragmentActivity() {
         rootLayout.addView(webView, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootLayout)
         handleIncomingVideoIntent(intent)
-        webView.addJavascriptInterface(DownloadsBridge(), "KlyroDownloads")
         webView.addJavascriptInterface(UploadNotificationsBridge(), "AndroidUploadNotifications")
         webView.addJavascriptInterface(VaultPrivacyBridge(), "KlyroVaultPrivacy")
         webView.addJavascriptInterface(AppPrivacyBridge(), "KlyroAppPrivacy")
@@ -1132,7 +1152,6 @@ class MainActivity : FragmentActivity() {
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.removeJavascriptInterface("KlyroTranslate")
-            webView.removeJavascriptInterface("KlyroDownloads")
             webView.removeJavascriptInterface("KlyroAppLock")
             webView.removeJavascriptInterface("AndroidUploadNotifications")
             webView.removeJavascriptInterface("KlyroVaultPrivacy")
