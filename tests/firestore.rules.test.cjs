@@ -2541,3 +2541,26 @@ describe("Klyro video presentation media URL validation", () => {
     await assertSucceeds(updateDoc(post, { thumb: "https://cdn.example/thumb.jpg" }));
   });
 });
+
+
+describe("Klyro server-authoritative creator monetization", () => {
+  it("prevents clients from forging subscription entitlements", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(db, "creator_subscriptions/sub_1"), {
+      subscriberUid: "alice", creatorUid: "bob", status: "active",
+      createdAt: Date.now(), expiresAt: Date.now() + 86400000
+    }));
+    await assertFails(getDoc(doc(db, "creator_subscriptions/sub_1")));
+  });
+
+  it("prevents clients from issuing gifts or changing creator balances", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(db, "creator_gifts/gift_1"), {
+      senderUid: "alice", creatorUid: "bob", amount: 100, status: "completed"
+    }));
+    await assertFails(setDoc(doc(db, "creator_balances/bob"), {
+      available: 10000, pending: 0
+    }));
+    await assertFails(getDoc(doc(db, "creator_balances/bob")));
+  });
+});
