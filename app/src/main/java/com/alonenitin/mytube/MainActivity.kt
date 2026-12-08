@@ -342,21 +342,11 @@ class MainActivity : FragmentActivity() {
         fun saveMedia(rawUrl: String, rawName: String) {
             runOnUiThread {
                 try {
-                    val uri = Uri.parse(rawUrl)
-                    val pathSegments = uri.pathSegments
-                    val validCloudinaryPath = pathSegments.size >= 4 &&
-                        pathSegments[0].matches(Regex("[A-Za-z0-9_-]+")) &&
-                        pathSegments[1] in setOf("image", "video") &&
-                        pathSegments[2] == "upload" &&
-                        pathSegments.drop(3).all { it.isNotBlank() && it != "." && it != ".." }
-                    val validCloudinaryOrigin = uri.scheme == "https" &&
-                        uri.host?.equals("res.cloudinary.com", ignoreCase = true) == true &&
-                        (uri.port == -1 || uri.port == 443) &&
-                        uri.userInfo == null && uri.query == null && uri.fragment == null
-                    if (!validCloudinaryOrigin || !validCloudinaryPath) {
+                    if (!CloudinaryDownloadUrlPolicy.isAllowed(rawUrl)) {
                         Toast.makeText(this@MainActivity, "This media source cannot be downloaded safely.", Toast.LENGTH_LONG).show()
                         return@runOnUiThread
                     }
+                    val uri = Uri.parse(rawUrl)
                     val mediaPath = uri.path.orEmpty()
                     val cleanName = rawName.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().take(70).ifBlank { "Klyro_media" }
                     val extension = mediaPath.substringAfterLast('.', "").takeIf { it.matches(Regex("[A-Za-z0-9]{2,5}")) }
