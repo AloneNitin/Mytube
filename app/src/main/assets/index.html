@@ -1468,7 +1468,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <div class="settings-row" onclick="openBusinessStudio()"><span class="ico">🏪</span><span class="settings-label">Business profile & store</span><span class="settings-chevron">›</span></div>
 <div class="settings-section-title">Creator tools</div><div class="settings-row" onclick="openCreatorInsightsFromSettings()"><span class="ico">📊</span><span class="settings-label">Creator insights</span><span class="settings-chevron">›</span></div><div class="settings-row" onclick="openVerificationCenter()"><span class="ico">☑️</span><span class="settings-label">Blue Tick verification</span><span class="settings-chevron">›</span></div><div class="settings-section-title">How you use Klyro</div>
 <div class="settings-row" onclick="closeSettings();openKlyroDownloads()"><span class="ico">⬇️</span><span class="settings-label">Downloads</span><span class="settings-chevron">›</span></div>
-<div class="settings-row" onclick="if(window.KlyroDownloads&&KlyroDownloads.openLocalVideoLibrary){closeSettings();KlyroDownloads.openLocalVideoLibrary()}else{alert('Local video library is available in the Android app.')}"><span class="ico">🎬</span><span class="settings-label">Local video library</span><span class="settings-chevron">›</span></div>
+<div class="settings-row" onclick="if(window.klyroNativeRequest){closeSettings();window.klyroNativeRequest('downloads.localLibrary').catch(()=>alert('Local video library is unavailable.'))}else{alert('Local video library is available in the Android app.')}"><span class="ico">🎬</span><span class="settings-label">Local video library</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="toggleKlyroDataSaver()"><span class="ico">📶</span><span class="settings-label">Data Saver</span><span id="klyroDataSaverState" style="font-size:12px;color:#64748b;margin-left:auto;margin-right:8px">Off</span><span class="settings-chevron">›</span></div><div id="klyroDataSaverPanel" style="display:none;margin:0 10px 14px;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:var(--card,#fff)"><b style="font-size:14px">Use less mobile data</b><p style="font-size:12px;color:#777;margin:5px 0 10px">Reduces background thumbnail loading and keeps feed videos from preloading. Tap a video to play it. This does not change the quality of files already uploaded.</p><button type="button" id="klyroDataSaverToggle" onclick="setKlyroDataSaver(!getKlyroDataSaver())" style="padding:9px 12px;border:1px solid #ddd;border-radius:10px;background:transparent;font-weight:700">Turn Data Saver on</button></div>
 <div class="settings-row" onclick="toggleKlyroInterestControls()"><span class="ico">🧭</span><span class="settings-label">Your feed interests</span><span class="settings-chevron">›</span></div>
 <div id="klyroInterestControls" style="display:none;margin:0 10px 14px;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:var(--card,#fff)"><div style="font-weight:800;font-size:14px;margin-bottom:5px">Shape your For You feed</div><p style="font-size:12px;color:#777;margin:0 0 10px">Adjust topics you've asked to see more or less. Changes stay on this device and affect your For You ranking.</p><div id="klyroInterestList" aria-live="polite"></div><button type="button" onclick="resetKlyroFeedInterests()" style="margin-top:10px;padding:9px 12px;border:1px solid #ddd;border-radius:10px;background:transparent;font-weight:700">Reset feed interests</button></div>
@@ -3117,14 +3117,15 @@ window.openKlyroDownloads=function(){
  sheet.classList.add('open');refreshKlyroDownloads();
 };
 window.closeKlyroDownloads=function(){document.getElementById('klyroDownloadsSheet')?.classList.remove('open');};
-window.refreshKlyroDownloads=function(){
+window.refreshKlyroDownloads=async function(){
  const root=document.getElementById('klyroDownloadsList');
  if(!root)return;
- if(!window.KlyroDownloads||typeof window.KlyroDownloads.listDownloads!=='function'){
+ if(typeof window.klyroNativeRequest!=='function'){
   root.innerHTML='<div class="download-empty">Downloads library is available in the Klyro Android app.</div>';return;
  }
  try{
-  const rows=JSON.parse(window.KlyroDownloads.listDownloads()||'[]');
+  const raw=await window.klyroNativeRequest('downloads.list');
+  const rows=JSON.parse(raw||'[]');
   if(!rows.length){root.innerHTML='<div class="download-empty"><div style="font-size:34px">⬇️</div><b>No downloads yet</b><p>Save a post or Reel for offline access and it will appear here.</p></div>';return;}
   root.innerHTML=rows.sort((a,b)=>Number(b.id)-Number(a.id)).map(item=>{
    const title=esc(item.title||'Klyro media'),id=String(Number(item.id)||0),done=Number(item.status)===8,failed=Number(item.status)===16;
@@ -3135,13 +3136,9 @@ window.refreshKlyroDownloads=function(){
   }).join('');
  }catch(e){root.innerHTML='<div class="download-empty">Could not read downloads. Reopen this screen and try again.</div>';console.warn('Klyro downloads list failed',e);}
 };
-window.openKlyroDownload=function(id){
- if(window.KlyroDownloads?.playDownload){window.KlyroDownloads.playDownload(String(id));return;}
- if(window.KlyroDownloads?.openDownload){window.KlyroDownloads.openDownload(String(id));return;}
- toast('Offline playback is available in the Android app.');
-};
-window.removeKlyroDownload=function(id){if(window.KlyroDownloads?.removeDownload)window.KlyroDownloads.removeDownload(String(id));};
-window.downloadKlyroMedia=(id)=>{const v=allVideos.find(item=>item.id===id);if(!v||!v.url)return toast('Media is unavailable');if(window.klyroOfflineMode||navigator.onLine===false)return toast('Connect to the internet to download this media');if(!window.KlyroDownloads||typeof window.KlyroDownloads.saveMedia!=='function')return toast('Downloads are available in the Android app');window.KlyroDownloads.saveMedia(v.url,(v.title||'Klyro_media').slice(0,70));};
+window.openKlyroDownload=function(id){window.klyroNativeRequest('downloads.play',{id:String(id)}).catch(()=>toast('Offline playback is unavailable right now.'));};
+window.removeKlyroDownload=function(id){window.klyroNativeRequest('downloads.remove',{id:String(id)}).then(()=>window.refreshKlyroDownloads()).catch(()=>toast('Could not remove this download.'));};
+window.downloadKlyroMedia=(id)=>{const v=allVideos.find(item=>item.id===id);if(!v||!v.url)return toast('Media is unavailable');if(window.klyroOfflineMode||navigator.onLine===false)return toast('Connect to the internet to download this media');window.klyroNativeRequest('downloads.save',{url:v.url,name:(v.title||'Klyro_media').slice(0,70)}).catch(()=>toast('Downloads are available in the Android app'));};
 function renderFeed(vidsToRender){
     let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||v.type==='post'||!v.type)).filter(canViewerSeeVideo);
     if(!vidsToRender&&currentFeedTab==='foryou')vids=rankKlyroForYouFeed(vids);
@@ -4704,7 +4701,9 @@ window.resetUploadProgress=(kind)=>{
 window.finishKlyroUploadNotification=(success,message)=>{try{if(window.AndroidUploadNotifications?.finish)AndroidUploadNotifications.finish(!!success,String(message||''));}catch(e){console.debug('Upload notification finish unavailable',e);}};
 let klyroTranslationSequence=0;
 const klyroPendingTranslations={};
-if(window.KlyroNative){window.KlyroNative.onmessage=(event)=>{try{const response=JSON.parse(event.data||'{}');if(response.version!==1||response.action!=='translation.result'||!/^\\d{1,12}$/.test(String(response.callbackId||'')))return;window.onKlyroTranslationResult?.(String(response.callbackId),response.translated??null,response.error??null);}catch(error){console.warn('Ignored malformed Klyro native response',error);}};}
+const klyroNativeRequests={};
+window.klyroNativeRequest=(action,data={})=>new Promise((resolve,reject)=>{if(!window.KlyroNative||typeof window.KlyroNative.postMessage!=='function'){reject(new Error('Native feature unavailable'));return;}const requestId=String(++klyroTranslationSequence);klyroNativeRequests[requestId]={resolve,reject};try{window.KlyroNative.postMessage(JSON.stringify({version:1,action,requestId,...data}));}catch(error){delete klyroNativeRequests[requestId];reject(error);}});
+if(window.KlyroNative){window.KlyroNative.onmessage=(event)=>{try{const response=JSON.parse(event.data||'{}');if(response.version!==1)return;if(response.action==='translation.result'&&/^\\d{1,12}$/.test(String(response.callbackId||''))){window.onKlyroTranslationResult?.(String(response.callbackId),response.translated??null,response.error??null);return;}if(response.action==='downloads.result'&&/^\\d{1,12}$/.test(String(response.requestId||''))){const pending=klyroNativeRequests[String(response.requestId)];if(!pending)return;delete klyroNativeRequests[String(response.requestId)];if(response.error)pending.reject(new Error(String(response.error)));else pending.resolve(response.result);}}catch(error){console.warn('Ignored malformed Klyro native response',error);}};}
 window.onKlyroTranslationResult=(id,translated,error)=>{
     const pending=klyroPendingTranslations[id];if(!pending)return;
     delete klyroPendingTranslations[id];
