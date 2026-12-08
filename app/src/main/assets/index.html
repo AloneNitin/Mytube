@@ -1355,7 +1355,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <input type="search" id="searchInput" aria-label="Search people, posts, Reels, topics or the web" class="search-bar" placeholder="Search people, posts, Reels, topics or the web..." oninput="handleSearch(this.value)" onkeydown="if(event.key===&quot;Enter&quot;){event.preventDefault();openKlyroWebSearch()}">
 </header>
 <div id="klyroSearchTools" class="klyro-search-tools"><button type="button" id="klyroSearchLocalTab" class="active" onclick="showKlyroSearchMode(&quot;local&quot;)">Klyro</button><button type="button" id="klyroSearchWebTab" onclick="showKlyroSearchMode(&quot;web&quot;)">Internet</button><button type="button" onclick="clearKlyroSearch()">Clear</button></div>
-<div id="klyroWebSearchPanel"><div class="klyro-search-note">Web results are provided by Google Search and may use its own privacy and content policies. Internet search requires a connection.</div><iframe id="klyroWebSearchFrame" title="Internet search results" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+<div id="klyroWebSearchPanel"><div class="klyro-search-note">Internet results open in your browser, outside Klyro's protected app view. Google Search may apply its own privacy and content policies.</div><button type="button" id="klyroOpenWebSearchButton" onclick="openKlyroWebSearch()" style="display:block;width:100%;padding:14px 16px;border-radius:12px;background:#2563eb;color:#fff;font-weight:750;text-align:center">Open Google Search results ↗</button></div>
 
 <div id="authBox" class="auth-container hidden">
     <div class="auth-logo">Klyro</div>
@@ -3202,12 +3202,13 @@ window.showKlyroSearchMode=(mode)=>{
   const webPanel=document.getElementById('klyroWebSearchPanel'),posts=document.getElementById('postsContainer');
   if(localTab)localTab.classList.toggle('active',klyroSearchMode==='local');if(webTab)webTab.classList.toggle('active',klyroSearchMode==='web');
   if(webPanel)webPanel.style.display=klyroSearchMode==='web'?'block':'none';if(posts)posts.style.display=klyroSearchMode==='web'?'none':'block';
-  if(klyroSearchMode==='web'){const input=document.getElementById('searchInput'),q=(input?.value||'').trim(),frame=document.getElementById('klyroWebSearchFrame');if(q&&navigator.onLine!==false&&!window.klyroOfflineMode&&frame&&frame.dataset.query!==q){frame.dataset.query=q;frame.src='https://www.google.com/search?igu=1&q='+encodeURIComponent(q);}}
 };
 window.openKlyroWebSearch=()=>{
   const input=document.getElementById('searchInput'),q=(input?.value||'').trim();if(!q)return toast('Type something to search');
   if(navigator.onLine===false||window.klyroOfflineMode)return toast('Internet search is unavailable offline. Your cached Klyro search still works.');
-  window.showKlyroSearchMode('web');
+  // Navigate the top-level WebView. Android's WebViewClient routes external HTTPS
+  // destinations to the system browser, keeping third-party pages outside JS bridges.
+  window.location.href='https://www.google.com/search?q='+encodeURIComponent(q);
 };
 window.clearKlyroSearch=()=>{
   const input=document.getElementById('searchInput');if(input)input.value='';
