@@ -5379,21 +5379,6 @@ function autoHideCallUI(){
   },3000);
 }
 
-// FULL SCREEN WALA BUTTON
-function toggleFullscreen(){
-  let el = document.getElementById('callOverlay');
-  if(!document.fullscreenElement) el.requestFullscreen();
-  else document.exitFullscreen();
-}
-
-// 3 SECOND BAAD AUTO HIDE - INSTA WANGU
-function autoHideCallUI(){
-  setTimeout(()=>{
-    document.getElementById('callTopBar').style.display='none';
-    document.getElementById('callActive').style.display='none';
-    callUIHidden = true;
-  },3000);
-}
     async function getMedia(type){return await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});}
     function attachLocalPreview(stream,type){if(type==='video'){$('localVid').srcObject=stream;$('localVid').style.display='block';}}
     function mkPC(){
