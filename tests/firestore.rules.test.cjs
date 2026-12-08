@@ -772,6 +772,26 @@ describe("Klyro audience read enforcement", () => {
     await assertSucceeds(updateDoc(message(aliceDb), { reaction: "❤️" }));
   });
 
+  it("restricts internal DM request markers to empty read-only metadata", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const common = {
+      from: "alice", to: "bob", created: Date.now(),
+      read: true, reaction: null, replyTo: null
+    };
+    await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "request_accepted", text: ""
+    }));
+    await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "request_ignored", text: ""
+    }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "request_accepted", text: "forged message"
+    }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "request_ignored", text: "", read: false
+    }));
+  });
+
   it("denies a message sent to the sender themself", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertFails(addDoc(collection(aliceDb, "messages"), {
