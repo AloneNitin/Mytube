@@ -101,6 +101,14 @@ service cloud.firestore {
         (resource.data.uid == request.auth.uid || isAdmin());
     }
 
+    function validEngagementCounterDelta(before, after) {
+      return (!after.diff(before).affectedKeys().hasAny(['likes'])
+          || after.likes == before.get('likes', 0) + 1
+          || after.likes == before.get('likes', 0) - 1)
+        && (!after.diff(before).affectedKeys().hasAny(['views'])
+          || after.views == before.get('views', 0) + 1);
+    }
+
     match /videos/{docId} {
       allow read: if canReadAudience(resource.data);
       allow create: if signedIn()
@@ -172,7 +180,8 @@ service cloud.firestore {
       && (!('views' in request.resource.data)
         || (request.resource.data.views is number
           && request.resource.data.views >= 0
-          && request.resource.data.views <= 1000000000000));
+          && request.resource.data.views <= 1000000000000))
+      && validEngagementCounterDelta(resource.data, request.resource.data);
 
       allow delete: if signedIn() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
