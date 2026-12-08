@@ -1423,3 +1423,57 @@ describe("Klyro retired legacy /dms collection", () => {
     await assertFails(deleteDoc(doc(aliceDb, "dms/legacy_mutate")));
   });
 });
+
+
+describe("Klyro Story update validation", () => {
+  async function seedStory(id) {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), `stories/${id}`), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: 100, visibility: "public", caption: "Original"
+      });
+    });
+  }
+
+  it("allows an owner to update Story caption and audience with valid values", async () => {
+    await seedStory("story_update_valid");
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(updateDoc(doc(aliceDb, "stories/story_update_valid"), {
+      caption: "Updated caption", visibility: "followers", archived: true
+    }));
+  });
+
+  it("rejects unsupported Story type or audience during update", async () => {
+    await seedStory("story_update_invalid_values");
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(aliceDb, "stories/story_update_invalid_values"), {
+      type: "audio"
+    }));
+    await assertFails(updateDoc(doc(aliceDb, "stories/story_update_invalid_values"), {
+      visibility: "everyone"
+    }));
+  });
+
+  it("rejects malformed and oversized Story update fields", async () => {
+    await seedStory("story_update_bad_fields");
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(aliceDb, "stories/story_update_bad_fields"), {
+      caption: "x".repeat(301)
+    }));
+    await assertFails(updateDoc(doc(aliceDb, "stories/story_update_bad_fields"), {
+      archived: "true"
+    }));
+    await assertFails(updateDoc(doc(aliceDb, "stories/story_update_bad_fields"), {
+      url: "x".repeat(2001)
+    }));
+  });
+
+  it("does not allow a non-owner to update a Story", async () => {
+    await seedStory("story_update_non_owner");
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bobDb, "stories/story_update_non_owner"), {
+      caption: "Hijack"
+    }));
+  });
+});
