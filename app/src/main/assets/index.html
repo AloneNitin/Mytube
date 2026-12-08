@@ -3780,7 +3780,7 @@ function renderStoryViewer(){
     let vid=document.getElementById('svVideo');
     if(vid){
         vid.onended=()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))nextStory();};
-        vid.onerror=()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))toast('This Story could not be played.');};
+        vid.onerror=()=>{if(renderToken!==window.__klyroStoryRenderToken||!document.getElementById('storyViewer').classList.contains('open'))return;toast('This Story could not be played. Skipping…');if(storyTimer)clearTimeout(storyTimer);storyTimer=setTimeout(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))nextStory();},1800);};
         vid.play().catch(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))toast('Tap the Story video to start playback.',{type:'info'});});
     } else { storyTimer=setTimeout(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))nextStory();}, 5000); }
 }
