@@ -5671,7 +5671,14 @@ function autoHideCallUI(){
                     if(callId||pc||incoming||!d.from||d.from===ME()||!['audio','video'].includes(d.type)||!Number.isFinite(created)||age>50000||age< -5000)return;
                     incoming=d;callInfo={role:'callee',type:d.type};showCall(d.type,user(d.from),'Incoming '+d.type+' call...',true);
                 }
-                if(ch.type==='removed'&&incoming&&incoming.id===d.id&&!callId){endLocal('Missed call');}
+                if(ch.type==='removed'&&incoming&&incoming.id===d.id&&!callId){
+                    const removedId=d.id;
+                    getDoc(doc(db,'calls',removedId)).then(latest=>{
+                        if(!incoming||incoming.id!==removedId||callId)return;
+                        const finalStatus=latest.exists()?latest.data().status:'';
+                        endLocal(finalStatus==='missed'?'Missed call':'');
+                    }).catch(e=>console.warn('Could not verify ended incoming call',e));
+                }
             });
         },e=>{
             console.warn('Incoming call listener failed',e);
