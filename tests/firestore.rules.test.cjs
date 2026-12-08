@@ -1516,6 +1516,14 @@ describe("Klyro Story update validation", () => {
       caption: "Hijack"
     }));
   });
+
+  it("rejects empty Story media URLs and changes to immutable creation or expiry metadata", async () => {
+    await seedStory("story_update_immutable");
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(aliceDb, "stories/story_update_immutable"), { url: "" }));
+    await assertFails(updateDoc(doc(aliceDb, "stories/story_update_immutable"), { created: 200 }));
+    await assertFails(updateDoc(doc(aliceDb, "stories/story_update_immutable"), { expiresAt: 999999 }));
+  });
 });
 
 
