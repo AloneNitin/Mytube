@@ -589,6 +589,8 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
+        && request.resource.data.to.size() > 0
+        && request.resource.data.to.size() <= 128
         && request.resource.data.to != request.auth.uid
         && (
           (exists(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to))
