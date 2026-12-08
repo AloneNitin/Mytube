@@ -129,7 +129,7 @@ class MainActivity : FragmentActivity() {
             ) return@addWebMessageListener
 
             val raw = message.data ?: return@addWebMessageListener
-            if (raw.length > 4096) return@addWebMessageListener
+            if (raw.length > 8192) return@addWebMessageListener
             try {
                 val payload = JSONObject(raw)
                 if (payload.optInt("version", -1) != 1) return@addWebMessageListener
