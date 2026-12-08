@@ -46,9 +46,20 @@ service cloud.firestore {
         || (signedIn()
           && 'visibility' in data
           && data.visibility == 'closeFriends'
-          && data.closeFriendsUids is list
-          && request.auth.uid in data.closeFriendsUids
+          && (exists(/databases/$(database)/documents/close_friends/$(data.ownerUid)/members/$(request.auth.uid))
+            || ('closeFriendsUids' in data && data.closeFriendsUids is list && request.auth.uid in data.closeFriendsUids))
           && (!isPrivateOwner(data.ownerUid) || isFollowingOwner(data.ownerUid)));
+    }
+
+    // Close Friends membership is stored per-member, not exposed in Story documents.
+    match /close_friends/{ownerUid}/members/{memberUid} {
+      allow read: if signedIn() && request.auth.uid == ownerUid;
+      allow create, update: if signedIn()
+        && request.auth.uid == ownerUid
+        && request.resource.data.keys().hasOnly(['uid', 'created'])
+        && request.resource.data.uid == memberUid
+        && request.resource.data.created is number;
+      allow delete: if signedIn() && request.auth.uid == ownerUid;
     }
 
     match /users/{docId} {
