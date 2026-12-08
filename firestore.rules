@@ -323,8 +323,42 @@ service cloud.firestore {
         (resource.data.to == request.auth.uid || isAdmin());
     }
 
+    // Stories use owner-scoped Close Friends membership documents, never UID arrays
+    // embedded in publicly readable Story documents.
+    function canReadStoryAudience(data) {
+      return (signedIn() && data.ownerUid == request.auth.uid)
+        || ('visibility' in data
+          && data.visibility == 'public'
+          && (!isPrivateOwner(data.ownerUid) || isFollowingOwner(data.ownerUid)))
+        || (signedIn()
+          && 'visibility' in data
+          && data.visibility == 'followers'
+          && isFollowingOwner(data.ownerUid))
+        || (signedIn()
+          && 'visibility' in data
+          && data.visibility == 'closeFriends'
+          && exists(/databases/$(database)/documents/close_friends/$(data.ownerUid)/members/$(request.auth.uid))
+          && (!isPrivateOwner(data.ownerUid) || isFollowingOwner(data.ownerUid)));
+    }
+
+
+    // Close Friends membership is private relationship data. A member can read
+    // only their own membership edge; only the owner can add/remove members.
+    match /close_friends/{ownerUid}/members/{memberUid} {
+      allow read: if signedIn()
+        && (request.auth.uid == ownerUid || request.auth.uid == memberUid);
+      allow create: if signedIn()
+        && request.auth.uid == ownerUid
+        && memberUid != ownerUid
+        && request.resource.data.keys().hasOnly(['uid', 'created'])
+        && request.resource.data.uid == memberUid
+        && request.resource.data.created is number;
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == ownerUid;
+    }
+
     match /stories/{docId} {
-      allow read: if canReadAudience(resource.data);
+      allow read: if canReadStoryAudience(resource.data);
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.keys().hasAll([
@@ -333,7 +367,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created',
           'archived', 'highlighted', 'title', 'caption',
-          'visibility', 'closeFriendsUids'
+          'visibility'
         ])
         && request.resource.data.url is string
         && request.resource.data.type in ['image', 'video']
@@ -345,15 +379,15 @@ service cloud.firestore {
             && request.resource.data.caption.size() <= 300))
         && (!('visibility' in request.resource.data)
           || request.resource.data.visibility in ['public', 'followers', 'closeFriends'])
-        && (!('closeFriendsUids' in request.resource.data)
-          || (request.resource.data.closeFriendsUids is list
-            && request.resource.data.closeFriendsUids.size() <= 200));
+        && (!('visibility' in request.resource.data)
+          || request.resource.data.visibility in ['public', 'followers', 'closeFriends'])
+        && !('closeFriendsUids' in request.resource.data);
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'url', 'type', 'owner', 'ownerPic', 'archived', 'highlighted',
-          'title', 'caption', 'visibility', 'closeFriendsUids'
+          'title', 'caption', 'visibility'
         ]);
       allow delete: if signedIn() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
