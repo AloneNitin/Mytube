@@ -140,6 +140,24 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("restricts notification reads and read-state changes to the recipient", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "notifications/recipient-only"), {
+        to: "bob", from: "Alice", fromUid: "alice",
+        type: "mention", read: false, created: Date.now()
+      });
+    });
+    const recipient = testEnv.authenticatedContext("bob").firestore();
+    const sender = testEnv.authenticatedContext("alice").firestore();
+    const stranger = testEnv.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(recipient, "notifications/recipient-only")));
+    await assertFails(getDoc(doc(sender, "notifications/recipient-only")));
+    await assertFails(getDoc(doc(stranger, "notifications/recipient-only")));
+    await assertSucceeds(updateDoc(doc(recipient, "notifications/recipient-only"), { read: true }));
+    await assertFails(updateDoc(doc(sender, "notifications/recipient-only"), { read: true }));
+    await assertFails(updateDoc(doc(stranger, "notifications/recipient-only"), { read: true }));
+  });
+
   it("denies recipients from setting a non-boolean notification read state", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "notifications/n1"), {
