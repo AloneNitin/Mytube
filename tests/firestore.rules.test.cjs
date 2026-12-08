@@ -657,6 +657,15 @@ describe("Klyro audience read enforcement", () => {
     }));
   });
 
+  it("allows voice messages at the exact five-minute duration limit", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
+      from: "alice", to: "bob", type: "voice",
+      text: "https://example.invalid/voice.webm", duration: 300,
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
   it("denies voice messages without a duration", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertFails(addDoc(collection(aliceDb, "messages"), {
