@@ -59,7 +59,10 @@ service cloud.firestore {
         && request.auth.uid == ownerUid
         && request.resource.data.keys().hasOnly(['uid', 'created'])
         && request.resource.data.uid == memberUid
-        && request.resource.data.created is number;
+        && memberUid.size() > 0
+        && memberUid.size() <= 128
+        && request.resource.data.created is number
+        && request.resource.data.created >= 0;
       allow delete: if signedIn() && request.auth.uid == ownerUid;
     }
 
