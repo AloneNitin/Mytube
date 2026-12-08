@@ -97,7 +97,7 @@ async function readSmallJson<T>(request: Request, maxBytes: number): Promise<T> 
   const bytes = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-  try { return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as T; }
+  try { return JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes)) as T; }
   catch { throw new Error("BAD_REQUEST"); }
 }
 
