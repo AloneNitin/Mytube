@@ -4246,17 +4246,22 @@ window.undoKlyroTimeline=()=>{if(!window.klyroTimelineUndoStack.length)return;wi
 window.redoKlyroTimeline=()=>{if(!window.klyroTimelineRedoStack.length)return;window.restoreKlyroTimelineHistory(window.klyroTimelineRedoStack,window.klyroTimelineUndoStack);};
 window.updateKlyroTimelineHistoryButtons=()=>{window.bindKlyroEditorHistoryControls?.();const undo=document.getElementById('klyroTimelineUndo'),redo=document.getElementById('klyroTimelineRedo');if(undo)undo.disabled=!window.klyroTimelineUndoStack.length;if(redo)redo.disabled=!window.klyroTimelineRedoStack.length;};
 window.bindKlyroTimelineKeyboardShortcuts=()=>{if(window.klyroTimelineShortcutsBound)return;window.klyroTimelineShortcutsBound=true;document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const target=e.target,tag=(target?.tagName||'').toLowerCase();if(tag==='input'&&['text','search','email','url','number','password'].includes((target.type||'').toLowerCase())||tag==='textarea'||tag==='select'||target?.isContentEditable)return;const undo=document.getElementById('klyroTimelineUndo'),redo=document.getElementById('klyroTimelineRedo');if(!undo||!redo||!undo.getClientRects().length||!redo.getClientRects().length)return;const key=(e.key||'').toLowerCase(),isUndo=key==='z'&&!e.shiftKey,isRedo=(key==='z'&&e.shiftKey)||key==='y';if(isUndo&&window.klyroTimelineUndoStack?.length){e.preventDefault();window.undoKlyroTimeline();}else if(isRedo&&window.klyroTimelineRedoStack?.length){e.preventDefault();window.redoKlyroTimeline();}},true);};window.bindKlyroTimelineKeyboardShortcuts();
+window.calculateKlyroClipSplit=(items,position)=>{
+ if(!Array.isArray(items)||!items.length)return {error:'empty'};
+ position=Math.max(0,Number(position)||0);let elapsed=0,index=-1,local=0;
+ for(let i=0;i<items.length;i++){const item=items[i],span=Math.max(.1,(Number(item.end)||0)-(Number(item.start)||0));if(position>=elapsed&&position<=elapsed+span){index=i;local=position-elapsed;break;}elapsed+=span;}
+ if(index<0)return {error:'outside'};
+ const item=items[index],speed=Math.max(.25,Math.min(4,Number(item.speed)||1)),sourceSplit=(Number(item.start)||0)+local*speed,start=Number(item.start)||0,end=Number(item.end)||0;
+ if(sourceSplit-start<.05||end-sourceSplit<.05)return {error:'edge'};
+ if(items.length>=8)return {error:'limit'};
+ return {index,elapsed,local,nextPosition:elapsed+local,left:{...item,start,end:sourceSplit},right:{...item,start:sourceSplit,end,duration:Number(item.duration)||end}};
+};
 window.splitKlyroClipAtPlayhead=()=>{
  if(!Array.isArray(klyroTimelineItems)||!klyroTimelineItems.length)return;
- const position=Math.max(0,Number(window.klyroTimelinePlayheadSec)||0);let elapsed=0,index=-1,local=0;
- for(let i=0;i<klyroTimelineItems.length;i++){const item=klyroTimelineItems[i],span=Math.max(.1,(Number(item.end)||0)-(Number(item.start)||0));if(position>=elapsed&&position<=elapsed+span){index=i;local=position-elapsed;break;}elapsed+=span;}
- if(index<0){toast('Place the playhead inside a clip to split it');return;}
- const item=klyroTimelineItems[index],speed=Math.max(.25,Math.min(4,Number(item.speed)||1)),sourceSplit=(Number(item.start)||0)+local*speed,start=Number(item.start)||0,end=Number(item.end)||0;
- if(sourceSplit-start<.05||end-sourceSplit<.05){toast('Move the playhead farther from the clip edges');return;}
- if(klyroTimelineItems.length>=8){toast('Timeline supports up to 8 clips');return;}
- const left={...item,start,end:sourceSplit},right={...item,start:sourceSplit,end,duration:Number(item.duration)||end};
- window.recordKlyroTimelineHistory();klyroTimelineItems.splice(index,1,left,right);
- const nextPosition=elapsed+local;renderKlyroTimeline();window.setKlyroTimelinePlayhead(nextPosition, klyroTimelineItems.reduce((sum,x)=>sum+Math.max(.1,(Number(x.end)||0)-(Number(x.start)||0)),0)||1);window.scheduleKlyroProjectAutosave?.();
+ const split=window.calculateKlyroClipSplit(klyroTimelineItems,window.klyroTimelinePlayheadSec);
+ if(split.error){toast(split.error==='outside'?'Place the playhead inside a clip to split it':split.error==='edge'?'Move the playhead farther from the clip edges':split.error==='limit'?'Timeline supports up to 8 clips':'Add a clip before splitting');return;}
+ window.recordKlyroTimelineHistory();klyroTimelineItems.splice(split.index,1,split.left,split.right);
+ renderKlyroTimeline();window.setKlyroTimelinePlayhead(split.nextPosition,klyroTimelineItems.reduce((sum,x)=>sum+Math.max(.1,(Number(x.end)||0)-(Number(x.start)||0)),0)||1);window.scheduleKlyroProjectAutosave?.();
  toast('Clip split into two editable segments');
 };
 window.stepKlyroPreviewFrame=(direction)=>{
