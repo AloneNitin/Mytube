@@ -385,8 +385,11 @@ describe("Klyro audience read enforcement", () => {
 
   it("allows only listed Close Friends to read a Close Friends story", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "close_friends/alice/members/bob"), {
+        uid: "bob", created: Date.now()
+      });
       await setDoc(doc(context.firestore(), "stories/cfStory"), {
-        ownerUid: "alice", visibility: "closeFriends", closeFriendsUids: ["bob"],
+        ownerUid: "alice", visibility: "closeFriends",
         owner: "Alice", ownerPic: "", url: "https://example.invalid/cf.jpg",
         type: "image", created: Date.now()
       });
@@ -456,14 +459,14 @@ describe("Klyro audience read enforcement", () => {
     await assertSucceeds(getDoc(doc(adminDb, "users/aliceDoc")));
   });
 
-  it("allows owners to update safe presence in their public profile", async () => {
+  it("denies owners from writing presence into their public profile", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "public_profiles/alice"), {
         uid: "alice", name: "Alice", username: "alice", isPrivate: false
       });
     });
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
-    await assertSucceeds(updateDoc(doc(aliceDb, "public_profiles/alice"), {
+    await assertFails(updateDoc(doc(aliceDb, "public_profiles/alice"), {
       lastActive: Date.now(), typingTo: "bob", typingAt: Date.now()
     }));
   });
@@ -478,7 +481,7 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(updateDoc(doc(mallory, "public_profiles/alice"), {lastActive: Date.now()}));
   });
 
-  it("allows the app's story creation payload with Close Friends audience fields", async () => {
+  it("allows the app's new Story creation payload without embedded Close Friends UIDs", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(
       addDoc(collection(aliceDb, "stories"), {
@@ -489,8 +492,7 @@ describe("Klyro audience read enforcement", () => {
         ownerPic: "https://example.invalid/alice.jpg",
         created: Date.now(),
         caption: "A story for close friends",
-        visibility: "closeFriends",
-        closeFriendsUids: ["bob"]
+        visibility: "closeFriends"
       })
     );
   });
@@ -830,7 +832,12 @@ describe("Klyro app payload compatibility", () => {
     }));
   });
 
-  it("allows a creator to publish a reply comment", async () => {
+  it("allows a creator to publish a reply comment on an existing readable post", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "videos/post1"), {
+        ownerUid: "alice", visibility: "public"
+      });
+    });
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(addDoc(collection(db, "comments"), {
       videoId: "post1", authorUid: "alice", name: "Alice",
