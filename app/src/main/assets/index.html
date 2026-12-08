@@ -1349,19 +1349,19 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
             
             
             <img src="https://i.pravatar.cc/100" id="headerPic" alt="" style="display:none">
-            <button id="authBtn" onclick="toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
+            <button type="button" id="authBtn" onclick="toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
         </div>
     </div>
     <input type="search" id="searchInput" aria-label="Search people, posts, Reels, topics or the web" class="search-bar" placeholder="Search people, posts, Reels, topics or the web..." oninput="handleSearch(this.value)" onkeydown="if(event.key===&quot;Enter&quot;){event.preventDefault();openKlyroWebSearch()}">
 </header>
-<div id="klyroSearchTools" class="klyro-search-tools"><button id="klyroSearchLocalTab" class="active" onclick="showKlyroSearchMode(&quot;local&quot;)">Klyro</button><button id="klyroSearchWebTab" onclick="showKlyroSearchMode(&quot;web&quot;)">Internet</button><button onclick="clearKlyroSearch()">Clear</button></div>
+<div id="klyroSearchTools" class="klyro-search-tools"><button type="button" id="klyroSearchLocalTab" class="active" onclick="showKlyroSearchMode(&quot;local&quot;)">Klyro</button><button type="button" id="klyroSearchWebTab" onclick="showKlyroSearchMode(&quot;web&quot;)">Internet</button><button type="button" onclick="clearKlyroSearch()">Clear</button></div>
 <div id="klyroWebSearchPanel"><div class="klyro-search-note">Web results are provided by Google Search and may use its own privacy and content policies. Internet search requires a connection.</div><iframe id="klyroWebSearchFrame" title="Internet search results" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
 
 <div id="authBox" class="auth-container hidden">
     <div class="auth-logo">Klyro</div>
     <input type="email" id="loginEmail" class="auth-input" aria-label="Email address" autocomplete="username" placeholder="Email">
     <input type="password" id="loginPassword" class="auth-input" aria-label="Password" autocomplete="current-password" placeholder="Password">
-    <button class="auth-btn" onclick="doLogin()">Log In</button>
+    <button type="button" class="auth-btn" onclick="doLogin()">Log In</button>
     <div class="klyro-auth-divider"><span>OR CONTINUE WITH</span></div>
     <input type="tel" id="klyroPhoneNumber" class="auth-input" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" aria-label="Phone number with country code">
     <div id="klyroRecaptcha" aria-hidden="true"></div>
@@ -1377,7 +1377,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <input type="text" id="usernameId" class="auth-input" aria-label="Username" autocomplete="username" placeholder="Username">
     <input type="email" id="signupEmail" class="auth-input" aria-label="Email address" autocomplete="email" placeholder="Email">
     <input type="password" id="signupPassword" class="auth-input" aria-label="Create password" autocomplete="new-password" placeholder="Password">
-    <button class="auth-btn" onclick="doSignup()">Sign Up</button>
+    <button type="button" class="auth-btn" onclick="doSignup()">Sign Up</button>
     <div class="klyro-auth-divider"><span>OR</span></div>
     <button class="auth-btn klyro-google-auth" type="button" onclick="continueWithKlyroGoogle()">Continue with Google</button>
     <a href="#" class="auth-link" onclick="showLoginPage()">Have an account? Log in</a>
@@ -1385,9 +1385,9 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 
 <div class="feed-container" id="mainFeed" tabindex="-1">
     <div class="main-tabs">
-        <button id="tabForYou" class="main-tab active" onclick="switchFeedTab('foryou')">For You</button>
-        <button id="tabFollowing" class="main-tab" onclick="switchFeedTab('following')">Following</button>
-        <button id="tabLatest" class="main-tab" onclick="switchFeedTab('latest')">Latest</button>
+        <button type="button" id="tabForYou" class="main-tab active" onclick="switchFeedTab('foryou')">For You</button>
+        <button type="button" id="tabFollowing" class="main-tab" onclick="switchFeedTab('following')">Following</button>
+        <button type="button" id="tabLatest" class="main-tab" onclick="switchFeedTab('latest')">Latest</button>
     </div>
     <div class="category-bar" id="categoryBar"></div>
     <div id="topicDiscovery" class="topic-discovery" style="display:none"></div>
@@ -1418,12 +1418,12 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 
 <div id="profilePage" class="hidden" style="position:fixed;inset:0;z-index:150;overflow-y:auto;background:#fff;padding-bottom:60px">
     <div class="profile-header">
-        <button onclick="closeProfile()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
+        <button type="button" onclick="closeProfile()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
         <b id="pUsername" style="font-size:16px">@username</b>
         
-        <button onclick="openCoinPage()" title="Coins and rewards" style="font-size:18px;padding:6px 9px">🪙 <span id="coinBal" style="font-size:12px;font-weight:700">0</span></button>
+        <button type="button" onclick="openCoinPage()" title="Coins and rewards" style="font-size:18px;padding:6px 9px">🪙 <span id="coinBal" style="font-size:12px;font-weight:700">0</span></button>
         
-        <button onclick="openSettings()" title="Settings" aria-label="Settings"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-settings"/></svg></button>
+        <button type="button" onclick="openSettings()" title="Settings" aria-label="Settings"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-settings"/></svg></button>
     </div>
     <div class="profile-info-insta">
         <div class="profile-top-row">
@@ -1440,19 +1440,19 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
             <div id="profileContactLinks" style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px;font-size:12px"></div>
         </div>
         <div class="profile-buttons-row">
-            <button id="editProfileBtn" onclick="openEditProfile()" class="profile-action-btn">Edit Profile</button>
-            <button id="followBtn" class="profile-action-btn" onclick="handleFollowClick()" style="display:none;background:#0095f6;color:#fff">Follow</button>
-            <button onclick="openChatWithCurrentProfile()" class="profile-action-btn" style="background:#efefef">Message</button>
-            <button onclick="shareProfileLink()" class="profile-action-btn">Share</button>
-        <button id="profileStoreBtn" class="profile-action-btn" onclick="openStoreForProfile()">🏪 Store</button></div>
+            <button type="button" id="editProfileBtn" onclick="openEditProfile()" class="profile-action-btn">Edit Profile</button>
+            <button type="button" id="followBtn" class="profile-action-btn" onclick="handleFollowClick()" style="display:none;background:#0095f6;color:#fff">Follow</button>
+            <button type="button" onclick="openChatWithCurrentProfile()" class="profile-action-btn" style="background:#efefef">Message</button>
+            <button type="button" onclick="shareProfileLink()" class="profile-action-btn">Share</button>
+        <button type="button" id="profileStoreBtn" class="profile-action-btn" onclick="openStoreForProfile()">🏪 Store</button></div>
         <div class="profile-buttons-row" style="padding-top:0">
-            <button id="profileQrButton" onclick="openKlyroQrCenter()" class="profile-action-btn" style="background:#eef6ff;color:#1769d2;flex:1">▦ QR Code &amp; Scanner</button>
+            <button type="button" id="profileQrButton" onclick="openKlyroQrCenter()" class="profile-action-btn" style="background:#eef6ff;color:#1769d2;flex:1">▦ QR Code &amp; Scanner</button>
         </div>
-        <button id="adminBtn" class="auth-btn" style="background:#1db954;color:#fff;display:none;margin:0 4px 12px" onclick="openAdminPanel()">Admin Panel</button>
+        <button type="button" id="adminBtn" class="auth-btn" style="background:#1db954;color:#fff;display:none;margin:0 4px 12px" onclick="openAdminPanel()">Admin Panel</button>
         <div class="profile-tabs">
-            <button class="pt-tab active" onclick="switchProfileTab('grid', this)">⊞ Grid</button>
-            <button class="pt-tab" onclick="switchProfileTab('reels', this)">🎬 Reels</button>
-            <button class="pt-tab" onclick="switchProfileTab('tagged', this)">👤 Tagged</button>
+            <button type="button" class="pt-tab active" onclick="switchProfileTab('grid', this)">⊞ Grid</button>
+            <button type="button" class="pt-tab" onclick="switchProfileTab('reels', this)">🎬 Reels</button>
+            <button type="button" class="pt-tab" onclick="switchProfileTab('tagged', this)">👤 Tagged</button>
         </div>
         <div id="pVideosGrid" class="profile-grid"></div>
     </div>
@@ -1521,14 +1521,14 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
           <label>Date of birth (private)</label><input id="editDob" type="date" aria-label="Date of birth">
           <p style="font-size:11px;color:#777">Date of birth is stored in your private account record and is never shown publicly.</p>
         </details>
-        <button onclick="saveProfile()" style="width:100%;padding:12px;background:#0095f6;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer">Submit</button>
+        <button type="button" onclick="saveProfile()" style="width:100%;padding:12px;background:#0095f6;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer">Submit</button>
     </div>
 </div>
 
 <div id="adminPanel" class="hidden" style="background:#fafafa;min-height:100vh;padding:20px;padding-bottom:60px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2>Admin Panel</h2><button onclick="closeAdminPanel()" style="font-size:24px">✕</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2>Admin Panel</h2><button type="button" onclick="closeAdminPanel()" style="font-size:24px">✕</button></div>
     <section style="background:#fff;border:1px solid #e6e9f0;border-radius:16px;padding:14px;margin-bottom:18px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h3 style="margin:0">Safety & reports</h3><small style="color:#737b8c">Review community reports submitted by users</small></div><div style="display:flex;gap:7px"><button class="saved-btn" onclick="exportKlyroReportsCsv()">Export CSV</button><button class="saved-btn" onclick="loadAdminReports()">Refresh</button></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h3 style="margin:0">Safety & reports</h3><small style="color:#737b8c">Review community reports submitted by users</small></div><div style="display:flex;gap:7px"><button type="button" class="saved-btn" onclick="exportKlyroReportsCsv()">Export CSV</button><button type="button" class="saved-btn" onclick="loadAdminReports()">Refresh</button></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><input id="adminReportSearch" type="search" placeholder="Search reason, reporter or target…" oninput="filterKlyroAdminReports()" style="flex:1;min-width:180px;padding:10px;border:1px solid #e3e7ef;border-radius:10px" aria-label="Search moderation reports"><select id="adminReportStatusFilter" onchange="filterKlyroAdminReports()" style="padding:10px;border:1px solid #e3e7ef;border-radius:10px" aria-label="Moderation report status filter"><option value="all">All statuses</option><option value="open">Open</option><option value="reviewed">Reviewed</option><option value="resolved">Resolved</option></select></div><div id="adminReportsSummary" style="font-size:12px;color:#737b8c;margin-top:8px"></div><div id="adminReportsList" style="margin-top:12px">Open this panel to load reports.</div>
     </section>
     <h3>Manage users</h3>
@@ -1538,7 +1538,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <div id="coinPage" class="hidden" style="background:#fafafa;min-height:100vh;padding:20px;padding-bottom:60px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;background:#fff;padding:15px;border-radius:12px">
         <h2>🪙 My Coins</h2>
-        <button onclick="closeCoinPage()" style="font-size:24px">✕</button>
+        <button type="button" onclick="closeCoinPage()" style="font-size:24px">✕</button>
     </div>
     <div style="text-align:center;background:linear-gradient(45deg,#f09433,#dc2743);color:#fff;padding:20px;border-radius:16px;margin-bottom:20px">
         <h1 style="font-size:48px;margin:0" id="coinBalPage">0</h1>
@@ -1548,64 +1548,64 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
         <div style="background:#fff;padding:15px;border-radius:12px;text-align:center;border:1px solid #ddd">
             <b style="font-size:18px">10,000 Coins</b><br><small style="color:#666">₹100</small><br>
-            <button onclick="buyCoins(10000, 100)" style="background:#0095f6;color:#fff;padding:8px;border-radius:8px;width:100%;margin-top:8px;font-weight:bold">Buy</button>
+            <button type="button" onclick="buyCoins(10000, 100)" style="background:#0095f6;color:#fff;padding:8px;border-radius:8px;width:100%;margin-top:8px;font-weight:bold">Buy</button>
         </div>
         <div style="background:#fff;padding:15px;border-radius:12px;text-align:center;border:1px solid #ddd">
             <b style="font-size:18px">5,000 Coins</b><br><small style="color:#666">₹50</small><br>
-            <button onclick="buyCoins(5000, 50)" style="background:#0095f6;color:#fff;padding:8px;border-radius:12px;width:100%;margin-top:8px;font-weight:bold">Buy</button>
+            <button type="button" onclick="buyCoins(5000, 50)" style="background:#0095f6;color:#fff;padding:8px;border-radius:12px;width:100%;margin-top:8px;font-weight:bold">Buy</button>
         </div>
     </div>
     <h3>🚀 Video Boost</h3>
     <div style="display:grid;grid-template-columns:1fr;gap:10px">
         <div style="background:#fff;padding:15px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd">
             <div><b style="font-size:16px">1 Month Boost</b><br><small style="color:#666">20,000 Coins</small></div>
-            <button onclick="boostVideo(20000, 30)" style="background:#f00;color:#fff;padding:10px 15px;border-radius:8px;font-weight:bold">Boost</button>
+            <button type="button" onclick="boostVideo(20000, 30)" style="background:#f00;color:#fff;padding:10px 15px;border-radius:8px;font-weight:bold">Boost</button>
         </div>
         <div style="background:#fff;padding:15px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;border:1px solid #ddd">
             <div><b style="font-size:16px">7 Days Boost</b><br><small style="color:#666">5,000 Coins</small></div>
-            <button onclick="boostVideo(5000, 7)" style="background:#f00;color:#fff;padding:10px 15px;border-radius:8px;font-weight:bold">Boost</button>
+            <button type="button" onclick="boostVideo(5000, 7)" style="background:#f00;color:#fff;padding:10px 15px;border-radius:8px;font-weight:bold">Boost</button>
         </div>
     </div>
 </div>
 
 <div id="savedPage" class="full-page hidden">
-    <div class="page-topbar"><h2>🔖 Saved & Viewed</h2><button onclick="closeSavedPage()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>🔖 Saved & Viewed</h2><button type="button" onclick="closeSavedPage()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div class="saved-tabs">
-        <button class="saved-tab active" onclick="switchSavedTab('saved', this)">🔖 Saved</button>
-        <button class="saved-tab" onclick="switchSavedTab('recent', this)">👁️ Recently Viewed</button>
+        <button type="button" class="saved-tab active" onclick="switchSavedTab('saved', this)">🔖 Saved</button>
+        <button type="button" class="saved-tab" onclick="switchSavedTab('recent', this)">👁️ Recently Viewed</button>
     </div>
     <div id="savedList" class="saved-list"></div>
 </div>
 
 <div id="trendingPage" class="full-page hidden">
-    <div class="page-topbar"><h2>🔥 Trending Now</h2><button onclick="closeTrending()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>🔥 Trending Now</h2><button type="button" onclick="closeTrending()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div style="padding:10px;display:flex;gap:8px;overflow-x:auto" id="trendingFilters">
-        <button class="saved-tab active" onclick="switchTrendFilter('week',this)">📅 7 Days</button>
-        <button class="saved-tab" onclick="switchTrendFilter('month',this)">🗓️ Month</button>
-        <button class="saved-tab" onclick="switchTrendFilter('all',this)">🌍 All Time</button>
+        <button type="button" class="saved-tab active" onclick="switchTrendFilter('week',this)">📅 7 Days</button>
+        <button type="button" class="saved-tab" onclick="switchTrendFilter('month',this)">🗓️ Month</button>
+        <button type="button" class="saved-tab" onclick="switchTrendFilter('all',this)">🌍 All Time</button>
     </div>
     <div id="trendingList" class="saved-list"></div>
 </div>
 
 <div id="watchLaterPage" class="full-page hidden">
-    <div class="page-topbar"><h2>⏰ Watch Later</h2><button onclick="closeWatchLater()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>⏰ Watch Later</h2><button type="button" onclick="closeWatchLater()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div id="watchLaterList" class="saved-list"></div>
 </div>
 
 <div id="blockedPage" class="full-page hidden">
-    <div class="page-topbar"><h2>🚫 Blocked Users</h2><button onclick="closeBlockedList()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>🚫 Blocked Users</h2><button type="button" onclick="closeBlockedList()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div id="blockedList" class="saved-list"></div>
 </div>
 
 
 <div id="klyroAppPrivacyPage" class="full-page hidden" style="z-index:121;background:var(--bg,#f7f8fc)">
- <div class="page-topbar"><h2>🛡️ App privacy tools</h2><button onclick="closeAppPrivacyTools()" aria-label="Close app privacy tools">✕</button></div>
+ <div class="page-topbar"><h2>🛡️ App privacy tools</h2><button type="button" onclick="closeAppPrivacyTools()" aria-label="Close app privacy tools">✕</button></div>
  <section style="padding:18px 16px;max-width:560px;margin:auto">
   <div style="padding:18px;border:1px solid var(--mt-line,#ddd);border-radius:18px;background:var(--card-bg,#fff)">
    <div style="font-size:28px;margin-bottom:8px">🔒</div><h3 style="margin:0 0 8px">Lock or hide apps on your phone</h3>
    <p style="font-size:13px;line-height:1.6;color:#858b99">Android controls whether apps can be locked or hidden. Klyro cannot secretly hide, disable, or lock other installed apps. Use your phone’s built-in privacy settings for supported controls.</p>
-   <button class="klyro-vault-primary" onclick="openAndroidAppLockSettings()">Open Android security settings</button>
-   <button class="klyro-vault-lock" style="width:100%;margin-top:10px" onclick="openAndroidAppsSettings()">Manage installed apps</button>
+   <button type="button" class="klyro-vault-primary" onclick="openAndroidAppLockSettings()">Open Android security settings</button>
+   <button type="button" class="klyro-vault-lock" style="width:100%;margin-top:10px" onclick="openAndroidAppsSettings()">Manage installed apps</button>
   </div>
   <div style="padding:18px;margin-top:14px;border:1px solid var(--mt-line,#ddd);border-radius:18px;background:var(--card-bg,#fff)">
    <h3 style="margin:0 0 8px">Private Space (supported Android phones)</h3>
@@ -1618,30 +1618,30 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
  </section>
 </div>
 <div id="klyroPrivateVaultPage" class="full-page hidden">
- <div class="page-topbar"><h2>🔐 Private Vault</h2><button onclick="closePrivateVault()" aria-label="Close vault">✕</button></div>
+ <div class="page-topbar"><h2>🔐 Private Vault</h2><button type="button" onclick="closePrivateVault()" aria-label="Close vault">✕</button></div>
  <section id="klyroVaultLocked" class="klyro-vault-panel">
   <div class="klyro-vault-mark">◈</div><h2 id="klyroVaultHeading">Your private space</h2>
   <p id="klyroVaultDescription">Protect selected photos and videos with a private PIN. Files are encrypted on this device.</p>
   <label class="klyro-vault-label" for="klyroVaultPin">Private PIN</label>
   <input id="klyroVaultPin" class="klyro-vault-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="6–12 digit PIN">
-  <button id="klyroVaultAction" class="klyro-vault-primary" onclick="submitPrivateVaultPin()">Set private PIN</button>
+  <button type="button" id="klyroVaultAction" class="klyro-vault-primary" onclick="submitPrivateVaultPin()">Set private PIN</button>
   <p class="klyro-vault-footnote">Your PIN is never stored. If you forget it, encrypted vault contents cannot be recovered. Keep it safe.</p>
  </section>
  <section id="klyroVaultOpen" class="klyro-vault-open" hidden>
-  <div class="klyro-vault-toolbar"><div><b id="klyroVaultCount">0 private items</b><small>Encrypted on this device</small></div><button onclick="lockPrivateVault()" class="klyro-vault-lock">Lock now</button></div>
+  <div class="klyro-vault-toolbar"><div><b id="klyroVaultCount">0 private items</b><small>Encrypted on this device</small></div><button type="button" onclick="lockPrivateVault()" class="klyro-vault-lock">Lock now</button></div>
   <label class="klyro-vault-add"><input id="klyroVaultFiles" type="file" accept="image/*,video/*" multiple hidden onchange="addPrivateVaultFiles(this.files)" aria-label="Private vault media files"><span>＋</span><b>Add photos or videos</b><small>Choose files from your device</small></label>
   <div id="klyroVaultGrid" class="klyro-vault-grid"></div>
   <p class="klyro-vault-footnote">Vault files are encrypted before storage and are not uploaded to Klyro. Removing an item from the vault does not delete the original file.</p>
  </section>
 </div>
 <div id="hiddenCreatorsPage" class="full-page hidden">
-    <div class="page-topbar"><h2>🙈 Hidden creators</h2><button onclick="closeHiddenCreators()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>🙈 Hidden creators</h2><button type="button" onclick="closeHiddenCreators()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <p style="padding:12px 16px;color:#858b99;font-size:13px">Creators hidden on this device. Their posts and Shorts are removed from your feed. This does not block or report them.</p>
     <div id="hiddenCreatorsList" class="saved-list"></div>
 </div>
 
 <div id="statusMakerPage" class="full-page hidden">
-    <div class="page-topbar"><h2>🎨 Status Maker</h2><button onclick="closeStatusMaker()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>🎨 Status Maker</h2><button type="button" onclick="closeStatusMaker()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div style="padding:16px">
         <div id="smCanvasWrap"><canvas id="smCanvas" width="1080" height="1920"></canvas></div>
         <div class="sm-box">
@@ -1655,7 +1655,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
             <input type="color" id="smTextColor" value="#ffffff" onchange="drawStatus()" aria-label="Status text color">
             <label>Upload Image Background</label>
             <input type="file" id="smImage" accept="image/*" onchange="loadStatusImage(this)" aria-label="Status background image">
-            <button class="auth-btn" onclick="downloadStatus()">⬇️ Download (1080×1920)</button>
+            <button type="button" class="auth-btn" onclick="downloadStatus()">⬇️ Download (1080×1920)</button>
         </div>
     </div>
 </div>
@@ -1664,46 +1664,46 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <div id="msgPage" class="hidden" style="position:fixed;inset:0;z-index:150;overflow:hidden;background:#fff">
   <div id="msgListView" style="position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto">
     <div class="msg-list-header">
-      <button onclick="closeMessagesPage()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
+      <button type="button" onclick="closeMessagesPage()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
       <h2>Messages</h2>
-      <div style="display:flex;gap:10px;align-items:center"><button onclick="__dm.openLockedChats()" title="Open locked chats" style="color:#596579;font-size:13px;font-weight:700">🔒 Locked</button><button onclick="__dm.newChat()" style="color:#0095f6;font-size:14px;font-weight:600">New ✏️</button></div>
+      <div style="display:flex;gap:10px;align-items:center"><button type="button" onclick="__dm.openLockedChats()" title="Open locked chats" style="color:#596579;font-size:13px;font-weight:700">🔒 Locked</button><button type="button" onclick="__dm.newChat()" style="color:#0095f6;font-size:14px;font-weight:600">New ✏️</button></div>
     </div>
     <div style="display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid #eee">
-      <button id="dmPrimaryTab" onclick="__dm.switchInbox('primary')" style="flex:1;padding:9px;border-radius:9px;background:#eaf2ff;color:#1769e0;font-weight:700">Chats</button>
-      <button id="dmRequestsTab" onclick="__dm.switchInbox('requests')" style="flex:1;padding:9px;border-radius:9px;background:#f3f3f3;color:#555;font-weight:700">Requests <span id="dmRequestsCount"></span></button>
+      <button type="button" id="dmPrimaryTab" onclick="__dm.switchInbox('primary')" style="flex:1;padding:9px;border-radius:9px;background:#eaf2ff;color:#1769e0;font-weight:700">Chats</button>
+      <button type="button" id="dmRequestsTab" onclick="__dm.switchInbox('requests')" style="flex:1;padding:9px;border-radius:9px;background:#f3f3f3;color:#555;font-weight:700">Requests <span id="dmRequestsCount"></span></button>
     </div>
     <input id="msgSearch" class="msg-search" placeholder="Search" oninput="__dm.renderList()" aria-label="Search conversations">
     <div id="msgListContainer"></div>
   </div>
   <div id="msgChatView" style="position:absolute;inset:0;display:none;flex-direction:column;background:#fff;z-index:10">
     <div class="msg-chat-header">
-      <button onclick="__dm.back()" aria-label="Go back"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
+      <button type="button" onclick="__dm.back()" aria-label="Go back"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
       <img id="msgChatPic" class="chat-avatar" src="https://i.pravatar.cc/100" onclick="__dm.openPeerProfile()" style="cursor:pointer" alt="Chat participant profile photo">
       <div class="chat-info" onclick="__dm.openPeerProfile()" style="cursor:pointer"><b id="msgChatWith">Chat</b><small id="msgChatStatus"></small></div>
       <div class="call-actions">
-        <button onclick="__dm.toggleCurrentChatLock()" title="Lock or unlock this chat">🔒</button><button onclick="__dm.toggleChatSearch()" title="Search messages">⌕</button>
-        <button onclick="__dm.blockPeer()" title="Block user">🚫</button>
-        <button onclick="__dm.call('audio')" aria-label="Start audio call"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-phone"/></svg></button>
-        <button onclick="__dm.call('video')" aria-label="Start video call"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-video"/></svg></button>
+        <button type="button" onclick="__dm.toggleCurrentChatLock()" title="Lock or unlock this chat">🔒</button><button type="button" onclick="__dm.toggleChatSearch()" title="Search messages">⌕</button>
+        <button type="button" onclick="__dm.blockPeer()" title="Block user">🚫</button>
+        <button type="button" onclick="__dm.call('audio')" aria-label="Start audio call"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-phone"/></svg></button>
+        <button type="button" onclick="__dm.call('video')" aria-label="Start video call"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-video"/></svg></button>
       </div>
     </div>
     <div id="dmChatSearchBar" style="display:none;padding:8px 12px;border-bottom:1px solid #eee;background:#fafafa;gap:8px;align-items:center">
       <input id="dmChatSearchInput" type="search" placeholder="Search in this chat..." oninput="__dm.searchChat(this.value)" style="flex:1;min-width:0;padding:9px 11px;border:1px solid #ddd;border-radius:10px;outline:none" aria-label="Search messages in this chat">
       <span id="dmChatSearchCount" style="font-size:12px;color:#777;white-space:nowrap"></span>
-      <button onclick="__dm.toggleChatSearch(false)" style="padding:6px 9px">✕</button>
+      <button type="button" onclick="__dm.toggleChatSearch(false)" style="padding:6px 9px">✕</button>
     </div>
     <div class="msg-chat" id="msgChatMessages"></div>
     <div id="replyBar" style="display:none;padding:8px 14px;border-top:1px solid #dbdbdb;font-size:13px;background:#fafafa;align-items:center;gap:8px">
       <div style="flex:1;min-width:0"><b id="replyName" style="font-size:12px;color:#0095f6"></b><div id="replyText" style="color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div></div>
-      <button onclick="__dm.cancelReply()" style="font-size:18px">✕</button>
+      <button type="button" onclick="__dm.cancelReply()" style="font-size:18px">✕</button>
     </div>
     <div class="msg-input-bar">
-      <button class="msg-emoji-btn" id="voiceNoteBtn" onclick="__dm.toggleVoiceNote()" title="Tap to record, tap again to send">🎙️</button>
-      <button class="msg-emoji-btn" onclick="__dm.toggleEmoji()">😊</button>
-      <button class="msg-emoji-btn" onclick="document.getElementById('dmImg').click()">📷</button>
+      <button type="button" class="msg-emoji-btn" id="voiceNoteBtn" onclick="__dm.toggleVoiceNote()" title="Tap to record, tap again to send">🎙️</button>
+      <button type="button" class="msg-emoji-btn" onclick="__dm.toggleEmoji()">😊</button>
+      <button type="button" class="msg-emoji-btn" onclick="document.getElementById('dmImg').click()">📷</button>
       <input type="file" id="dmImg" accept="image/*" style="display:none" onchange="__dm.sendImage(this)" aria-label="Direct message Img">
       <input type="text" id="msgInput" placeholder="Message..." oninput="__dm.onInput()" onkeydown="if(event.key==='Enter')__dm.send()" aria-label="Message text">
-      <button class="send-btn" id="msgSendBtn" onclick="__dm.send()">❤️</button>
+      <button type="button" class="send-btn" id="msgSendBtn" onclick="__dm.send()">❤️</button>
     </div>
   </div>
 </div>
@@ -1721,20 +1721,20 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <div class="call-overlay" id="callOverlay" onclick="toggleCallUI()">
   <video id="remoteVid" autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;background:#000"></video>
   <video id="localVid" autoplay muted playsinline style="position:absolute;top:70px;right:14px;width:100px;height:140px;object-fit:cover;border-radius:12px;display:none;z-index:6;background:#000;transform:scaleX(-1)"></video>
-<div class="call-top" onclick="event.stopPropagation()"><div style="width:36px"></div><div class="call-type-label" id="callTypeLabel">AUDIO CALL</div><button onclick="event.stopPropagation();toggleFullscreen()" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.2);color:#fff;border:none;font-size:16px">⛶</button></div>
+<div class="call-top" onclick="event.stopPropagation()"><div style="width:36px"></div><div class="call-type-label" id="callTypeLabel">AUDIO CALL</div><button type="button" onclick="event.stopPropagation();toggleFullscreen()" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.2);color:#fff;border:none;font-size:16px">⛶</button></div>
   <div class="call-body">
     <div class="call-avatar-wrap" id="callAvatarWrap"><div class="call-ripple" id="callRipple1"></div><div class="call-ripple delay" id="callRipple2"></div><img id="callAvatar" class="call-avatar" src="https://i.pravatar.cc/200" alt="Call participant profile photo"></div>
     <div class="call-name" id="callName">User</div>
     <div class="call-status" id="callStatus">Calling...</div>
     <div class="call-timer" id="callTimer" style="display:none"></div>
     <div class="call-actions-row" id="callIncoming" style="display:none">
-      <div class="call-action-wrap"><button class="call-btn reject" onclick="__dm.reject()">✕</button><span>Decline</span></div>
-      <div class="call-action-wrap"><button class="call-btn accept" onclick="__dm.accept()">📞</button><span>Accept</span></div>
+      <div class="call-action-wrap"><button type="button" class="call-btn reject" onclick="__dm.reject()">✕</button><span>Decline</span></div>
+      <div class="call-action-wrap"><button type="button" class="call-btn accept" onclick="__dm.accept()">📞</button><span>Accept</span></div>
     </div>
     <div class="call-controls" id="callActive" style="display:none">
-      <button class="call-btn mute" id="callMuteBtn" onclick="__dm.toggleMute()">🎤</button>
-      <button class="call-btn end" onclick="__dm.hang()">📴</button>
-      <button class="call-btn video-toggle" id="callCamBtn" onclick="__dm.toggleCam()" style="display:none">📷</button>
+      <button type="button" class="call-btn mute" id="callMuteBtn" onclick="__dm.toggleMute()">🎤</button>
+      <button type="button" class="call-btn end" onclick="__dm.hang()">📴</button>
+      <button type="button" class="call-btn video-toggle" id="callCamBtn" onclick="__dm.toggleCam()" style="display:none">📷</button>
     </div>
   </div>
 </div>
@@ -1746,7 +1746,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
         <small id="commentReplyContext" style="display:none;color:#667085"></small>
         <div style="display:flex;gap:10px;align-items:center">
           <input type="text" id="commentInput" maxlength="500" oninput="updateKlyroCommentCount()" placeholder="Add a comment..." style="flex:1;border:none;background:transparent;outline:none" aria-label="Comment text"><small id="commentCharCount" style="color:#8992a3;min-width:34px;text-align:right">0/500</small>
-          <button onclick="sendComment()" style="color:#168cff;font-weight:700">Post</button>
+          <button type="button" onclick="sendComment()" style="color:#168cff;font-weight:700">Post</button>
         </div>
     </div>
 </div>
@@ -1754,9 +1754,9 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <div class="sheet" id="shareSheet">
     <div class="sheet-header">Share <span class="sheet-close" onclick="closeShare()">✕</span></div>
     <div class="sheet-content" style="display:flex;gap:15px;flex-wrap:wrap;justify-content:center">
-        <button onclick="shareWhatsApp()" style="padding:20px;border-radius:50%;background:#25D366;color:#fff;font-size:24px">W</button>
-        <button onclick="copyLink()" style="padding:20px;border-radius:50%;background:#e0e0e0;font-size:24px">🔗</button>
-        <button onclick="__dm.shareToDM()" title="Send in Message" style="padding:20px;border-radius:50%;background:#0095f6;color:#fff;font-size:24px">📩</button>
+        <button type="button" onclick="shareWhatsApp()" style="padding:20px;border-radius:50%;background:#25D366;color:#fff;font-size:24px">W</button>
+        <button type="button" onclick="copyLink()" style="padding:20px;border-radius:50%;background:#e0e0e0;font-size:24px">🔗</button>
+        <button type="button" onclick="__dm.shareToDM()" title="Send in Message" style="padding:20px;border-radius:50%;background:#0095f6;color:#fff;font-size:24px">📩</button>
     </div>
 </div>
 
@@ -1765,10 +1765,10 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <div class="sheet-content klyro-create-content">
         <div class="klyro-create-intro"><span class="klyro-eyebrow">KLYRO CREATOR</span><h3>What would you like to share?</h3><p>Choose a format. You can preview and refine your media before publishing.</p></div>
         <div class="klyro-create-grid">
-          <button class="klyro-create-option klyro-create-camera" onclick="startCameraStudio()"><span class="klyro-create-icon">✦</span><span class="klyro-create-copy"><b>Camera Studio</b><small>Capture and explore filters</small></span><span class="klyro-create-arrow">→</span></button>
-          <button class="klyro-create-option" onclick="openFileUpload()"><span class="klyro-create-icon">▣</span><span class="klyro-create-copy"><b>Post or Reel</b><small>Photo or video from your device</small></span><span class="klyro-create-arrow">→</span></button>
-          <button class="klyro-create-option" onclick="openStoryUpload()"><span class="klyro-create-icon">◉</span><span class="klyro-create-copy"><b>Story</b><small>Share a moment for 24 hours</small></span><span class="klyro-create-arrow">→</span></button>
-          <button class="klyro-create-option" onclick="openStatusMaker()"><span class="klyro-create-icon">Aa</span><span class="klyro-create-copy"><b>Text status</b><small>Create a designed text update</small></span><span class="klyro-create-arrow">→</span></button>
+          <button type="button" class="klyro-create-option klyro-create-camera" onclick="startCameraStudio()"><span class="klyro-create-icon">✦</span><span class="klyro-create-copy"><b>Camera Studio</b><small>Capture and explore filters</small></span><span class="klyro-create-arrow">→</span></button>
+          <button type="button" class="klyro-create-option" onclick="openFileUpload()"><span class="klyro-create-icon">▣</span><span class="klyro-create-copy"><b>Post or Reel</b><small>Photo or video from your device</small></span><span class="klyro-create-arrow">→</span></button>
+          <button type="button" class="klyro-create-option" onclick="openStoryUpload()"><span class="klyro-create-icon">◉</span><span class="klyro-create-copy"><b>Story</b><small>Share a moment for 24 hours</small></span><span class="klyro-create-arrow">→</span></button>
+          <button type="button" class="klyro-create-option" onclick="openStatusMaker()"><span class="klyro-create-icon">Aa</span><span class="klyro-create-copy"><b>Text status</b><small>Create a designed text update</small></span><span class="klyro-create-arrow">→</span></button>
         </div>
     </div>
 </div>
@@ -1886,7 +1886,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
             <option value="Movies">Movies</option>
             <option value="Vlogs">Vlogs</option>
         </select>
-        <button class="auth-btn" onclick="uploadVideo()" id="uploadBtn">Upload</button>
+        <button type="button" class="auth-btn" onclick="uploadVideo()" id="uploadBtn">Upload</button>
         <div id="uploadProgressWrap" style="display:none;margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#667085);margin-bottom:6px"><span id="uploadProgressLabel">Preparing upload…</span><b id="uploadProgressPct">0%</b></div><div style="height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden"><div id="uploadProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#06b6d4,#8b5cf6);transition:width .18s"></div></div></div>
     </div>
 </div>
@@ -1899,7 +1899,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
         </label>
         <div id="sPreviewBox" style="display:none;margin:0 0 10px;padding:10px;border-radius:12px;background:var(--surface,#f3f4f6)"><img id="sPreviewImg" alt="Story preview" style="display:none;width:100%;max-height:320px;object-fit:contain;border-radius:9px"><video id="sPreviewVid" controls playsinline style="display:none;width:100%;max-height:320px;border-radius:9px"></video><div id="sPreviewMeta" style="font-size:12px;color:var(--muted,#667085);margin-top:7px"></div></div>
         <textarea id="sCaption" rows="2" maxlength="300" placeholder="Add a story caption…" style="width:100%;padding:11px;margin:0 0 10px;border:1px solid #dbdbdb;border-radius:12px;resize:vertical" aria-label="S Caption"></textarea>
-        <button class="auth-btn" onclick="uploadStory()">Upload Story</button>
+        <button type="button" class="auth-btn" onclick="uploadStory()">Upload Story</button>
         <div id="storyUploadProgressWrap" style="display:none;margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#667085);margin-bottom:6px"><span id="storyUploadProgressLabel">Uploading Story…</span><b id="storyUploadProgressPct">0%</b></div><div style="height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden"><div id="storyUploadProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#06b6d4,#8b5cf6);transition:width .18s"></div></div></div>
     </div>
 </div>
@@ -1912,44 +1912,44 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <div id="shortsPlayer">
     <div class="sp-progress" role="slider" tabindex="0" aria-label="Reel playback position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" onclick="seekCurrentShort(event)" onkeydown="seekCurrentShortKey(event)"><div class="sp-progress-fill" id="spProgress"></div></div>
     <div class="sp-top">
-        <button onclick="closeShortsPlayer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
+        <button type="button" onclick="closeShortsPlayer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
         <b>✦ Klyro</b>
         <div>
             <button onclick="toggleMute()" id="spMuteBtn" type="button" aria-label="Mute Reel and creator audio" aria-pressed="false">🔊</button>
-            <button onclick="closeShortsPlayer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
+            <button type="button" onclick="closeShortsPlayer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
         </div>
     </div>
-    <div class="sp-mode-tabs"><button id="spForYouTab" class="active" onclick="switchShortsFeed('foryou')">For You</button><button id="spFollowingTab" onclick="switchShortsFeed('following')">Following</button></div>
+    <div class="sp-mode-tabs"><button type="button" id="spForYouTab" class="active" onclick="switchShortsFeed('foryou')">For You</button><button type="button" id="spFollowingTab" onclick="switchShortsFeed('following')">Following</button></div>
     <div class="sp-video-wrap" id="spVideoWrap"><div class="sp-load-state" id="spLoadState" role="status" aria-live="polite"><span class="sp-load-spinner"></span><b id="spLoadMessage">Loading Reel…</b><button type="button" id="spRetryButton" onclick="retryCurrentShort()" hidden>Try again</button></div></div>
     <div class="sp-pause-indicator" id="spPauseIndicator" aria-hidden="true"><span>▶</span></div>
     <div class="sp-heart-anim" id="spHeartAnim">❤️</div>
     <div class="sp-right">
         <div class="sp-btn-group">
-            <button onclick="likeCurrentShort()" id="spLikeBtn" aria-label="Like"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-heart"/></svg></button>
+            <button type="button" onclick="likeCurrentShort()" id="spLikeBtn" aria-label="Like"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-heart"/></svg></button>
             <small id="spLikeCount">0</small>
         </div>
         <div class="sp-btn-group">
-            <button onclick="openComments(getCurrentShortId())" aria-label="Open comments"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-comment"/></svg></button>
+            <button type="button" onclick="openComments(getCurrentShortId())" aria-label="Open comments"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-comment"/></svg></button>
             <small id="spCommentCount">0</small>
         </div>
         <div class="sp-btn-group">
-            <button onclick="saveCurrentShort()" id="spSaveBtn" aria-label="Save"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bookmark"/></svg></button>
+            <button type="button" onclick="saveCurrentShort()" id="spSaveBtn" aria-label="Save"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bookmark"/></svg></button>
             <small>Save</small>
         </div>
         <div class="sp-btn-group">
-            <button onclick="watchLaterCurrentShort()" aria-label="Watch later"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-clock"/></svg></button>
+            <button type="button" onclick="watchLaterCurrentShort()" aria-label="Watch later"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-clock"/></svg></button>
             <small>Later</small>
         </div>
         <div class="sp-btn-group">
-            <button onclick="shareVideo(getCurrentShortId())" aria-label="Share"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-share"/></svg></button>
+            <button type="button" onclick="shareVideo(getCurrentShortId())" aria-label="Share"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-share"/></svg></button>
             <small>Share</small>
         </div>
         <div class="sp-btn-group" id="spDeleteGroup" style="display:none">
-            <button onclick="deleteCurrentShort()" aria-label="Delete"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trash"/></svg></button>
+            <button type="button" onclick="deleteCurrentShort()" aria-label="Delete"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trash"/></svg></button>
             <small>Delete</small>
         </div>
         <div class="sp-btn-group">
-            <button onclick="nextShort()">⬇️</button>
+            <button type="button" onclick="nextShort()">⬇️</button>
             <small>Next</small>
         </div>
     </div>
@@ -1962,22 +1962,22 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 
 <div id="videoViewer">
     <div class="vv-top">
-        <button onclick="closeVideoViewer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
+        <button type="button" onclick="closeVideoViewer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
         <b id="vvTitle">Video</b>
-        <button onclick="closeVideoViewer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
+        <button type="button" onclick="closeVideoViewer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
     </div>
     <div class="vv-video"><video id="vvVideo" controls playsinline autoplay></video></div>
     <div class="vv-info">
         <div class="vv-owner"><img id="vvOwnerPic" src="https://i.pravatar.cc/100" alt="Profile photo"><b id="vvOwner">Owner</b></div>
         <div class="vv-actions">
-            <button onclick="likeViewerVideo()" id="vvLikeBtn" aria-label="Like"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-heart"/></svg></button>
-            <button onclick="openViewerComments()" aria-label="Open comments"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-comment"/></svg></button>
-            <button onclick="saveViewerVideo()" id="vvSaveBtn" aria-label="Save"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bookmark"/></svg></button>
-            <button onclick="watchLaterViewerVideo()" id="vvLaterBtn" aria-label="Watch later"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-clock"/></svg></button>
-            <button onclick="shareViewerVideo()" aria-label="Share"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-share"/></svg></button>
-            <button onclick="downloadViewerVideo()" aria-label="Download"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-download"/></svg></button>
-            <button id="vvDeleteBtn" style="display:none;color:#ff4444" onclick="deleteVideoFromViewer()" aria-label="Delete"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trash"/></svg></button>
-            <button id="vvBlockBtn" style="display:none;color:#ff4444" onclick="blockCurrentVideoOwner()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
+            <button type="button" onclick="likeViewerVideo()" id="vvLikeBtn" aria-label="Like"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-heart"/></svg></button>
+            <button type="button" onclick="openViewerComments()" aria-label="Open comments"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-comment"/></svg></button>
+            <button type="button" onclick="saveViewerVideo()" id="vvSaveBtn" aria-label="Save"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bookmark"/></svg></button>
+            <button type="button" onclick="watchLaterViewerVideo()" id="vvLaterBtn" aria-label="Watch later"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-clock"/></svg></button>
+            <button type="button" onclick="shareViewerVideo()" aria-label="Share"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-share"/></svg></button>
+            <button type="button" onclick="downloadViewerVideo()" aria-label="Download"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-download"/></svg></button>
+            <button type="button" id="vvDeleteBtn" style="display:none;color:#ff4444" onclick="deleteVideoFromViewer()" aria-label="Delete"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trash"/></svg></button>
+            <button type="button" id="vvBlockBtn" style="display:none;color:#ff4444" onclick="blockCurrentVideoOwner()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
         </div>
         <div class="vv-likes" id="vvLikes">0 likes</div>
         <div class="vv-caption" id="vvCaption"></div>
@@ -1991,24 +1991,24 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
         <img id="svOwnerPic" style="width:32px; height:32px; border-radius:50%;" alt="Profile photo">
         <b id="svOwnerName" style="font-size:14px;">Owner</b>
         <small id="svTime" style="opacity:0.8;">2h</small>
-        <button onclick="toggleStoryMute()" id="svMuteBtn" aria-label="Mute or unmute Story audio" style="color:#fff; font-size:18px; margin-left:auto;">🔊</button>
-        <button onclick="toggleCurrentStoryArchive()" id="svArchiveBtn" aria-label="Archive or restore Story" title="Archive story" style="color:#fff;font-size:18px;display:none;">📦</button>
-        <button onclick="toggleCurrentStoryHighlight()" id="svHighlightBtn" aria-label="Add or remove Story highlight" title="Add to Highlights" style="color:#fff;font-size:18px;display:none;">☆</button>
-        <button onclick="deleteCurrentStory()" id="svDeleteBtn" aria-label="Delete Story" style="color:#ff4444; font-size:18px; display:none;">🗑️</button>
-        <button onclick="openCurrentStoryViews()" id="svViewsBtn" aria-label="See Story viewers" title="See Story viewers" style="color:#fff;font-size:13px;display:none;padding:6px 9px;border:1px solid rgba(255,255,255,.45);border-radius:18px;">👁 <span id="svViewsCount">0</span></button>
-        <button onclick="closeStoryViewer()" aria-label="Close Story viewer" style="color:#fff; margin-left:10px;"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
+        <button type="button" onclick="toggleStoryMute()" id="svMuteBtn" aria-label="Mute or unmute Story audio" style="color:#fff; font-size:18px; margin-left:auto;">🔊</button>
+        <button type="button" onclick="toggleCurrentStoryArchive()" id="svArchiveBtn" aria-label="Archive or restore Story" title="Archive story" style="color:#fff;font-size:18px;display:none;">📦</button>
+        <button type="button" onclick="toggleCurrentStoryHighlight()" id="svHighlightBtn" aria-label="Add or remove Story highlight" title="Add to Highlights" style="color:#fff;font-size:18px;display:none;">☆</button>
+        <button type="button" onclick="deleteCurrentStory()" id="svDeleteBtn" aria-label="Delete Story" style="color:#ff4444; font-size:18px; display:none;">🗑️</button>
+        <button type="button" onclick="openCurrentStoryViews()" id="svViewsBtn" aria-label="See Story viewers" title="See Story viewers" style="color:#fff;font-size:13px;display:none;padding:6px 9px;border:1px solid rgba(255,255,255,.45);border-radius:18px;">👁 <span id="svViewsCount">0</span></button>
+        <button type="button" onclick="closeStoryViewer()" aria-label="Close Story viewer" style="color:#fff; margin-left:10px;"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
     </div>
     <div id="storyViewerContent" style="flex:1; display:flex; align-items:center; justify-content:center; padding:10px; z-index:10;"></div>
     <div style="position:absolute; left:0; top:15%; bottom:15%; width:30%; z-index:15;" onclick="prevStory()"></div>
     <div style="position:absolute; right:0; top:15%; bottom:15%; width:70%; z-index:15;" onclick="nextStory()"></div>
     <div id="svReplyBar" style="padding:10px 14px 20px; display:flex; gap:10px; z-index:20;">
         <input type="text" id="svReplyInput" placeholder="Send message..." aria-label="Reply to this Story" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendStoryReply();}" style="flex:1; border:1px solid #555; background:rgba(0,0,0,0.5); color:#fff; padding:12px 16px; border-radius:24px; outline:none;">
-        <button onclick="sendStoryReply()" aria-label="Send Story reply" style="color:#0095f6; font-weight:600; font-size:16px;">Send</button>
+        <button type="button" onclick="sendStoryReply()" aria-label="Send Story reply" style="color:#0095f6; font-weight:600; font-size:16px;">Send</button>
     </div>
     <div id="svViewsPanel" style="display:none;position:absolute;inset:0;z-index:40;background:#f7f8fc;color:#111;flex-direction:column;">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;background:#fff;border-bottom:1px solid #e5e7eb;">
             <div><b style="font-size:17px;">Story viewers</b><div id="svViewsSubtitle" style="font-size:12px;color:#777;margin-top:3px;">People who viewed this Story</div></div>
-            <button onclick="closeCurrentStoryViews()" aria-label="Close viewers" style="font-size:25px;padding:2px 8px;">×</button>
+            <button type="button" onclick="closeCurrentStoryViews()" aria-label="Close viewers" style="font-size:25px;padding:2px 8px;">×</button>
         </div>
         <div id="svViewsList" style="overflow-y:auto;padding:8px 14px 24px;flex:1;">
             <p style="text-align:center;color:#777;padding:28px 8px;">Loading viewers…</p>
@@ -2016,19 +2016,19 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     </div>
 </div>
 
-<div id="closeFriendsPanel" style="display:none;position:fixed;inset:0;z-index:3200;background:#f7f8fc;overflow-y:auto;"><div style="position:sticky;top:0;background:#fff;padding:16px;display:flex;justify-content:space-between;border-bottom:1px solid #e5e7eb;"><b>💚 Close Friends</b><button onclick="closeCloseFriends()" style="font-size:22px">×</button></div><p style="padding:12px 16px;color:#666;font-size:13px">Choose people who can see stories shared with Close Friends.</p><div id="closeFriendsList" style="padding:8px 14px 90px"></div><div style="position:fixed;bottom:0;left:0;right:0;padding:12px 16px;background:#fff"><button class="auth-btn" onclick="saveCloseFriends()">Save Close Friends</button></div></div>
-<div id="storyArchivePanel" style="display:none;position:fixed;inset:0;z-index:3100;background:#f7f8fc;overflow-y:auto;"><div style="position:sticky;top:0;background:#fff;padding:16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e7eb;"><b style="font-size:18px;">📦 Story Archive</b><button onclick="closeStoryArchive()" style="font-size:22px;padding:4px 10px;">×</button></div><div id="storyArchiveList" style="padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;"></div></div>
+<div id="closeFriendsPanel" style="display:none;position:fixed;inset:0;z-index:3200;background:#f7f8fc;overflow-y:auto;"><div style="position:sticky;top:0;background:#fff;padding:16px;display:flex;justify-content:space-between;border-bottom:1px solid #e5e7eb;"><b>💚 Close Friends</b><button type="button" onclick="closeCloseFriends()" style="font-size:22px">×</button></div><p style="padding:12px 16px;color:#666;font-size:13px">Choose people who can see stories shared with Close Friends.</p><div id="closeFriendsList" style="padding:8px 14px 90px"></div><div style="position:fixed;bottom:0;left:0;right:0;padding:12px 16px;background:#fff"><button type="button" class="auth-btn" onclick="saveCloseFriends()">Save Close Friends</button></div></div>
+<div id="storyArchivePanel" style="display:none;position:fixed;inset:0;z-index:3100;background:#f7f8fc;overflow-y:auto;"><div style="position:sticky;top:0;background:#fff;padding:16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e7eb;"><b style="font-size:18px;">📦 Story Archive</b><button type="button" onclick="closeStoryArchive()" style="font-size:22px;padding:4px 10px;">×</button></div><div id="storyArchiveList" style="padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;"></div></div>
 
 <div id="dailyRewardPopup">
     <div style="background:#fff;border-radius:20px;padding:30px;max-width:340px;text-align:center;position:relative">
-        <button onclick="document.getElementById('dailyRewardPopup').style.display='none'" style="position:absolute;top:10px;right:14px;font-size:22px">✕</button>
+        <button type="button" onclick="document.getElementById('dailyRewardPopup').style.display='none'" style="position:absolute;top:10px;right:14px;font-size:22px">✕</button>
         <div style="font-size:64px;margin-bottom:10px">🎁</div>
         <h2 style="font-size:22px;margin-bottom:6px">Daily Reward!</h2>
         <p style="color:#666;margin-bottom:16px">Roz app kholne te coins milange</p>
         <div style="background:linear-gradient(45deg,#f09433,#dc2743);color:#fff;padding:20px;border-radius:16px;margin-bottom:16px">
             <div style="font-size:36px;font-weight:800" id="dailyRewardAmount">+10</div><small>Coins</small>
         </div>
-        <button class="auth-btn" onclick="claimDailyReward()">Claim Karo</button>
+        <button type="button" class="auth-btn" onclick="claimDailyReward()">Claim Karo</button>
     </div>
 </div>
 
@@ -2246,13 +2246,13 @@ function renderTopicDiscovery(){
     const topics=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);
     if(!topics.length){el.style.display='none';return;}
     el.style.display='block';
-    el.innerHTML='<div class="topic-title">Explore what people are watching <span>LIVE TOPICS</span></div><div class="topic-chips">'+topics.map(([tag,count])=>`<button onclick="filterByHashtag('${escAttrJs(tag)}')">#${esc(tag)} <small>${count}</small></button>`).join('')+'</div>';
+    el.innerHTML='<div class="topic-title">Explore what people are watching <span>LIVE TOPICS</span></div><div class="topic-chips">'+topics.map(([tag,count])=>`<button type="button" onclick="filterByHashtag('${escAttrJs(tag)}')">#${esc(tag)} <small>${count}</small></button>`).join('')+'</div>';
 }
 
 window.renderCategories = () => {
     let bar = document.getElementById('categoryBar');
     if(!bar) return;
-    bar.innerHTML = videoCategories.map(c => `<button class="cat-btn ${c === currentCategory ? 'active' : ''}" onclick="filterByCategory('${c}')">${c}</button>`).join('');
+    bar.innerHTML = videoCategories.map(c => `<button type="button" class="cat-btn ${c === currentCategory ? 'active' : ''}" onclick="filterByCategory('${c}')">${c}</button>`).join('');
 };
 
 window.filterByCategory = (cat) => {
@@ -2407,7 +2407,7 @@ function renderSavedList(){
     let list=[];
     if(savedPageTab==='saved'){list=bookmarkIds.map(id=>allVideos.find(v=>v.id===id)).filter(v=>v&&canViewerSeeVideo(v));if(list.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Koi video save nahi kiti.</p>';return;}}
     else{let entries=Object.entries(viewedIds).sort((a,b)=>b[1]-a[1]).slice(0,50);list=entries.map(([id])=>allVideos.find(v=>v.id===id)).filter(v=>v&&canViewerSeeVideo(v));if(list.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Hale tak koi video nahi dekhi.</p>';return;}}
-    el.innerHTML=list.map(v=>{let idJs=escAttrJs(v.id||'');let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'Untitled'),oH=esc(v.owner||'');return`<div class="saved-card"><div class="saved-thumb" onclick="openVideoViewer('${idJs}')"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" muted data-vid="${idJs}"></video></div><div class="saved-info"><b>${tH}</b><small>@${oH}</small><small>❤️ ${esc(v.likes||0)} • 👁️ ${esc(v.views||0)}</small></div><div class="saved-actions"><button class="saved-btn" onclick="openVideoViewer('${idJs}')">▶️ Play</button><button class="saved-btn danger" onclick="toggleBookmark('${idJs}')">🗑️</button></div></div>`;}).join('');
+    el.innerHTML=list.map(v=>{let idJs=escAttrJs(v.id||'');let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'Untitled'),oH=esc(v.owner||'');return`<div class="saved-card"><div class="saved-thumb" onclick="openVideoViewer('${idJs}')"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" muted data-vid="${idJs}"></video></div><div class="saved-info"><b>${tH}</b><small>@${oH}</small><small>❤️ ${esc(v.likes||0)} • 👁️ ${esc(v.views||0)}</small></div><div class="saved-actions"><button type="button" class="saved-btn" onclick="openVideoViewer('${idJs}')">▶️ Play</button><button type="button" class="saved-btn danger" onclick="toggleBookmark('${idJs}')">🗑️</button></div></div>`;}).join('');
 }
 
 window.openWatchLater=()=>{document.getElementById('mainFeed').classList.add('hidden');document.getElementById('profilePage').classList.add('hidden');document.getElementById('savedPage').classList.add('hidden');document.getElementById('trendingPage').classList.add('hidden');document.getElementById('statusMakerPage').classList.add('hidden');document.getElementById('watchLaterPage').classList.remove('hidden');renderWatchLater();};
@@ -2416,7 +2416,7 @@ function renderWatchLater(){
     let el=document.getElementById('watchLaterList');if(!el)return;
     let list=watchLaterIds.map(id=>allVideos.find(v=>v.id===id)).filter(v=>v&&canViewerSeeVideo(v));
     if(list.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Koi video Watch Later vich nahi.</p>';return;}
-    el.innerHTML=list.map(v=>{let idJs=escAttrJs(v.id||'');let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'Untitled'),oH=esc(v.owner||'');return`<div class="saved-card"><div class="saved-thumb" onclick="openVideoViewer('${idJs}')"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" muted data-vid="${idJs}"></video></div><div class="saved-info"><b>${tH}</b><small>@${oH}</small></div><div class="saved-actions"><button class="saved-btn" onclick="openVideoViewer('${idJs}')">▶️</button><button class="saved-btn danger" onclick="toggleWatchLater('${idJs}')">🗑️</button></div></div>`;}).join('');
+    el.innerHTML=list.map(v=>{let idJs=escAttrJs(v.id||'');let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'Untitled'),oH=esc(v.owner||'');return`<div class="saved-card"><div class="saved-thumb" onclick="openVideoViewer('${idJs}')"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" muted data-vid="${idJs}"></video></div><div class="saved-info"><b>${tH}</b><small>@${oH}</small></div><div class="saved-actions"><button type="button" class="saved-btn" onclick="openVideoViewer('${idJs}')">▶️</button><button type="button" class="saved-btn danger" onclick="toggleWatchLater('${idJs}')">🗑️</button></div></div>`;}).join('');
 }
 
 window.openTrending=()=>{document.getElementById('mainFeed').classList.add('hidden');document.getElementById('profilePage').classList.add('hidden');document.getElementById('savedPage').classList.add('hidden');document.getElementById('watchLaterPage').classList.add('hidden');document.getElementById('statusMakerPage').classList.add('hidden');document.getElementById('trendingPage').classList.remove('hidden');trendFilter='week';document.querySelectorAll('#trendingFilters .saved-tab').forEach((b,i)=>b.classList.toggle('active',i===0));renderTrending();};
@@ -2427,7 +2427,7 @@ function renderTrending(){
     let list=allVideos.filter(v=>v.created>=cutoff&&canViewerSeeVideo(v)).sort((a,b)=>(b.views||0)-(a.views||0)).slice(0,30);
     let el=document.getElementById('trendingList');if(!el)return;
     if(list.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Koi video nahi mili.</p>';return;}
-    el.innerHTML=list.map((v,i)=>{let idJs=escAttrJs(v.id||'');let medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}`;let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'Untitled'),oH=esc(v.owner||'');return`<div class="saved-card"><div class="medal">${medal}</div><div class="saved-thumb" onclick="openVideoViewer('${idJs}')"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" muted data-vid="${idJs}"></video></div><div class="saved-info"><b>${tH}</b><small>@${oH}</small><small>👁️ ${esc(v.views||0)} • ❤️ ${esc(v.likes||0)}</small></div><div class="saved-actions"><button class="saved-btn" onclick="openVideoViewer('${idJs}')">▶️</button></div></div>`;}).join('');
+    el.innerHTML=list.map((v,i)=>{let idJs=escAttrJs(v.id||'');let medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}`;let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||''),tH=esc(v.title||'Untitled'),oH=esc(v.owner||'');return`<div class="saved-card"><div class="medal">${medal}</div><div class="saved-thumb" onclick="openVideoViewer('${idJs}')"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" muted data-vid="${idJs}"></video></div><div class="saved-info"><b>${tH}</b><small>@${oH}</small><small>👁️ ${esc(v.views||0)} • ❤️ ${esc(v.likes||0)}</small></div><div class="saved-actions"><button type="button" class="saved-btn" onclick="openVideoViewer('${idJs}')">▶️</button></div></div>`;}).join('');
 }
 
 window.openBlockedList=()=>{document.getElementById('settingsSheet').classList.remove('open');document.getElementById('profilePage').classList.add('hidden');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('blockedPage').classList.remove('hidden');renderBlockedList();};
@@ -2435,7 +2435,7 @@ window.closeBlockedList=()=>{document.getElementById('blockedPage').classList.ad
 function renderBlockedList(){
     let el=document.getElementById('blockedList');if(!el)return;
     if(blockedUids.length===0){el.innerHTML='<p style="text-align:center;padding:40px;color:#888">Koi user block nahi kitta.</p>';return;}
-    el.innerHTML=blockedUids.map(uid=>{let u=allUsers.find(x=>x.uid===uid);let nH=esc(u?u.name:'Unknown User'),unH=esc(u?u.username:'');return`<div class="saved-card"><div class="saved-info"><b>${nH}</b><small>@${unH}</small></div><div class="saved-actions"><button class="saved-btn" onclick="unblockUser('${escAttrJs(uid)}')">Unblock</button></div></div>`;}).join('');
+    el.innerHTML=blockedUids.map(uid=>{let u=allUsers.find(x=>x.uid===uid);let nH=esc(u?u.name:'Unknown User'),unH=esc(u?u.username:'');return`<div class="saved-card"><div class="saved-info"><b>${nH}</b><small>@${unH}</small></div><div class="saved-actions"><button type="button" class="saved-btn" onclick="unblockUser('${escAttrJs(uid)}')">Unblock</button></div></div>`;}).join('');
 }
 window.unblockUser=(uid)=>{blockedUids=blockedUids.filter(x=>x!==uid);localStorage.setItem('mytube_blocked_uids',JSON.stringify(blockedUids));renderBlockedList();toast("Unblocked ✅");};
 window.openHiddenCreators=()=>{
@@ -2454,7 +2454,7 @@ function renderHiddenCreators(){
     el.innerHTML=hiddenCreatorUids.map(uid=>{
         const u=allUsers.find(x=>x.uid===uid),name=esc(u?.name||'Unknown creator'),username=esc(u?.username||'');
         const pic=esc(u?.pic||'https://i.pravatar.cc/100');
-        return '<div class="saved-card"><img src="'+pic+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover"><div class="saved-info"><b>'+name+'</b><small>@'+username+'</small><small>Hidden on this device</small></div><div class="saved-actions"><button class="saved-btn" onclick="unhideCreator(\''+escAttrJs(uid)+'\')">Unhide</button></div></div>';
+        return '<div class="saved-card"><img src="'+pic+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover"><div class="saved-info"><b>'+name+'</b><small>@'+username+'</small><small>Hidden on this device</small></div><div class="saved-actions"><button type="button" class="saved-btn" onclick="unhideCreator(\''+escAttrJs(uid)+'\')">Unhide</button></div></div>';
     }).join('');
 }
 window.unhideCreator=uid=>{
@@ -2586,7 +2586,7 @@ window.renderSuggested = () => {
         return `<div style="display:flex; flex-direction:column; align-items:center; min-width:72px;">
             <img src="${picH}" style="width:60px; height:60px; border-radius:50%; object-fit:cover; cursor:pointer; border:2px solid #efefef;" onclick="openProfile('${nJs}')" alt="Profile photo">
             <span style="font-size:11px; margin-top:4px; font-weight:600; width:72px; overflow:hidden; text-overflow:ellipsis; text-align:center;">${nH}</span>
-            <button onclick="followFromSuggested('${uJs}')" style="margin-top:4px; background:#0095f6; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-size:11px; font-weight:bold; cursor:pointer;">Follow</button>
+            <button type="button" onclick="followFromSuggested('${uJs}')" style="margin-top:4px; background:#0095f6; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-size:11px; font-weight:bold; cursor:pointer;">Follow</button>
         </div>`;
     }).join('');
 };
@@ -3045,13 +3045,13 @@ function postActionsHTML(v){
     let vUid=videoOwnerUid(v);
     let isOwner=(currentUser && (vUid===currentUser.uid || (!vUid && v.owner===currentName)));
     let idJs=escAttrJs(v.id||'');let urlH=esc(v.url||'');
-    return`<button onclick="likeVideo('${idJs}')" style="color:${isLiked?'#ed4956':'#262626'}">${IC.heart(isLiked)}</button>
-        <button onclick="openComments('${idJs}')" style="color:#262626">${IC.comment}</button>
-        <button onclick="shareVideo('${idJs}')" style="color:#262626">${IC.share}</button><button onclick="repostKlyroPost('${idJs}')" aria-label="Repost" title="Repost" style="color:#536dfe;font-size:18px">⟳</button>
-        <button onclick="toggleBookmark('${idJs}')" style="color:${isSaved?'#ffb300':'#262626'}">${IC.bookmark(isSaved)}</button>
-        <button onclick="toggleWatchLater('${idJs}')" style="color:${isLater?'#ff6b00':'#262626'}">${IC.clock(isLater)}</button>
-        <button onclick="downloadVideo('${urlH}')" style="color:#262626">${IC.download}</button>
-        ${isOwner?`<button onclick="deleteVideo('${idJs}')">${IC.trash}</button>`:''}`;
+    return`<button type="button" onclick="likeVideo('${idJs}')" style="color:${isLiked?'#ed4956':'#262626'}">${IC.heart(isLiked)}</button>
+        <button type="button" onclick="openComments('${idJs}')" style="color:#262626">${IC.comment}</button>
+        <button type="button" onclick="shareVideo('${idJs}')" style="color:#262626">${IC.share}</button><button type="button" onclick="repostKlyroPost('${idJs}')" aria-label="Repost" title="Repost" style="color:#536dfe;font-size:18px">⟳</button>
+        <button type="button" onclick="toggleBookmark('${idJs}')" style="color:${isSaved?'#ffb300':'#262626'}">${IC.bookmark(isSaved)}</button>
+        <button type="button" onclick="toggleWatchLater('${idJs}')" style="color:${isLater?'#ff6b00':'#262626'}">${IC.clock(isLater)}</button>
+        <button type="button" onclick="downloadVideo('${urlH}')" style="color:#262626">${IC.download}</button>
+        ${isOwner?`<button type="button" onclick="deleteVideo('${idJs}')">${IC.trash}</button>`:''}`;
 }
 
 let klyroFeedPrefsCache={uid:null,values:{}};
@@ -3137,7 +3137,7 @@ window.refreshKlyroDownloads=function(){
    const total=Number(item.totalBytes)||0,bytes=Number(item.bytes)||0;
    const pct=total>0?Math.min(100,Math.round(bytes/total*100)):0;
    const detail=done?'Ready to play':failed?'Download failed':(item.statusLabel||'In progress')+(total>0?' · '+pct+'%':'');
-   return '<article class="klyro-download-row"><div class="klyro-download-icon">'+(done?'▶️':failed?'⚠️':'⏳')+'</div><div class="klyro-download-main"><b>'+title+'</b><small>'+esc(detail)+'</small>'+(total>0&&!done?'<div class="klyro-download-progress"><i style="width:'+pct+'%"></i></div>':'')+'</div><div class="klyro-download-actions">'+(done?'<button onclick="openKlyroDownload(\''+id+'\')">Open</button>':'')+'<button class="remove" onclick="removeKlyroDownload(\''+id+'\')">Remove</button></div></article>';
+   return '<article class="klyro-download-row"><div class="klyro-download-icon">'+(done?'▶️':failed?'⚠️':'⏳')+'</div><div class="klyro-download-main"><b>'+title+'</b><small>'+esc(detail)+'</small>'+(total>0&&!done?'<div class="klyro-download-progress"><i style="width:'+pct+'%"></i></div>':'')+'</div><div class="klyro-download-actions">'+(done?'<button type="button" onclick="openKlyroDownload(\''+id+'\')">Open</button>':'')+'<button type="button" class="remove" onclick="removeKlyroDownload(\''+id+'\')">Remove</button></div></article>';
   }).join('');
  }catch(e){root.innerHTML='<div class="download-empty">Could not read downloads. Reopen this screen and try again.</div>';console.warn('Klyro downloads list failed',e);}
 };
@@ -3161,7 +3161,7 @@ function renderFeed(vidsToRender){
         let verified=allUsers.find(u=>u.uid===videoOwnerUid(v))?.verified===true;
         let titleH=renderCaption([v.title,v.caption].filter(Boolean).join(' '));
 const mediaMarkup=v.mediaKind==='text'?'<div style="padding:18px 16px 22px;font-size:19px;line-height:1.5;overflow-wrap:anywhere">'+titleH+'</div>':(v.mediaKind==='image'?'<img src="'+urlH+'" alt="'+esc(v.title||'Klyro photo post')+'" loading="lazy" onclick="incrementView(\''+idJs+'\')" style="display:block;width:100%;max-height:620px;object-fit:contain;background:#111">':'<video src="'+urlH+'" '+(thH?'poster="'+thH+'"':'')+' preload="none" controls playsinline data-vid="'+idJs+'" onplay="incrementView(\''+idJs+'\')"></video><div class="mt-media-label">▶ KLYRO '+(v.type==='short'?'REEL':'VIDEO')+'</div>');
-                html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')" alt="Profile photo"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button class="mt-more" onclick="hideCreator('${escAttrJs(videoOwnerUid(v)||"")}')" aria-label="Hide creator" title="Hide creator">•••</button></div><div class="post-video-wrap mt-media">${mediaMarkup}</div></div>${renderKlyroPoll(v,idJs)}<div style="padding:7px 12px 0"><button type="button" onclick="downloadKlyroMedia('${idJs}')" style="border:1px solid #dbe3ef;border-radius:18px;padding:7px 11px;background:var(--card,#fff);color:var(--text,#273449);font-size:11px;font-weight:700">⬇ Download for offline</button></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="klyro-feed-feedback" style="display:flex;gap:8px;padding:4px 12px 9px;flex-wrap:wrap"><button type="button" onclick="tuneFeedForPost('${idJs}',1)" aria-label="Show me more posts like this" style="font-size:11px;padding:6px 10px;border:1px solid #dfe3ef;border-radius:20px;color:#53617c">＋ More like this</button><button type="button" onclick="tuneFeedForPost('${idJs}',-1)" aria-label="Show me fewer posts like this" style="font-size:11px;padding:6px 10px;border:1px solid #dfe3ef;border-radius:20px;color:#53617c">− Show less</button><button type="button" onclick="reportKlyroPost('${idJs}')" style="font-size:11px;padding:6px 10px;border:1px solid #f0d8dc;border-radius:20px;color:#a33b4b">⚑ Report</button></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div><div style="padding:0 12px 8px"><button type="button" onclick="translateKlyroPost('${idJs}')" style="border:1px solid #dbe4ff;border-radius:18px;padding:6px 10px;background:#f5f7ff;color:#3b55a5;font-size:11px;font-weight:700">🌐 Translate caption</button><div id="klyroTranslation_${idJs}" aria-live="polite" style="display:none;margin-top:7px;padding:9px;border-radius:10px;background:var(--surface,#f4f6fb);font-size:13px;line-height:1.5;white-space:pre-wrap"></div></div>${v.mentions?`<div class="mt-post-mentions" style="padding:0 12px 6px;font-size:13px">${renderMentionTags(v.mentions)}</div>`:""}${v.musicUrl?`<div class="mt-post-audio" style="padding:8px 12px 4px"><small style="display:block;margin-bottom:5px;color:var(--muted,#777)">♫ ${esc(v.musicName||"Creator audio")}</small><audio controls preload="none" src="${esc(v.musicUrl)}" style="width:100%;height:38px"></audio></div>`:""}<div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
+                html+=`<article class="post mt-post" data-pid="${esc(v.id||'')}"><div class="post-header mt-post-head"><img src="${picH}" loading="lazy" onclick="openProfile('${oJs}')" alt="Profile photo"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b><small>${timeH}</small></div><button type="button" class="mt-more" onclick="hideCreator('${escAttrJs(videoOwnerUid(v)||"")}')" aria-label="Hide creator" title="Hide creator">•••</button></div><div class="post-video-wrap mt-media">${mediaMarkup}</div></div>${renderKlyroPoll(v,idJs)}<div style="padding:7px 12px 0"><button type="button" onclick="downloadKlyroMedia('${idJs}')" style="border:1px solid #dbe3ef;border-radius:18px;padding:7px 11px;background:var(--card,#fff);color:var(--text,#273449);font-size:11px;font-weight:700">⬇ Download for offline</button></div><div class="post-actions mt-post-actions">${postActionsHTML(v)}</div><div class="mt-post-meta"><b>${Number(v.likes)||0} likes</b><span>👁 ${Number(v.views)||0} views</span></div><div class="klyro-feed-feedback" style="display:flex;gap:8px;padding:4px 12px 9px;flex-wrap:wrap"><button type="button" onclick="tuneFeedForPost('${idJs}',1)" aria-label="Show me more posts like this" style="font-size:11px;padding:6px 10px;border:1px solid #dfe3ef;border-radius:20px;color:#53617c">＋ More like this</button><button type="button" onclick="tuneFeedForPost('${idJs}',-1)" aria-label="Show me fewer posts like this" style="font-size:11px;padding:6px 10px;border:1px solid #dfe3ef;border-radius:20px;color:#53617c">− Show less</button><button type="button" onclick="reportKlyroPost('${idJs}')" style="font-size:11px;padding:6px 10px;border:1px solid #f0d8dc;border-radius:20px;color:#a33b4b">⚑ Report</button></div><div class="post-caption mt-caption"><b>${oH}</b> ${titleH}</div><div style="padding:0 12px 8px"><button type="button" onclick="translateKlyroPost('${idJs}')" style="border:1px solid #dbe4ff;border-radius:18px;padding:6px 10px;background:#f5f7ff;color:#3b55a5;font-size:11px;font-weight:700">🌐 Translate caption</button><div id="klyroTranslation_${idJs}" aria-live="polite" style="display:none;margin-top:7px;padding:9px;border-radius:10px;background:var(--surface,#f4f6fb);font-size:13px;line-height:1.5;white-space:pre-wrap"></div></div>${v.mentions?`<div class="mt-post-mentions" style="padding:0 12px 6px;font-size:13px">${renderMentionTags(v.mentions)}</div>`:""}${v.musicUrl?`<div class="mt-post-audio" style="padding:8px 12px 4px"><small style="display:block;margin-bottom:5px;color:var(--muted,#777)">♫ ${esc(v.musicName||"Creator audio")}</small><audio controls preload="none" src="${esc(v.musicUrl)}" style="width:100%;height:38px"></audio></div>`:""}<div class="post-add-comment mt-comments" onclick="openComments('${idJs}')">View comments · Join the conversation</div></article>`;
     });
     document.getElementById('postsContainer').innerHTML=html;
 }
@@ -3292,7 +3292,7 @@ window.openComments=async(id,filter)=>{
  if(!id)return;currentVideoId=id;filter=filter||window._cf||'new';window._cf=filter;
  document.getElementById('commentSheet').classList.add('open');
  const idJs=escAttrJs(id);
- const fb='<div style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #eee"><button onclick="openComments(\''+idJs+'\',\'new\')">Newest</button><button onclick="openComments(\''+idJs+'\',\'old\')">Oldest</button></div>';
+ const fb='<div style="display:flex;gap:8px;padding:8px;border-bottom:1px solid #eee"><button type="button" onclick="openComments(\''+idJs+'\',\'new\')">Newest</button><button type="button" onclick="openComments(\''+idJs+'\',\'old\')">Oldest</button></div>';
  document.getElementById('commentList').innerHTML=fb+'Loading...';
  try{
   const snap=await getDocs(query(collection(db,"comments"),where("videoId","==",id)));
@@ -3411,7 +3411,7 @@ window.openVerificationCenter=function(){
  const existing=document.getElementById('klyroVerificationSheet');if(existing){existing.classList.add('open');return;}
  const user=allUsers.find(x=>x.uid===currentUser.uid)||{};const approved=user.verified===true;
  const layer=document.createElement('div');layer.id='klyroVerificationSheet';layer.className='sheet open';layer.style.cssText='z-index:9500;height:88vh;bottom:0;padding-bottom:env(safe-area-inset-bottom)';
- layer.innerHTML='<div class="sheet-header">Blue Tick verification <span class="sheet-close" onclick="document.getElementById(\'klyroVerificationSheet\').classList.remove(\'open\')">×</span></div><div class="sheet-content" style="padding:20px"><div style="text-align:center;padding:18px 8px 24px"><div style="font-size:54px;color:#1877f2">☑</div><h2 style="margin:8px 0">Klyro Verified</h2><p style="color:#777;line-height:1.5">A badge helps people identify authentic creators, public figures and eligible businesses.</p></div><div style="background:#f5f8ff;border:1px solid #dce8ff;border-radius:14px;padding:15px;margin-bottom:14px"><b>Account status</b><div style="margin-top:8px;color:'+(approved?'#16803c':'#555')+';font-weight:700">'+(approved?'Verified account':'Not verified')+'</div></div><h3 style="font-size:15px;margin:18px 0 8px">Verification requirements</h3><ul style="padding-left:20px;color:#555;line-height:1.7"><li>Authentic personal or registered business identity</li><li>Accurate and complete profile information</li><li>Identity or business checks when requested</li><li>Compliance with Klyro rules and terms</li></ul><p style="font-size:12px;color:#777;line-height:1.5;margin-top:16px">Paid verification is not active yet. No payment is collected here. At launch, price, renewal, eligibility, refund terms and review rules will appear before checkout. Payment will not guarantee approval.</p><button disabled style="width:100%;padding:14px;border-radius:12px;background:#a8c8f5;color:#fff;font-weight:700;margin-top:18px;opacity:.8">Applications and secure checkout coming soon</button></div>';
+ layer.innerHTML='<div class="sheet-header">Blue Tick verification <span class="sheet-close" onclick="document.getElementById(\'klyroVerificationSheet\').classList.remove(\'open\')">×</span></div><div class="sheet-content" style="padding:20px"><div style="text-align:center;padding:18px 8px 24px"><div style="font-size:54px;color:#1877f2">☑</div><h2 style="margin:8px 0">Klyro Verified</h2><p style="color:#777;line-height:1.5">A badge helps people identify authentic creators, public figures and eligible businesses.</p></div><div style="background:#f5f8ff;border:1px solid #dce8ff;border-radius:14px;padding:15px;margin-bottom:14px"><b>Account status</b><div style="margin-top:8px;color:'+(approved?'#16803c':'#555')+';font-weight:700">'+(approved?'Verified account':'Not verified')+'</div></div><h3 style="font-size:15px;margin:18px 0 8px">Verification requirements</h3><ul style="padding-left:20px;color:#555;line-height:1.7"><li>Authentic personal or registered business identity</li><li>Accurate and complete profile information</li><li>Identity or business checks when requested</li><li>Compliance with Klyro rules and terms</li></ul><p style="font-size:12px;color:#777;line-height:1.5;margin-top:16px">Paid verification is not active yet. No payment is collected here. At launch, price, renewal, eligibility, refund terms and review rules will appear before checkout. Payment will not guarantee approval.</p><button type="button" disabled style="width:100%;padding:14px;border-radius:12px;background:#a8c8f5;color:#fff;font-weight:700;margin-top:18px;opacity:.8">Applications and secure checkout coming soon</button></div>';
  document.body.appendChild(layer);
 };
 function renderProfileGrid(name){
@@ -3430,7 +3430,7 @@ function renderProfileGrid(name){
     else if(currentProfileTab==='tagged')filtered=[];
     document.getElementById('pVideosCount').innerText=allMine.length;
     if(filtered.length===0){document.getElementById('pVideosGrid').innerHTML=`<p style="grid-column:span 3;text-align:center;color:#666;padding:20px">${currentProfileTab==='tagged'?'No tagged videos':'Koi video nahi'}</p>`;return;}
-    document.getElementById('pVideosGrid').innerHTML=filtered.map(v=>{let vUid=videoOwnerUid(v);let isOwn=(currentUser&&vUid===currentUser.uid)||(!vUid&&v.owner===currentName);let idJs=escAttrJs(v.id||'');let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||'');return`<div class="profile-video-cell" onclick="openVideoViewer('${idJs}')">${v.mediaKind==='image'?'<img src="'+urlH+'" alt="Photo post" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':`<video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" muted data-vid="${idJs}"></video>`}${isOwn?`<button class="pv-del" onclick="event.stopPropagation();deleteVideo('${idJs}')">🗑️</button>`:''}</div>`;}).join('');
+    document.getElementById('pVideosGrid').innerHTML=filtered.map(v=>{let vUid=videoOwnerUid(v);let isOwn=(currentUser&&vUid===currentUser.uid)||(!vUid&&v.owner===currentName);let idJs=escAttrJs(v.id||'');let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||'');return`<div class="profile-video-cell" onclick="openVideoViewer('${idJs}')">${v.mediaKind==='image'?'<img src="'+urlH+'" alt="Photo post" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':`<video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" muted data-vid="${idJs}"></video>`}${isOwn?`<button type="button" class="pv-del" onclick="event.stopPropagation();deleteVideo('${idJs}')">🗑️</button>`:''}</div>`;}).join('');
 }
 // ===== VIDEO VIEWER =====
 window.openVideoViewer=(id)=>{
@@ -3868,7 +3868,7 @@ window.openCurrentStoryViews=async()=>{
         }).join('');
     }catch(error){
         console.warn('Could not load Story viewers',error?.code||error?.message||error);
-        list.innerHTML='<div style="text-align:center;padding:34px 12px;color:#b42318;"><b>Could not load viewers</b><p style="font-size:12px;color:#777;margin-top:6px;">Check your connection and Firestore permissions, then try again.</p><button onclick="openCurrentStoryViews()" style="margin-top:10px;padding:9px 16px;border-radius:18px;background:#111;color:#fff;">Retry</button></div>';
+        list.innerHTML='<div style="text-align:center;padding:34px 12px;color:#b42318;"><b>Could not load viewers</b><p style="font-size:12px;color:#777;margin-top:6px;">Check your connection and Firestore permissions, then try again.</p><button type="button" onclick="openCurrentStoryViews()" style="margin-top:10px;padding:9px 16px;border-radius:18px;background:#111;color:#fff;">Retry</button></div>';
     }
 };
 window.toggleStoryMute=()=>{
@@ -3912,7 +3912,7 @@ function renderProfileHighlights(){
     if(!entries.length)return;
     const html=entries.map(({gi,si,st})=>{
         const url=esc(st.url||'');const label=esc((st.title||'Story').slice(0,24));
-        return `<button onclick="openHighlightedStory(${gi},${si})" style="border:0;background:transparent;padding:0;width:72px;text-align:center;color:inherit;flex:0 0 72px"><span style="display:block;width:66px;height:66px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#ff8a00,#e1306c,#833ab4);margin:auto"><span style="display:block;width:100%;height:100%;border:2px solid var(--card-bg,#fff);border-radius:50%;overflow:hidden;background:#ddd"><img src="${url}" style="width:100%;height:100%;object-fit:cover" alt="Post photo"></span></span><small style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px">${label}</small></button>`;
+        return `<button type="button" onclick="openHighlightedStory(${gi},${si})" style="border:0;background:transparent;padding:0;width:72px;text-align:center;color:inherit;flex:0 0 72px"><span style="display:block;width:66px;height:66px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#ff8a00,#e1306c,#833ab4);margin:auto"><span style="display:block;width:100%;height:100%;border:2px solid var(--card-bg,#fff);border-radius:50%;overflow:hidden;background:#ddd"><img src="${url}" style="width:100%;height:100%;object-fit:cover" alt="Post photo"></span></span><small style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px">${label}</small></button>`;
     }).join('');
     grid.insertAdjacentHTML('beforebegin',`<section id="profileHighlights" style="margin:10px 0 18px;padding:12px 0;border-bottom:1px solid var(--border-color,#e5e7eb)"><b style="display:block;font-size:14px;margin:0 0 10px 4px">✨ Story Highlights</b><div style="display:flex;gap:12px;overflow-x:auto;padding:2px 4px 8px">${html}</div></section>`);
 }
@@ -3931,7 +3931,7 @@ window.openStoryArchive=async()=>{
         const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived===true).sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
         window.storyArchiveItems=items;
         if(!items.length){list.innerHTML='<p style="grid-column:1/-1;text-align:center;padding:40px;color:#777">No archived stories yet. Open one of your stories and tap 📦 to archive it.</p>';return;}
-        list.innerHTML=items.map((st,i)=>{const u=esc(st.url||'');const date=st.created?new Date(st.created).toLocaleDateString():'Saved';const media=st.type==='video'?'<video src="'+u+'" muted playsinline preload="none" style="width:100%;height:150px;object-fit:cover;background:#111"></video>':'<img src="'+u+'" alt="Archived story" loading="lazy" style="width:100%;height:150px;object-fit:cover;background:#ddd">';return `<div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e5e7eb);border-radius:14px;overflow:hidden"><div style="position:relative">${media}<span style="position:absolute;top:8px;right:8px;padding:4px 7px;border-radius:20px;background:#0009;color:#fff;font-size:11px">${st.type==='video'?'VIDEO':'PHOTO'}</span></div><div style="padding:10px"><small style="color:var(--muted,#777)">${esc(date)}</small>${st.caption?`<p style="font-size:12px;margin:6px 0;line-height:1.4">${esc(st.caption)}</p>`:''}<div style="display:flex;gap:6px;margin-top:7px"><button onclick="viewArchivedStory(${i})" style="flex:1;background:#eef2ff;color:#4338ca;border-radius:8px;padding:8px">View</button><button onclick="restoreArchivedStory(${i})" style="flex:1;background:#ecfdf5;color:#047857;border-radius:8px;padding:8px">Restore</button></div></div></div>`;}).join('');
+        list.innerHTML=items.map((st,i)=>{const u=esc(st.url||'');const date=st.created?new Date(st.created).toLocaleDateString():'Saved';const media=st.type==='video'?'<video src="'+u+'" muted playsinline preload="none" style="width:100%;height:150px;object-fit:cover;background:#111"></video>':'<img src="'+u+'" alt="Archived story" loading="lazy" style="width:100%;height:150px;object-fit:cover;background:#ddd">';return `<div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e5e7eb);border-radius:14px;overflow:hidden"><div style="position:relative">${media}<span style="position:absolute;top:8px;right:8px;padding:4px 7px;border-radius:20px;background:#0009;color:#fff;font-size:11px">${st.type==='video'?'VIDEO':'PHOTO'}</span></div><div style="padding:10px"><small style="color:var(--muted,#777)">${esc(date)}</small>${st.caption?`<p style="font-size:12px;margin:6px 0;line-height:1.4">${esc(st.caption)}</p>`:''}<div style="display:flex;gap:6px;margin-top:7px"><button type="button" onclick="viewArchivedStory(${i})" style="flex:1;background:#eef2ff;color:#4338ca;border-radius:8px;padding:8px">View</button><button type="button" onclick="restoreArchivedStory(${i})" style="flex:1;background:#ecfdf5;color:#047857;border-radius:8px;padding:8px">Restore</button></div></div></div>`;}).join('');
     }catch(e){list.innerHTML='<p style="grid-column:1/-1;color:#b91c1c">Could not load archive: '+esc(e.message)+'</p>';}
 };
 window.closeStoryArchive=()=>{document.getElementById('storyArchivePanel').style.display='none';};
@@ -4851,7 +4851,7 @@ window.filterKlyroAdminReports=()=>{
   const id=escAttrJs(r.id),reason=esc(r.reason||'No reason provided'),type=esc(r.targetType||'content');
   const target=esc(r.targetId||''),reporter=esc(r.reporterName||r.reporterUid||'Unknown'),status=esc(r.status||'open');
   const date=Number(r.createdAt)||0;
-  return `<article style="padding:12px 0;border-top:1px solid #edf0f5"><div style="display:flex;justify-content:space-between;gap:8px"><b>${type.toUpperCase()} · ${reason}</b><small>${status}</small></div><small style="display:block;color:#7b8494;margin:5px 0">Reported by ${reporter} · ${date?new Date(date).toLocaleString():'Date unavailable'}</small><small style="display:block;overflow-wrap:anywhere;color:#7b8494">Target: ${target}</small><div style="display:flex;gap:8px;margin-top:9px"><button class="saved-btn" onclick="setKlyroReportStatus('${id}','reviewed')">Mark reviewed</button><button class="saved-btn" onclick="setKlyroReportStatus('${id}','resolved')">Resolve</button></div></article>`;
+  return `<article style="padding:12px 0;border-top:1px solid #edf0f5"><div style="display:flex;justify-content:space-between;gap:8px"><b>${type.toUpperCase()} · ${reason}</b><small>${status}</small></div><small style="display:block;color:#7b8494;margin:5px 0">Reported by ${reporter} · ${date?new Date(date).toLocaleString():'Date unavailable'}</small><small style="display:block;overflow-wrap:anywhere;color:#7b8494">Target: ${target}</small><div style="display:flex;gap:8px;margin-top:9px"><button type="button" class="saved-btn" onclick="setKlyroReportStatus('${id}','reviewed')">Mark reviewed</button><button type="button" class="saved-btn" onclick="setKlyroReportStatus('${id}','resolved')">Resolve</button></div></article>`;
  }).join('');
 };
 window.exportKlyroReportsCsv=()=>{
@@ -4912,8 +4912,8 @@ async function loadAdminUsers(){
                     </div>
                 </div>
                 <div style="display:flex;gap:6px">
-                    <button class="saved-btn" onclick="toggleVerifyUser('${docIdJs}','${uidJs}')">${u.verified?'Unverify':'Verify'}</button>
-                    <button class="saved-btn ${u.isBlocked?'':'danger'}" onclick="toggleBlockUser('${docIdJs}','${uidJs}')">${u.isBlocked?'Unblock':'Block'}</button>
+                    <button type="button" class="saved-btn" onclick="toggleVerifyUser('${docIdJs}','${uidJs}')">${u.verified?'Unverify':'Verify'}</button>
+                    <button type="button" class="saved-btn ${u.isBlocked?'':'danger'}" onclick="toggleBlockUser('${docIdJs}','${uidJs}')">${u.isBlocked?'Unblock':'Block'}</button>
                 </div>
             </div>`;
         }).join('');
@@ -5000,7 +5000,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(!currentUser)return toast('Login karo!');
         ['mainFeed','profilePage','savedPage','trendingPage','watchLaterPage','blockedPage','statusMakerPage','coinPage','adminPanel'].forEach(id=>{let e=$(id);if(e)e.classList.add('hidden');});
         $('msgPage').classList.remove('hidden');
-        $('emojiGrid').innerHTML=EM.map(e=>`<button onclick="__dm.insertEmoji('${e}')">${e}</button>`).join('');
+        $('emojiGrid').innerHTML=EM.map(e=>`<button type="button" onclick="__dm.insertEmoji('${e}')">${e}</button>`).join('');
         showList();
         loadUsers().then(()=>{if(!$('msgPage').classList.contains('hidden'))renderList();});
     }
@@ -5053,7 +5053,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(!rows.length){c.innerHTML=lockedView?'<div class="msg-empty"><div class="msg-empty-icon">🔐</div><b>No locked chats</b><p>Lock a conversation from its chat header to hide it here</p></div>':inboxMode==='requests'?'<div class="msg-empty"><div class="msg-empty-icon">📨</div><b>No message requests</b><p>Messages from new people will appear here</p></div>':'<div class="msg-empty"><div class="msg-empty-icon">💬</div><b>No messages yet</b><p>Tap <b>New</b> or visit a profile to start chatting</p></div>';return;}
         c.innerHTML=rows.map(e=>{
             let on=e.u.lastActive&&Date.now()-e.u.lastActive<100000;
-            if(inboxMode==='requests')return `<div class="msg-user"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}" alt="Photo"></div><div class="msg-user-info"><b>${esc(e.u.name||'User')}</b><div class="msg-preview">${esc(preview(e.last))}</div><small style="color:#888">Message request · ${ago(e.last.created)}</small></div><button onclick="__dm.acceptRequest('${escAttrJs(e.uid)}')" style="background:#1877f2;color:white;padding:8px 11px;border-radius:8px;font-weight:700">Accept</button><button onclick="__dm.ignoreRequest('${escAttrJs(e.uid)}')" style="background:#f1f2f4;color:#444;padding:8px 10px;border-radius:8px;font-weight:700;margin-left:5px">Ignore</button></div>`;
+            if(inboxMode==='requests')return `<div class="msg-user"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}" alt="Photo"></div><div class="msg-user-info"><b>${esc(e.u.name||'User')}</b><div class="msg-preview">${esc(preview(e.last))}</div><small style="color:#888">Message request · ${ago(e.last.created)}</small></div><button type="button" onclick="__dm.acceptRequest('${escAttrJs(e.uid)}')" style="background:#1877f2;color:white;padding:8px 11px;border-radius:8px;font-weight:700">Accept</button><button type="button" onclick="__dm.ignoreRequest('${escAttrJs(e.uid)}')" style="background:#f1f2f4;color:#444;padding:8px 10px;border-radius:8px;font-weight:700;margin-left:5px">Ignore</button></div>`;
             return `<div class="msg-user" onclick="__dm.openChat('${escAttrJs(e.uid)}')"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}" alt="Photo">${on?'<span class="online-dot"></span>':''}</div><div class="msg-user-info"><b style="${e.unread?'font-weight:800':''}">${esc(e.u.name||'User')}</b><div class="msg-preview ${e.unread?'unread':''}">${esc(preview(e.last))} · ${ago(e.last.created)}</div></div>${e.unread?'<span class="unread-dot"></span>':''}</div>`;
         }).join('');
     }
@@ -5301,7 +5301,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
     function showActions(id){
         let m=curMsgs.find(x=>x.id===id);if(!m)return;let j=escAttrJs(id);
-        $('msgActionsBox').innerHTML=`<div class="ract">${REACTS.map(e=>`<button onclick="__dm.react('${j}','${e}')">${e}</button>`).join('')}</div><button class="aopt" onclick="__dm.reply('${j}')">↩️ Reply</button>${m.type==='text'||m.type==='story_reply'?`<button class="aopt" onclick="__dm.copy('${j}')">📋 Copy</button>`:''}${m.from===ME()?`<button class="aopt" style="color:#ed4956" onclick="__dm.unsend('${j}')">🗑️ Unsend</button>`:''}`;
+        $('msgActionsBox').innerHTML=`<div class="ract">${REACTS.map(e=>`<button type="button" onclick="__dm.react('${j}','${e}')">${e}</button>`).join('')}</div><button type="button" class="aopt" onclick="__dm.reply('${j}')">↩️ Reply</button>${m.type==='text'||m.type==='story_reply'?`<button type="button" class="aopt" onclick="__dm.copy('${j}')">📋 Copy</button>`:''}${m.from===ME()?`<button type="button" class="aopt" style="color:#ed4956" onclick="__dm.unsend('${j}')">🗑️ Unsend</button>`:''}`;
         $('msgActions').style.display='flex';
     }
     const closeActions=()=>{$('msgActions').style.display='none';};
@@ -5648,7 +5648,7 @@ window.filterRelationshipList=function(){
  const root=document.getElementById('relList');
  root.innerHTML=rows.length?rows.map(u=>{
   const isMe=currentUser&&u.uid===currentUser.uid,isFollowing=currentUser&&myFollowingIds.includes(u.uid);
-  const action=!currentUser||isMe?'':`<button class="rel-user-action ${isFollowing?'is-following':''}" onclick="event.stopPropagation();relationshipFollowAction('${esc(u.uid)}',this)">${isFollowing?'Following':'Follow'}</button>`;
+  const action=!currentUser||isMe?'':`<button type="button" class="rel-user-action ${isFollowing?'is-following':''}" onclick="event.stopPropagation();relationshipFollowAction('${esc(u.uid)}',this)">${isFollowing?'Following':'Follow'}</button>`;
   return '<div class="rel-user"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" alt=""><div class="rel-user-main" role="button" tabindex="0" onclick="openRelationshipUser(\''+esc(u.uid)+'\')" onkeydown="if(event.key===\'Enter\')openRelationshipUser(\''+esc(u.uid)+'\')"><b>'+esc(u.name||'User')+'</b><small>@'+esc(u.username||'user')+'</small></div>'+action+'</div>';
  }).join(''):'<p class="rel-empty">No people found</p>';
 };
@@ -5675,7 +5675,7 @@ window.openFollowRequests=async function(){
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==='pending');
   const badge=document.getElementById('followRequestBadge');if(badge)badge.innerText=rows.length?String(rows.length):'';
   if(!rows.length){root.innerHTML='<div style="text-align:center;padding:35px;color:#888">No pending follow requests</div>';return;}
-  root.innerHTML=rows.map(x=>{const u=allUsers.find(v=>v.uid===x.from)||{};return '<div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eee"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover" alt="Profile photo"><div style="flex:1"><b>'+esc(u.name||'Klyro user')+'</b><div style="font-size:12px;color:#888">@'+esc(u.username||'user')+'</div></div><button onclick="answerFollowRequest(\''+x.id+'\',true)" style="background:#d62976;color:white;padding:8px 12px;border-radius:8px">Accept</button><button onclick="answerFollowRequest(\''+x.id+'\',false)" style="background:#eee;padding:8px 12px;border-radius:8px">Delete</button></div>';}).join('');
+  root.innerHTML=rows.map(x=>{const u=allUsers.find(v=>v.uid===x.from)||{};return '<div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eee"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover" alt="Profile photo"><div style="flex:1"><b>'+esc(u.name||'Klyro user')+'</b><div style="font-size:12px;color:#888">@'+esc(u.username||'user')+'</div></div><button type="button" onclick="answerFollowRequest(\''+x.id+'\',true)" style="background:#d62976;color:white;padding:8px 12px;border-radius:8px">Accept</button><button type="button" onclick="answerFollowRequest(\''+x.id+'\',false)" style="background:#eee;padding:8px 12px;border-radius:8px">Delete</button></div>';}).join('');
  }catch(e){root.innerHTML='<div style="padding:20px;color:#b33">Could not load requests. Check Firestore permissions.</div>';console.error(e);}
 };
 window.closeFollowRequests=function(){document.getElementById('followRequestsSheet').classList.remove('open');};
@@ -5818,7 +5818,7 @@ async function renderBusinessProducts(){
  const snap=await getDocs(query(collection(db,"products"),where("ownerUid","==",currentUser.uid),limit(50)));
  const products=snap.docs.map(d=>({id:d.id,...d.data()}));
  const low=products.filter(x=>x.stock!==undefined&&x.stock<=5&&x.stock>0).length, out=products.filter(x=>x.stock===0||x.available===false).length;
- box.innerHTML='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0"><div style="padding:12px;border-radius:12px;background:var(--soft-bg,#f3f4f6)"><b>'+products.length+'</b><small style="display:block;color:var(--muted)">Products</small></div><div style="padding:12px;border-radius:12px;background:var(--soft-bg,#f3f4f6)"><b>'+low+'</b><small style="display:block;color:var(--muted)">Low stock</small></div><div style="padding:12px;border-radius:12px;background:var(--soft-bg,#f3f4f6)"><b>'+out+'</b><small style="display:block;color:var(--muted)">Unavailable</small></div></div><h3>Your products</h3>'+products.map(x=>'<article style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--mt-line,#eee);align-items:center">'+(x.image?'<img src="'+esc(x.image)+'" alt="" style="width:58px;height:58px;object-fit:cover;border-radius:10px">':'')+'<div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b><div style="font-size:12px;color:var(--muted)">'+esc(x.currency||"")+' '+esc(x.price)+' · SKU '+esc(x.sku||"—")+' · Stock '+(Number.isInteger(x.stock)?x.stock:"not set")+'</div><small style="color:'+(x.stock===0||x.available===false?'#dc2626':x.stock!==undefined&&x.stock<=5?'#d97706':'#16a34a')+'">'+(x.stock===0?"Out of stock":x.stock!==undefined&&x.stock<=5?"Low stock":x.available?"Available":"Unavailable")+'</small></div><div style="display:flex;flex-direction:column;gap:5px"><button onclick="editKlyroProduct(\''+x.id+'\')">Edit stock</button><button onclick="toggleKlyroProductAvailability(\''+x.id+'\','+(!x.available)+')">'+(x.available?"Pause listing":"Enable listing")+'</button><button onclick="deleteKlyroProduct(\''+x.id+'\')">Delete</button></div></article>').join("");
+ box.innerHTML='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0"><div style="padding:12px;border-radius:12px;background:var(--soft-bg,#f3f4f6)"><b>'+products.length+'</b><small style="display:block;color:var(--muted)">Products</small></div><div style="padding:12px;border-radius:12px;background:var(--soft-bg,#f3f4f6)"><b>'+low+'</b><small style="display:block;color:var(--muted)">Low stock</small></div><div style="padding:12px;border-radius:12px;background:var(--soft-bg,#f3f4f6)"><b>'+out+'</b><small style="display:block;color:var(--muted)">Unavailable</small></div></div><h3>Your products</h3>'+products.map(x=>'<article style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--mt-line,#eee);align-items:center">'+(x.image?'<img src="'+esc(x.image)+'" alt="" style="width:58px;height:58px;object-fit:cover;border-radius:10px">':'')+'<div style="flex:1;min-width:0"><b>'+esc(x.name)+'</b><div style="font-size:12px;color:var(--muted)">'+esc(x.currency||"")+' '+esc(x.price)+' · SKU '+esc(x.sku||"—")+' · Stock '+(Number.isInteger(x.stock)?x.stock:"not set")+'</div><small style="color:'+(x.stock===0||x.available===false?'#dc2626':x.stock!==undefined&&x.stock<=5?'#d97706':'#16a34a')+'">'+(x.stock===0?"Out of stock":x.stock!==undefined&&x.stock<=5?"Low stock":x.available?"Available":"Unavailable")+'</small></div><div style="display:flex;flex-direction:column;gap:5px"><button type="button" onclick="editKlyroProduct(\''+x.id+'\')">Edit stock</button><button type="button" onclick="toggleKlyroProductAvailability(\''+x.id+'\','+(!x.available)+')">'+(x.available?"Pause listing":"Enable listing")+'</button><button type="button" onclick="deleteKlyroProduct(\''+x.id+'\')">Delete</button></div></article>').join("");
 }
 window.editKlyroProduct=async(id)=>{const snap=await getDoc(doc(db,"products",id));if(!snap.exists())return toast("Product no longer exists.");const x=snap.data();const raw=prompt("Update stock quantity (0–1,000,000):",String(Number.isInteger(x.stock)?x.stock:0));if(raw===null)return;const stock=Number(raw);if(!Number.isInteger(stock)||stock<0||stock>1000000)return toast("Enter a valid whole-number stock quantity.");const sku=prompt("Update SKU (optional):",x.sku||"");if(sku===null)return;try{await updateDoc(doc(db,"products",id),{stock,sku:sku.trim().slice(0,40),available:stock>0,updatedAt:Date.now()});await renderBusinessProducts();toast("Inventory updated.");}catch(e){console.error(e);toast("Could not update inventory. Check the candidate Firestore rules.");}};
 window.toggleKlyroProductAvailability=async(id,available)=>{try{await updateDoc(doc(db,"products",id),{available,updatedAt:Date.now()});await renderBusinessProducts();}catch(e){toast("Could not update product.");}};
@@ -5952,8 +5952,8 @@ window.openPublicStore=async(uid)=>{
   const products=await getDocs(query(collection(db,"products"),where("storeUid","==",uid),where("available","==",true),limit(60)));
   document.getElementById("profilePage")?.classList.add("hidden");document.getElementById("mainFeed")?.classList.add("hidden");document.getElementById("klyroPublicStore").classList.remove("hidden");
   const isStoreOwner=!!currentUser&&currentUser.uid===uid;
-  const cards=products.docs.map(d=>{const x=d.data();return '<article id="klyro-product-'+esc(d.id)+'" style="background:var(--card-bg,#fff);border-radius:14px;overflow:hidden;border:1px solid #eee">'+(x.image?'<img src="'+esc(x.image)+'" style="width:100%;aspect-ratio:1;object-fit:cover" alt="Photo">':'')+'<div style="padding:10px"><b>'+esc(x.name)+'</b><p style="font-size:12px;color:#777">'+esc(x.description||"")+'</p><strong>'+esc(x.currency||"")+' '+esc(x.price)+'</strong>'+(isStoreOwner?'<button type="button" class="store-product-qr" data-product-qr="'+esc(d.id)+'" data-product-name="'+esc(x.name)+'" style="display:block;width:100%;margin-top:10px">▦ Product QR</button>':'')+(currentUser&&currentUser.uid!==uid?'<button class="store-product-enquiry" data-product-id="'+esc(d.id)+'" data-product-name="'+esc(x.name)+'" style="display:block;width:100%;margin-top:10px">Ask about this</button>':'')+'</div></article>';}).join("");
-  const enquiry=currentUser&&currentUser.uid!==uid?'<section style="margin-top:18px;padding:16px;border:1px solid #e5e7eb;border-radius:16px;background:var(--card-bg,#fff)"><h3 style="margin:0 0 8px">Contact this store</h3><p id="storeEnquiryProductLabel" style="font-size:12px;color:#777">General store enquiry</p><textarea id="storeEnquiryMessage" maxlength="1000" rows="4" placeholder="Write your question…" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #ddd;border-radius:10px" aria-label="Store Enquiry Message"></textarea><button id="sendStoreEnquiryBtn" class="auth-btn" style="width:100%;margin-top:10px">Send enquiry</button></section>':'';
+  const cards=products.docs.map(d=>{const x=d.data();return '<article id="klyro-product-'+esc(d.id)+'" style="background:var(--card-bg,#fff);border-radius:14px;overflow:hidden;border:1px solid #eee">'+(x.image?'<img src="'+esc(x.image)+'" style="width:100%;aspect-ratio:1;object-fit:cover" alt="Photo">':'')+'<div style="padding:10px"><b>'+esc(x.name)+'</b><p style="font-size:12px;color:#777">'+esc(x.description||"")+'</p><strong>'+esc(x.currency||"")+' '+esc(x.price)+'</strong>'+(isStoreOwner?'<button type="button" class="store-product-qr" data-product-qr="'+esc(d.id)+'" data-product-name="'+esc(x.name)+'" style="display:block;width:100%;margin-top:10px">▦ Product QR</button>':'')+(currentUser&&currentUser.uid!==uid?'<button type="button" class="store-product-enquiry" data-product-id="'+esc(d.id)+'" data-product-name="'+esc(x.name)+'" style="display:block;width:100%;margin-top:10px">Ask about this</button>':'')+'</div></article>';}).join("");
+  const enquiry=currentUser&&currentUser.uid!==uid?'<section style="margin-top:18px;padding:16px;border:1px solid #e5e7eb;border-radius:16px;background:var(--card-bg,#fff)"><h3 style="margin:0 0 8px">Contact this store</h3><p id="storeEnquiryProductLabel" style="font-size:12px;color:#777">General store enquiry</p><textarea id="storeEnquiryMessage" maxlength="1000" rows="4" placeholder="Write your question…" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #ddd;border-radius:10px" aria-label="Store Enquiry Message"></textarea><button type="button" id="sendStoreEnquiryBtn" class="auth-btn" style="width:100%;margin-top:10px">Send enquiry</button></section>':'';
   document.getElementById("publicStoreContent").innerHTML='<div style="padding:18px;border-radius:18px;background:var(--card-bg,#fff);text-align:center"><img src="'+esc(b.logo||"https://i.pravatar.cc/120")+'" style="width:84px;height:84px;object-fit:cover;border-radius:50%" alt="Profile photo"><h2>'+esc(st.name)+'</h2><p>'+esc(st.description||b.description||"")+'</p><div style="font-size:13px;color:#777">'+esc(b.category||"Business")+' · '+esc(b.location||"")+'</div>'+(b.phone?'<p>☎ '+esc(b.phone)+'</p>':'')+(b.email?'<p>✉ '+esc(b.email)+'</p>':'')+(website?'<p><a href="'+esc(website)+'" target="_blank" rel="noopener noreferrer">Visit website</a></p>':'')+(isStoreOwner?'<button type="button" id="storeOwnerQrBtn" style="margin-top:12px">▦ Share store QR</button>':'')+'</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px">'+cards+'</div>'+enquiry;
   document.getElementById("storeOwnerQrBtn")?.addEventListener("click",()=>window.showKlyroQrPayload("KLYRO_STORE_V1:"+uid,"Klyro store QR","Scan to open this business store",st.name));
   document.querySelectorAll(".store-product-qr").forEach(btn=>btn.addEventListener("click",()=>window.showKlyroQrPayload("KLYRO_PRODUCT_V1:"+btn.dataset.productQr,"Klyro product QR","Scan to open this product in its Klyro store",btn.dataset.productName||"Klyro product")));
@@ -5966,9 +5966,9 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
 
 </script>
 <div id="klyroDownloadsSheet" class="sheet" style="z-index:6400"><div class="sheet-header">Downloads <span class="sheet-close" onclick="closeKlyroDownloads()">✕</span></div><div class="sheet-content" style="padding:12px 14px"><p style="font-size:12px;color:var(--muted,#888);margin:2px 2px 12px">Media saved by Klyro on this device. Downloaded files remain in your phone's Downloads/Klyro folder.</p><div id="klyroDownloadsList" aria-live="polite"></div></div></div>
-<div id="relationshipSheet" onclick="if(event.target===this)closeRelationshipList()"><section id="relationshipPanel"><div style="padding:16px;text-align:center;border-bottom:1px solid #eee"><b id="relTitle">Followers</b><button onclick="closeRelationshipList()" style="float:right">×</button></div><div class="rel-tabs"><button id="relFollowersTab" class="active" onclick="switchRelationshipList('followers')">Followers</button><button id="relFollowingTab" onclick="switchRelationshipList('following')">Following</button></div><input id="relSearch" class="rel-search" placeholder="Search people" oninput="filterRelationshipList()" aria-label="Rel Search"><div id="relList" class="rel-list">Loading…</div></section></div><div id="followRequestsSheet" class="sheet" style="z-index:6300"><div class="sheet-header">Follow requests <span class="sheet-close" onclick="closeFollowRequests()">×</span></div><div class="sheet-content" id="followRequestsList" style="padding:14px">Loading…</div></div>
+<div id="relationshipSheet" onclick="if(event.target===this)closeRelationshipList()"><section id="relationshipPanel"><div style="padding:16px;text-align:center;border-bottom:1px solid #eee"><b id="relTitle">Followers</b><button type="button" onclick="closeRelationshipList()" style="float:right">×</button></div><div class="rel-tabs"><button type="button" id="relFollowersTab" class="active" onclick="switchRelationshipList('followers')">Followers</button><button type="button" id="relFollowingTab" onclick="switchRelationshipList('following')">Following</button></div><input id="relSearch" class="rel-search" placeholder="Search people" oninput="filterRelationshipList()" aria-label="Rel Search"><div id="relList" class="rel-list">Loading…</div></section></div><div id="followRequestsSheet" class="sheet" style="z-index:6300"><div class="sheet-header">Follow requests <span class="sheet-close" onclick="closeFollowRequests()">×</span></div><div class="sheet-content" id="followRequestsList" style="padding:14px">Loading…</div></div>
 <div id="cameraStudio" style="display:none;position:fixed;inset:0;z-index:7000;background:#090909;color:white;flex-direction:column">
- <div class="klyro-camera-topbar"><button onclick="closeCameraStudio()" aria-label="Close camera" class="klyro-camera-icon-btn">×</button><div><b>KLYRO CAMERA</b><small id="klyroCameraModeLabel">PHOTO</small></div><button onclick="flipCamera()" aria-label="Switch camera" class="klyro-camera-icon-btn">↻</button></div>
+ <div class="klyro-camera-topbar"><button type="button" onclick="closeCameraStudio()" aria-label="Close camera" class="klyro-camera-icon-btn">×</button><div><b>KLYRO CAMERA</b><small id="klyroCameraModeLabel">PHOTO</small></div><button type="button" onclick="flipCamera()" aria-label="Switch camera" class="klyro-camera-icon-btn">↻</button></div>
  <div class="klyro-camera-stage">
   <video id="studioVideo" autoplay muted playsinline></video>
   <div id="klyroCameraGrid" class="klyro-camera-grid" aria-hidden="true"><i></i><i></i></div>
@@ -5977,13 +5977,13 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
  </div>
  <div style="padding:14px;background:#111">
   <div style="display:flex;gap:9px;overflow-x:auto;padding-bottom:14px">
-   <button onclick="changeCameraFilter('none',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Original</button>
-   <button onclick="changeCameraFilter('warm',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Warm</button>
-   <button onclick="changeCameraFilter('cool',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Cool</button>
-   <button onclick="changeCameraFilter('mono',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">B&W</button>
-   <button onclick="changeCameraFilter('vintage',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Vintage</button>
-   <button onclick="changeCameraFilter('vivid',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Vivid</button>
-   <button onclick="changeCameraFilter('soft',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Soft</button>
+   <button type="button" onclick="changeCameraFilter('none',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Original</button>
+   <button type="button" onclick="changeCameraFilter('warm',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Warm</button>
+   <button type="button" onclick="changeCameraFilter('cool',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Cool</button>
+   <button type="button" onclick="changeCameraFilter('mono',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">B&W</button>
+   <button type="button" onclick="changeCameraFilter('vintage',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Vintage</button>
+   <button type="button" onclick="changeCameraFilter('vivid',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Vivid</button>
+   <button type="button" onclick="changeCameraFilter('soft',this)" class="camera-filter-choice" style="padding:10px 14px;border-radius:20px;background:#333;color:white;white-space:nowrap">Soft</button>
   </div>
   <div class="klyro-camera-settings-row">
    <label>Frame <select id="klyroCameraRatio" onchange="setKlyroCameraRatio(this.value)" aria-label="Klyro Camera Ratio"><option value="full">Full sensor</option><option value="9:16" selected>9:16 Reel / Story</option><option value="4:5">4:5 Portrait</option><option value="1:1">1:1 Square</option></select></label>
@@ -5996,8 +5996,8 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
    <label style="font-size:11px;color:#dce5f5;display:flex;align-items:center;gap:6px">Timer <select id="klyroCameraTimer" style="padding:7px;border-radius:8px;background:#26334b;color:white" aria-label="Klyro Camera Timer"><option value="0">Off</option><option value="3">3 sec</option><option value="10">10 sec</option></select></label>
   </div>
   <div style="display:flex;align-items:center;justify-content:center;gap:25px">
-   <button onclick="closeCameraStudio()" style="color:#ddd;font-size:13px">Cancel</button>
-   <button id="cameraRecordButton" onclick="toggleCameraRecord()" style="width:68px;height:68px;border-radius:50%;border:5px solid white;background:#e11d48;box-shadow:0 0 0 4px #777" aria-label="Button"></button>
+   <button type="button" onclick="closeCameraStudio()" style="color:#ddd;font-size:13px">Cancel</button>
+   <button type="button" id="cameraRecordButton" onclick="toggleCameraRecord()" style="width:68px;height:68px;border-radius:50%;border:5px solid white;background:#e11d48;box-shadow:0 0 0 4px #777" aria-label="Button"></button>
    <span id="klyroCameraCaptureHint" style="font-size:12px;color:#ccc">Capture a photo or record video</span>
   </div>
  </div>
@@ -6107,7 +6107,7 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
 </script>
 
 <div id="klyroBusinessStudio" class="full-page hidden" style="z-index:125;background:var(--bg,#f7f8fc);overflow-y:auto">
- <div class="page-topbar"><button onclick="closeBusinessStudio()">‹</button><h2>Business & Store</h2><span></span></div>
+ <div class="page-topbar"><button type="button" onclick="closeBusinessStudio()">‹</button><h2>Business & Store</h2><span></span></div>
  <div style="padding:16px;max-width:640px;margin:auto">
   <div style="padding:18px;border-radius:18px;background:var(--card-bg,#fff);border:1px solid var(--mt-line,#e5e7eb)">
    <h3 style="margin:0 0 8px">Business profile</h3><p style="font-size:13px;color:#858b99">Create a public profile for your business, separate from your personal creator identity.</p>
@@ -6120,13 +6120,13 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
    <label>City / service area</label><input id="bizLocation" maxlength="100" placeholder="City, region" aria-label="Biz Location">
    <label>Business logo</label><input id="bizLogo" type="file" accept="image/*" onchange="previewBusinessLogo(this)" aria-label="Biz Logo">
    <img id="bizLogoPreview" style="display:none;width:76px;height:76px;object-fit:cover;border-radius:16px;margin:8px 0" alt="Business logo preview">
-   <button class="auth-btn" style="width:100%;margin-top:14px" onclick="saveBusinessProfile()">Save business profile</button>
+   <button type="button" class="auth-btn" style="width:100%;margin-top:14px" onclick="saveBusinessProfile()">Save business profile</button>
   </div>
   <div style="padding:18px;margin-top:14px;border-radius:18px;background:var(--card-bg,#fff);border:1px solid var(--mt-line,#e5e7eb)">
    <h3 style="margin:0 0 8px">Your store</h3><p style="font-size:13px;color:#858b99">Create a storefront and add products to your catalogue. This first version supports product discovery and direct contact, not online payments.</p>
    <label>Store name</label><input id="storeName" maxlength="70" placeholder="Store name" aria-label="Store Name">
    <label>Store description</label><textarea id="storeDescription" maxlength="400" rows="2" placeholder="What customers can find here" aria-label="Store Description"></textarea>
-   <button class="auth-btn" style="width:100%;margin-top:12px" onclick="saveKlyroStore()">Create / update store</button>
+   <button type="button" class="auth-btn" style="width:100%;margin-top:12px" onclick="saveKlyroStore()">Create / update store</button>
    <div id="businessProductForm" style="display:none;margin-top:18px;border-top:1px solid #eee;padding-top:16px">
     <h3>Add product</h3><label>Product name</label><input id="productName" maxlength="90" placeholder="Product name" aria-label="Product Name">
     <label>Price (display only)</label><input id="productPrice" type="number" min="0" step="0.01" placeholder="Price" aria-label="Product Price">
@@ -6135,7 +6135,7 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
     <label>SKU / product code (optional)</label><input id="productSku" maxlength="40" placeholder="e.g. TSHIRT-BLK-M" aria-label="Product Sku">
     <label>Stock quantity</label><input id="productStock" type="number" min="0" max="1000000" step="1" value="1" placeholder="Available units" aria-label="Product Stock">
     <label>Product photo</label><input id="productImage" type="file" accept="image/*" aria-label="Product Image">
-    <button class="auth-btn" style="width:100%;margin-top:12px" onclick="addKlyroProduct()">Add product</button>
+    <button type="button" class="auth-btn" style="width:100%;margin-top:12px" onclick="addKlyroProduct()">Add product</button>
    </div>
    <div id="businessProductsList" style="margin-top:14px"></div>
    <div style="margin-top:20px;border-top:1px solid #eee;padding-top:16px"><h3>Store order records</h3><p style="font-size:12px;color:#858b99">Record and track orders agreed with customers. No payment is collected here.</p><div id="businessOrdersList"><p style="font-size:13px;color:#888">Loading…</p></div></div>
@@ -6144,11 +6144,11 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
  </div>
 </div>
 <div id="klyroCustomerOrders" class="full-page hidden" style="z-index:127;background:var(--bg,#f7f8fc);overflow-y:auto">
- <div class="page-topbar"><button onclick="closeCustomerOrders()">‹</button><h2>My orders</h2><span></span></div>
+ <div class="page-topbar"><button type="button" onclick="closeCustomerOrders()">‹</button><h2>My orders</h2><span></span></div>
  <div id="klyroCustomerOrdersList" style="padding:16px;max-width:680px;margin:auto"><p style="font-size:13px;color:#888">Loading your order records…</p></div>
 </div>
 <div id="klyroPublicStore" class="full-page hidden" style="z-index:126;background:var(--bg,#f7f8fc);overflow-y:auto">
- <div class="page-topbar"><button onclick="closePublicStore()">‹</button><h2>Store</h2><span></span></div>
+ <div class="page-topbar"><button type="button" onclick="closePublicStore()">‹</button><h2>Store</h2><span></span></div>
  <div id="publicStoreContent" style="padding:16px;max-width:680px;margin:auto"></div>
 </div>
 <script>
