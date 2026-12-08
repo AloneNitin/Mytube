@@ -5250,9 +5250,9 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
                     const file=new File([blob],`voice-${Date.now()}.${ext}`,{type:blob.type||'audio/webm'});
                     const fd=new FormData();fd.append('file',file);fd.append('upload_preset',UPLOAD_PRESET);
                     const res=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`,{method:'POST',body:fd});
-                    const data=await res.json();if(!data.secure_url)throw new Error(data.error?.message||'Audio upload failed');
+                    const data=await res.json();if(!res.ok||!data.secure_url)throw new Error(data.error?.message||'Audio upload failed');
                     await push(target,{type:'voice',text:data.secure_url,duration:seconds});
-                    toast('Voice message sent 🎙️');
+                    if(peer===target)toast('Voice message sent 🎙️');
                 }catch(err){toast('Voice message failed: '+err.message);}
                 finally{voiceBusy=false;}
             };
