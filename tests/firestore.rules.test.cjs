@@ -1653,3 +1653,45 @@ describe("Klyro post engagement counter validation", () => {
     await assertFails(updateDoc(doc(bobDb, "videos/counter_post"), { views: 1000000000001 }));
   });
 });
+
+
+describe("Klyro public profile field validation", () => {
+  async function seedPublicProfile() {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice",
+        pic: "", bio: "Creator", isPrivate: false, updatedAt: 100
+      });
+    });
+  }
+
+  it("allows bounded profile edits and private-account toggles", async () => {
+    await seedPublicProfile();
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(updateDoc(doc(db, "public_profiles/alice"), {
+      bio: "Updated bio", isPrivate: true, updatedAt: 200
+    }));
+  });
+
+  it("rejects oversized profile text and invalid privacy flags", async () => {
+    await seedPublicProfile();
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(db, "public_profiles/alice"), {
+      bio: "x".repeat(501)
+    }));
+    await assertFails(updateDoc(doc(db, "public_profiles/alice"), {
+      isPrivate: "yes"
+    }));
+  });
+
+  it("rejects malformed public contact and activity fields", async () => {
+    await seedPublicProfile();
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(db, "public_profiles/alice"), {
+      publicEmail: 123
+    }));
+    await assertFails(updateDoc(doc(db, "public_profiles/alice"), {
+      lastActive: -1
+    }));
+  });
+});
