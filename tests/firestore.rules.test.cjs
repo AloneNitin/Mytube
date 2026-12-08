@@ -967,6 +967,7 @@ describe("Klyro audience read enforcement", () => {
       created: Date.now(), read: false, reaction: null, replyTo: null
     };
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, read: "false" }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, created: -1 }));
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, reaction: { emoji: "❤️" } }));
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, reaction: "this reaction is too long" }));
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, reaction: "🔥" }));
