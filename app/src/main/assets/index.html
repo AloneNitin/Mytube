@@ -5354,9 +5354,12 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         $('callCamBtn').style.display=type==='video'?'flex':'none';$('callMuteBtn').classList.remove('active');$('callCamBtn').classList.remove('active');
         $('remoteVid').style.display='none';$('localVid').style.display='none';
         $('callRipple1').style.display=$('callRipple2').style.display='block';$('callAvatarWrap').style.display='flex';
+        clearTimeout(callUiHideTO);callUiHideTO=null;
+        const callTop=document.querySelector('.call-top');if(callTop)callTop.style.display='flex';
         $('callOverlay').classList.add('open');callUIHidden = false;autoHideCallUI();
     }
     let callUIHidden = false;
+    let callUiHideTO = null;
 function toggleCallUI(){
   callUIHidden = !callUIHidden;
   let top = document.querySelector('.call-top');
@@ -5366,16 +5369,21 @@ function toggleCallUI(){
 }
 function toggleFullscreen(){
   let el = document.getElementById('callOverlay');
-  if(!document.fullscreenElement) el.requestFullscreen();
-  else document.exitFullscreen();
+  if(!el)return;
+  if(!document.fullscreenElement) el.requestFullscreen?.().catch(()=>{});
+  else document.exitFullscreen?.().catch(()=>{});
 }
 function autoHideCallUI(){
-  setTimeout(()=>{
+  clearTimeout(callUiHideTO);
+  callUiHideTO=setTimeout(()=>{
+    const overlay=document.getElementById('callOverlay');
+    if(!overlay||!overlay.classList.contains('open'))return;
     let top = document.querySelector('.call-top');
     let bottom = document.getElementById('callActive');
     if(top) top.style.display='none';
     if(bottom) bottom.style.display='none';
     callUIHidden = true;
+    callUiHideTO=null;
   },3000);
 }
 
@@ -5496,6 +5504,7 @@ function autoHideCallUI(){
         $('callMuteBtn').classList.remove('active');$('callMuteBtn').innerText='🎤';
         $('callCamBtn').classList.remove('active');$('callCamBtn').innerText='📷';
         $('callRipple1').style.display=$('callRipple2').style.display='block';
+        clearTimeout(callUiHideTO);callUiHideTO=null;
         callUIHidden=false;let callTop=document.querySelector('.call-top');if(callTop)callTop.style.display='flex';
         callId=null;callInfo=null;callStart=0;incoming=null;$('callOverlay').classList.remove('open');if(msg)toast(msg);
     }
