@@ -2508,3 +2508,36 @@ describe("Klyro video media URL validation", () => {
     }));
   });
 });
+
+
+describe("Klyro video presentation media URL validation", () => {
+  it("rejects insecure thumbnail and owner avatar URLs on create", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    const base = {
+      title: "Test", type: "video", ownerUid: "alice",
+      url: "https://cdn.example/video.mp4", created: Date.now()
+    };
+    await assertFails(addDoc(collection(db, "videos"), {
+      ...base, thumb: "http://cdn.example/thumb.jpg"
+    }));
+    await assertFails(addDoc(collection(db, "videos"), {
+      ...base, ownerPic: "http://cdn.example/avatar.jpg"
+    }));
+  });
+
+  it("rejects insecure media presentation URLs during owner edits", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "videos/media-edit"), {
+        title: "Test", type: "video", ownerUid: "alice",
+        url: "https://cdn.example/video.mp4", thumb: "",
+        ownerPic: "", musicUrl: "", created: Date.now()
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    const post = doc(db, "videos/media-edit");
+    await assertFails(updateDoc(post, { thumb: "http://cdn.example/thumb.jpg" }));
+    await assertFails(updateDoc(post, { ownerPic: "http://cdn.example/avatar.jpg" }));
+    await assertFails(updateDoc(post, { musicUrl: "http://cdn.example/music.mp3" }));
+    await assertSucceeds(updateDoc(post, { thumb: "https://cdn.example/thumb.jpg" }));
+  });
+});
