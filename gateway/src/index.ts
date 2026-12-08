@@ -72,6 +72,35 @@ async function authenticate(request: Request, env: Env): Promise<AuthUser> {
   return { uid: payload.sub };
 }
 
+async function readSmallJson<T>(request: Request, maxBytes: number): Promise<T> {
+  const contentType = request.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().startsWith("application/json")) throw new Error("BAD_REQUEST");
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength !== null) {
+    const length = Number(declaredLength);
+    if (!Number.isSafeInteger(length) || length < 0) throw new Error("BAD_REQUEST");
+    if (length > maxBytes) throw new Error("TOO_LARGE");
+  }
+  if (!request.body) throw new Error("BAD_REQUEST");
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) { await reader.cancel(); throw new Error("TOO_LARGE"); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try { return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as T; }
+  catch { throw new Error("BAD_REQUEST"); }
+}
+
 function validateEnv(env: Env) {
   for (const key of ["FIREBASE_PROJECT_ID", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET", "ALLOWED_ORIGINS"] as const) {
     if (!env[key]) throw new Error(`Missing server configuration: ${key}`);
@@ -97,9 +126,7 @@ export default {
 
       if (url.pathname === "/v1/media/upload-signature" && request.method === "POST") {
         const user = await authenticate(request, env);
-        const contentLength = Number(request.headers.get("content-length") || 0);
-        if (contentLength > 4096) return json({ error: "Request too large" }, 413, corsHeaders(origin));
-        const body = await request.json() as { resource?: string; mimeType?: string; size?: number };
+        const body = await readSmallJson<{ resource?: string; mimeType?: string; size?: number }>(request, 4096);
         const input = validateMediaInput(body.resource, body.mimeType, body.size);
         if (!input) return json({ error: "Unsupported media type or size" }, 400, corsHeaders(origin));
         const { resource } = input;
@@ -128,6 +155,8 @@ export default {
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if (message === "UNAUTHENTICATED") return json({ error: "Authentication required" }, 401, corsHeaders(origin));
+      if (message === "TOO_LARGE") return json({ error: "Request too large" }, 413, corsHeaders(origin));
+      if (message === "BAD_REQUEST") return json({ error: "Invalid JSON request" }, 400, corsHeaders(origin));
       // Never return secrets, raw tokens, or provider error payloads.
       return json({ error: "Gateway request failed" }, 500, corsHeaders(origin));
     }
