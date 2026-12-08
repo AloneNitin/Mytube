@@ -406,13 +406,23 @@ service cloud.firestore {
       allow read: if signedIn()
         && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
       allow create: if signedIn()
-        && request.resource.data.from == request.auth.uid
+        && request.resource.data.from is string
         && request.resource.data.to is string
-        && request.resource.data.to != request.auth.uid
+        && request.resource.data.from != request.resource.data.to
         && requestId == request.resource.data.from + '_' + request.resource.data.to
-        && request.resource.data.status == 'pending'
         && request.resource.data.created is number
-        && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'created']);
+        && (
+          (request.resource.data.from == request.auth.uid
+            && request.resource.data.status == 'pending'
+            && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'created']))
+          || (request.resource.data.to == request.auth.uid
+            && request.resource.data.status in ['accepted', 'ignored']
+            && request.resource.data.resolvedBy == request.auth.uid
+            && request.resource.data.resolvedAt is number
+            && request.resource.data.keys().hasOnly([
+              'from', 'to', 'status', 'created', 'resolvedBy', 'resolvedAt'
+            ]))
+        );
       allow update: if signedIn()
         && resource.data.to == request.auth.uid
         && resource.data.status == 'pending'
@@ -437,9 +447,19 @@ service cloud.firestore {
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
         && request.resource.data.to != request.auth.uid
+        && (
+          (exists(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to))
+            && get(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to)).data.status == 'accepted')
+          || (exists(/databases/$(database)/documents/dm_requests/$(request.resource.data.to + '_' + request.auth.uid))
+            && get(/databases/$(database)/documents/dm_requests/$(request.resource.data.to + '_' + request.auth.uid)).data.status == 'accepted')
+          || (!exists(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to))
+            && getAfter(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to)).data.status == 'pending'
+            && getAfter(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to)).data.from == request.auth.uid
+            && getAfter(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to)).data.to == request.resource.data.to)
+        )
         && request.resource.data.type in [
           'text', 'image', 'voice', 'video_share', 'story_reply',
-          'call', 'request_accepted', 'request_ignored'
+          'call'
         ]
         && request.resource.data.text is string
         && request.resource.data.created is number
@@ -465,13 +485,6 @@ service cloud.firestore {
           'reaction', 'replyTo', 'share', 'duration'
         ])
         && request.resource.data.text.size() <= 2000
-        && (
-          !(request.resource.data.type in ['request_accepted', 'request_ignored'])
-          || (request.resource.data.text == ''
-            && request.resource.data.read == true
-            && request.resource.data.reaction == null
-            && request.resource.data.replyTo == null)
-        )
         && (
           (request.resource.data.type == 'voice'
             && 'duration' in request.resource.data
