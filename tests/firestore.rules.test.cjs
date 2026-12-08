@@ -1830,6 +1830,42 @@ describe("Klyro engagement counters allow only real interaction deltas", () => {
 });
 
 
+describe("Klyro follow request lifecycle restrictions", () => {
+  async function seedPendingRequest() {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "follow_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 100
+      });
+    });
+  }
+
+  it("prevents either participant from editing request status directly", async () => {
+    await seedPendingRequest();
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(aliceDb, "follow_requests/alice_bob"), { status: "accepted" }));
+    await assertFails(updateDoc(doc(bobDb, "follow_requests/alice_bob"), { status: "accepted" }));
+  });
+
+  it("allows only the recipient to delete a pending request", async () => {
+    await seedPendingRequest();
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(deleteDoc(doc(aliceDb, "follow_requests/alice_bob")));
+    await assertSucceeds(deleteDoc(doc(bobDb, "follow_requests/alice_bob")));
+  });
+
+  it("rejects malformed or self-directed follow requests", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(aliceDb, "follow_requests/alice_alice"), {
+      from: "alice", to: "alice", status: "pending", created: 100
+    }));
+    await assertFails(setDoc(doc(aliceDb, "follow_requests/alice_bob"), {
+      from: "alice", to: "bob", status: "accepted", created: 100
+    }));
+  });
+});
+
 describe("Klyro private-profile follow edge authorization", () => {
   async function seedProfilesAndRequest() {
     await testEnv.withSecurityRulesDisabled(async context => {
