@@ -660,18 +660,23 @@ service cloud.firestore {
         );
       allow update: if isParticipant(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'read', 'reaction'
+          'read', 'readAt', 'reaction'
         ])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['read'])
           || request.resource.data.read is bool)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['readAt'])
+          || (request.resource.data.readAt is number
+            && request.resource.data.readAt >= resource.data.created))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['reaction'])
           || request.resource.data.reaction == null
           || request.resource.data.reaction in ['❤️', '😂', '😮', '😢', '😡', '👍'])
         && (
           (resource.data.to == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
             && resource.data.read == false
-            && request.resource.data.read == true)
+            && request.resource.data.read == true
+            && request.resource.data.readAt is number
+            && request.resource.data.readAt >= resource.data.created)
           || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reaction'])
         );
       allow delete: if signedIn() && resource.data.from == request.auth.uid;
