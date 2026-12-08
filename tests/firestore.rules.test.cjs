@@ -2582,5 +2582,15 @@ describe("Klyro server-authoritative reward accounting", () => {
       await assertFails(updateDoc(record, { status: "approved" }));
       await assertFails(deleteDoc(record));
     }
+
+    // Unauthenticated clients must be denied the same operations.
+    const anonymousDb = testEnv.unauthenticatedContext().firestore();
+    for (const [path, payload] of records) {
+      const record = doc(anonymousDb, path);
+      await assertFails(getDoc(record));
+      await assertFails(setDoc(record, payload));
+      await assertFails(updateDoc(record, { status: "approved" }));
+      await assertFails(deleteDoc(record));
+    }
   });
 });
