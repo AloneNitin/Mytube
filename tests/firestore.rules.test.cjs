@@ -1812,6 +1812,18 @@ describe("Klyro private-profile follow edge authorization", () => {
     }));
   });
 
+  it("blocks direct follow edges for legacy private users without a public profile document", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "users/legacy_private"), {
+        uid: "legacy_private", isPrivate: true
+      });
+    });
+    const db = testEnv.authenticatedContext("follower").firestore();
+    await assertFails(setDoc(doc(db, "follows/follower_legacy_private"), {
+      follower: "follower", following: "legacy_private", created: 200
+    }));
+  });
+
   it("allows a private owner to create the edge for an actual pending request", async () => {
     await seedProfilesAndRequest();
     const db = testEnv.authenticatedContext("private_owner").firestore();
