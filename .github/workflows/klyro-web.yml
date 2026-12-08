@@ -7,6 +7,7 @@ on:
       - 'firebase.json'
       - 'docs/KLYRO_WEB.md'
       - 'tests/klyro-editor-subtitles.test.cjs'
+      - 'tests/klyro-rewards-safety.test.cjs'
       - 'package.json'
       - '.github/workflows/klyro-web.yml'
   pull_request:
@@ -30,6 +31,8 @@ jobs:
           node-version: '22'
       - name: Test Klyro video-editor subtitle parsing
         run: npm run test:editor
+      - name: Test Klyro reward and coin safety
+        run: npm run test:rewards
       - name: Validate Klyro web assets
         run: |
           node <<'NODE'
