@@ -2353,3 +2353,37 @@ describe("Klyro report moderation access controls", () => {
     }));
   });
 });
+
+
+describe("Klyro close-friends membership validation", () => {
+  it("allows an owner to add a bounded member record", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(db, "close_friends/alice/members/bob"), {
+      uid: "bob", created: 100
+    }));
+  });
+
+  it("rejects mismatched, empty, oversized member IDs and negative timestamps", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(db, "close_friends/alice/members/bob"), {
+      uid: "mallory", created: 100
+    }));
+    await assertFails(setDoc(doc(db, "close_friends/alice/members/"), {
+      uid: "", created: 100
+    }));
+    const oversizedUid = "b".repeat(129);
+    await assertFails(setDoc(doc(db, "close_friends/alice/members/" + oversizedUid), {
+      uid: oversizedUid, created: 100
+    }));
+    await assertFails(setDoc(doc(db, "close_friends/alice/members/bob"), {
+      uid: "bob", created: -1
+    }));
+  });
+
+  it("prevents another user from managing the owner's close-friends list", async () => {
+    const db = testEnv.authenticatedContext("mallory").firestore();
+    await assertFails(setDoc(doc(db, "close_friends/alice/members/mallory"), {
+      uid: "mallory", created: 100
+    }));
+  });
+});
