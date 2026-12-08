@@ -156,7 +156,7 @@ describe("Klyro Firestore baseline security rules", () => {
         url: "https://cdn.example/story.jpg", type: "image",
         owner: "Alice", ownerUid: "alice", ownerPic: "https://cdn.example/a.jpg",
         created: Date.now(), caption: "Hello", visibility: "closeFriends",
-        closeFriendsUids: ["bob"], archived: false, highlighted: false
+        archived: false, highlighted: false
       })
     );
   });
@@ -205,8 +205,9 @@ describe("Klyro Firestore baseline security rules", () => {
       await setDoc(doc(db, "stories/private_close_story"), {
         url: "https://cdn.example/story.jpg", type: "image",
         owner: "Alice", ownerUid: "alice", ownerPic: "",
-        created: Date.now(), visibility: "closeFriends", closeFriendsUids: ["bob"]
+        created: Date.now(), visibility: "closeFriends"
       });
+      await setDoc(doc(db, "close_friends/alice/members/bob"), {uid: "bob", created: Date.now()});
     });
     const bobDb = testEnv.authenticatedContext("bob").firestore();
     await assertFails(getDoc(doc(bobDb, "stories/private_close_story")));
@@ -386,10 +387,11 @@ describe("Klyro audience read enforcement", () => {
   it("allows only listed Close Friends to read a Close Friends story", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "stories/cfStory"), {
-        ownerUid: "alice", visibility: "closeFriends", closeFriendsUids: ["bob"],
+        ownerUid: "alice", visibility: "closeFriends",
         owner: "Alice", ownerPic: "", url: "https://example.invalid/cf.jpg",
         type: "image", created: Date.now()
       });
+      await setDoc(doc(context.firestore(), "close_friends/alice/members/bob"), {uid: "bob", created: Date.now()});
     });
     const bob = testEnv.authenticatedContext("bob").firestore();
     const mallory = testEnv.authenticatedContext("mallory").firestore();
@@ -489,8 +491,7 @@ describe("Klyro audience read enforcement", () => {
         ownerPic: "https://example.invalid/alice.jpg",
         created: Date.now(),
         caption: "A story for close friends",
-        visibility: "closeFriends",
-        closeFriendsUids: ["bob"]
+        visibility: "closeFriends"
       })
     );
   });
