@@ -74,7 +74,7 @@ service cloud.firestore {
         (resource.data.uid == request.auth.uid
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt', 'isPrivate',
+            'name', 'pic', 'bio', 'username', 'isPrivate',
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin',
           'publicEmail', 'publicPhone', 'closeFriendsUids'
           ])
@@ -389,8 +389,8 @@ service cloud.firestore {
           'title', 'caption', 'visibility', 'closeFriendsUids'
         ])
         // Legacy Story UID arrays may only be removed, never created or changed.
-        && (!('closeFriendsUids' in request.resource.data)
-          || !('closeFriendsUids' in resource.data));
+        // A legacy UID array may be deleted, but never added or modified.
+        && !('closeFriendsUids' in request.resource.data);
       allow delete: if signedIn() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
 
@@ -406,7 +406,7 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.auth.uid == viewerUid
           && viewerUid != parentStory().ownerUid
-          && canReadAudience(parentStory())
+          && canReadStoryAudience(parentStory())
           && request.resource.data.keys().hasOnly(['viewerUid', 'created'])
           && request.resource.data.viewerUid == request.auth.uid
           && request.resource.data.created is number;
