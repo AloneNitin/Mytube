@@ -452,6 +452,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'read', 'reaction'
         ])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['read'])
+          || request.resource.data.read is bool)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['reaction'])
+          || request.resource.data.reaction == null
+          || (request.resource.data.reaction is string
+            && request.resource.data.reaction.size() <= 16))
         && (
           (resource.data.to == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']))
