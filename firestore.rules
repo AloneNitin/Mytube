@@ -492,7 +492,9 @@ service cloud.firestore {
           || request.resource.data.reaction in ['❤️', '😂', '😮', '😢', '😡', '👍'])
         && (
           (resource.data.to == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+            && resource.data.read == false
+            && request.resource.data.read == true)
           || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reaction'])
         );
       allow delete: if signedIn() && resource.data.from == request.auth.uid;
