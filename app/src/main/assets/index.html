@@ -1182,6 +1182,31 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 @media(prefers-reduced-motion:reduce){#userPickSheet,#followRequestsSheet,#klyroDownloadsSheet{transition:none!important}}
 
 </style>
+<style id="klyro-wallet-notifications-finish">
+
+/* Klyro wallet and notification surfaces */
+#coinPage{box-sizing:border-box;width:100%;max-width:760px;min-height:100dvh!important;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom))!important;background:var(--bg,#f5f7fb)!important;color:var(--text,#202638)}
+#coinPage>div:first-child{position:sticky;top:0;z-index:3;gap:12px;border:1px solid var(--klyro-line,#e5eaf2);background:var(--surface,#fff)!important;box-shadow:0 4px 16px rgba(24,36,60,.05);padding:12px 14px!important}
+#coinPage>div:first-child h2{font-size:18px;margin:0}
+#coinPage>div:first-child button{width:40px;height:40px;border-radius:12px;background:var(--bg,#f3f5f9)}
+#coinPage>div:nth-child(2){position:relative;overflow:hidden;border-radius:20px!important;padding:24px 18px!important;min-height:142px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 12px 28px rgba(181,68,75,.18)}
+#coinPage>div:nth-child(2) h1{font-size:clamp(38px,10vw,54px)!important;font-weight:850;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#coinPage>div:nth-child(2) p{font-size:13px;opacity:.9}
+#coinPage h3{font-size:15px;margin:22px 2px 11px;font-weight:800;letter-spacing:-.01em}
+#coinPage>div:nth-child(3),#coinPage>div:nth-child(4){gap:10px!important}
+#coinPage>div:nth-child(3)>div,#coinPage>div:nth-child(4)>div{background:var(--card,#fff)!important;color:var(--text,#202638);border:1px solid var(--klyro-line,#e3e8f0)!important;border-radius:16px!important;padding:15px!important;box-shadow:0 4px 14px rgba(24,36,60,.04)}
+#coinPage>div:nth-child(3)>div b,#coinPage>div:nth-child(4)>div b{font-size:15px!important}
+#coinPage button{min-height:42px;border-radius:12px!important;font-weight:750}
+#notifSheet{height:min(82dvh,720px);max-height:calc(100dvh - env(safe-area-inset-top) - 10px);border-radius:22px 22px 0 0;background:var(--surface,#fff);color:var(--text,#202638);box-shadow:0 -18px 54px rgba(18,28,48,.18);padding-bottom:env(safe-area-inset-bottom);overflow:hidden}
+#notifSheet .sheet-header{min-height:58px;display:flex;align-items:center;justify-content:center;padding:16px 54px;border-color:var(--klyro-line,#e6eaf1);background:var(--surface,#fff);font-size:15px;font-weight:800}
+#notifSheet .sheet-close{top:9px;right:12px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--bg,#f3f5f9);color:var(--muted,#687386)}
+#notifSheet #notifList{padding:12px 14px 24px;overscroll-behavior:contain}
+#notifSheet #notifList:empty::after{content:"You're all caught up";display:grid;place-items:center;min-height:160px;color:var(--muted,#7b8494);font-size:14px}
+#notifSheet #notifList>*{border-radius:14px}
+@media(max-width:380px){#coinPage{padding-left:12px!important;padding-right:12px!important}#coinPage>div:nth-child(3){grid-template-columns:1fr!important}}
+@media(prefers-reduced-motion:reduce){#notifSheet{transition:none!important}}
+
+</style>
 </head>
 <body>
 
