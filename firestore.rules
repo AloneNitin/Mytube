@@ -413,12 +413,16 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.to is string
+        && request.resource.data.to.size() > 0
+        && request.resource.data.to.size() <= 128
         && request.resource.data.to != request.auth.uid
         && request.resource.data.from is string
+        && request.resource.data.from.size() > 0
         && request.resource.data.from.size() <= 120
         && request.resource.data.type in ['follow_request', 'follow', 'following_post', 'mention', 'like', 'comment', 'reply']
         && request.resource.data.read == false
         && request.resource.data.created is number
+        && request.resource.data.created >= 0
         && request.resource.data.keys().hasAll([
           'to', 'from', 'fromUid', 'type', 'read', 'created'
         ])
