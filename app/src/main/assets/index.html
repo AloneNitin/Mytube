@@ -4669,6 +4669,9 @@ window.uploadToCloudinary=(file,resource,onProgress)=>new Promise((resolve,rejec
     const mime=String(file.type||'').toLowerCase();
     const isImage=mime.startsWith('image/'),isVideo=mime.startsWith('video/'),isAudio=mime.startsWith('audio/');
     if((resource==='image'&&!isImage)||(resource==='video'&&!isVideo&&!isAudio)||(resource==='auto'&&!isImage&&!isVideo))return reject(new Error(resource==='image'?'Choose a valid image file.':resource==='video'?'Choose a valid video or audio file.':'Choose a photo or video file.'));
+    // Client-side guardrails improve UX; enforce limits in the Cloudinary preset/server too.
+    const maxBytes=isImage?20*1024*1024:isAudio?30*1024*1024:150*1024*1024;
+    if(file.size>maxBytes)return reject(new Error('This file is too large. Maximum allowed: '+(maxBytes/1048576)+' MB.'));
     const fd=new FormData();fd.append('file',file);fd.append('upload_preset',UPLOAD_PRESET);
     const xhr=new XMLHttpRequest();
     xhr.open('POST',`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resource}/upload`);
