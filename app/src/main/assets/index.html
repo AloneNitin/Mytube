@@ -5607,7 +5607,13 @@ function autoHideCallUI(){
                 if(d.status==='accepted'&&d.answer&&!activePc.currentRemoteDescription&&!applyingAnswer){
                     applyingAnswer=true;$('callStatus').innerText='Connecting...';
                     try{await activePc.setRemoteDescription(d.answer);}
-                    catch(e){if(attempt===callAttemptToken&&callId===ref.id&&pc===activePc)console.warn('Call answer failed',e);}
+                    catch(e){
+                        if(attempt===callAttemptToken&&callId===ref.id&&pc===activePc){
+                            console.warn('Call answer failed',e);
+                            toast('Could not establish call connection');
+                            hang();
+                        }
+                    }
                     finally{applyingAnswer=false;}
                 }
                 if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc)return;
