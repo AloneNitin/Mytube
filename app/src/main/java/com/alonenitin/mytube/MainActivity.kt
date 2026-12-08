@@ -847,10 +847,19 @@ class MainActivity : FragmentActivity() {
             }
         }
 
-        webView.setDownloadListener(DownloadListener { url, _, contentDisposition, mimeType, _ ->
+        webView.setDownloadListener(DownloadListener { url, _, _, _, _ ->
+            val downloadUri = try { Uri.parse(url) } catch (_: Exception) { null }
+            val isSafeDownloadUri = downloadUri != null &&
+                downloadUri.scheme.equals("https", ignoreCase = true) &&
+                !downloadUri.host.isNullOrBlank() &&
+                downloadUri.encodedUserInfo == null &&
+                downloadUri.isHierarchical
+            if (!isSafeDownloadUri) {
+                Toast.makeText(this, "Only secure HTTPS downloads are supported.", Toast.LENGTH_SHORT).show()
+                return@DownloadListener
+            }
             try {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                startActivity(intent)
+                startActivity(Intent(Intent.ACTION_VIEW, downloadUri))
             } catch (_: Exception) {
                 Toast.makeText(this, "Unable to open download", Toast.LENGTH_SHORT).show()
             }
