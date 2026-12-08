@@ -1143,7 +1143,29 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 #uploadChoice.open .sheet-header,#fileUpload.open .sheet-header,#storyUpload.open .sheet-header{min-height:54px;display:flex;align-items:center;justify-content:center;flex:0 0 54px}
 #fileUpload.open .sheet-content{padding-left:clamp(14px,3vw,28px);padding-right:clamp(14px,3vw,28px)}
 @media(min-width:760px){#fileUpload.open .sheet-content{max-width:900px;width:100%;margin:0 auto}}
-</style></head>
+</style><style id="klyro-auxiliary-screens-finish">
+
+/* Klyro final auxiliary-screen pass: hidden creators, close friends and story archive */
+#hiddenCreatorsPage .saved-list{display:grid;gap:10px;padding:12px 16px 28px}
+#hiddenCreatorsPage .saved-list:empty::after{content:"No hidden creators yet";display:grid;place-items:center;min-height:180px;padding:24px;border:1px dashed var(--klyro-line,#dbe2f0);border-radius:18px;background:var(--card,#fff);color:var(--muted,#778196);font-size:14px;text-align:center}
+#hiddenCreatorsPage .page-topbar{position:sticky;top:0;z-index:3;background:var(--surface,#fff);border-bottom:1px solid var(--klyro-line,#e7eaf1);padding-top:max(12px,env(safe-area-inset-top))}
+#closeFriendsPanel{background:var(--bg,#f7f8fc)!important;color:var(--text,#202638);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+#closeFriendsPanel>div:first-child,#storyArchivePanel>div:first-child{background:var(--surface,#fff)!important;border-color:var(--klyro-line,#e5e7eb)!important;padding-top:max(16px,env(safe-area-inset-top))!important;min-height:58px;align-items:center;gap:12px}
+#closeFriendsPanel>p{max-width:720px;margin:0 auto!important;padding:16px 18px!important;color:var(--muted,#667085)!important;line-height:1.55}
+#closeFriendsList{max-width:760px;margin:0 auto;padding:8px 16px 24px!important}
+#closeFriendsList>*{border:1px solid var(--klyro-line,#e5eaf2);border-radius:14px;background:var(--card,#fff);margin-bottom:8px;padding:12px;min-height:58px}
+#closeFriendsPanel>div:last-child{background:var(--surface,#fff)!important;border-top:1px solid var(--klyro-line,#e5eaf2);padding:12px 16px calc(12px + env(safe-area-inset-bottom))!important}
+#closeFriendsPanel .auth-btn{width:100%;max-width:720px;display:block;margin:auto;min-height:48px;border-radius:14px;font-weight:750}
+#storyArchivePanel{background:var(--bg,#f7f8fc)!important;color:var(--text,#202638)}
+#storyArchivePanel>div:last-child{max-width:900px;margin:0 auto;padding:16px!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+#storyArchiveList>*{min-width:0;overflow:hidden;border-radius:16px;border:1px solid var(--klyro-line,#e5eaf2);background:var(--card,#fff);box-shadow:0 5px 18px rgba(20,32,56,.06)}
+#storyArchivePanel button,#closeFriendsPanel button{min-width:40px;min-height:40px;border-radius:12px}
+@media(min-width:700px){#storyArchivePanel>div:last-child{grid-template-columns:repeat(3,minmax(0,1fr))!important}#closeFriendsList{padding-left:24px!important;padding-right:24px!important}}
+@media(max-width:360px){#storyArchivePanel>div:last-child{grid-template-columns:1fr!important;padding:12px!important}}
+@media(prefers-reduced-motion:reduce){#hiddenCreatorsPage *,#closeFriendsPanel *,#storyArchivePanel *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+</style>
+</head>
 <body>
 
 <svg style="display:none">
