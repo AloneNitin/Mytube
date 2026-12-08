@@ -359,7 +359,7 @@ service cloud.firestore {
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'url', 'type', 'owner', 'ownerPic', 'archived', 'highlighted',
-          'title', 'caption', 'visibility', 'closeFriendsUids'
+          'title', 'caption', 'visibility'
         ]);
       allow delete: if signedIn() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
