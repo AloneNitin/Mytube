@@ -39,7 +39,7 @@ function corsHeaders(origin: string | null): HeadersInit {
 
 async function firebaseCerts() {
   if (certCache && certCache.expiresAt > Date.now()) return certCache.certs;
-  const response = await fetch("https://www.googleapis.com/identitytoolkit/v3/relyingparty/publicKeys");
+  const response = await fetch("https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com");
   if (!response.ok) throw new Error("Firebase signing keys unavailable");
   const certs = await response.json<Record<string, string>>();
   const cacheControl = response.headers.get("cache-control") || "";
@@ -66,6 +66,8 @@ async function authenticate(request: Request, env: Env): Promise<AuthUser> {
     clockTolerance: 5,
   });
   if (typeof payload.sub !== "string" || !payload.sub || payload.sub.length > 128) throw new Error("UNAUTHENTICATED");
+  const now = Math.floor(Date.now() / 1000);
+  if (typeof payload.iat !== "number" || payload.iat > now + 5 || typeof payload.auth_time !== "number" || payload.auth_time > now + 5) throw new Error("UNAUTHENTICATED");
   return { uid: payload.sub };
 }
 
@@ -108,7 +110,7 @@ export default {
         const user = await authenticate(request, env);
         const contentLength = Number(request.headers.get("content-length") || 0);
         if (contentLength > 4096) return json({ error: "Request too large" }, 413, corsHeaders(origin));
-        const body = await request.json<{ resource?: string; mimeType?: string; size?: number }>();
+        const body = await request.json() as { resource?: string; mimeType?: string; size?: number };
         const resource = body.resource;
         const mimeType = String(body.mimeType || "").toLowerCase();
         const size = Number(body.size);
