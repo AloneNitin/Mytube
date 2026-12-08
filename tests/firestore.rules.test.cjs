@@ -693,6 +693,15 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, reaction: "this reaction is too long" }));
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, replyTo: 42 }));
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, replyTo: "x".repeat(129) }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...base, replyTo: { id: "m1", text: "quoted", from: "alice", extra: true }
+    }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...base, replyTo: { id: "m1", text: "quoted", from: 42 }
+    }));
+    await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
+      ...base, replyTo: { id: "m1", text: "quoted", from: "bob" }
+    }));
   });
 
   it("rejects invalid DM read and reaction updates", async () => {
