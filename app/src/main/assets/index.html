@@ -5169,7 +5169,8 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
                     tx.update(requestRef,{status:'accepted',resolvedBy:ME(),resolvedAt:Date.now()});
                 });
             }else{
-                await push(uid,{type:'request_accepted',text:'',read:true});
+                const now=Date.now();
+                await setDoc(requestRef,{from:uid,to:ME(),status:'accepted',created:now,resolvedBy:ME(),resolvedAt:now});
             }
             toast('Request accepted');switchInbox('primary');openChat(uid);
         }catch(e){toast('Could not accept request: '+e.message);}
@@ -5185,7 +5186,8 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
                     tx.update(requestRef,{status:'ignored',resolvedBy:ME(),resolvedAt:Date.now()});
                 });
             }else{
-                await push(uid,{type:'request_ignored',text:'',read:true});
+                const now=Date.now();
+                await setDoc(requestRef,{from:uid,to:ME(),status:'ignored',created:now,resolvedBy:ME(),resolvedAt:now});
             }
             const incoming=lastList.filter(m=>m.from===uid&&m.to===ME()&&!m.read&&!['request_accepted','request_ignored'].includes(m.type));
             for(const m of incoming){try{await updateDoc(doc(db,'messages',m.id),{read:true});}catch(markError){console.warn('Could not mark ignored request as read',markError);}}
