@@ -146,6 +146,7 @@ service cloud.firestore {
           'poll', 'repostOf', 'repostOwner', 'repostOwnerUid', 'visibility'
         ])
         && request.resource.data.title is string
+        && request.resource.data.title.size() <= 200
         && request.resource.data.url is string
         && request.resource.data.type is string
         && request.resource.data.ownerUid is string
@@ -172,6 +173,13 @@ service cloud.firestore {
             && request.resource.data.poll.options is list
             && request.resource.data.poll.options.size() >= 2
             && request.resource.data.poll.options.size() <= 3
+            && request.resource.data.poll.options[0] is string
+            && request.resource.data.poll.options[0].size() > 0
+            && request.resource.data.poll.options[0].size() <= 80
+            && request.resource.data.poll.options[1] is string
+            && request.resource.data.poll.options[1].size() > 0
+            && request.resource.data.poll.options[1].size() <= 80
+            && (request.resource.data.poll.options.size() < 3 || (request.resource.data.poll.options[2] is string && request.resource.data.poll.options[2].size() > 0 && request.resource.data.poll.options[2].size() <= 80))
             && request.resource.data.poll.votes is list
             && request.resource.data.poll.votes.size() == 0))
         && (!('repostOf' in request.resource.data)
