@@ -917,6 +917,18 @@ describe("Klyro app payload compatibility", () => {
     await assertSucceeds(getDoc(doc(alice, "close_friends/alice/members/bob")));
     await assertSucceeds(getDoc(doc(bob, "close_friends/alice/members/bob")));
     await assertFails(getDoc(doc(mallory, "close_friends/alice/members/bob")));
+
+    // Membership lists must never be copied onto Story documents: Firestore
+    // cannot redact individual fields from a document returned to an eligible viewer.
+    await assertFails(addDoc(collection(alice, "stories"), {
+      url: "https://cdn.example/story.jpg", type: "image",
+      owner: "Alice", ownerUid: "alice", ownerPic: "",
+      created: Date.now(), visibility: "closeFriends",
+      closeFriendsUids: ["bob"]
+    }));
+    await assertFails(updateDoc(doc(alice, "stories/close_story_private"), {
+      closeFriendsUids: ["bob"]
+    }));
   });
 
   it("allows a user to submit a report only under their own reporter UID", async () => {
