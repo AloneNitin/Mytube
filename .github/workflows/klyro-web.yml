@@ -81,7 +81,8 @@ jobs:
           const missingControlNames = controlTags.filter(tag => {
             if (/\baria-label\s*=|\baria-labelledby\s*=/.test(tag)) return false;
             const id = (tag.match(/\bid=["']([^"']+)["']/i) || [])[1];
-            return !id || !new RegExp('<label[^>]*for=["\\']' + id.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\          if (/<button\b[\s\S]*?<\/div>/.test(navMatch[1])) throw new Error('Main navigation contains a button closed with a div tag');') + '["\\']', 'i').test(html);
+            const labelledIds = new Set([...html.matchAll(/<label\b[^>]*\bfor=["']([^"']+)["']/gi)].map(match => match[1]));
+            return !id || !labelledIds.has(id);
           });
           if (missingControlNames.length) throw new Error('Form controls missing accessible names: ' + missingControlNames.length);
           const buttonTags = [...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)];
