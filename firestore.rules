@@ -725,7 +725,7 @@ service cloud.firestore {
           || (request.resource.data.status == 'ended'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
           || (resource.data.from == request.auth.uid
-            && resource.data.status == 'ringing'
+            && resource.data.status in ['ringing', 'accepted']
             && request.resource.data.status == 'missed'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
         );
