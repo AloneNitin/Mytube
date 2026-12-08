@@ -12,7 +12,8 @@ const {
   getDoc,
   addDoc,
   collection,
-  runTransaction
+  runTransaction,
+  increment
 } = require("firebase/firestore");
 
 let testEnv;
