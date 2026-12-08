@@ -5065,6 +5065,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     const REACTS=['❤️','😂','😮','😢','😡','👍'];
     const EM=['😀','😂','🥰','😍','😎','🤔','😢','😡','👍','👎','❤️','🔥','💯','✨','🎉','👏','🙏','💪','😴','🤗','😇','🤩','😘','🥳','😭','🤣','😅','😊','😉','🙂','😋','😤','🥺','😱','🤯','💔'];
     let peer=null,peerData=null,chatUnsubs=[],listUnsubs=[],curMsgs=[],lastList=[],dmRequestStates={},replyTo=null,pickMode='chat',inboxMode='primary',pendingShare=null,lastTyping=0,statusTimer=null,wasTyping=false,firstRender=true,chatSessionToken=0;
+    const readReceiptInFlight=new Set();
     let typingStopTimer=null;
     let watched=null,badgeUnsub=null,incUnsub=null,hbTimer=null;
 
@@ -5282,14 +5283,16 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     async function markRead(){
         if(!peer||document.visibilityState==='hidden')return;
         const target=peer,session=chatSessionToken;
-        const unread=curMsgs.filter(m=>m.from===target&&!m.read);
+        const unread=curMsgs.filter(m=>m.from===target&&!m.read&&!readReceiptInFlight.has(m.id));
         if(!unread.length)return;
+        unread.forEach(m=>readReceiptInFlight.add(m.id));
         const readAt=Date.now();
         await Promise.all(unread.map(async m=>{
             try{
                 if(session!==chatSessionToken||peer!==target)return;
                 await updateDoc(doc(db,'messages',m.id),{read:true,readAt});
             }catch(error){console.warn('Message read receipt could not be saved',m.id,error);}
+            finally{readReceiptInFlight.delete(m.id);}
         }));
     }
     function back(){showList();if(lockedView&&lockedUnlocked)refreshLockIdle();}
