@@ -298,7 +298,7 @@ service cloud.firestore {
         && request.resource.data.to != request.auth.uid
         && request.resource.data.from is string
         && request.resource.data.from.size() <= 120
-        && request.resource.data.type in ['follow_request', 'follow', 'following_post']
+        && request.resource.data.type in ['follow_request', 'follow', 'following_post', 'mention', 'like']
         && request.resource.data.read == false
         && request.resource.data.created is number
         && request.resource.data.keys().hasAll([
