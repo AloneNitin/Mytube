@@ -337,6 +337,7 @@ service cloud.firestore {
         || (signedIn()
           && 'visibility' in data
           && data.visibility == 'closeFriends'
+          && !('closeFriendsUids' in data)
           && exists(/databases/$(database)/documents/close_friends/$(data.ownerUid)/members/$(request.auth.uid))
           && (!isPrivateOwner(data.ownerUid) || isFollowingOwner(data.ownerUid)));
     }
@@ -387,8 +388,11 @@ service cloud.firestore {
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'url', 'type', 'owner', 'ownerPic', 'archived', 'highlighted',
-          'title', 'caption', 'visibility'
-        ]);
+          'title', 'caption', 'visibility', 'closeFriendsUids'
+        ])
+        // Legacy Story UID arrays may only be removed, never created or changed.
+        && (!('closeFriendsUids' in request.resource.data)
+          || !('closeFriendsUids' in resource.data));
       allow delete: if signedIn() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
 
