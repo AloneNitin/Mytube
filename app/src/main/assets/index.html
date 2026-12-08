@@ -3665,7 +3665,8 @@ async function loadStories(){
         }
         const snaps=await Promise.all(reads),byId=new Map();
         snaps.forEach(s=>s.docs.forEach(d=>byId.set(d.id,{id:d.id,...d.data()})));
-        let stories=[...byId.values()].filter(st=>st.archived!==true&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{
+        const storyExpiryCutoff=Date.now()-24*60*60*1000;
+        let stories=[...byId.values()].filter(st=>st.archived!==true&&Number(st.created)>storyExpiryCutoff&&Number(st.created)<=Date.now()+5*60*1000&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{
             const owner=allUsers.find(u=>u.uid===st.ownerUid);
             const isOwner=!!currentUser&&st.ownerUid===currentUser.uid;
             const follows=isOwner||(!owner||owner.isPrivate!==true)||myFollowingIds.includes(st.ownerUid);
@@ -4012,7 +4013,7 @@ window.uploadStory=async()=>{
         setUploadProgress('story','Uploading Story…',0);
         let d=await uploadToCloudinary(f,'auto',pct=>setUploadProgress('story','Uploading Story…',pct));
         let type=f.type.startsWith('video')?'video':'image';
-        await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,caption:(document.getElementById('sCaption')?.value||'').trim().slice(0,300),owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created:Date.now(),visibility:(document.getElementById('storyVisibility')?.value==='closeFriends'?'closeFriends':(isPrivateAccount===true?'followers':'public')),closeFriendsUids:(document.getElementById('storyVisibility')?.value==='closeFriends'?(allUsers.find(u=>u.uid===currentUser.uid)?.closeFriendsUids||[]):[])});
+        await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,caption:(document.getElementById('sCaption')?.value||'').trim().slice(0,300),owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created:Date.now(),expiresAt:Date.now()+24*60*60*1000,visibility:(document.getElementById('storyVisibility')?.value==='closeFriends'?'closeFriends':(isPrivateAccount===true?'followers':'public')),closeFriendsUids:(document.getElementById('storyVisibility')?.value==='closeFriends'?(allUsers.find(u=>u.uid===currentUser.uid)?.closeFriendsUids||[]):[])});
         window.finishKlyroUploadNotification?.(true,'Your Story is live');
         toast("Story upload ho gayi! 📸");
         closeStoryUpload();
