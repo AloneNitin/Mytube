@@ -95,6 +95,7 @@ jobs:
           if (!html.includes('@media(min-width:900px)') || !html.includes('@media(max-width:420px)')) throw new Error('Desktop and compact-phone layout breakpoints are required');
           if (!html.includes('prefers-reduced-motion')) throw new Error('Reduced-motion accessibility styling is missing');
           if (!html.includes('id="klyroSkipLink" href="#mainFeed"') || !html.includes('id="mainFeed" tabindex="-1"')) throw new Error('Keyboard skip navigation target is missing');
+          if (!html.includes('id="mainFeed" role="main" aria-label="Main feed" tabindex="-1"')) throw new Error('Primary main-feed landmark is missing or unnamed');
           const viewportMeta = html.match(/<meta\b[^>]*name=["']viewport["'][^>]*>/i);
           if (!viewportMeta || !viewportMeta[0].includes('width=device-width')) throw new Error('Responsive viewport metadata is missing');
           const os = require('node:os');
