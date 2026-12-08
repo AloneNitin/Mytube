@@ -674,11 +674,34 @@ describe("Klyro audience read enforcement", () => {
     }));
   });
 
-  it("denies video shares without a share payload", async () => {
+  it("validates video-share and Story-reply payload shapes", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
-    await assertFails(addDoc(collection(aliceDb, "messages"), {
-      from: "alice", to: "bob", type: "video_share", text: "A video",
+    const common = {
+      from: "alice", to: "bob", text: "Shared content",
       created: Date.now(), read: false, reaction: null, replyTo: null
+    };
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "video_share"
+    }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "video_share",
+      share: { id: "v1", title: "Title", owner: "Alice", url: "", thumb: "", injected: true }
+    }));
+    await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "video_share",
+      share: { id: "v1", title: "Title", owner: "Alice", url: "https://cdn.example/v.mp4", thumb: "" }
+    }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "story_reply",
+      share: { url: "https://cdn.example/story.jpg", type: "image", extra: "bad" }
+    }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "story_reply",
+      share: { url: "https://cdn.example/story.jpg", type: "audio" }
+    }));
+    await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "story_reply",
+      share: { url: "https://cdn.example/story.jpg", type: "image" }
     }));
   });
 
