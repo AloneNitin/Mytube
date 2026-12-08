@@ -157,6 +157,12 @@ service cloud.firestore {
         && request.resource.data.type is string
         && request.resource.data.created >= 0
         && request.resource.data.ownerUid is string
+        && (!('thumb' in request.resource.data)
+          || (request.resource.data.thumb is string && request.resource.data.thumb.size() <= 2000
+            && (request.resource.data.thumb == '' || request.resource.data.thumb.matches('https://.*'))))
+        && (!('ownerPic' in request.resource.data)
+          || (request.resource.data.ownerPic is string && request.resource.data.ownerPic.size() <= 2000
+            && (request.resource.data.ownerPic == '' || request.resource.data.ownerPic.matches('https://.*'))))
         && request.resource.data.created is number
         && (!('visibility' in request.resource.data)
           || request.resource.data.visibility in ['public', 'followers'])
@@ -208,7 +214,16 @@ service cloud.firestore {
             'likes', 'views', 'boostUntil', 'visibility'
           ])
           && (!('visibility' in request.resource.data)
-            || request.resource.data.visibility in ['public', 'followers']))
+            || request.resource.data.visibility in ['public', 'followers'])
+          && (!('thumb' in request.resource.data)
+            || (request.resource.data.thumb is string && request.resource.data.thumb.size() <= 2000
+              && (request.resource.data.thumb == '' || request.resource.data.thumb.matches('https://.*'))))
+          && (!('ownerPic' in request.resource.data)
+            || (request.resource.data.ownerPic is string && request.resource.data.ownerPic.size() <= 2000
+              && (request.resource.data.ownerPic == '' || request.resource.data.ownerPic.matches('https://.*'))))
+          && (!('musicUrl' in request.resource.data)
+            || (request.resource.data.musicUrl is string && request.resource.data.musicUrl.size() <= 2000
+              && (request.resource.data.musicUrl == '' || request.resource.data.musicUrl.matches('https://.*')))))
         || request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'likes', 'views'
         ])
