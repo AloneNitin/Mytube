@@ -693,13 +693,21 @@ class MainActivity : FragmentActivity() {
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
-        val uris = when {
-            result.resultCode != Activity.RESULT_OK -> null
-            data?.clipData != null -> (0 until data.clipData!!.itemCount).map { data.clipData!!.getItemAt(it).uri }.toTypedArray()
-            data?.data != null -> arrayOf(data.data!!)
-            else -> null
+        val selectedUris = when {
+            result.resultCode != Activity.RESULT_OK -> emptyList()
+            data?.clipData != null -> (0 until data.clipData!!.itemCount).map { data.clipData!!.getItemAt(it).uri }
+            data?.data != null -> listOf(data.data!!)
+            else -> emptyList()
         }
-        fileCallback?.onReceiveValue(uris)
+        val validUris = selectedUris.size <= 20 && selectedUris.all { uri ->
+            uri.scheme == "content" && contentResolver.getType(uri)?.let { mime ->
+                mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/")
+            } == true
+        }
+        if (selectedUris.isNotEmpty() && !validUris) {
+            Toast.makeText(this, "Choose up to 20 supported image, video or audio files.", Toast.LENGTH_LONG).show()
+        }
+        fileCallback?.onReceiveValue(if (validUris) selectedUris.takeIf { it.isNotEmpty() }?.toTypedArray() else null)
         fileCallback = null
     }
 
