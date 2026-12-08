@@ -565,6 +565,7 @@ service cloud.firestore {
         && requestId == request.resource.data.from + '_' + request.resource.data.to
         && request.resource.data.status == 'pending'
         && request.resource.data.created is number
+        && request.resource.data.created >= 0
         && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'created']);
       allow update: if signedIn()
         && resource.data.to == request.auth.uid
@@ -575,6 +576,7 @@ service cloud.firestore {
         && request.resource.data.status in ['accepted', 'ignored']
         && request.resource.data.resolvedBy == request.auth.uid
         && request.resource.data.resolvedAt is number
+        && request.resource.data.resolvedAt >= 0
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'resolvedBy', 'resolvedAt'
         ])
