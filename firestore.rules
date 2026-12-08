@@ -380,8 +380,6 @@ service cloud.firestore {
             && request.resource.data.caption.size() <= 300))
         && (!('visibility' in request.resource.data)
           || request.resource.data.visibility in ['public', 'followers', 'closeFriends'])
-        && (!('visibility' in request.resource.data)
-          || request.resource.data.visibility in ['public', 'followers', 'closeFriends'])
         && !('closeFriendsUids' in request.resource.data);
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
