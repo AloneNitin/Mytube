@@ -467,8 +467,12 @@ service cloud.firestore {
             && request.resource.data.share.owner.size() <= 160
             && request.resource.data.share.url is string
             && request.resource.data.share.url.size() <= 2000
+            && (request.resource.data.share.url == ''
+              || request.resource.data.share.url.matches('https://.*'))
             && request.resource.data.share.thumb is string
-            && request.resource.data.share.thumb.size() <= 2000)
+            && request.resource.data.share.thumb.size() <= 2000
+            && (request.resource.data.share.thumb == ''
+              || request.resource.data.share.thumb.matches('https://.*')))
           || (request.resource.data.type == 'story_reply'
             && 'share' in request.resource.data
             && request.resource.data.share is map
