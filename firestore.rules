@@ -677,7 +677,9 @@ service cloud.firestore {
             && request.resource.data.read == true)
           || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reaction'])
         );
-      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+      allow delete: if signedIn()
+        && resource.data.from == request.auth.uid
+        && resource.data.status in ['ended', 'rejected', 'missed', 'cancelled'];
     }
 
     match /calls/{docId} {
