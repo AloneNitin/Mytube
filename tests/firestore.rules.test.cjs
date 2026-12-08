@@ -2482,3 +2482,29 @@ describe("Klyro Story media URL validation", () => {
     }));
   });
 });
+
+
+describe("Klyro video media URL validation", () => {
+  it("rejects insecure or oversized video media URLs", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    const base = {
+      title: "Test upload", type: "video", ownerUid: "alice",
+      created: Date.now()
+    };
+    await assertFails(addDoc(collection(db, "videos"), {
+      ...base, url: "http://cdn.example/video.mp4"
+    }));
+    await assertFails(addDoc(collection(db, "videos"), {
+      ...base, url: "https://cdn.example/" + "x".repeat(2001)
+    }));
+  });
+
+  it("rejects insecure music URLs attached to a video", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "videos"), {
+      title: "Test upload", type: "video", ownerUid: "alice",
+      url: "https://cdn.example/video.mp4", musicUrl: "http://cdn.example/music.mp3",
+      created: Date.now()
+    }));
+  });
+});
