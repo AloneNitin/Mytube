@@ -2234,3 +2234,44 @@ describe("Klyro notification read receipts are one-way", () => {
     await assertFails(updateDoc(doc(malloryDb, "notifications/n1"), { read: true }));
   });
 });
+
+
+describe("Klyro report moderation access controls", () => {
+  async function seedReport() {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "reports/report_1"), {
+        targetType: "post", targetId: "post_1", reporterUid: "alice",
+        reporterName: "Alice", reason: "Spam", status: "open",
+        createdAt: 100
+      });
+    });
+  }
+
+  it("keeps reports private from reporters and unrelated accounts", async () => {
+    await seedReport();
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const malloryDb = testEnv.authenticatedContext("mallory").firestore();
+    await assertFails(getDoc(doc(aliceDb, "reports/report_1")));
+    await assertFails(getDoc(doc(malloryDb, "reports/report_1")));
+  });
+
+  it("allows only an admin custom claim to read and resolve reports", async () => {
+    await seedReport();
+    const adminDb = testEnv.authenticatedContext("moderator", { admin: true }).firestore();
+    const userDb = testEnv.authenticatedContext("moderator").firestore();
+    const report = doc(adminDb, "reports/report_1");
+    await assertSucceeds(getDoc(report));
+    await assertSucceeds(updateDoc(report, {
+      status: "reviewed", reviewedAt: 200, reviewedBy: "moderator"
+    }));
+    await assertFails(updateDoc(doc(userDb, "reports/report_1"), { status: "closed" }));
+  });
+
+  it("does not allow admins to rewrite the report evidence", async () => {
+    await seedReport();
+    const adminDb = testEnv.authenticatedContext("moderator", { admin: true }).firestore();
+    await assertFails(updateDoc(doc(adminDb, "reports/report_1"), {
+      reason: "Changed evidence"
+    }));
+  });
+});
