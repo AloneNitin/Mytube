@@ -909,4 +909,76 @@ describe("Klyro app payload compatibility", () => {
       reason: "Spam", status: "open", createdAt: Date.now()
     }));
   });
+
+  it("denies public profile creation with live presence fields", async () => {
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(alice, "public_profiles/alice"), {
+      uid: "alice", name: "Alice", username: "alice",
+      isPrivate: false, lastActive: Date.now(), updatedAt: Date.now()
+    }));
+  });
+
+  it("denies public profile updates that expose typing or presence", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice", isPrivate: false
+      });
+    });
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(alice, "public_profiles/alice"), {
+      typingTo: "bob", typingAt: Date.now()
+    }));
+  });
+
+  it("denies reading a comment when its parent post is private to the owner", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "videos/private-post"), {
+        ownerUid: "alice", visibility: "followers"
+      });
+      await setDoc(doc(db, "comments/private-comment"), {
+        videoId: "private-post", authorUid: "alice",
+        name: "Alice", text: "Private comment", created: Date.now()
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bob, "comments/private-comment")));
+  });
+
+  it("allows reading a comment when its parent post is public", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "videos/public-post"), {
+        ownerUid: "alice", visibility: "public"
+      });
+      await setDoc(doc(db, "comments/public-comment"), {
+        videoId: "public-post", authorUid: "alice",
+        name: "Alice", text: "Public comment", created: Date.now()
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(getDoc(doc(bob, "comments/public-comment")));
+  });
+
+  it("denies creating a comment on a post the user cannot read", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "videos/private-post"), {
+        ownerUid: "alice", visibility: "followers"
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(bob, "comments/forbidden-comment"), {
+      videoId: "private-post", authorUid: "bob",
+      name: "Bob", text: "Should not be allowed", created: Date.now()
+    }));
+  });
+
+  it("denies creating a comment when the parent post does not exist", async () => {
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(bob, "comments/orphan-comment"), {
+      videoId: "missing-post", authorUid: "bob",
+      name: "Bob", text: "Orphan", created: Date.now()
+    }));
+  });
+
 });
