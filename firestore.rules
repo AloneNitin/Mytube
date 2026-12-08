@@ -843,8 +843,21 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Payment records must be created/read by trusted server code only.
+    // Payment records and monetization entitlements are server-authoritative.
+    // Clients must never grant subscriptions, issue gifts, or alter creator balances.
     match /payments/{docId} {
+      allow read, write: if false;
+    }
+
+    match /creator_subscriptions/{subscriptionId} {
+      allow read, write: if false;
+    }
+
+    match /creator_gifts/{giftId} {
+      allow read, write: if false;
+    }
+
+    match /creator_balances/{creatorUid} {
       allow read, write: if false;
     }
 
