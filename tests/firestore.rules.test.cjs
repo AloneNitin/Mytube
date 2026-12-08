@@ -1206,3 +1206,67 @@ describe("Klyro DM message deletion authorization", () => {
     await assertFails(deleteDoc(doc(malloryDb, "messages/delete_test")));
   });
 });
+
+
+describe("Klyro deterministic DM request state", () => {
+  it("allows a sender to create their own pending request", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(db, "dm_requests/alice_bob"), {
+      from: "alice", to: "bob", status: "pending", created: Date.now()
+    }));
+  });
+
+  it("rejects a sender creating a request on behalf of another user", async () => {
+    const db = testEnv.authenticatedContext("mallory").firestore();
+    await assertFails(setDoc(doc(db, "dm_requests/alice_bob"), {
+      from: "alice", to: "bob", status: "pending", created: Date.now()
+    }));
+  });
+
+  it("allows only the recipient to accept a pending request", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "dm_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 100
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(updateDoc(doc(bobDb, "dm_requests/alice_bob"), {
+      status: "accepted", resolvedBy: "bob", resolvedAt: Date.now()
+    }));
+  });
+
+  it("rejects the sender from accepting their own request", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "dm_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 100
+      });
+    });
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(aliceDb, "dm_requests/alice_bob"), {
+      status: "accepted", resolvedBy: "alice", resolvedAt: Date.now()
+    }));
+  });
+
+  it("rejects a second resolution after a request is accepted", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "dm_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "accepted", created: 100,
+        resolvedBy: "bob", resolvedAt: 200
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bobDb, "dm_requests/alice_bob"), {
+      status: "ignored", resolvedBy: "bob", resolvedAt: Date.now()
+    }));
+  });
+
+  it("prevents deleting a DM request to erase its state", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "dm_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 100
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(deleteDoc(doc(bobDb, "dm_requests/alice_bob")));
+  });
+});
