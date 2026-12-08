@@ -234,12 +234,16 @@ service cloud.firestore {
           'videoId', 'authorUid', 'name', 'text', 'created', 'parentId'
         ])
         && request.resource.data.videoId is string
+        && request.resource.data.videoId.size() > 0
+        && request.resource.data.videoId.size() <= 160
         && request.resource.data.name is string
+        && request.resource.data.name.size() <= 120
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 500
         && request.resource.data.created is number
+        && request.resource.data.created >= 0
         && (!('parentId' in request.resource.data)
-          || (request.resource.data.parentId is string && request.resource.data.parentId.size() <= 160));
+          || (request.resource.data.parentId is string && request.resource.data.parentId.size() > 0 && request.resource.data.parentId.size() <= 160));
       allow update: if false;
       allow delete: if signedIn() &&
         (resource.data.authorUid == request.auth.uid || isAdmin());
@@ -298,7 +302,7 @@ service cloud.firestore {
         && request.resource.data.to != request.auth.uid
         && request.resource.data.from is string
         && request.resource.data.from.size() <= 120
-        && request.resource.data.type in ['follow_request', 'follow', 'following_post', 'mention', 'like']
+        && request.resource.data.type in ['follow_request', 'follow', 'following_post', 'mention', 'like', 'comment', 'reply']
         && request.resource.data.read == false
         && request.resource.data.created is number
         && request.resource.data.keys().hasAll([
