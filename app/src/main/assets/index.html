@@ -2734,10 +2734,9 @@ window.openNotifications=()=>{document.getElementById('notifSheet').classList.ad
 window.closeNotifications=()=>document.getElementById('notifSheet').classList.remove('open');
 
 function checkDailyReward(){
-    if(!currentUser)return;
-    let last=localStorage.getItem('mytube_last_reward_'+currentUser.uid);
-    if(last===new Date().toDateString())return;
-    document.getElementById('dailyRewardPopup').style.display='flex';
+    // Daily reward prompts stay hidden until server-verified claims are available.
+    const popup=document.getElementById('dailyRewardPopup');
+    if(popup)popup.style.display='none';
 }
 window.claimDailyReward=async()=>{
     if(!currentUser)return;
