@@ -7224,5 +7224,103 @@ input,textarea,select{scroll-margin-block:90px}
 }
 @media(prefers-reduced-motion:reduce){#msgPage .msg-bubble,#settingsSheet .settings-row{transition:none!important}}
 </style>
+
+<style id="klyro-ui-system-consistency-pass">
+/* Klyro UI system consistency pass — shared rhythm across every real screen. */
+:root{
+ --klyro-space-1:4px;--klyro-space-2:8px;--klyro-space-3:12px;--klyro-space-4:16px;
+ --klyro-space-5:20px;--klyro-space-6:24px;--klyro-control-height:44px;
+ --klyro-panel-border:1px solid var(--klyro-line);
+}
+body{min-width:320px;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+button,[role=button],a{touch-action:manipulation}
+button{line-height:1.25}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
+:where(.full-page,[id$="Page"],.sheet,.modal,.dialog) :where(h1,h2,h3){overflow-wrap:anywhere}
+:where(.full-page,[id$="Page"]) :where(.page-topbar,.section-header,.page-header){
+ display:flex;align-items:center;gap:12px;min-width:0
+}
+:where(.full-page,[id$="Page"]) :where(.page-topbar h1,.page-topbar h2,.section-header h2,.page-header h2){
+ min-width:0;margin:0;font-size:clamp(16px,2.4vw,19px);font-weight:850;letter-spacing:-.35px
+}
+:where(.full-page,[id$="Page"]) :where(.page-content,.page-body,.content-wrap){
+ width:100%;min-width:0;max-width:980px;margin-inline:auto
+}
+:where(.full-page,[id$="Page"]) :where(.empty-state,.feed-empty,.empty-placeholder){
+ display:grid;place-items:center;gap:9px;min-height:180px;padding:28px 20px;
+ border:1px dashed var(--klyro-line);border-radius:18px;background:var(--klyro-surface)
+}
+:where(.full-page,[id$="Page"]) :where(.empty-state p,.feed-empty p,.empty-placeholder p){
+ max-width:34ch;margin:0;color:var(--klyro-muted);text-align:center;line-height:1.55
+}
+:where(.full-page,[id$="Page"]) :where(.loading-state,[aria-busy=true]){
+ color:var(--klyro-muted)
+}
+:where(.full-page,[id$="Page"]) :where(.error-state,[role=alert]){
+ border:1px solid rgba(248,113,113,.28);border-radius:13px;padding:12px 14px;
+ background:rgba(248,113,113,.08);color:#fca5a5;line-height:1.5
+}
+:where(.full-page,[id$="Page"]) :where(.success-state,[role=status]){
+ line-height:1.5
+}
+:where(.full-page,[id$="Page"]) :where(.card,.panel,.section-card,.settings-group,.setting-group){
+ min-width:0;border:var(--klyro-panel-border);border-radius:18px;background:var(--klyro-surface);color:var(--klyro-text)
+}
+:where(.full-page,[id$="Page"]) :where(label,.field-label){
+ display:block;max-width:100%;margin-bottom:6px;color:var(--klyro-muted);font-size:12px;font-weight:750
+}
+:where(.full-page,[id$="Page"]) :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){
+ box-sizing:border-box;width:100%;max-width:100%;min-height:var(--klyro-control-height);
+ border-radius:12px!important
+}
+:where(.full-page,[id$="Page"]) textarea{min-height:94px;line-height:1.5;resize:vertical}
+:where(.full-page,[id$="Page"]) :where(input[type=checkbox],input[type=radio]){accent-color:var(--klyro-accent)}
+:where(.full-page,[id$="Page"]) :where(button,.btn,.action-button){max-width:100%;min-height:40px;border-radius:12px}
+#authBox,.auth-container{width:min(100% - 28px,460px);margin:clamp(18px,6vh,64px) auto}
+#authBox :where(input,select),.auth-container :where(input,select){width:100%;box-sizing:border-box}
+#authBox :where(button),.auth-container :where(button){min-height:46px}
+#settingsSheet .settings-row{display:flex;align-items:center;gap:12px;min-height:58px}
+#settingsSheet .settings-row :where(.settings-label,span,b){min-width:0;overflow-wrap:anywhere}
+#notifSheet .sheet-content,#commentSheet .sheet-content,#shareSheet .sheet-content{overscroll-behavior:contain}
+#notifSheet :where(button,.notification-item),#commentSheet :where(button,.comment-item){touch-action:manipulation}
+#fileUpload .sheet-content,#storyUpload .sheet-content{overscroll-behavior:contain}
+#uploadChoice :where(button,.klyro-create-option){min-height:76px}
+#cameraStudio{isolation:isolate}
+#cameraStudio :where(button,input,select){touch-action:manipulation}
+#cameraStudio :where(button){min-width:40px;min-height:40px}
+#profilePage :where(.profile-info-insta,.profile-header,.profile-grid){min-width:0}
+#profilePage .profile-info-insta :where(b,strong,small){overflow-wrap:anywhere}
+#profilePage .profile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#profilePage .profile-grid :where(img,video){display:block;max-width:100%;aspect-ratio:1;object-fit:cover}
+#msgPage :where(.msg-user,.msg-bubble,.chat-info){min-width:0}
+#msgPage .msg-bubble{overflow-wrap:anywhere;word-break:break-word}
+#msgPage :where(input,textarea){font-size:16px}
+#shortsPlayer,#storyViewer{height:100dvh;max-height:100dvh}
+#shortsPlayer :where(button),#storyViewer :where(button){min-width:40px;min-height:40px}
+@media(max-width:520px){
+ .full-page{min-height:100dvh}
+ .full-page .page-topbar{padding-inline:13px!important}
+ .full-page :where(.page-content,.page-body,.content-wrap){padding-inline:12px}
+ :where(.full-page,[id$="Page"]) :where(.card,.panel,.section-card,.settings-group,.setting-group){border-radius:15px}
+ #authBox,.auth-container{width:calc(100% - 28px);padding:24px 18px!important}
+ #profilePage .profile-info-insta{padding-inline:12px!important}
+ #profilePage .profile-grid{gap:2px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ body{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+ .sheet{max-height:100dvh}
+ .sheet-content{max-height:calc(100dvh - 58px);overflow-y:auto}
+ #authBox,.auth-container{margin:10px auto;padding:18px!important}
+}
+@media(min-width:900px){
+ :where(.full-page,[id$="Page"]){scroll-margin-top:70px}
+ .full-page{padding-bottom:30px}
+}
+@media(prefers-reduced-motion:reduce){
+ body{scroll-behavior:auto}
+ :where(button,a,[role=button]){transition:none!important;animation:none!important}
+}
+</style>
+
 </body>
 </html>
