@@ -433,8 +433,9 @@ service cloud.firestore {
         );
       allow update: if signedIn()
         && resource.data.to == request.auth.uid
+        && resource.data.read == false
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
-        && request.resource.data.read is bool;
+        && request.resource.data.read == true;
       allow delete: if signedIn() &&
         (resource.data.to == request.auth.uid || isAdmin());
     }
