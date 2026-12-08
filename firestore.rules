@@ -406,23 +406,13 @@ service cloud.firestore {
       allow read: if signedIn()
         && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
       allow create: if signedIn()
-        && request.resource.data.from is string
+        && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
-        && request.resource.data.from != request.resource.data.to
+        && request.resource.data.to != request.auth.uid
         && requestId == request.resource.data.from + '_' + request.resource.data.to
+        && request.resource.data.status == 'pending'
         && request.resource.data.created is number
-        && (
-          (request.resource.data.from == request.auth.uid
-            && request.resource.data.status == 'pending'
-            && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'created']))
-          || (request.resource.data.to == request.auth.uid
-            && request.resource.data.status in ['accepted', 'ignored']
-            && request.resource.data.resolvedBy == request.auth.uid
-            && request.resource.data.resolvedAt is number
-            && request.resource.data.keys().hasOnly([
-              'from', 'to', 'status', 'created', 'resolvedBy', 'resolvedAt'
-            ]))
-        );
+        && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'created']);
       allow update: if signedIn()
         && resource.data.to == request.auth.uid
         && resource.data.status == 'pending'
