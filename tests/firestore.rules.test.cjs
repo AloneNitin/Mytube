@@ -2274,4 +2274,36 @@ describe("Klyro report moderation access controls", () => {
       reason: "Changed evidence"
     }));
   });
+
+  it("accepts a well-formed report only from its authenticated reporter", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(aliceDb, "reports/new_report"), {
+      targetType: "comment", targetId: "comment_9", reporterUid: "alice",
+      reporterName: "Alice", reason: "Harassment", status: "open", createdAt: 123
+    }));
+    await assertFails(setDoc(doc(aliceDb, "reports/forged_report"), {
+      targetType: "post", targetId: "post_9", reporterUid: "bob",
+      reporterName: "Alice", reason: "Spam", status: "open", createdAt: 123
+    }));
+  });
+
+  it("rejects invalid report categories, empty reasons, and client-selected review state", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    const base = {
+      targetType: "post", targetId: "post_9", reporterUid: "alice",
+      reporterName: "Alice", reason: "Spam", status: "open", createdAt: 123
+    };
+    await assertFails(setDoc(doc(db, "reports/bad_type"), {
+      ...base, targetType: "payment"
+    }));
+    await assertFails(setDoc(doc(db, "reports/empty_reason"), {
+      ...base, reason: ""
+    }));
+    await assertFails(setDoc(doc(db, "reports/pre_reviewed"), {
+      ...base, status: "reviewed"
+    }));
+    await assertFails(setDoc(doc(db, "reports/extra_field"), {
+      ...base, admin: true
+    }));
+  });
 });
