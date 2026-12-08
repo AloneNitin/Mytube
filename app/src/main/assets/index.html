@@ -3795,7 +3795,7 @@ function countNativeAdContent(){
     nativeAdContentCount++;
     if(nativeAdContentCount>=6){
         nativeAdContentCount=0;
-        if(window.AndroidAds && typeof window.AndroidAds.onContentMilestone==='function') window.AndroidAds.onContentMilestone();
+        if(window.KlyroNative && typeof window.KlyroNative.postMessage==='function') window.KlyroNative.postMessage(JSON.stringify({version:1,action:'ads.contentMilestone'}));
     }
 }
 window.nextStory=()=>{
