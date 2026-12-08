@@ -340,10 +340,19 @@ service cloud.firestore {
           'visibility'
         ])
         && request.resource.data.url is string
+        && request.resource.data.url.size() > 0
+        && request.resource.data.url.size() <= 2000
         && request.resource.data.type in ['image', 'video']
         && request.resource.data.owner is string
+        && request.resource.data.owner.size() <= 120
         && request.resource.data.ownerPic is string
+        && request.resource.data.ownerPic.size() <= 2000
         && request.resource.data.created is number
+        && request.resource.data.created >= 0
+        && (!('archived' in request.resource.data) || request.resource.data.archived is bool)
+        && (!('highlighted' in request.resource.data) || request.resource.data.highlighted is bool)
+        && (!('title' in request.resource.data)
+          || (request.resource.data.title is string && request.resource.data.title.size() <= 120))
         && (!('expiresAt' in request.resource.data)
           || (request.resource.data.expiresAt is number
             && request.resource.data.expiresAt > request.resource.data.created
