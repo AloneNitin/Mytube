@@ -134,7 +134,7 @@ export default {
           resource,
           uploadUrl: `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/${resource}/upload`,
           fields: { ...params, signature },
-          asset: { publicId: `${folder}/${publicId}`, resourceType: resource, deliveryType: "authenticated" },
+          asset: { folder, publicId, resourceType: resource, deliveryType: "authenticated" },
           note: "Client-reported size is a preflight only; enforce hard size and format limits in the Cloudinary upload preset as well.",
         }, 200, corsHeaders(origin));
       }
