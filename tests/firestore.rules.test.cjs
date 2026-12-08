@@ -981,4 +981,65 @@ describe("Klyro app payload compatibility", () => {
     }));
   });
 
+
+  it("allows a Close Friends owner to create a membership edge", async () => {
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(alice, "close_friends/alice/members/bob"), {
+      uid: "bob", created: Date.now()
+    }));
+  });
+
+  it("prevents a member from adding themselves to another owner's Close Friends list", async () => {
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(bob, "close_friends/alice/members/bob"), {
+      uid: "bob", created: Date.now()
+    }));
+  });
+
+  it("allows a member to read only their own Close Friends membership edge", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "close_friends/alice/members/bob"), {
+        uid: "bob", created: Date.now()
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(getDoc(doc(bob, "close_friends/alice/members/bob")));
+    await assertFails(getDoc(doc(bob, "close_friends/alice/members/carol")));
+  });
+
+  it("denies Close Friends Story documents that embed member UID lists", async () => {
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(alice, "stories"), {
+      url: "https://cdn.example/story.jpg", type: "image",
+      owner: "Alice", ownerUid: "alice", ownerPic: "",
+      created: Date.now(), visibility: "closeFriends", closeFriendsUids: ["bob"]
+    }));
+  });
+
+  it("allows a Close Friends member to read a Story without an embedded UID list", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "close_friends/alice/members/bob"), {uid:"bob",created:Date.now()});
+      await setDoc(doc(db, "stories/close_story_no_uid_list"), {
+        url:"https://cdn.example/story.jpg",type:"image",owner:"Alice",
+        ownerUid:"alice",ownerPic:"",created:Date.now(),visibility:"closeFriends"
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(getDoc(doc(bob, "stories/close_story_no_uid_list")));
+  });
+
+  it("denies a non-member from reading a Close Friends Story", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "stories/close_story_private"), {
+        url:"https://cdn.example/story.jpg",type:"image",owner:"Alice",
+        ownerUid:"alice",ownerPic:"",created:Date.now(),visibility:"closeFriends"
+      });
+    });
+    const eve = testEnv.authenticatedContext("eve").firestore();
+    await assertFails(getDoc(doc(eve, "stories/close_story_private")));
+  });
+
+
 });
