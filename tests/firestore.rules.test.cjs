@@ -1619,3 +1619,36 @@ describe("Klyro comment reads inherit parent post audience", () => {
     await assertSucceeds(getDoc(doc(bobDb, "comments/private_creator_followed_comment")));
   });
 });
+
+
+describe("Klyro post engagement counter validation", () => {
+  async function seedCounterPost() {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "videos/counter_post"), {
+        title: "Counter test", url: "", type: "post",
+        ownerUid: "alice", created: Date.now(), likes: 2, views: 5,
+        visibility: "public"
+      });
+    });
+  }
+
+  it("allows a signed-in viewer to increment a valid like counter", async () => {
+    await seedCounterPost();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(updateDoc(doc(bobDb, "videos/counter_post"), { likes: increment(1) }));
+  });
+
+  it("rejects negative engagement counters", async () => {
+    await seedCounterPost();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bobDb, "videos/counter_post"), { likes: -1 }));
+    await assertFails(updateDoc(doc(bobDb, "videos/counter_post"), { views: -1 }));
+  });
+
+  it("rejects non-numeric and excessive engagement counters", async () => {
+    await seedCounterPost();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bobDb, "videos/counter_post"), { likes: "many" }));
+    await assertFails(updateDoc(doc(bobDb, "videos/counter_post"), { views: 1000000000001 }));
+  });
+});
