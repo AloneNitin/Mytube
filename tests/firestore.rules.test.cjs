@@ -2448,6 +2448,9 @@ describe("Klyro DM request timestamp validation", () => {
     await assertFails(updateDoc(doc(db, "dm_requests/alice_bob"), {
       status: "accepted", resolvedBy: "bob", resolvedAt: -1
     }));
+    await assertFails(updateDoc(doc(db, "dm_requests/alice_bob"), {
+      status: "accepted", resolvedBy: "bob", resolvedAt: 99
+    }));
     await assertSucceeds(updateDoc(doc(db, "dm_requests/alice_bob"), {
       status: "accepted", resolvedBy: "bob", resolvedAt: 100
     }));
