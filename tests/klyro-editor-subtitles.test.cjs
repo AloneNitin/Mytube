@@ -66,3 +66,44 @@ test('caps parsed cues at 500', async () => {
   const cues = await parse(subtitleFile(input));
   assert.equal(cues.length, 500);
 });
+
+const projectValidatorStart = html.indexOf('window.validateKlyroEditorProjectData=project=>{');
+assert.notEqual(projectValidatorStart, -1, 'Saved editor project validator must exist in the app');
+const projectValidatorEnd = html.indexOf('};', projectValidatorStart);
+assert.notEqual(projectValidatorEnd, -1, 'Saved editor project validator must have a complete function body');
+vm.runInNewContext(html.slice(projectValidatorStart, projectValidatorEnd + 2), { window });
+const validateProject = window.validateKlyroEditorProjectData;
+const validClip = (start = 0, end = 3) => ({
+  file: { size: 1024, slice() {} },
+  start,
+  end
+});
+
+test('accepts a saved project with valid clip file metadata and timing', () => {
+  assert.equal(validateProject({ items: [validClip()] }), true);
+});
+
+test('accepts an empty saved timeline', () => {
+  assert.equal(validateProject({ items: [] }), true);
+});
+
+test('rejects missing project data and non-array timelines', () => {
+  assert.throws(() => validateProject(null), /Saved project is damaged/);
+  assert.throws(() => validateProject({ items: {} }), /Saved project is damaged/);
+});
+
+test('rejects more than eight clips', () => {
+  assert.throws(() => validateProject({ items: Array.from({ length: 9 }, () => validClip()) }), /Saved project is damaged/);
+});
+
+test('rejects missing or non-Blob-like clip files', () => {
+  assert.throws(() => validateProject({ items: [{ start: 0, end: 2 }] }), /Saved project is damaged/);
+  assert.throws(() => validateProject({ items: [{ file: { size: 10 }, start: 0, end: 2 }] }), /Saved project is damaged/);
+});
+
+test('rejects negative, non-finite and reversed clip timing', () => {
+  assert.throws(() => validateProject({ items: [validClip(-1, 2)] }), /Saved project is damaged/);
+  assert.throws(() => validateProject({ items: [validClip(2, 2)] }), /Saved project is damaged/);
+  assert.throws(() => validateProject({ items: [validClip(3, 2)] }), /Saved project is damaged/);
+  assert.throws(() => validateProject({ items: [validClip(NaN, 4)] }), /Saved project is damaged/);
+});
