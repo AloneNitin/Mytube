@@ -6,6 +6,8 @@ on:
       - 'app/src/main/assets/**'
       - 'firebase.json'
       - 'docs/KLYRO_WEB.md'
+      - 'tests/klyro-editor-subtitles.test.cjs'
+      - 'package.json'
       - '.github/workflows/klyro-web.yml'
   pull_request:
     paths:
@@ -26,6 +28,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test Klyro video-editor subtitle parsing
+        run: npm run test:editor
       - name: Validate Klyro web assets
         run: |
           node <<'NODE'
