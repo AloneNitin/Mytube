@@ -1535,3 +1535,40 @@ describe("Klyro notification schema hardening", () => {
     })));
   });
 });
+
+
+describe("Klyro comment and reply notification compatibility", () => {
+  it("accepts comment and reply notifications with a bounded post reference", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    for (const type of ["comment", "reply"]) {
+      await assertSucceeds(addDoc(collection(db, "notifications"), {
+        to: "bob", from: "Alice", fromUid: "alice", type,
+        postId: "video_123", read: false, created: Date.now()
+      }));
+    }
+  });
+
+  it("rejects comment notifications without a valid post reference", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "notifications"), {
+      to: "bob", from: "Alice", fromUid: "alice", type: "comment",
+      read: false, created: Date.now()
+    }));
+    await assertFails(addDoc(collection(db, "notifications"), {
+      to: "bob", from: "Alice", fromUid: "alice", type: "reply",
+      postId: "x".repeat(161), read: false, created: Date.now()
+    }));
+  });
+
+  it("rejects malformed comment metadata", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "comments"), {
+      videoId: "v1", authorUid: "alice", name: "x".repeat(121),
+      text: "Hello", created: Date.now()
+    }));
+    await assertFails(addDoc(collection(db, "comments"), {
+      videoId: "", authorUid: "alice", name: "Alice",
+      text: "Hello", created: -1
+    }));
+  });
+});
