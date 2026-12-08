@@ -8,6 +8,7 @@ const {
   doc,
   setDoc,
   updateDoc,
+  deleteDoc,
   getDoc,
   addDoc,
   collection
@@ -1173,5 +1174,35 @@ describe("Klyro DM top-level attachment field allowlist", () => {
     await assertFails(addDoc(collection(db, "messages"), {
       ...validMessage(), url: "https://cdn.example/file"
     }));
+  });
+});
+
+
+describe("Klyro DM message deletion authorization", () => {
+  async function seedMessage() {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "messages/delete_test"), {
+        from: "alice", to: "bob", type: "text", text: "Private message",
+        created: Date.now(), read: false, reaction: null, replyTo: null
+      });
+    });
+  }
+
+  it("allows only the original sender to unsend a DM", async () => {
+    await seedMessage();
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(deleteDoc(doc(aliceDb, "messages/delete_test")));
+  });
+
+  it("does not allow the recipient to delete the sender's DM", async () => {
+    await seedMessage();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(deleteDoc(doc(bobDb, "messages/delete_test")));
+  });
+
+  it("does not allow an unrelated user to delete a DM", async () => {
+    await seedMessage();
+    const malloryDb = testEnv.authenticatedContext("mallory").firestore();
+    await assertFails(deleteDoc(doc(malloryDb, "messages/delete_test")));
   });
 });
