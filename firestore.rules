@@ -530,7 +530,8 @@ service cloud.firestore {
           && canReadAudience(parentStory())
           && request.resource.data.keys().hasOnly(['viewerUid', 'created'])
           && request.resource.data.viewerUid == request.auth.uid
-          && request.resource.data.created is number;
+          && request.resource.data.created is number
+          && request.resource.data.created >= 0;
         allow update, delete: if false;
       }
     }
