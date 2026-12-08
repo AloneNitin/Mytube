@@ -5637,7 +5637,7 @@ function autoHideCallUI(){
         let g=storyGroups[currentGroupIdx];if(!g||!g.ownerUid)return;
         if(g.ownerUid===currentUser.uid)return toast('Apni story te reply nahi!');
         let st=g.stories[currentStoryIdx]||{};
-        try{await push(g.ownerUid,{type:'story_reply',text:t,share:{storyId:st.id||'',url:st.url||'',type:st.type||'image',caption:(st.caption||'').slice(0,500),thumbnail:st.thumbnail||st.thumb||'',created:st.created||0}});inp.value='';toast('Reply bhej ditta! 📩');}
+        try{await push(g.ownerUid,{type:'story_reply',text:t,share:{url:st.url||'',type:st.type||'image'}});inp.value='';toast('Reply bhej ditta! 📩');}
         catch(e){toast('Error: '+e.message);}
     };
     console.log('✅ Instagram-style DM system loaded');
