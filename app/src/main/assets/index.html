@@ -1410,7 +1410,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 
 <div id="profilePage" class="hidden" style="position:fixed;inset:0;z-index:150;overflow-y:auto;background:#fff;padding-bottom:60px">
     <div class="profile-header">
-        <button onclick="closeProfile()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
+        <button onclick="closeProfile()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
         <b id="pUsername" style="font-size:16px">@username</b>
         
         <button onclick="openCoinPage()" title="Coins and rewards" style="font-size:18px;padding:6px 9px">🪙 <span id="coinBal" style="font-size:12px;font-weight:700">0</span></button>
@@ -1561,7 +1561,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 </div>
 
 <div id="savedPage" class="full-page hidden">
-    <div class="page-topbar"><h2>🔖 Saved & Viewed</h2><button onclick="closeSavedPage()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>🔖 Saved & Viewed</h2><button onclick="closeSavedPage()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div class="saved-tabs">
         <button class="saved-tab active" onclick="switchSavedTab('saved', this)">🔖 Saved</button>
         <button class="saved-tab" onclick="switchSavedTab('recent', this)">👁️ Recently Viewed</button>
@@ -1570,7 +1570,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 </div>
 
 <div id="trendingPage" class="full-page hidden">
-    <div class="page-topbar"><h2>🔥 Trending Now</h2><button onclick="closeTrending()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>🔥 Trending Now</h2><button onclick="closeTrending()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div style="padding:10px;display:flex;gap:8px;overflow-x:auto" id="trendingFilters">
         <button class="saved-tab active" onclick="switchTrendFilter('week',this)">📅 7 Days</button>
         <button class="saved-tab" onclick="switchTrendFilter('month',this)">🗓️ Month</button>
@@ -1580,12 +1580,12 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 </div>
 
 <div id="watchLaterPage" class="full-page hidden">
-    <div class="page-topbar"><h2>⏰ Watch Later</h2><button onclick="closeWatchLater()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>⏰ Watch Later</h2><button onclick="closeWatchLater()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div id="watchLaterList" class="saved-list"></div>
 </div>
 
 <div id="blockedPage" class="full-page hidden">
-    <div class="page-topbar"><h2>🚫 Blocked Users</h2><button onclick="closeBlockedList()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>🚫 Blocked Users</h2><button onclick="closeBlockedList()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div id="blockedList" class="saved-list"></div>
 </div>
 
@@ -1627,13 +1627,13 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
  </section>
 </div>
 <div id="hiddenCreatorsPage" class="full-page hidden">
-    <div class="page-topbar"><h2>🙈 Hidden creators</h2><button onclick="closeHiddenCreators()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>🙈 Hidden creators</h2><button onclick="closeHiddenCreators()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <p style="padding:12px 16px;color:#858b99;font-size:13px">Creators hidden on this device. Their posts and Shorts are removed from your feed. This does not block or report them.</p>
     <div id="hiddenCreatorsList" class="saved-list"></div>
 </div>
 
 <div id="statusMakerPage" class="full-page hidden">
-    <div class="page-topbar"><h2>🎨 Status Maker</h2><button onclick="closeStatusMaker()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
+    <div class="page-topbar"><h2>🎨 Status Maker</h2><button onclick="closeStatusMaker()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button></div>
     <div style="padding:16px">
         <div id="smCanvasWrap"><canvas id="smCanvas" width="1080" height="1920"></canvas></div>
         <div class="sm-box">
@@ -1656,7 +1656,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <div id="msgPage" class="hidden" style="position:fixed;inset:0;z-index:150;overflow:hidden;background:#fff">
   <div id="msgListView" style="position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto">
     <div class="msg-list-header">
-      <button onclick="closeMessagesPage()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
+      <button onclick="closeMessagesPage()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
       <h2>Messages</h2>
       <div style="display:flex;gap:10px;align-items:center"><button onclick="__dm.openLockedChats()" title="Open locked chats" style="color:#596579;font-size:13px;font-weight:700">🔒 Locked</button><button onclick="__dm.newChat()" style="color:#0095f6;font-size:14px;font-weight:600">New ✏️</button></div>
     </div>
@@ -1669,14 +1669,14 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
   </div>
   <div id="msgChatView" style="position:absolute;inset:0;display:none;flex-direction:column;background:#fff;z-index:10">
     <div class="msg-chat-header">
-      <button onclick="__dm.back()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
+      <button onclick="__dm.back()" aria-label="Go back"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
       <img id="msgChatPic" class="chat-avatar" src="https://i.pravatar.cc/100" onclick="__dm.openPeerProfile()" style="cursor:pointer" alt="Chat participant profile photo">
       <div class="chat-info" onclick="__dm.openPeerProfile()" style="cursor:pointer"><b id="msgChatWith">Chat</b><small id="msgChatStatus"></small></div>
       <div class="call-actions">
         <button onclick="__dm.toggleCurrentChatLock()" title="Lock or unlock this chat">🔒</button><button onclick="__dm.toggleChatSearch()" title="Search messages">⌕</button>
         <button onclick="__dm.blockPeer()" title="Block user">🚫</button>
-        <button onclick="__dm.call('audio')"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-phone"/></svg></button>
-        <button onclick="__dm.call('video')"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-video"/></svg></button>
+        <button onclick="__dm.call('audio')" aria-label="Start audio call"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-phone"/></svg></button>
+        <button onclick="__dm.call('video')" aria-label="Start video call"><svg class="ic-sm" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-video"/></svg></button>
       </div>
     </div>
     <div id="dmChatSearchBar" style="display:none;padding:8px 12px;border-bottom:1px solid #eee;background:#fafafa;gap:8px;align-items:center">
@@ -1904,11 +1904,11 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <div id="shortsPlayer">
     <div class="sp-progress" role="slider" tabindex="0" aria-label="Reel playback position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" onclick="seekCurrentShort(event)" onkeydown="seekCurrentShortKey(event)"><div class="sp-progress-fill" id="spProgress"></div></div>
     <div class="sp-top">
-        <button onclick="closeShortsPlayer()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
+        <button onclick="closeShortsPlayer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
         <b>✦ Klyro</b>
         <div>
             <button onclick="toggleMute()" id="spMuteBtn" type="button" aria-label="Mute Reel and creator audio" aria-pressed="false">🔊</button>
-            <button onclick="closeShortsPlayer()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
+            <button onclick="closeShortsPlayer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
         </div>
     </div>
     <div class="sp-mode-tabs"><button id="spForYouTab" class="active" onclick="switchShortsFeed('foryou')">For You</button><button id="spFollowingTab" onclick="switchShortsFeed('following')">Following</button></div>
@@ -1917,27 +1917,27 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <div class="sp-heart-anim" id="spHeartAnim">❤️</div>
     <div class="sp-right">
         <div class="sp-btn-group">
-            <button onclick="likeCurrentShort()" id="spLikeBtn"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-heart"/></svg></button>
+            <button onclick="likeCurrentShort()" id="spLikeBtn" aria-label="Like"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-heart"/></svg></button>
             <small id="spLikeCount">0</small>
         </div>
         <div class="sp-btn-group">
-            <button onclick="openComments(getCurrentShortId())"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-comment"/></svg></button>
+            <button onclick="openComments(getCurrentShortId())" aria-label="Open comments"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-comment"/></svg></button>
             <small id="spCommentCount">0</small>
         </div>
         <div class="sp-btn-group">
-            <button onclick="saveCurrentShort()" id="spSaveBtn"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bookmark"/></svg></button>
+            <button onclick="saveCurrentShort()" id="spSaveBtn" aria-label="Save"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bookmark"/></svg></button>
             <small>Save</small>
         </div>
         <div class="sp-btn-group">
-            <button onclick="watchLaterCurrentShort()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-clock"/></svg></button>
+            <button onclick="watchLaterCurrentShort()" aria-label="Watch later"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-clock"/></svg></button>
             <small>Later</small>
         </div>
         <div class="sp-btn-group">
-            <button onclick="shareVideo(getCurrentShortId())"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-share"/></svg></button>
+            <button onclick="shareVideo(getCurrentShortId())" aria-label="Share"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-share"/></svg></button>
             <small>Share</small>
         </div>
         <div class="sp-btn-group" id="spDeleteGroup" style="display:none">
-            <button onclick="deleteCurrentShort()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trash"/></svg></button>
+            <button onclick="deleteCurrentShort()" aria-label="Delete"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trash"/></svg></button>
             <small>Delete</small>
         </div>
         <div class="sp-btn-group">
@@ -1954,22 +1954,22 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 
 <div id="videoViewer">
     <div class="vv-top">
-        <button onclick="closeVideoViewer()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
+        <button onclick="closeVideoViewer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
         <b id="vvTitle">Video</b>
-        <button onclick="closeVideoViewer()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
+        <button onclick="closeVideoViewer()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
     </div>
     <div class="vv-video"><video id="vvVideo" controls playsinline autoplay></video></div>
     <div class="vv-info">
         <div class="vv-owner"><img id="vvOwnerPic" src="https://i.pravatar.cc/100" alt="Profile photo"><b id="vvOwner">Owner</b></div>
         <div class="vv-actions">
-            <button onclick="likeViewerVideo()" id="vvLikeBtn"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-heart"/></svg></button>
-            <button onclick="openViewerComments()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-comment"/></svg></button>
-            <button onclick="saveViewerVideo()" id="vvSaveBtn"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bookmark"/></svg></button>
-            <button onclick="watchLaterViewerVideo()" id="vvLaterBtn"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-clock"/></svg></button>
-            <button onclick="shareViewerVideo()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-share"/></svg></button>
-            <button onclick="downloadViewerVideo()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-download"/></svg></button>
-            <button id="vvDeleteBtn" style="display:none;color:#ff4444" onclick="deleteVideoFromViewer()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trash"/></svg></button>
-            <button id="vvBlockBtn" style="display:none;color:#ff4444" onclick="blockCurrentVideoOwner()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
+            <button onclick="likeViewerVideo()" id="vvLikeBtn" aria-label="Like"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-heart"/></svg></button>
+            <button onclick="openViewerComments()" aria-label="Open comments"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-comment"/></svg></button>
+            <button onclick="saveViewerVideo()" id="vvSaveBtn" aria-label="Save"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bookmark"/></svg></button>
+            <button onclick="watchLaterViewerVideo()" id="vvLaterBtn" aria-label="Watch later"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-clock"/></svg></button>
+            <button onclick="shareViewerVideo()" aria-label="Share"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-share"/></svg></button>
+            <button onclick="downloadViewerVideo()" aria-label="Download"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-download"/></svg></button>
+            <button id="vvDeleteBtn" style="display:none;color:#ff4444" onclick="deleteVideoFromViewer()" aria-label="Delete"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-trash"/></svg></button>
+            <button id="vvBlockBtn" style="display:none;color:#ff4444" onclick="blockCurrentVideoOwner()" aria-label="Close"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-close"/></svg></button>
         </div>
         <div class="vv-likes" id="vvLikes">0 likes</div>
         <div class="vv-caption" id="vvCaption"></div>
@@ -5989,7 +5989,7 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
   </div>
   <div style="display:flex;align-items:center;justify-content:center;gap:25px">
    <button onclick="closeCameraStudio()" style="color:#ddd;font-size:13px">Cancel</button>
-   <button id="cameraRecordButton" onclick="toggleCameraRecord()" style="width:68px;height:68px;border-radius:50%;border:5px solid white;background:#e11d48;box-shadow:0 0 0 4px #777"></button>
+   <button id="cameraRecordButton" onclick="toggleCameraRecord()" style="width:68px;height:68px;border-radius:50%;border:5px solid white;background:#e11d48;box-shadow:0 0 0 4px #777" aria-label="Button"></button>
    <span id="klyroCameraCaptureHint" style="font-size:12px;color:#ccc">Capture a photo or record video</span>
   </div>
  </div>
