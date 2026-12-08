@@ -17,6 +17,15 @@ const {
 
 let testEnv;
 
+async function seedAcceptedDm(from, to) {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), `dm_requests/${from}_${to}`), {
+      from, to, status: "accepted", created: 100,
+      resolvedBy: to, resolvedAt: 200
+    });
+  });
+}
+
 before(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: "demo-klyro",
@@ -555,6 +564,7 @@ describe("Klyro audience read enforcement", () => {
 
   it("allows numeric voice duration and rejects a non-numeric duration", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await seedAcceptedDm("alice", "bob");
     await assertSucceeds(
       addDoc(collection(aliceDb, "messages"), {
         from: "alice",
@@ -680,6 +690,7 @@ describe("Klyro audience read enforcement", () => {
 
   it("allows voice messages at the exact five-minute duration limit", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await seedAcceptedDm("alice", "bob");
     await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
       from: "alice", to: "bob", type: "voice",
       text: "https://example.invalid/voice.webm", duration: 300,
@@ -698,6 +709,7 @@ describe("Klyro audience read enforcement", () => {
 
   it("rejects non-HTTPS voice and image attachment URLs", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await seedAcceptedDm("alice", "bob");
     const common = {
       from: "alice", to: "bob", created: Date.now(),
       read: false, reaction: null, replyTo: null
@@ -738,6 +750,7 @@ describe("Klyro audience read enforcement", () => {
 
   it("validates video-share and Story-reply payload shapes", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await seedAcceptedDm("alice", "bob");
     const common = {
       from: "alice", to: "bob", text: "Shared content",
       created: Date.now(), read: false, reaction: null, replyTo: null
@@ -781,6 +794,7 @@ describe("Klyro audience read enforcement", () => {
 
   it("rejects malformed DM read, reaction, and reply metadata", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await seedAcceptedDm("alice", "bob");
     const base = {
       from: "alice", to: "bob", type: "text", text: "hello",
       created: Date.now(), read: false, reaction: null, replyTo: null
@@ -828,10 +842,10 @@ describe("Klyro audience read enforcement", () => {
       from: "alice", to: "bob", created: Date.now(),
       read: true, reaction: null, replyTo: null
     };
-    await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
       ...common, type: "request_accepted", text: ""
     }));
-    await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
       ...common, type: "request_ignored", text: ""
     }));
     await assertFails(addDoc(collection(aliceDb, "messages"), {
