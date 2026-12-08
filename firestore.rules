@@ -453,6 +453,7 @@ service cloud.firestore {
           || (exists(/databases/$(database)/documents/dm_requests/$(request.resource.data.to + '_' + request.auth.uid))
             && get(/databases/$(database)/documents/dm_requests/$(request.resource.data.to + '_' + request.auth.uid)).data.status == 'accepted')
           || (!exists(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to))
+            && existsAfter(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to))
             && getAfter(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to)).data.status == 'pending'
             && getAfter(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to)).data.from == request.auth.uid
             && getAfter(/databases/$(database)/documents/dm_requests/$(request.auth.uid + '_' + request.resource.data.to)).data.to == request.resource.data.to)
