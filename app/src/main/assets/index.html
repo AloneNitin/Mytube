@@ -3658,6 +3658,17 @@ async function loadStories(){
         const refs=collection(db,'stories');
         const reads=[];
         const following=[...new Set(myFollowingIds)].filter(uid=>uid&&uid!==currentUser?.uid).slice(0,30);
+        // Resolve each followed creator's private membership record before requesting
+        // Close Friends Stories. This set must be local to this loader.
+        const closeFriendOwners=new Set();
+        if(currentUser){
+            await Promise.all(following.map(async uid=>{
+                try{
+                    const membership=await getDoc(doc(db,'close_friends',uid,'members',currentUser.uid));
+                    if(membership.exists())closeFriendOwners.add(uid);
+                }catch(e){}
+            }));
+        }
         const publicCreators=allUsers.filter(u=>u.uid&&u.isPrivate!==true&&u.uid!==currentUser?.uid&&!following.includes(u.uid)).slice(0,40);
         // Query each creator separately. A collection-wide public query cannot prove
         // that every matching owner's private-account policy permits the read.
