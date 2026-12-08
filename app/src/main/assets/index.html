@@ -7178,5 +7178,45 @@ body{scroll-padding-top:calc(64px + env(safe-area-inset-top));scroll-padding-bot
  #msgPage *,#profilePage *,#settingsSheet *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 </style>
+
+<style id="klyro-ui-finish-pass-2">
+/* Final consistency pass for inbox, chat composer, profile tabs and form controls. */
+#msgPage .msg-list-header{display:flex;align-items:center;gap:12px;background:var(--klyro-glass,rgba(255,255,255,.96))!important}
+#msgPage .msg-list-header>button:first-child{width:40px;height:40px;flex:0 0 40px;border-radius:12px!important;background:var(--klyro-soft)!important;color:var(--klyro-ink)!important}
+#msgPage .msg-list-header h2{flex:1;min-width:0;margin:0}
+#msgPage #msgListView>div:nth-child(2){padding:9px 12px!important;background:var(--klyro-surface)!important;border-bottom:1px solid var(--klyro-line)!important}
+#msgPage #dmPrimaryTab,#msgPage #dmRequestsTab{min-height:40px;border:1px solid var(--klyro-line)!important;border-radius:12px!important;font-size:12px!important;font-weight:800!important}
+#msgPage #msgSearch{box-sizing:border-box;width:calc(100% - 24px);min-height:44px;margin:12px;border:1px solid var(--klyro-line)!important;border-radius:13px!important;padding:10px 13px!important;background:var(--klyro-soft)!important;color:var(--klyro-ink)!important;font-size:13px}
+#msgPage #msgSearch:focus{outline:0;border-color:var(--klyro-accent)!important;box-shadow:0 0 0 3px rgba(98,89,232,.12)}
+#msgPage .msg-chat-header{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+#msgPage .msg-chat-header>button:first-child{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:var(--klyro-soft);color:var(--klyro-ink)}
+#msgPage .msg-chat-header .chat-avatar{width:39px;height:39px;flex:0 0 39px;border-radius:50%;object-fit:cover}
+#msgPage .msg-chat-header .chat-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#msgPage .msg-chat-header .call-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+#msgPage .msg-chat-header .call-actions button{width:36px;height:36px;display:grid;place-items:center;padding:0;font-size:15px}
+#msgPage .msg-chat{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 18px}
+#msgPage #msgChatMessages{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px}
+#msgPage .msg-bubble{max-width:min(78%,520px);overflow-wrap:anywhere;line-height:1.48}
+#msgPage .msg-input-bar button{touch-action:manipulation}
+#profilePage .profile-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#profilePage .pt-tab{min-width:0;white-space:nowrap}
+#profilePage .profile-video-cell img,#profilePage .profile-video-cell video{width:100%;height:100%;object-fit:cover}
+#settingsSheet .settings-row{cursor:pointer;user-select:none}
+#settingsSheet .settings-row:focus-visible{outline:3px solid rgba(98,89,232,.3);outline-offset:1px}
+#settingsSheet .settings-row .settings-label{overflow-wrap:anywhere}
+#editProfileSheet .sheet-content input,#editProfileSheet .sheet-content textarea,#editProfileSheet .sheet-content select{box-sizing:border-box;max-width:100%;width:100%}
+#editProfileSheet .sheet-content textarea{min-height:92px;resize:vertical}
+button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
+input,textarea,select{scroll-margin-block:90px}
+@media(max-width:420px){
+ #msgPage .msg-chat-header{gap:6px;padding-inline:9px!important}
+ #msgPage .msg-chat-header .call-actions{gap:3px}
+ #msgPage .msg-chat-header .call-actions button{width:32px;height:34px}
+ #msgPage .msg-chat-header .chat-avatar{width:35px;height:35px;flex-basis:35px}
+ #msgPage .msg-chat-header .chat-info b{font-size:12px}
+ #profilePage .pt-tab{font-size:10px!important;padding-inline:3px!important}
+}
+@media(prefers-reduced-motion:reduce){#msgPage .msg-bubble,#settingsSheet .settings-row{transition:none!important}}
+</style>
 </body>
 </html>
