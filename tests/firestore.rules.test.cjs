@@ -2564,3 +2564,23 @@ describe("Klyro server-authoritative creator monetization", () => {
     await assertFails(getDoc(doc(db, "creator_balances/bob")));
   });
 });
+
+
+describe("Klyro server-authoritative reward accounting", () => {
+  it("denies client reads and writes to reward ledger, claims, and payouts", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    const records = [
+      ["coin_ledger/event_1", { uid: "alice", type: "daily_reward", amount: 10 }],
+      ["reward_claims/daily_alice_2026-12-08", { uid: "alice", status: "claimed" }],
+      ["payouts/payout_1", { creatorUid: "alice", amount: 500 }]
+    ];
+
+    for (const [path, payload] of records) {
+      const record = doc(db, path);
+      await assertFails(getDoc(record));
+      await assertFails(setDoc(record, payload));
+      await assertFails(updateDoc(record, { status: "approved" }));
+      await assertFails(deleteDoc(record));
+    }
+  });
+});
