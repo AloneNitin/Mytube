@@ -1695,3 +1695,49 @@ describe("Klyro public profile field validation", () => {
     }));
   });
 });
+
+
+describe("Klyro private profile field validation", () => {
+  async function seedPrivateProfile() {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "private_profiles/alice"), {
+        uid: "alice", contactEmail: "alice@example.com",
+        contactPhone: "", dob: "1990-01-01", updatedAt: 100
+      });
+    });
+  }
+
+  it("allows the owner to update bounded private contact details", async () => {
+    await seedPrivateProfile();
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(updateDoc(doc(db, "private_profiles/alice"), {
+      contactEmail: "new@example.com", contactPhone: "+1 555 0100", updatedAt: 200
+    }));
+  });
+
+  it("rejects oversized and non-string private contact fields", async () => {
+    await seedPrivateProfile();
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(db, "private_profiles/alice"), {
+      contactEmail: "e".repeat(255) + "@example.com"
+    }));
+    await assertFails(updateDoc(doc(db, "private_profiles/alice"), {
+      contactPhone: 123456
+    }));
+    await assertFails(updateDoc(doc(db, "private_profiles/alice"), {
+      dob: "x".repeat(21)
+    }));
+  });
+
+  it("rejects invalid private profile timestamps and non-owner writes", async () => {
+    await seedPrivateProfile();
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(aliceDb, "private_profiles/alice"), {
+      updatedAt: -1
+    }));
+    await assertFails(updateDoc(doc(bobDb, "private_profiles/alice"), {
+      contactEmail: "attacker@example.com"
+    }));
+  });
+});
