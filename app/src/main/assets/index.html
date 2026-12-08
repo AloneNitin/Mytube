@@ -3011,7 +3011,7 @@ async function loadVideos(){
         const byId=new Map();
         snaps.forEach(s=>s.docs.forEach(d=>byId.set(d.id,{id:d.id,...d.data()})));
         _fbVids=[...byId.values()].sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,30);
-        await Promise.all(_fbVids.filter(v=>v.poll&&Array.isArray(v.poll.options)).map(async post=>{try{const voteSnap=await getDocs(collection(db,'videos',post.id,'poll_votes'));const records=voteSnap.docs.map(d=>({id:d.id,...d.data()}));const legacy=Array.isArray(post.poll.votes)?post.poll.votes:[];const merged=new Map(legacy.map(v=>[v.uid,v]));records.forEach(v=>merged.set(v.uid,v));pollVoteCache[post.id]=[...merged.values()];post.poll.votes=pollVoteCache[post.id];}catch(e){console.warn('Poll votes unavailable for',post.id,e);post.poll.votes=Array.isArray(post.poll.votes)?post.poll.votes:[];}}));
+        await Promise.all(_fbVids.filter(v=>v.poll&&Array.isArray(v.poll.options)).map(async post=>{try{const voteSnap=await getDocs(collection(db,'videos',post.id,'poll_votes'));const records=voteSnap.docs.map(d=>({id:d.id,...d.data()}));pollVoteCache[post.id]=records;post.poll.votes=records;}catch(e){console.warn('Poll votes unavailable for',post.id,e);post.poll.votes=[];}}));
     }catch(e){
         console.error(e);
         const cached=loadKlyroOfflineFeed();
