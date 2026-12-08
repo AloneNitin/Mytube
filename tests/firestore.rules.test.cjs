@@ -1477,3 +1477,32 @@ describe("Klyro Story update validation", () => {
     }));
   });
 });
+
+
+describe("Klyro Story creation metadata validation", () => {
+  const validStory = () => ({
+    url: "https://cdn.example/story.jpg", type: "image",
+    owner: "Alice", ownerUid: "alice", ownerPic: "",
+    created: Date.now(), visibility: "public"
+  });
+
+  it("accepts valid optional Story metadata", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(addDoc(collection(db, "stories"), {
+      ...validStory(), title: "Weekend", archived: false, highlighted: true
+    }));
+  });
+
+  it("rejects malformed optional Story metadata", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    for (const patch of [
+      { title: 123 }, { archived: "false" }, { highlighted: 1 },
+      { url: "" }, { url: "x".repeat(2001) }, { owner: "x".repeat(121) },
+      { ownerPic: "x".repeat(2001) }, { created: -1 }
+    ]) {
+      await assertFails(addDoc(collection(db, "stories"), {
+        ...validStory(), ...patch
+      }));
+    }
+  });
+});
