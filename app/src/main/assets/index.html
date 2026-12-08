@@ -1207,6 +1207,34 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 @media(prefers-reduced-motion:reduce){#notifSheet{transition:none!important}}
 
 </style>
+<style id="klyro-creator-admin-workspaces-finish">
+
+/* Klyro creator and administration workspaces */
+#adminPanel{box-sizing:border-box;width:100%;max-width:980px;min-height:100dvh!important;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(72px + env(safe-area-inset-bottom))!important;background:var(--bg,#f5f7fb)!important;color:var(--text,#202638)}
+#adminPanel>div:first-child{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:12px;background:var(--surface,#fff);padding:12px 14px;border:1px solid var(--klyro-line,#e5eaf2);border-radius:16px;box-shadow:0 4px 16px rgba(24,36,60,.05)}
+#adminPanel>div:first-child h2{font-size:19px;margin:0;flex:1}
+#adminPanel>div:first-child button{width:40px;height:40px;border-radius:12px;background:var(--bg,#f2f4f8)}
+#adminPanel>section{background:var(--card,#fff)!important;border:1px solid var(--klyro-line,#e3e8f0)!important;border-radius:18px!important;padding:16px!important;box-shadow:0 5px 18px rgba(24,36,60,.045)}
+#adminPanel section h3{font-size:16px;font-weight:800}
+#adminPanel input,#adminPanel select{min-height:42px;background:var(--bg,#f8f9fc)!important;color:var(--text,#202638);border:1px solid var(--klyro-line,#dfe5ef)!important;border-radius:12px!important;padding:9px 12px!important}
+#adminPanel button{min-height:38px;border-radius:11px!important;font-weight:700}
+#adminPanel #adminReportsList,#adminPanel #adminUsersList{display:grid;gap:10px;min-width:0}
+#adminPanel #adminReportsList>* ,#adminPanel #adminUsersList>*{min-width:0;border:1px solid var(--klyro-line,#e5eaf2);border-radius:14px;background:var(--surface,#fff);padding:12px;overflow-wrap:anywhere}
+#klyroBusinessStudio .page-topbar{position:sticky;top:0;z-index:4;background:var(--surface,#fff);border-bottom:1px solid var(--klyro-line,#e5eaf2);padding-top:max(10px,env(safe-area-inset-top))}
+#klyroBusinessStudio>div:nth-child(2){max-width:760px!important;padding:16px!important}
+#klyroBusinessStudio>div:nth-child(2)>div{border-radius:20px!important;border-color:var(--klyro-line,#e3e8f0)!important;background:var(--card,#fff)!important;box-shadow:0 5px 18px rgba(24,36,60,.045);padding:18px!important}
+#klyroBusinessStudio label{display:block;margin:14px 0 6px;font-size:12px;font-weight:750;color:var(--muted,#687386)}
+#klyroBusinessStudio input:not([type=file]),#klyroBusinessStudio select,#klyroBusinessStudio textarea{box-sizing:border-box;width:100%;min-height:44px;padding:11px 12px;border:1px solid var(--klyro-line,#dfe5ef);border-radius:12px;background:var(--bg,#f8f9fc);color:var(--text,#202638);font:inherit;font-size:14px}
+#klyroBusinessStudio textarea{min-height:94px;resize:vertical}
+#klyroBusinessStudio input:focus-visible,#klyroBusinessStudio select:focus-visible,#klyroBusinessStudio textarea:focus-visible{outline:3px solid rgba(70,111,255,.22);border-color:#6688ff}
+#klyroBusinessStudio button{min-height:42px;border-radius:12px;font-weight:750}
+#creatorInsightsPanel{border-color:var(--klyro-line,#e3e8f0)!important;border-radius:18px!important;box-shadow:0 5px 18px rgba(24,36,60,.05)!important}
+#creatorInsightsPanel>div:nth-child(2)>div{border:1px solid var(--klyro-line,#e7ebf2);border-radius:14px!important;background:var(--bg,#f6f8fb)!important}
+#creatorInsightsPanel b{font-variant-numeric:tabular-nums}
+@media(max-width:420px){#adminPanel{padding-left:12px!important;padding-right:12px!important}#adminPanel section>div:first-child{align-items:flex-start!important;flex-direction:column}#adminPanel section>div:first-child>div{width:100%}#adminPanel section>div:first-child button{flex:1}#klyroBusinessStudio>div:nth-child(2){padding:12px!important}}
+@media(prefers-reduced-motion:reduce){#adminPanel *,#klyroBusinessStudio *{transition:none!important;animation:none!important}}
+
+</style>
 </head>
 <body>
 
