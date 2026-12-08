@@ -1077,17 +1077,26 @@ class MainActivity : FragmentActivity() {
 
     override fun onDestroy() {
         fileCallback?.onReceiveValue(null)
+        fileCallback = null
         pendingWebPermission?.deny()
+        pendingWebPermission = null
         nativeAd?.destroy()
         nativeAd = null
         activeNativeAd?.destroy()
         activeNativeAd = null
-        webView.removeJavascriptInterface("AndroidAds")
-        webView.removeJavascriptInterface("KlyroTranslate")
-        webView.removeJavascriptInterface("KlyroDownloads")
-        webView.removeJavascriptInterface("KlyroAppLock")
-        webView.removeJavascriptInterface("AndroidUploadNotifications")
-        webView.destroy()
+        if (::webView.isInitialized) {
+            webView.stopLoading()
+            webView.removeJavascriptInterface("AndroidAds")
+            webView.removeJavascriptInterface("KlyroTranslate")
+            webView.removeJavascriptInterface("KlyroDownloads")
+            webView.removeJavascriptInterface("KlyroAppLock")
+            webView.removeJavascriptInterface("AndroidUploadNotifications")
+            webView.removeJavascriptInterface("KlyroVaultPrivacy")
+            webView.removeJavascriptInterface("KlyroAppPrivacy")
+            webView.removeJavascriptInterface("KlyroQr")
+            (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+            webView.destroy()
+        }
         super.onDestroy()
     }
 }
