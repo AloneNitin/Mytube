@@ -976,6 +976,37 @@ describe("Klyro audience read enforcement", () => {
     }));
   });
 
+  it("keeps an ended call from being claimed by the recipient transaction", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "calls/transaction-race"), {
+        from: "alice", to: "bob", type: "audio", status: "ringing",
+        offer: { type: "offer", sdp: "test-offer" }, created: Date.now()
+      });
+    });
+
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    const callRef = doc(bobDb, "calls/transaction-race");
+    await assertSucceeds(updateDoc(doc(aliceDb, "calls/transaction-race"), {
+      status: "ended"
+    }));
+
+    const claimed = await runTransaction(bobDb, async tx => {
+      const latest = await tx.get(callRef);
+      if (!latest.exists() || latest.data().status !== "ringing") return false;
+      tx.update(callRef, {
+        status: "accepted",
+        answer: { type: "answer", sdp: "test-answer" }
+      });
+      return true;
+    });
+    if (claimed !== false) throw new Error("Ended call must not be claimed");
+    const finalCall = await getDoc(callRef);
+    if (finalCall.data().status !== "ended") {
+      throw new Error("Call status changed after the rejected claim");
+    }
+  });
+
   it("denies a recipient from accepting a call after it has ended", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "calls/call1"), {
