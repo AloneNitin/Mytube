@@ -226,8 +226,16 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
+    function canReadComment(data) {
+      return data.videoId is string
+        && exists(/databases/$(database)/documents/videos/$(data.videoId))
+        && canReadAudience(get(/databases/$(database)/documents/videos/$(data.videoId)).data);
+    }
+
     match /comments/{docId} {
-      allow read: if true;
+      // Comments inherit the parent post's audience; never expose comments
+      // for a private/follower-only post through this collection.
+      allow read: if canReadComment(resource.data);
       allow create: if signedIn()
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.keys().hasOnly([
