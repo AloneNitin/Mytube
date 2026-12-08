@@ -5582,8 +5582,12 @@ function autoHideCallUI(){
                 let d=snap.data();if(!d)return;
                 if(d.status==='accepted'&&d.answer&&!activePc.currentRemoteDescription){$('callStatus').innerText='Connecting...';try{await activePc.setRemoteDescription(d.answer);}catch(e){if(attempt===callAttemptToken)console.warn('Call answer failed',e);}}
                 if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc)return;
-                if(d.status==='rejected')endLocal('Call declined');
-                if(d.status==='ended'||d.status==='missed'||d.status==='cancelled')endLocal('Call ended');
+                if(d.status==='rejected'){
+                    clearTimeout(ringTO);ringTO=null;endLocal('Call declined');return;
+                }
+                if(d.status==='ended'||d.status==='missed'||d.status==='cancelled'){
+                    clearTimeout(ringTO);ringTO=null;endLocal(d.status==='missed'?'No answer':'Call ended');return;
+                }
             },e=>{
                 if(attempt!==callAttemptToken||callId!==ref.id||pc!==activePc)return;
                 console.warn('Call status listener failed',e);
@@ -5614,7 +5618,9 @@ function autoHideCallUI(){
                 if(!s.exists()){endLocal('Call ended');return;}
                 const x=s.data();
                 if(x.status==='rejected'){endLocal('Call declined');return;}
-                if(x.status==='ended'||x.status==='missed'||x.status==='cancelled')endLocal('Call ended');
+                if(x.status==='ended'||x.status==='missed'||x.status==='cancelled'){
+                    endLocal(x.status==='missed'?'No answer':'Call ended');return;
+                }
             },e=>{
                 if(callId!==acceptedId||pc!==activePc)return;
                 console.warn('Call status listener failed',e);
