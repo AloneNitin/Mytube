@@ -58,6 +58,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import androidx.webkit.JavaScriptReplyProxy
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
@@ -120,7 +121,7 @@ class MainActivity : FragmentActivity() {
             webView,
             "KlyroNative",
             setOf("https://appassets.androidplatform.net")
-        ) { _, message, sourceOrigin, isMainFrame, _ ->
+        ) { _, message, sourceOrigin, isMainFrame, replyProxy ->
             if (!isMainFrame ||
                 sourceOrigin.scheme != "https" ||
                 sourceOrigin.host != "appassets.androidplatform.net" ||
@@ -134,6 +135,7 @@ class MainActivity : FragmentActivity() {
                 if (payload.optInt("version", -1) != 1) return@addWebMessageListener
                 when (payload.optString("action")) {
                     "ads.contentMilestone" -> runOnUiThread { showNativeAdIfReady() }
+                    "translation.translate" -> handleTranslationRequest(payload.optString("text"), payload.optString("target"), payload.optString("callbackId"), replyProxy)
                     else -> android.util.Log.w("KlyroBridge", "Ignored unknown native bridge action.")
                 }
             } catch (error: Exception) {
@@ -483,67 +485,45 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
-    private inner class TranslateBridge {
-        @JavascriptInterface
-        fun translate(text: String, targetTag: String, callbackId: String) {
-            if (text.isBlank() || text.length > 5000 || !callbackId.matches(Regex("[0-9]{1,12}"))) {
-                deliverTranslation(callbackId, null, "Text is empty or too long.")
-                return
-            }
-            val target = TranslateLanguage.fromLanguageTag(targetTag)
-            if (target == null) {
-                deliverTranslation(callbackId, null, "This target language is not supported for on-device translation.")
-                return
-            }
-            val identifier = LanguageIdentification.getClient()
-            identifier.identifyLanguage(text)
-                .addOnSuccessListener { detected ->
-                    identifier.close()
-                    val source = TranslateLanguage.fromLanguageTag(detected)
-                    if (source == null) {
-                        deliverTranslation(callbackId, null, "Could not identify the caption language.")
-                        return@addOnSuccessListener
-                    }
-                    if (source == target) {
-                        deliverTranslation(callbackId, text, null)
-                        return@addOnSuccessListener
-                    }
-                    val options = TranslatorOptions.Builder()
-                        .setSourceLanguage(source)
-                        .setTargetLanguage(target)
-                        .build()
-                    val translator = Translation.getClient(options)
-                    translator.downloadModelIfNeeded()
-                        .addOnSuccessListener {
-                            translator.translate(text)
-                                .addOnSuccessListener { translated ->
-                                    translator.close()
-                                    deliverTranslation(callbackId, translated, null)
-                                }
-                                .addOnFailureListener { error ->
-                                    translator.close()
-                                    deliverTranslation(callbackId, null, error.localizedMessage ?: "Translation failed.")
-                                }
-                        }
-                        .addOnFailureListener { error ->
-                            translator.close()
-                            deliverTranslation(callbackId, null, error.localizedMessage ?: "Could not download the language model.")
-                        }
+    private fun handleTranslationRequest(text: String, targetTag: String, callbackId: String, replyProxy: JavaScriptReplyProxy) {
+        if (text.isBlank() || text.length > 5000 || !callbackId.matches(Regex("[0-9]{1,12}")) || targetTag.length > 20) {
+            deliverTranslation(replyProxy, callbackId, null, "Text is empty or too long.")
+            return
+        }
+        val target = TranslateLanguage.fromLanguageTag(targetTag)
+        if (target == null) { deliverTranslation(replyProxy, callbackId, null, "This target language is not supported on this device."); return }
+        val identifier = LanguageIdentification.getClient()
+        identifier.identifyLanguage(text).addOnSuccessListener { detected ->
+            identifier.close()
+            val source = TranslateLanguage.fromLanguageTag(detected)
+            if (source == null) { deliverTranslation(replyProxy, callbackId, null, "Could not identify the caption language."); return@addOnSuccessListener }
+            if (source == target) { deliverTranslation(replyProxy, callbackId, text, null); return@addOnSuccessListener }
+            val translator = Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build())
+            translator.downloadModelIfNeeded().addOnSuccessListener {
+                translator.translate(text).addOnSuccessListener { translated ->
+                    translator.close()
+                    deliverTranslation(replyProxy, callbackId, translated, null)
+                }.addOnFailureListener { error ->
+                    translator.close()
+                    deliverTranslation(replyProxy, callbackId, null, error.localizedMessage ?: "Translation failed.")
                 }
-                .addOnFailureListener { error ->
-                    identifier.close()
-                    deliverTranslation(callbackId, null, error.localizedMessage ?: "Language detection failed.")
-                }
+            }.addOnFailureListener { error ->
+                translator.close()
+                deliverTranslation(replyProxy, callbackId, null, error.localizedMessage ?: "Could not download the language model.")
+            }
+        }.addOnFailureListener { error ->
+            identifier.close()
+            deliverTranslation(replyProxy, callbackId, null, error.localizedMessage ?: "Language detection failed.")
         }
     }
 
-    private fun deliverTranslation(callbackId: String, translated: String?, error: String?) {
+    private fun deliverTranslation(replyProxy: JavaScriptReplyProxy, callbackId: String, translated: String?, error: String?) {
         if (!callbackId.matches(Regex("[0-9]{1,12}"))) return
-        val result = translated?.let { JSONObject.quote(it) } ?: "null"
-        val failure = error?.let { JSONObject.quote(it) } ?: "null"
+        val response = JSONObject().put("version", 1).put("action", "translation.result").put("callbackId", callbackId).put("translated", translated).put("error", error).toString()
         runOnUiThread {
             if (!isFinishing && !isDestroyed) {
-                webView.evaluateJavascript("window.onKlyroTranslationResult && window.onKlyroTranslationResult($callbackId,$result,$failure)", null)
+                try { replyProxy.postMessage(response) }
+                catch (failure: Exception) { android.util.Log.w("KlyroBridge", "Could not return translation response.", failure) }
             }
         }
     }
@@ -784,7 +764,6 @@ class MainActivity : FragmentActivity() {
         rootLayout.addView(webView, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootLayout)
         handleIncomingVideoIntent(intent)
-        webView.addJavascriptInterface(TranslateBridge(), "KlyroTranslate")
         webView.addJavascriptInterface(DownloadsBridge(), "KlyroDownloads")
         webView.addJavascriptInterface(UploadNotificationsBridge(), "AndroidUploadNotifications")
         webView.addJavascriptInterface(VaultPrivacyBridge(), "KlyroVaultPrivacy")
