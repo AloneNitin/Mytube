@@ -43,6 +43,7 @@ service cloud.firestore {
         && request.resource.data.uid == uid
         && request.resource.data.email is string
         && request.resource.data.closeFriendsUids is list
+        && request.resource.data.closeFriendsUids.size() <= 200
         && request.resource.data.keys().hasOnly([
           'uid', 'email', 'closeFriendsUids', 'created'
         ]);
@@ -51,7 +52,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'closeFriendsUids'
         ])
-        && request.resource.data.closeFriendsUids is list;
+        && request.resource.data.closeFriendsUids is list
+        && request.resource.data.closeFriendsUids.size() <= 200;
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
