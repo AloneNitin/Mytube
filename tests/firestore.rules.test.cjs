@@ -1047,6 +1047,21 @@ describe("Klyro audience read enforcement", () => {
     }));
   });
 
+  it("restricts call document reads to the two participants", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "calls/private-read"), {
+        from: "alice", to: "bob", type: "audio", status: "ringing",
+        offer: { type: "offer", sdp: "test-offer" }, created: Date.now()
+      });
+    });
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    const stranger = testEnv.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(alice, "calls/private-read")));
+    await assertSucceeds(getDoc(doc(bob, "calls/private-read")));
+    await assertFails(getDoc(doc(stranger, "calls/private-read")));
+  });
+
   it("allows a recipient to accept a call while it is ringing", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "calls/call1"), {
