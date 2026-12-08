@@ -4052,11 +4052,11 @@ window.showKlyroQrTab=tab=>{
 };
 window.openKlyroQrCenter=()=>{if(!currentUser)return toast('Please sign in to use profile QR tools.');document.getElementById('klyroQrSheet').classList.add('open');window.showKlyroQrTab('mine');window.openKlyroMyQr();};
 let activeKlyroQrPayload='',activeKlyroQrTitle='Klyro QR';
-window.showKlyroQrPayload=(payload,title,subtitle,label)=>{
+window.showKlyroQrPayload=async(payload,title,subtitle,label)=>{
  if(!currentUser)return toast('Please sign in to use Klyro QR tools.');
- if(!window.KlyroQr?.generateQr)return toast('QR generator is not ready. Update Klyro to the latest version.',{type:'warning'});
+ if(!window.KlyroNative?.postMessage)return toast('QR generator is not ready. Update Klyro to the latest version.',{type:'warning'});
  try{
-  const image=window.KlyroQr.generateQr(payload);
+  const image=await window.klyroNativeRequest('qr.generate',{payload});
   if(!image||!image.startsWith('data:image/png;base64,'))throw new Error('QR generation failed');
   activeKlyroQrPayload=payload;activeKlyroQrTitle=title||'Klyro QR';
   document.getElementById('klyroQrImage').src=image;
@@ -4086,8 +4086,9 @@ window.shareKlyroQr=async()=>{
 window.openKlyroQrScanner=()=>{window.openKlyroQrCenter();window.showKlyroQrTab('scan');};
 window.startKlyroQrScan=()=>{
  if(!currentUser)return toast('Please sign in before scanning a profile QR.');
- if(!window.KlyroQr?.scan)return toast('QR scanner is not available in this app version.',{type:'warning'});
- window.KlyroQr.scan();
+ if(!window.KlyroNative?.postMessage)return toast('QR scanner is not available in this app version.',{type:'warning'});
+ try{const raw=await window.klyroNativeRequest('qr.scan');await window.onKlyroQrScan?.(String(raw||''));}
+ catch(error){if(!String(error?.message||'').toLowerCase().includes('cancel'))toast(error?.message||'Could not scan this QR code.',{type:'warning'});}
 };
 window.onKlyroQrScan=async raw=>{
  const value=String(raw||'').trim();
@@ -4703,7 +4704,7 @@ let klyroTranslationSequence=0;
 const klyroPendingTranslations={};
 const klyroNativeRequests={};
 window.klyroNativeRequest=(action,data={})=>new Promise((resolve,reject)=>{if(!window.KlyroNative||typeof window.KlyroNative.postMessage!=='function'){reject(new Error('Native feature unavailable'));return;}const requestId=String(++klyroTranslationSequence);klyroNativeRequests[requestId]={resolve,reject};try{window.KlyroNative.postMessage(JSON.stringify({version:1,action,requestId,...data}));}catch(error){delete klyroNativeRequests[requestId];reject(error);}});
-if(window.KlyroNative){window.KlyroNative.onmessage=(event)=>{try{const response=JSON.parse(event.data||'{}');if(response.version!==1)return;if(response.action==='translation.result'&&/^\\d{1,12}$/.test(String(response.callbackId||''))){window.onKlyroTranslationResult?.(String(response.callbackId),response.translated??null,response.error??null);return;}if(response.action==='downloads.result'&&/^\\d{1,12}$/.test(String(response.requestId||''))){const pending=klyroNativeRequests[String(response.requestId)];if(!pending)return;delete klyroNativeRequests[String(response.requestId)];if(response.error)pending.reject(new Error(String(response.error)));else pending.resolve(response.result);}}catch(error){console.warn('Ignored malformed Klyro native response',error);}};}
+if(window.KlyroNative){window.KlyroNative.onmessage=(event)=>{try{const response=JSON.parse(event.data||'{}');if(response.version!==1)return;if(response.action==='translation.result'&&/^\\d{1,12}$/.test(String(response.callbackId||''))){window.onKlyroTranslationResult?.(String(response.callbackId),response.translated??null,response.error??null);return;}if((response.action==='downloads.result'||response.action==='qr.result')&&/^\\d{1,12}$/.test(String(response.requestId||''))){const pending=klyroNativeRequests[String(response.requestId)];if(!pending)return;delete klyroNativeRequests[String(response.requestId)];if(response.error)pending.reject(new Error(String(response.error)));else pending.resolve(response.result);}}catch(error){console.warn('Ignored malformed Klyro native response',error);}};}
 window.onKlyroTranslationResult=(id,translated,error)=>{
     const pending=klyroPendingTranslations[id];if(!pending)return;
     delete klyroPendingTranslations[id];
