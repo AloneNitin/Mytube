@@ -4238,7 +4238,7 @@ function translateKlyroInterface(target){
         if(el.closest('script,style,.user-content,.post-caption,.comment-text'))return;
         ['placeholder','aria-label','title'].forEach(attr=>{if(!el.hasAttribute(attr))return;let saved=klyroUiOriginalAttrs.get(el);if(!saved){saved={};klyroUiOriginalAttrs.set(el,saved);}if(!(attr in saved))saved[attr]=el.getAttribute(attr);const original=saved[attr];if(original&&original.trim()&&original.length<=140)nodes.push({node:el,attr,original,leading:'',trailing:''});});
     });
-    const unique=[...new Map(nodes.map(x=>[x.attr?x.node.tagName+'|'+x.attr+'|'+(x.node.id||x.node.getAttribute('aria-label')||''):x.node,x])).values()];
+    const seenText=new Set(),seenAttrs=new WeakMap();const unique=nodes.filter(x=>{if(!x.attr){if(seenText.has(x.node))return false;seenText.add(x.node);return true;}let attrs=seenAttrs.get(x.node);if(!attrs){attrs=new Set();seenAttrs.set(x.node,attrs);}if(attrs.has(x.attr))return false;attrs.add(x.attr);return true;});
     const separator=' ⟪KLYRO_UI_7F3A⟫ ';
     const batches=[];let batch=[],size=0;
     unique.forEach(x=>{const clean=x.original.trim();if(size+clean.length+separator.length>2600&&batch.length){batches.push(batch);batch=[];size=0;}batch.push(x);size+=clean.length+separator.length;});
