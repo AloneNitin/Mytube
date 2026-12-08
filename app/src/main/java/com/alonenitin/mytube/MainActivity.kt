@@ -262,12 +262,18 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun handleVaultScreenProtection(payload: JSONObject) {
-        if (!payload.has("enabled") || payload.isNull("enabled")) return
-        val enabled = payload.optBoolean("enabled", false)
+        // Accept only a JSON boolean; do not coerce strings or numbers into a security setting.
+        val rawEnabled = payload.opt("enabled")
+        if (rawEnabled !is Boolean) return
+        val enabled = rawEnabled
         runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
             privateVaultScreenProtection = enabled
-            if (enabled) window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
-            else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            if (enabled) {
+                window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            }
         }
     }
     private fun handleQrMessage(payload: JSONObject, replyProxy: JavaScriptReplyProxy) {
