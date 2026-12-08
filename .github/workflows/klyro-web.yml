@@ -47,6 +47,8 @@ jobs:
           }
           const html = fs.readFileSync(path + 'index.html', 'utf8');
           if (/<iframe\\b/i.test(html)) throw new Error('Embedded third-party frames are not allowed in the bridged Android WebView');
+          const csp = html.match(/<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/i);
+          if (!csp || !/frame-src\s+['"]?none['"]?/i.test(csp[0]) || !/object-src\s+['"]?none['"]?/i.test(csp[0]) || !/base-uri\s+['"]?self['"]?/i.test(csp[0])) throw new Error('WebView CSP must block frames and plugins and restrict base URLs');
           const searchStart = html.indexOf('window.openKlyroWebSearch=');
           const searchEnd = searchStart < 0 ? -1 : html.indexOf('\n};', searchStart);
           const externalSearch = searchStart < 0 || searchEnd < 0 ? '' : html.slice(searchStart, searchEnd);
