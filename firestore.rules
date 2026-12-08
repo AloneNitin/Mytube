@@ -861,6 +861,23 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /creator_balances/{creatorUid} {
+      allow read, write: if false;
+    }
+
+    // Reward accounting, claim deduplication, and payouts are server-only.
+    match /coin_ledger/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /reward_claims/{claimId} {
+      allow read, write: if false;
+    }
+
+    match /payouts/{payoutId} {
+      allow read, write: if false;
+    }
+
     // Default-deny for every collection not explicitly listed above.
     match /{document=**} {
       allow read, write: if false;
