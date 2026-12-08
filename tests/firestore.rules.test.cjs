@@ -1780,3 +1780,42 @@ describe("Klyro engagement counters allow only real interaction deltas", () => {
     await assertFails(updateDoc(ref, { likes: increment(-1) }));
   });
 });
+
+
+describe("Klyro private-profile follow edge authorization", () => {
+  async function seedProfilesAndRequest() {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      await setDoc(doc(db, "public_profiles/private_owner"), {
+        uid: "private_owner", name: "Private", username: "private",
+        isPrivate: true
+      });
+      await setDoc(doc(db, "public_profiles/public_owner"), {
+        uid: "public_owner", name: "Public", username: "public",
+        isPrivate: false
+      });
+      await setDoc(doc(db, "follow_requests/follower_private_owner"), {
+        from: "follower", to: "private_owner", status: "pending", created: 100
+      });
+    });
+  }
+
+  it("allows direct follows of public profiles but blocks bypassing private requests", async () => {
+    await seedProfilesAndRequest();
+    const db = testEnv.authenticatedContext("follower").firestore();
+    await assertSucceeds(setDoc(doc(db, "follows/follower_public_owner"), {
+      follower: "follower", following: "public_owner", created: 200
+    }));
+    await assertFails(setDoc(doc(db, "follows/follower_private_owner"), {
+      follower: "follower", following: "private_owner", created: 200
+    }));
+  });
+
+  it("allows a private owner to create the edge for an actual pending request", async () => {
+    await seedProfilesAndRequest();
+    const db = testEnv.authenticatedContext("private_owner").firestore();
+    await assertSucceeds(setDoc(doc(db, "follows/follower_private_owner"), {
+      follower: "follower", following: "private_owner", created: 200
+    }));
+  });
+});
