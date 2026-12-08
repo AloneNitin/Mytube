@@ -781,6 +781,26 @@ describe("Klyro audience read enforcement", () => {
     );
   });
 
+  it("rejects empty and oversized call answer SDP", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "calls/answer-size"), {
+        from: "alice", to: "bob", type: "audio", status: "ringing",
+        offer: { type: "offer", sdp: "test-offer" }, created: Date.now()
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    const call = doc(bobDb, "calls/answer-size");
+    await assertFails(updateDoc(call, {
+      status: "accepted", answer: { type: "answer", sdp: "" }
+    }));
+    await assertFails(updateDoc(call, {
+      status: "accepted", answer: { type: "answer", sdp: "x".repeat(200001) }
+    }));
+    await assertSucceeds(updateDoc(call, {
+      status: "accepted", answer: { type: "answer", sdp: "valid-answer-sdp" }
+    }));
+  });
+
   it("denies a recipient from attaching an answer when rejecting a call", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "calls/call1"), {
