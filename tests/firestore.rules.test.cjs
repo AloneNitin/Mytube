@@ -2329,5 +2329,17 @@ describe("Klyro report moderation access controls", () => {
     await assertFails(setDoc(doc(db, "reports/extra_field"), {
       ...base, admin: true
     }));
+    await assertFails(setDoc(doc(db, "reports/empty_target"), {
+      ...base, targetId: ""
+    }));
+    await assertFails(setDoc(doc(db, "reports/bad_owner_type"), {
+      ...base, targetOwnerUid: 42
+    }));
+    await assertFails(setDoc(doc(db, "reports/bad_post_id"), {
+      ...base, postId: { id: "post_9" }
+    }));
+    await assertFails(setDoc(doc(db, "reports/bad_reporter_name"), {
+      ...base, reporterName: 99
+    }));
   });
 });
