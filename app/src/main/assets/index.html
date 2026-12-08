@@ -5657,10 +5657,17 @@ function autoHideCallUI(){
         incUnsub=onSnapshot(query(collection(db,'calls'),where('to','==',ME()),where('status','==','ringing')),s=>{
             s.docChanges().forEach(ch=>{
                 let d={id:ch.doc.id,...ch.doc.data()};
-                if(ch.type==='added'){if(callId||pc||incoming||Date.now()-d.created>50000)return;incoming=d;callInfo={role:'callee',type:d.type};showCall(d.type,user(d.from),'Incoming '+d.type+' call...',true);}
+                if(ch.type==='added'){
+                    if(callId||pc||incoming||!d.from||!['audio','video'].includes(d.type)||!Number.isFinite(Number(d.created))||Date.now()-Number(d.created)>50000)return;
+                    incoming=d;callInfo={role:'callee',type:d.type};showCall(d.type,user(d.from),'Incoming '+d.type+' call...',true);
+                }
                 if(ch.type==='removed'&&incoming&&incoming.id===d.id&&!callId){endLocal('Missed call');}
             });
-        },()=>{});
+        },e=>{
+            console.warn('Incoming call listener failed',e);
+            if(incoming&&!callId)endLocal('');
+            toast('Incoming call alerts unavailable. Check connection and sign-in.');
+        });
     }
 
     // ---------- BADGE / PRESENCE WATCHER ----------
