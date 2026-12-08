@@ -56,6 +56,8 @@ import android.text.InputType
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
@@ -104,6 +106,41 @@ class MainActivity : FragmentActivity() {
     private var appLockGateShowing = false
     private var appLockNeedsGate = true
     private var privateVaultScreenProtection = false
+
+    /**
+     * Restricted pilot bridge: only the trusted bundled main frame may request
+     * the non-sensitive content-milestone action. No legacy JS-interface fallback.
+     */
+    private fun installRestrictedWebMessageBridge() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            android.util.Log.w("KlyroBridge", "WebMessageListener is unavailable; native ad milestone bridge stays disabled.")
+            return
+        }
+        WebViewCompat.addWebMessageListener(
+            webView,
+            "KlyroNative",
+            setOf("https://appassets.androidplatform.net")
+        ) { _, message, sourceOrigin, isMainFrame, _ ->
+            if (!isMainFrame ||
+                sourceOrigin.scheme != "https" ||
+                sourceOrigin.host != "appassets.androidplatform.net" ||
+                (sourceOrigin.port != -1 && sourceOrigin.port != 443)
+            ) return@addWebMessageListener
+
+            val raw = message.data ?: return@addWebMessageListener
+            if (raw.length > 4096) return@addWebMessageListener
+            try {
+                val payload = JSONObject(raw)
+                if (payload.optInt("version", -1) != 1) return@addWebMessageListener
+                when (payload.optString("action")) {
+                    "ads.contentMilestone" -> runOnUiThread { showNativeAdIfReady() }
+                    else -> android.util.Log.w("KlyroBridge", "Ignored unknown native bridge action.")
+                }
+            } catch (error: Exception) {
+                android.util.Log.w("KlyroBridge", "Ignored malformed native bridge message.", error)
+            }
+        }
+    }
 
     private fun ensureUploadNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -305,13 +342,6 @@ class MainActivity : FragmentActivity() {
                     Toast.makeText(this@MainActivity, "QR scanner is unavailable on this device.", Toast.LENGTH_LONG).show()
                 }
             }
-        }
-    }
-
-    private inner class AdsBridge {
-        @JavascriptInterface
-        fun onContentMilestone() {
-            runOnUiThread { showNativeAdIfReady() }
         }
     }
 
@@ -754,7 +784,6 @@ class MainActivity : FragmentActivity() {
         rootLayout.addView(webView, FrameLayout.LayoutParams(-1, -1))
         setContentView(rootLayout)
         handleIncomingVideoIntent(intent)
-        webView.addJavascriptInterface(AdsBridge(), "AndroidAds")
         webView.addJavascriptInterface(TranslateBridge(), "KlyroTranslate")
         webView.addJavascriptInterface(DownloadsBridge(), "KlyroDownloads")
         webView.addJavascriptInterface(UploadNotificationsBridge(), "AndroidUploadNotifications")
@@ -762,6 +791,7 @@ class MainActivity : FragmentActivity() {
         webView.addJavascriptInterface(AppPrivacyBridge(), "KlyroAppPrivacy")
         webView.addJavascriptInterface(AppLockBridge(), "KlyroAppLock")
         webView.addJavascriptInterface(KlyroQrBridge(), "KlyroQr")
+        installRestrictedWebMessageBridge()
         ensureUploadNotificationChannel()
         initializeAds()
 
@@ -1122,7 +1152,6 @@ class MainActivity : FragmentActivity() {
         activeNativeAd = null
         if (::webView.isInitialized) {
             webView.stopLoading()
-            webView.removeJavascriptInterface("AndroidAds")
             webView.removeJavascriptInterface("KlyroTranslate")
             webView.removeJavascriptInterface("KlyroDownloads")
             webView.removeJavascriptInterface("KlyroAppLock")
