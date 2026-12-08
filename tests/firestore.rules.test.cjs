@@ -695,6 +695,23 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(addDoc(collection(aliceDb, "messages"), { ...base, replyTo: "x".repeat(129) }));
   });
 
+  it("rejects invalid DM read and reaction updates", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "messages/update-validation"), {
+        from: "alice", to: "bob", type: "text", text: "hello",
+        created: Date.now(), read: false, reaction: null, replyTo: null
+      });
+    });
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    const message = (db) => doc(db, "messages/update-validation");
+    await assertFails(updateDoc(message(bobDb), { read: "yes" }));
+    await assertFails(updateDoc(message(aliceDb), { reaction: { emoji: "❤️" } }));
+    await assertFails(updateDoc(message(bobDb), { reaction: "reaction-too-long" }));
+    await assertSucceeds(updateDoc(message(bobDb), { read: true }));
+    await assertSucceeds(updateDoc(message(aliceDb), { reaction: "❤️" }));
+  });
+
   it("denies a message sent to the sender themself", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertFails(addDoc(collection(aliceDb, "messages"), {
