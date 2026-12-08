@@ -46,8 +46,7 @@ service cloud.firestore {
         || (signedIn()
           && 'visibility' in data
           && data.visibility == 'closeFriends'
-          && (exists(/databases/$(database)/documents/close_friends/$(data.ownerUid)/members/$(request.auth.uid))
-            || ('closeFriendsUids' in data && data.closeFriendsUids is list && request.auth.uid in data.closeFriendsUids))
+          && exists(/databases/$(database)/documents/close_friends/$(data.ownerUid)/members/$(request.auth.uid))
           && (!isPrivateOwner(data.ownerUid) || isFollowingOwner(data.ownerUid)));
     }
 
@@ -338,7 +337,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created', 'expiresAt',
           'archived', 'highlighted', 'title', 'caption',
-          'visibility', 'closeFriendsUids'
+          'visibility'
         ])
         && request.resource.data.url is string
         && request.resource.data.type in ['image', 'video']
@@ -354,9 +353,7 @@ service cloud.firestore {
             && request.resource.data.caption.size() <= 300))
         && (!('visibility' in request.resource.data)
           || request.resource.data.visibility in ['public', 'followers', 'closeFriends'])
-        && (!('closeFriendsUids' in request.resource.data)
-          || (request.resource.data.closeFriendsUids is list
-            && request.resource.data.closeFriendsUids.size() <= 200));
+        ;
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
