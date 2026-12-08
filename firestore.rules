@@ -446,9 +446,30 @@ service cloud.firestore {
             && !('duration' in request.resource.data))
         )
         && (
-          (request.resource.data.type in ['video_share', 'story_reply']
+          (request.resource.data.type == 'video_share'
             && 'share' in request.resource.data
-            && request.resource.data.share is map)
+            && request.resource.data.share is map
+            && request.resource.data.share.keys().hasOnly(['id', 'title', 'owner', 'url', 'thumb'])
+            && request.resource.data.share.keys().hasAll(['id', 'title', 'owner', 'url', 'thumb'])
+            && request.resource.data.share.id is string
+            && request.resource.data.share.id.size() <= 160
+            && request.resource.data.share.title is string
+            && request.resource.data.share.title.size() <= 300
+            && request.resource.data.share.owner is string
+            && request.resource.data.share.owner.size() <= 160
+            && request.resource.data.share.url is string
+            && request.resource.data.share.url.size() <= 2000
+            && request.resource.data.share.thumb is string
+            && request.resource.data.share.thumb.size() <= 2000)
+          || (request.resource.data.type == 'story_reply'
+            && 'share' in request.resource.data
+            && request.resource.data.share is map
+            && request.resource.data.share.keys().hasOnly(['url', 'type'])
+            && request.resource.data.share.keys().hasAll(['url', 'type'])
+            && request.resource.data.share.url is string
+            && request.resource.data.share.url.size() > 0
+            && request.resource.data.share.url.size() <= 2000
+            && request.resource.data.share.type in ['image', 'video'])
           || (!(request.resource.data.type in ['video_share', 'story_reply'])
             && !('share' in request.resource.data))
         )
