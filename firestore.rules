@@ -389,16 +389,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // The bundled client uses /messages, not this legacy /dms collection.
+    // Deny all access until a separately reviewed migration is implemented.
     match /dms/{docId} {
-      allow read: if isParticipant(resource.data);
-      allow create: if signedIn()
-        && request.resource.data.from == request.auth.uid
-        && request.resource.data.to is string;
-      allow update: if isParticipant(resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'read', 'reaction'
-        ]);
-      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+      allow read, write: if false;
     }
 
     // Deterministic DM request state. The recipient alone may resolve a pending request.
