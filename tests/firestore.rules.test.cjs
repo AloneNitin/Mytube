@@ -1391,3 +1391,35 @@ describe("Klyro deterministic DM request state", () => {
     await assertFails(deleteDoc(doc(bobDb, "dm_requests/alice_bob")));
   });
 });
+
+
+describe("Klyro retired legacy /dms collection", () => {
+  it("denies creating legacy DM documents", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(aliceDb, "dms/legacy_new"), {
+      from: "alice", to: "bob", text: "legacy path"
+    }));
+  });
+
+  it("denies participants reading legacy DM documents", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "dms/legacy_read"), {
+        from: "alice", to: "bob", text: "private legacy content"
+      });
+    });
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(getDoc(doc(aliceDb, "dms/legacy_read")));
+  });
+
+  it("denies participants updating or deleting legacy DM documents", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "dms/legacy_mutate"), {
+        from: "alice", to: "bob", text: "private legacy content", read: false
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bobDb, "dms/legacy_mutate"), {read: true}));
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(deleteDoc(doc(aliceDb, "dms/legacy_mutate")));
+  });
+});
