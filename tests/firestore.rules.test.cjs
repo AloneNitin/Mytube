@@ -10,7 +10,8 @@ const {
   updateDoc,
   getDoc,
   addDoc,
-  collection
+  collection,
+  deleteField
 } = require("firebase/firestore");
 
 let testEnv;
@@ -1073,7 +1074,7 @@ describe("Klyro app payload compatibility", () => {
     });
     const alice = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(updateDoc(doc(alice, "stories/legacy_owner_story"), {
-      closeFriendsUids: (await import("firebase/firestore")).deleteField()
+      closeFriendsUids: deleteField()
     }));
   });
 
