@@ -27,3 +27,4 @@ jobs:
           cache-dependency-path: gateway/package.json
       - run: npm install --ignore-scripts
       - run: npm run typecheck
+      - run: npm test
