@@ -849,12 +849,12 @@ class MainActivity : FragmentActivity() {
 
         webView.setDownloadListener(DownloadListener { url, _, _, _, _ ->
             val downloadUri = try { Uri.parse(url) } catch (_: Exception) { null }
-            val isSafeDownloadUri = downloadUri != null &&
-                downloadUri.scheme.equals("https", ignoreCase = true) &&
-                !downloadUri.host.isNullOrBlank() &&
-                downloadUri.encodedUserInfo == null &&
-                downloadUri.isHierarchical
-            if (!isSafeDownloadUri) {
+            if (downloadUri == null ||
+                !downloadUri.scheme.equals("https", ignoreCase = true) ||
+                downloadUri.host.isNullOrBlank() ||
+                downloadUri.encodedUserInfo != null ||
+                !downloadUri.isHierarchical
+            ) {
                 Toast.makeText(this, "Only secure HTTPS downloads are supported.", Toast.LENGTH_SHORT).show()
                 return@DownloadListener
             }
