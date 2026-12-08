@@ -361,9 +361,14 @@ service cloud.firestore {
       // create it while accepting that follower's deterministic pending request.
       allow create: if signedIn()
         && request.resource.data.follower is string
+        && request.resource.data.follower.size() > 0
+        && request.resource.data.follower.size() <= 128
         && request.resource.data.following is string
+        && request.resource.data.following.size() > 0
+        && request.resource.data.following.size() <= 128
         && request.resource.data.following != request.resource.data.follower
         && request.resource.data.created is number
+        && request.resource.data.created >= 0
         && request.resource.data.keys().hasAll(['follower', 'following', 'created'])
         && request.resource.data.keys().hasOnly(['follower', 'following', 'created'])
         && docId == request.resource.data.follower + '_' + request.resource.data.following
@@ -384,10 +389,16 @@ service cloud.firestore {
       // Deterministic IDs let rules verify the exact request during acceptance.
       allow create: if signedIn()
         && request.resource.data.from == request.auth.uid
+        && request.resource.data.from is string
+        && request.resource.data.from.size() > 0
+        && request.resource.data.from.size() <= 128
         && request.resource.data.to is string
+        && request.resource.data.to.size() > 0
+        && request.resource.data.to.size() <= 128
         && request.resource.data.to != request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.created is number
+        && request.resource.data.created >= 0
         && docId == request.resource.data.from + '_' + request.resource.data.to
         && request.resource.data.keys().hasOnly(['from', 'to', 'status', 'created']);
       allow update: if false;
