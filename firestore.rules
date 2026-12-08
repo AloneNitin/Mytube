@@ -420,8 +420,17 @@ service cloud.firestore {
             && request.resource.data.reaction.size() <= 16))
         && ('replyTo' in request.resource.data)
         && (request.resource.data.replyTo == null
-          || (request.resource.data.replyTo is string
-            && request.resource.data.replyTo.size() <= 128))
+          || (request.resource.data.replyTo is map
+            && request.resource.data.replyTo.keys().hasOnly(['id', 'text', 'from'])
+            && request.resource.data.replyTo.keys().hasAll(['id', 'text', 'from'])
+            && request.resource.data.replyTo.id is string
+            && request.resource.data.replyTo.id.size() > 0
+            && request.resource.data.replyTo.id.size() <= 128
+            && request.resource.data.replyTo.text is string
+            && request.resource.data.replyTo.text.size() <= 2000
+            && request.resource.data.replyTo.from is string
+            && request.resource.data.replyTo.from.size() > 0
+            && request.resource.data.replyTo.from.size() <= 128))
         && request.resource.data.keys().hasOnly([
           'from', 'to', 'type', 'text', 'created', 'read',
           'reaction', 'replyTo', 'share', 'image', 'url', 'duration'
