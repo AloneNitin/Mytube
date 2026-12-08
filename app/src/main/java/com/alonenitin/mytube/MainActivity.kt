@@ -87,6 +87,8 @@ class MainActivity : FragmentActivity() {
     private var pendingWebPermission: PermissionRequest? = null
     private lateinit var rootLayout: FrameLayout
     private var nativeAd: NativeAd? = null
+    private var activeNativeAd: NativeAd? = null
+    private var adLoading = false
     private var adSdkReady = false
     private var adShowing = false
     private var lastAdShownAt = 0L
@@ -522,6 +524,7 @@ class MainActivity : FragmentActivity() {
         val mediaController = MediaController(this)
         mediaController.setAnchorView(player)
         player.setMediaController(mediaController)
+        activeNativeAd = ad
         val close = TextView(this).apply {
             text = "✕"
             textSize = 22f
@@ -573,7 +576,8 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun loadNativeAd() {
-        if (!adSdkReady || isFinishing || isDestroyed) return
+        if (!adSdkReady || isFinishing || isDestroyed || adLoading || nativeAd != null) return
+        adLoading = true
         val request = NativeAdRequest.Builder(
             NATIVE_AD_UNIT_ID,
             listOf(NativeAd.NativeAdType.NATIVE)
@@ -581,12 +585,15 @@ class MainActivity : FragmentActivity() {
         NativeAdLoader.load(request, object : NativeAdLoaderCallback {
             override fun onNativeAdLoaded(ad: NativeAd) {
                 runOnUiThread {
+                    adLoading = false
+                    if (isFinishing || isDestroyed) { ad.destroy(); return@runOnUiThread }
                     nativeAd?.destroy()
                     nativeAd = ad
                     android.util.Log.d("MyTubeAds", "Native ad loaded")
                 }
             }
             override fun onAdFailedToLoad(error: LoadAdError) {
+                adLoading = false
                 android.util.Log.w("MyTubeAds", "Native ad load failed: ${error.message}")
             }
         })
@@ -629,7 +636,13 @@ class MainActivity : FragmentActivity() {
             setTextColor(Color.DKGRAY)
             gravity = Gravity.CENTER
             setPadding(16, 4, 4, 4)
-            setOnClickListener { rootLayout.removeView(card); adShowing = false; ad.destroy(); loadNativeAd() }
+            setOnClickListener {
+                rootLayout.removeView(card)
+                adShowing = false
+                activeNativeAd = null
+                ad.destroy()
+                if (nativeAd == null) loadNativeAd()
+            }
         }
         top.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(close)
@@ -689,6 +702,8 @@ class MainActivity : FragmentActivity() {
             Gravity.BOTTOM
         ).apply { setMargins(12, 0, 12, 18) })
         android.util.Log.d("MyTubeAds", "Native ad displayed")
+        // Preload the next ad while this one is visible; the next milestone can display it.
+        loadNativeAd()
     }
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -1051,6 +1066,8 @@ class MainActivity : FragmentActivity() {
         pendingWebPermission?.deny()
         nativeAd?.destroy()
         nativeAd = null
+        activeNativeAd?.destroy()
+        activeNativeAd = null
         webView.removeJavascriptInterface("AndroidAds")
         webView.removeJavascriptInterface("KlyroTranslate")
         webView.removeJavascriptInterface("KlyroDownloads")
