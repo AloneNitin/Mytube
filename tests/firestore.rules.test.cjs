@@ -1250,6 +1250,19 @@ describe("Klyro deterministic DM request state", () => {
     }));
   });
 
+
+  it("rejects recipients creating accepted or ignored requests without a sender request", async () => {
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(bobDb, "dm_requests/alice_bob"), {
+      from: "alice", to: "bob", status: "accepted", created: Date.now(),
+      resolvedBy: "bob", resolvedAt: Date.now()
+    }));
+    await assertFails(setDoc(doc(bobDb, "dm_requests/alice_bob"), {
+      from: "alice", to: "bob", status: "ignored", created: Date.now(),
+      resolvedBy: "bob", resolvedAt: Date.now()
+    }));
+  });
+
   it("rejects a sender creating a request on behalf of another user", async () => {
     const db = testEnv.authenticatedContext("mallory").firestore();
     await assertFails(setDoc(doc(db, "dm_requests/alice_bob"), {
