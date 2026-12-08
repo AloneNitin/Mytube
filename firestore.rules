@@ -576,7 +576,7 @@ service cloud.firestore {
         && request.resource.data.status in ['accepted', 'ignored']
         && request.resource.data.resolvedBy == request.auth.uid
         && request.resource.data.resolvedAt is number
-        && request.resource.data.resolvedAt >= 0
+        && request.resource.data.resolvedAt >= resource.data.created
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'resolvedBy', 'resolvedAt'
         ])
