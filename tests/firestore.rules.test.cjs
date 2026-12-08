@@ -801,6 +801,36 @@ describe("Klyro audience read enforcement", () => {
     }));
   });
 
+  it("restricts call status transitions to the correct participant", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "calls/status-roles"), {
+        from: "alice", to: "bob", type: "audio", status: "ringing",
+        offer: { type: "offer", sdp: "test-offer" }, created: Date.now()
+      });
+    });
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    const callerCall = doc(alice, "calls/status-roles");
+    const receiverCall = doc(bob, "calls/status-roles");
+    await assertFails(updateDoc(callerCall, { status: "rejected" }));
+    await assertFails(updateDoc(receiverCall, { status: "missed" }));
+    await assertSucceeds(updateDoc(receiverCall, { status: "rejected" }));
+  });
+
+  it("prevents changing an accepted call answer after acceptance", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "calls/answer-immutable"), {
+        from: "alice", to: "bob", type: "audio", status: "accepted",
+        offer: { type: "offer", sdp: "test-offer" },
+        answer: { type: "answer", sdp: "original-answer" }, created: Date.now()
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(bob, "calls/answer-immutable"), {
+      answer: { type: "answer", sdp: "replacement-answer" }
+    }));
+  });
+
   it("denies a recipient from attaching an answer when rejecting a call", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "calls/call1"), {
