@@ -5346,12 +5346,13 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     async function toggleVoiceNote(){
         if(voiceRecorder&&voiceRecorder.state==='recording'){voiceRecorder.stop();return;}
         if(voiceBusy)return;
+        if(!currentUser)return toast('Please sign in to send a voice message');
         if(!peer)return toast('Pehle chat open karo');
-        const targetUid=peer;
+        const targetUid=peer,senderUid=currentUser.uid;
         if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined')return toast('Voice recording is not supported on this device');
         try{
             voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});
-            if(peer!==targetUid){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;return;}
+            if(peer!==targetUid||!currentUser||currentUser.uid!==senderUid){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;return;}
             voiceTarget=targetUid;voiceCancelled=false;
             let mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
             voiceRecorder=new MediaRecorder(voiceStream,mime?{mimeType:mime}:undefined);
@@ -5365,7 +5366,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
                 const seconds=Math.max(1,Math.round((Date.now()-voiceStartedAt)/1000));
                 voiceRecorder=null;voiceChunks=[];
                 if(cancelled)return;
-                if(!target||peer!==target){toast('Voice recording cancelled because the chat changed.');return;}
+                if(!target||peer!==target||!currentUser||currentUser.uid!==senderUid){toast('Voice recording cancelled because the chat or account changed.');return;}
                 if(blob.size<1000){toast('Voice message too short');return;}
                 voiceBusy=true;toast('Sending voice message…');
                 try{
@@ -5386,7 +5387,8 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
     async function sendImage(inp){
         let f=inp.files&&inp.files[0];inp.value='';if(!f||!peer)return;
-        const targetUid=peer;
+        if(!currentUser)return toast('Please sign in to send a photo');
+        const targetUid=peer,senderUid=currentUser.uid;
         if(!f.type||!f.type.startsWith('image/'))return toast('Please choose an image file');
         if(f.size>12*1024*1024)return toast('Image is too large. Maximum size is 12 MB');
         toast('Uploading photo…');
@@ -5395,6 +5397,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
             let r=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,{method:'POST',body:fd});
             let d=await r.json();
             if(!r.ok||!d.secure_url)throw new Error(d.error?.message||'Upload failed');
+            if(!currentUser||currentUser.uid!==senderUid)throw new Error('Account changed during upload. Please retry.');
             await push(targetUid,{type:'image',text:d.secure_url});
             if(peer===targetUid)toast('Photo sent 📷');
         }catch(e){toast('Photo failed: '+e.message);}
