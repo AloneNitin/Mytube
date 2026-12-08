@@ -5356,7 +5356,8 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         $('callRipple1').style.display=$('callRipple2').style.display='block';$('callAvatarWrap').style.display='flex';
         clearTimeout(callUiHideTO);callUiHideTO=null;
         const callTop=document.querySelector('.call-top');if(callTop)callTop.style.display='flex';
-        $('callOverlay').classList.add('open');callUIHidden = false;autoHideCallUI();
+        $('callOverlay').classList.add('open');callUIHidden = false;
+        if(!inc)autoHideCallUI();
     }
     let callUIHidden = false;
     let callUiHideTO = null;
