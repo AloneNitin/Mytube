@@ -110,9 +110,9 @@ test('rejects negative, non-finite and reversed clip timing', () => {
 
 const splitCalculatorStart = html.indexOf('window.calculateKlyroClipSplit=(items,position)=>{');
 assert.notEqual(splitCalculatorStart, -1, 'Timeline split calculator must exist in the app');
-const splitCalculatorEnd = html.indexOf('};', splitCalculatorStart);
+const splitCalculatorEnd = html.indexOf('\n};', splitCalculatorStart);
 assert.notEqual(splitCalculatorEnd, -1, 'Timeline split calculator must have a complete function body');
-vm.runInNewContext(html.slice(splitCalculatorStart, splitCalculatorEnd + 2), { window });
+vm.runInNewContext(html.slice(splitCalculatorStart, splitCalculatorEnd + 3), { window });
 const calculateSplit = window.calculateKlyroClipSplit;
 const clip = (start, end, speed = 1) => ({ file: { name: 'clip.mp4' }, start, end, speed });
 
