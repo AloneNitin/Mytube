@@ -2425,3 +2425,31 @@ describe("Klyro close-friends membership validation", () => {
     }));
   });
 });
+
+
+describe("Klyro DM request timestamp validation", () => {
+  it("rejects negative creation timestamps and accepts zero", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(db, "dm_requests/alice_bob"), {
+      from: "alice", to: "bob", status: "pending", created: -1
+    }));
+    await assertSucceeds(setDoc(doc(db, "dm_requests/alice_bob"), {
+      from: "alice", to: "bob", status: "pending", created: 0
+    }));
+  });
+
+  it("rejects a negative resolution timestamp", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "dm_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 100
+      });
+    });
+    const db = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(db, "dm_requests/alice_bob"), {
+      status: "accepted", resolvedBy: "bob", resolvedAt: -1
+    }));
+    await assertSucceeds(updateDoc(doc(db, "dm_requests/alice_bob"), {
+      status: "accepted", resolvedBy: "bob", resolvedAt: 100
+    }));
+  });
+});
