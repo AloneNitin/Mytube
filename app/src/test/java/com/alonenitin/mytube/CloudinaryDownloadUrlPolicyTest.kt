@@ -8,7 +8,7 @@ class CloudinaryDownloadUrlPolicyTest {
     @Test fun acceptsCanonicalCloudinaryDeliveryUrls() {
         assertTrue(CloudinaryDownloadUrlPolicy.isAllowed("https://res.cloudinary.com/demo/image/upload/v123/photo.jpg"))
         assertTrue(CloudinaryDownloadUrlPolicy.isAllowed("https://res.cloudinary.com/demo/video/upload/folder/clip.mp4"))
-        assertTrue(CloudinaryDownloadUrlPolicy.isAllowed("https://res.cloudinary.com/demo/image/upload/photo.webp:443"))
+        assertTrue(CloudinaryDownloadUrlPolicy.isAllowed("https://res.cloudinary.com:443/demo/image/upload/photo.webp"))
     }
 
     @Test fun rejectsUntrustedOriginsAndSchemes() {
