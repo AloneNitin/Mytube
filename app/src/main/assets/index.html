@@ -1898,6 +1898,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
             📸 Select Image/Video <input type="file" id="sFile" accept="image/*,video/*" onchange="previewStoryMedia(this)" hidden aria-label="S File">
         </label>
         <div id="sPreviewBox" style="display:none;margin:0 0 10px;padding:10px;border-radius:12px;background:var(--surface,#f3f4f6)"><img id="sPreviewImg" alt="Story preview" style="display:none;width:100%;max-height:320px;object-fit:contain;border-radius:9px"><video id="sPreviewVid" controls playsinline style="display:none;width:100%;max-height:320px;border-radius:9px"></video><div id="sPreviewMeta" style="font-size:12px;color:var(--muted,#667085);margin-top:7px"></div></div>
+        <label for="storyAudience" style="display:block;font-weight:700;margin:0 0 6px">Story audience</label><select id="storyAudience" style="width:100%;padding:10px;margin:0 0 10px;border:1px solid #dbdbdb;border-radius:10px"><option value="public">Everyone (account privacy applies)</option><option value="followers">Followers only</option><option value="closeFriends">Close Friends only</option></select>
         <textarea id="sCaption" rows="2" maxlength="300" placeholder="Add a story caption…" style="width:100%;padding:11px;margin:0 0 10px;border:1px solid #dbdbdb;border-radius:12px;resize:vertical" aria-label="S Caption"></textarea>
         <button type="button" class="auth-btn" onclick="uploadStory()">Upload Story</button>
         <div id="storyUploadProgressWrap" style="display:none;margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#667085);margin-bottom:6px"><span id="storyUploadProgressLabel">Uploading Story…</span><b id="storyUploadProgressPct">0%</b></div><div style="height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden"><div id="storyUploadProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#06b6d4,#8b5cf6);transition:width .18s"></div></div></div>
@@ -3981,7 +3982,7 @@ window.sendStoryReply=async()=>{
     }catch(e){toast("Error: "+e.message);}
 };
 let closeFriendsDraft=[];
-window.openCloseFriends=()=>{if(!currentUser)return toast('Login first');const me=allUsers.find(u=>u.uid===currentUser.uid)||{};closeFriendsDraft=Array.isArray(me.closeFriendsUids)?[...me.closeFriendsUids]:[];const box=document.getElementById('closeFriendsList');const people=allUsers.filter(u=>u.uid&&u.uid!==currentUser.uid);box.innerHTML=people.length?people.map(u=>{const uid=String(u.uid).replace(/&/g,'&amp;').replace(/"/g,'&quot;');return '<label style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-radius:12px;margin-bottom:8px"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" alt="Profile picture of '+esc(u.name||u.username||'user')+'" style="width:42px;height:42px;border-radius:50%;object-fit:cover"><span style="flex:1;font-weight:600">'+esc(u.name||u.username||'User')+'</span><input type="checkbox" aria-label="Add '+esc(u.name||u.username||'user')+' to Close Friends" data-close-friend="'+uid+'" '+(closeFriendsDraft.includes(u.uid)?'checked':'')+' style="width:20px;height:20px;accent-color:#16a34a"></label>';}).join(''):'<p style="padding:20px;text-align:center;color:#777">No other users are available yet.</p>';document.getElementById('closeFriendsPanel').style.display='block';};
+window.openCloseFriends=async()=>{if(!currentUser)return toast('Login first');const me=allUsers.find(u=>u.uid===currentUser.uid)||{};closeFriendsDraft=Array.isArray(me.closeFriendsUids)?[...me.closeFriendsUids]:[];try{if(currentUserDocId){const ownSnap=await getDoc(doc(db,'users',currentUserDocId));if(ownSnap.exists()){const ownData=ownSnap.data()||{};closeFriendsDraft=Array.isArray(ownData.closeFriendsUids)?ownData.closeFriendsUids:[];me.closeFriendsUids=closeFriendsDraft;}}}catch(e){console.warn('Could not reload Close Friends list',e);}const box=document.getElementById('closeFriendsList');const people=allUsers.filter(u=>u.uid&&u.uid!==currentUser.uid);box.innerHTML=people.length?people.map(u=>{const uid=String(u.uid).replace(/&/g,'&amp;').replace(/"/g,'&quot;');return '<label style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-radius:12px;margin-bottom:8px"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" alt="Profile picture of '+esc(u.name||u.username||'user')+'" style="width:42px;height:42px;border-radius:50%;object-fit:cover"><span style="flex:1;font-weight:600">'+esc(u.name||u.username||'User')+'</span><input type="checkbox" aria-label="Add '+esc(u.name||u.username||'user')+' to Close Friends" data-close-friend="'+uid+'" '+(closeFriendsDraft.includes(u.uid)?'checked':'')+' style="width:20px;height:20px;accent-color:#16a34a"></label>';}).join(''):'<p style="padding:20px;text-align:center;color:#777">No other users are available yet.</p>';document.getElementById('closeFriendsPanel').style.display='block';};
 window.closeCloseFriends=()=>document.getElementById('closeFriendsPanel').style.display='none';
 window.saveCloseFriends=async()=>{if(!currentUser||!currentUserDocId)return toast('Account profile is still loading');const selected=[...document.querySelectorAll('#closeFriendsList input[data-close-friend]:checked')].map(x=>x.getAttribute('data-close-friend'));try{await updateDoc(doc(db,'users',currentUserDocId),{closeFriendsUids:selected});const me=allUsers.find(u=>u.uid===currentUser.uid);if(me)me.closeFriendsUids=selected;closeCloseFriends();toast('Close Friends list saved 💚');}catch(e){toast('Could not save list: '+e.message);}};
 window.openStoryUpload=()=>{
@@ -4005,15 +4006,27 @@ window.clearStoryMediaPreview=()=>{const img=document.getElementById('sPreviewIm
 window.closeStoryUpload=()=>{clearStoryMediaPreview();document.getElementById('storyUpload').classList.remove('open');};
 window.uploadStory=async()=>{
     if(!currentUser)return toast("Login karo!");
-    let f=document.getElementById('sFile').files[0];
+    const input=document.getElementById('sFile');
+    let f=input?.files?.[0];
     if(!f)return toast("File select karo!");
+    const mime=String(f.type||'').toLowerCase();
+    if(!mime.startsWith('image/')&&!mime.startsWith('video/'))return toast('Choose a valid image or video file.');
+    if(f.size<=0)return toast('The selected file is empty.');
+    if(f.size>100*1024*1024)return toast('Story file must be 100 MB or smaller.');
+    const audience=document.getElementById('storyAudience')?.value||'public';
+    let closeFriendsUids=[];
+    if(audience==='closeFriends'){
+        if(!currentUserDocId)return toast('Your account is still loading. Try again.');
+        try{const ownSnap=await getDoc(doc(db,'users',currentUserDocId));closeFriendsUids=ownSnap.exists()&&Array.isArray(ownSnap.data().closeFriendsUids)?ownSnap.data().closeFriendsUids:[];}catch(e){return toast('Could not load your Close Friends list. Try again.');}
+        if(!closeFriendsUids.length)return toast('Add people to Close Friends before sharing to this audience.');
+    }
     let btn=document.querySelector('#storyUpload .auth-btn');
     btn.innerText='Uploading...';btn.disabled=true;
     try{
         setUploadProgress('story','Uploading Story…',0);
         let d=await uploadToCloudinary(f,'auto',pct=>setUploadProgress('story','Uploading Story…',pct));
         let type=f.type.startsWith('video')?'video':'image';
-        await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,caption:(document.getElementById('sCaption')?.value||'').trim().slice(0,300),owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created:Date.now(),expiresAt:Date.now()+24*60*60*1000,visibility:(document.getElementById('storyVisibility')?.value==='closeFriends'?'closeFriends':(isPrivateAccount===true?'followers':'public')),closeFriendsUids:(document.getElementById('storyVisibility')?.value==='closeFriends'?(allUsers.find(u=>u.uid===currentUser.uid)?.closeFriendsUids||[]):[])});
+        const created=Date.now();const visibility=audience==='closeFriends'?'closeFriends':(audience==='followers'||isPrivateAccount===true?'followers':'public');await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,caption:(document.getElementById('sCaption')?.value||'').trim().slice(0,300),owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created,expiresAt:created+24*60*60*1000,visibility,closeFriendsUids});
         window.finishKlyroUploadNotification?.(true,'Your Story is live');
         toast("Story upload ho gayi! 📸");
         closeStoryUpload();
