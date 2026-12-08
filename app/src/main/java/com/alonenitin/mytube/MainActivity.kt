@@ -715,8 +715,11 @@ class MainActivity : FragmentActivity() {
             data?.data != null -> arrayOf(data.data!!)
             else -> null
         }
-        fileCallback?.onReceiveValue(uris)
+        // Clear the reference before invoking Chromium's callback so it can
+        // never be delivered twice if callback handling triggers re-entrant work.
+        val callback = fileCallback
         fileCallback = null
+        callback?.onReceiveValue(uris)
     }
 
     private val localVideoPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
