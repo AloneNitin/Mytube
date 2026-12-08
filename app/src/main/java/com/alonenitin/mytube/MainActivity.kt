@@ -1035,9 +1035,14 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onPause() {
-        // Keep screenshot protection while the private vault session is active,
-        // including the Android app-switcher snapshot. The vault stays locked on background.
-        if (!privateVaultScreenProtection) window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        // Keep sensitive screens out of screenshots and the Android app-switcher snapshot.
+        // The app lock is gated again on resume, so protect its background snapshot too.
+        val protectBackgroundSnapshot = privateVaultScreenProtection || appLockEnabled()
+        if (protectBackgroundSnapshot) {
+            window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
         if (appLockEnabled()) appLockNeedsGate = true
         // Stop visible media promptly when the user leaves Klyro; do not keep
         // WebView animations/video decoding running behind other apps.
