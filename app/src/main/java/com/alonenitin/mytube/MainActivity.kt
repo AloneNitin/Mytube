@@ -803,6 +803,22 @@ class MainActivity : FragmentActivity() {
                 handler.cancel()
             }
 
+            override fun onRenderProcessGone(
+                view: WebView,
+                detail: android.webkit.RenderProcessGoneDetail
+            ): Boolean {
+                // A crashed Chromium renderer cannot safely be reused. Close this activity
+                // cleanly so Android does not terminate the entire app process.
+                Toast.makeText(
+                    this@MainActivity,
+                    if (detail.didCrash()) "Klyro's page stopped unexpectedly. Reopen the app to continue."
+                    else "Klyro restarted to recover device memory. Reopen the app to continue.",
+                    Toast.LENGTH_LONG
+                ).show()
+                finish()
+                return true
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 val isTrustedAppAsset = uri.scheme == "https" &&
