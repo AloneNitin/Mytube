@@ -437,6 +437,17 @@ describe("Klyro Firestore baseline security rules", () => {
     await assertFails(getDoc(doc(malloryDb, "messages/testMessage")));
   });
 
+  it("allows legacy recipient read receipts without a timestamp", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "messages/legacyRead"), {
+        from: "alice", to: "bob", type: "text", text: "Legacy",
+        created: 100, read: false, reaction: null, replyTo: null
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(updateDoc(doc(bobDb, "messages/legacyRead"), { read: true }));
+  });
+
   it("denies the sender from forging a recipient read receipt", async () => {
     await testEnv.withSecurityRulesDisabled(async context => {
       await setDoc(doc(context.firestore(), "messages/testMessage"), {
