@@ -7413,5 +7413,129 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 @media(prefers-reduced-motion:reduce){.full-page .saved-card{transition:none!important}}
 </style>
 
+
+<style id="klyro-profile-settings-finish">
+/* Profile, edit-profile and account-settings finishing pass. */
+#profilePage{
+ background:var(--klyro-bg,#0b0e17)!important;color:var(--klyro-text,#f4f5fb)!important;
+ padding-bottom:calc(76px + env(safe-area-inset-bottom))!important
+}
+#profilePage .profile-header{
+ position:sticky;top:0;z-index:12;min-height:58px;padding:8px 13px!important;
+ border-bottom:1px solid var(--klyro-line,rgba(255,255,255,.1))!important;
+ background:rgba(12,16,28,.94)!important;color:var(--klyro-text,#f4f5fb)!important;
+ backdrop-filter:blur(18px)
+}
+#profilePage .profile-header>button{
+ display:grid;place-items:center;min-width:38px;min-height:38px;padding:7px;
+ border:1px solid var(--klyro-line,rgba(255,255,255,.1))!important;border-radius:12px!important;
+ background:var(--klyro-surface-2,rgba(255,255,255,.07))!important;color:var(--klyro-text,#f4f5fb)!important
+}
+#profilePage .profile-header>button .ic{width:19px;height:19px}
+#profilePage .profile-info-insta{max-width:900px;margin:0 auto;padding:18px 16px 0!important}
+#profilePage .profile-top-row{align-items:center;gap:clamp(14px,5vw,32px);padding:4px 0 14px}
+#profilePage .profile-pic-wrap{flex:0 0 auto}
+#profilePage .profile-pic-wrap img{width:clamp(76px,19vw,104px);height:clamp(76px,19vw,104px);border:2px solid rgba(169,154,255,.75);padding:3px;background:var(--klyro-surface)!important}
+#profilePage .profile-stats-inline{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#profilePage .profile-stats-inline>div,
+#profilePage .profile-stats-inline>button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ min-width:0;min-height:54px;padding:5px 3px;border:1px solid transparent;border-radius:12px;
+ background:transparent;color:var(--klyro-text,#f4f5fb)
+}
+#profilePage .profile-stats-inline>button:active{background:var(--klyro-surface-2)}
+#profilePage .profile-stats-inline b{font-size:17px;font-weight:900;line-height:1.1}
+#profilePage .profile-stats-inline small{font-size:10px;color:var(--klyro-muted,#a5adbd)}
+#profilePage .profile-name-bio{padding:0 1px 12px;color:var(--klyro-text,#f4f5fb)}
+#profilePage .profile-name-bio h2{font-size:15px!important;font-weight:850;color:var(--klyro-text,#f4f5fb)}
+#profilePage .profile-name-bio p{color:var(--klyro-muted,#c0c5d0)!important;overflow-wrap:anywhere}
+#profilePage .profile-buttons-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 0 15px}
+#profilePage .profile-action-btn{
+ min-height:42px;padding:9px 12px!important;border:1px solid var(--klyro-line)!important;
+ border-radius:12px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;
+ font-size:12px!important;font-weight:800!important
+}
+#profilePage .profile-action-btn:focus-visible{outline:3px solid #a99aff;outline-offset:3px}
+#profilePage .profile-tabs{
+ position:sticky;top:57px;z-index:9;max-width:900px;margin:0 auto;
+ border-top:1px solid var(--klyro-line)!important;border-bottom:1px solid var(--klyro-line)!important;
+ background:rgba(12,16,28,.96)!important;backdrop-filter:blur(16px)
+}
+#profilePage .pt-tab{min-height:46px;color:var(--klyro-muted)!important;font-weight:800}
+#profilePage .pt-tab.active{color:#c4baff!important;border-bottom:2px solid #9b8cff!important}
+#profilePage #pVideosGrid{max-width:900px;margin:0 auto;padding:3px;gap:3px}
+#profilePage #pVideosGrid>*{min-width:0;overflow:hidden}
+#settingsSheet{
+ background:var(--klyro-surface,#151b2a)!important;color:var(--klyro-text,#f4f5fb)!important;
+ border:1px solid var(--klyro-line)!important;border-radius:22px 22px 0 0!important;
+ box-shadow:0 -18px 60px rgba(0,0,0,.35)
+}
+#settingsSheet .sheet-header{
+ position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
+ min-height:58px;padding:12px 18px!important;border-bottom:1px solid var(--klyro-line)!important;
+ background:rgba(18,23,36,.97)!important;color:var(--klyro-text)!important;
+ font-size:16px;font-weight:900;backdrop-filter:blur(16px)
+}
+#settingsSheet .sheet-close{
+ display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--klyro-line);
+ border-radius:11px;background:var(--klyro-surface-2);color:var(--klyro-text);font-size:18px
+}
+#settingsSheet .sheet-content{padding:10px 14px calc(24px + env(safe-area-inset-bottom))!important}
+#settingsSheet .settings-section-title{
+ padding:18px 5px 8px!important;color:var(--klyro-muted,#a5adbd)!important;
+ font-size:10px!important;font-weight:900!important;letter-spacing:1.05px;text-transform:uppercase
+}
+#settingsSheet .settings-row{
+ display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 12px!important;
+ margin:4px 0;border:1px solid var(--klyro-line)!important;border-radius:13px;
+ background:var(--klyro-surface-2,rgba(255,255,255,.045))!important;color:var(--klyro-text)!important
+}
+#settingsSheet .settings-row .ico{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:10px;background:rgba(154,140,255,.12);font-size:15px}
+#settingsSheet .settings-row .settings-label{flex:1;min-width:0;color:var(--klyro-text)!important;font-size:12px;font-weight:750}
+#settingsSheet .settings-row .settings-chevron{color:var(--klyro-muted)!important;font-size:20px}
+#settingsSheet .settings-row:active{background:rgba(154,140,255,.1)!important}
+#settingsSheet .settings-row:focus-visible{outline:3px solid #a99aff!important;outline-offset:2px}
+#editProfileSheet{
+ max-height:min(92dvh,900px);overflow:hidden;border-radius:22px 22px 0 0!important;
+ background:var(--klyro-surface,#151b2a)!important;color:var(--klyro-text,#f4f5fb)!important;
+ border:1px solid var(--klyro-line)!important
+}
+#editProfileSheet>div:first-child{
+ position:sticky;top:0;z-index:6;min-height:56px;padding:10px 16px!important;
+ border-bottom:1px solid var(--klyro-line)!important;background:rgba(18,23,36,.97)!important;
+ color:var(--klyro-text)!important;backdrop-filter:blur(16px)
+}
+#editProfileSheet .sheet-content{
+ max-height:calc(92dvh - 57px);overflow-y:auto;overscroll-behavior:contain;
+ padding:18px 16px calc(28px + env(safe-area-inset-bottom))!important
+}
+#editProfileSheet .sheet-content label{display:block;margin:12px 0 5px;color:var(--klyro-muted)!important;font-size:11px;font-weight:800}
+#editProfileSheet .sheet-content input:not([type=file]),#editProfileSheet .sheet-content textarea,#editProfileSheet .sheet-content select{
+ min-height:44px;padding:11px 12px!important;border:1px solid var(--klyro-line)!important;
+ border-radius:12px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;
+ font:inherit;font-size:13px!important
+}
+#editProfileSheet .sheet-content textarea{min-height:94px;resize:vertical}
+#editProfileSheet .sheet-content :where(input,textarea,select,button):focus-visible{outline:3px solid #a99aff!important;outline-offset:2px}
+#editProfileSheet .sheet-content details{border-color:var(--klyro-line)!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important}
+#editProfileSheet .sheet-content details summary{padding:3px;color:var(--klyro-text)}
+#editProfileSheet .sheet-content .auth-btn{width:100%;min-height:48px;margin-top:16px;border-radius:13px;font-weight:850}
+@media(max-width:380px){
+ #profilePage .profile-info-insta{padding-inline:11px!important}
+ #profilePage .profile-top-row{gap:10px}
+ #profilePage .profile-stats-inline b{font-size:15px}
+ #profilePage .profile-stats-inline small{font-size:9px}
+ #settingsSheet .sheet-content{padding-inline:10px!important}
+ #settingsSheet .settings-row{gap:9px;padding-inline:9px!important}
+}
+@media(min-width:900px){
+ #settingsSheet{width:min(520px,calc(100vw - 32px));margin-inline:auto;border-radius:22px!important}
+ #profilePage .profile-info-insta{padding-top:24px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #profilePage *,#settingsSheet *,#editProfileSheet *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+</style>
+
 </body>
 </html>
