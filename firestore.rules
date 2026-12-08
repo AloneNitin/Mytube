@@ -334,9 +334,10 @@ service cloud.firestore {
         && request.resource.data.owner is string
         && request.resource.data.ownerPic is string
         && request.resource.data.created is number
-        && request.resource.data.expiresAt is number
-        && request.resource.data.expiresAt > request.resource.data.created
-        && request.resource.data.expiresAt <= request.resource.data.created + 86400000
+        && (!('expiresAt' in request.resource.data)
+          || (request.resource.data.expiresAt is number
+            && request.resource.data.expiresAt > request.resource.data.created
+            && request.resource.data.expiresAt <= request.resource.data.created + 86400000))
         && (!('caption' in request.resource.data)
           || (request.resource.data.caption is string
             && request.resource.data.caption.size() <= 300))
