@@ -74,6 +74,20 @@ jobs:
           const navButtons = [...navMatch[1].matchAll(/<button\b[\s\S]*?<\/button>/g)];
           if (navButtons.length !== 5) throw new Error('Main navigation must contain five complete button controls; found ' + navButtons.length);
           if (/<button\b[\s\S]*?<\/div>/.test(navMatch[1])) throw new Error('Main navigation contains a button closed with a div tag');
+          const imageTags = [...html.matchAll(/<img\b[^>]*>/gi)].map(match => match[0]);
+          const missingImageAlt = imageTags.filter(tag => !/\balt\s*=/.test(tag));
+          if (missingImageAlt.length) throw new Error('Images missing alt text: ' + missingImageAlt.length);
+          const controlTags = [...html.matchAll(/<(?:input|textarea|select)\b[^>]*>/gi)].map(match => match[0]);
+          const missingControlNames = controlTags.filter(tag => {
+            if (/\baria-label\s*=|\baria-labelledby\s*=/.test(tag)) return false;
+            const id = (tag.match(/\bid=["']([^"']+)["']/i) || [])[1];
+            return !id || !new RegExp('<label[^>]*for=["\\']' + id.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\          if (/<button\b[\s\S]*?<\/div>/.test(navMatch[1])) throw new Error('Main navigation contains a button closed with a div tag');') + '["\\']', 'i').test(html);
+          });
+          if (missingControlNames.length) throw new Error('Form controls missing accessible names: ' + missingControlNames.length);
+          const buttonTags = [...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)];
+          const unnamedIconButtons = buttonTags.filter(match => !match[2].replace(/<[^>]*>/g, '').replace(/&nbsp;|&#\d+;|&#x[\da-f]+;/gi, '').trim() && !/\baria-label\s*=|\btitle\s*=/.test(match[1]));
+          if (unnamedIconButtons.length) throw new Error('Icon-only buttons missing accessible names: ' + unnamedIconButtons.length);
+          console.log('Accessibility audit passed: ' + imageTags.length + ' images, ' + controlTags.length + ' form controls and ' + buttonTags.length + ' buttons checked.');
           if (!html.includes('@media(min-width:900px)') || !html.includes('@media(max-width:420px)')) throw new Error('Desktop and compact-phone layout breakpoints are required');
           if (!html.includes('prefers-reduced-motion')) throw new Error('Reduced-motion accessibility styling is missing');
           const viewportMeta = html.match(/<meta\b[^>]*name=["']viewport["'][^>]*>/i);
