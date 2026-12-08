@@ -261,6 +261,23 @@ describe("Klyro Firestore baseline security rules", () => {
     }));
   });
 
+  it("rejects negative timestamps and mismatched Story view identities", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "stories/story_view_validation"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "public"
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(bobDb, "stories/story_view_validation/views/bob"), {
+      viewerUid: "bob", created: -1
+    }));
+    await assertFails(setDoc(doc(bobDb, "stories/story_view_validation/views/bob"), {
+      viewerUid: "alice", created: 100
+    }));
+  });
+
   it("prevents another user from forging a Story view receipt", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore();
