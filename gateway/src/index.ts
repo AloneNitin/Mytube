@@ -1,4 +1,5 @@
 import { importX509, jwtVerify, decodeProtectedHeader } from "jose";
+import { cloudinarySignature, validateMediaInput } from "./cloudinary";
 
 interface Env {
   FIREBASE_PROJECT_ID: string;
@@ -71,18 +72,6 @@ async function authenticate(request: Request, env: Env): Promise<AuthUser> {
   return { uid: payload.sub };
 }
 
-function base64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-async function cloudinarySignature(params: Record<string, string>, secret: string): Promise<string> {
-  const canonical = Object.keys(params).sort().map((key) => `${key}=${params[key]}`).join("&") + secret;
-  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(canonical));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 function validateEnv(env: Env) {
   for (const key of ["FIREBASE_PROJECT_ID", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET", "ALLOWED_ORIGINS"] as const) {
     if (!env[key]) throw new Error(`Missing server configuration: ${key}`);
@@ -111,17 +100,9 @@ export default {
         const contentLength = Number(request.headers.get("content-length") || 0);
         if (contentLength > 4096) return json({ error: "Request too large" }, 413, corsHeaders(origin));
         const body = await request.json() as { resource?: string; mimeType?: string; size?: number };
-        const resource = body.resource;
-        const mimeType = String(body.mimeType || "").toLowerCase();
-        const size = Number(body.size);
-        if (!["image", "video"].includes(resource || "")) return json({ error: "Unsupported media type" }, 400, corsHeaders(origin));
-        if (!Number.isSafeInteger(size) || size <= 0 || size > (resource === "video" ? 100 * 1024 * 1024 : 15 * 1024 * 1024)) {
-          return json({ error: "Media size exceeds allowed limit" }, 400, corsHeaders(origin));
-        }
-        const validMime = resource === "image"
-          ? /^image\/(jpeg|png|webp|gif|avif)$/.test(mimeType)
-          : /^video\/(mp4|webm|quicktime)$/.test(mimeType);
-        if (!validMime) return json({ error: "Unsupported MIME type" }, 400, corsHeaders(origin));
+        const input = validateMediaInput(body.resource, body.mimeType, body.size);
+        if (!input) return json({ error: "Unsupported media type or size" }, 400, corsHeaders(origin));
+        const { resource } = input;
 
         const timestamp = Math.floor(Date.now() / 1000).toString();
         const folder = `klyro-private/${user.uid}`;
