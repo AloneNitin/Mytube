@@ -1944,3 +1944,68 @@ describe("Klyro private-profile follow edge authorization", () => {
     }));
   });
 });
+
+
+describe("Klyro immutable poll vote records", () => {
+  async function seedPoll() {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "videos/poll-post"), {
+        ownerUid: "creator", visibility: "public",
+        poll: { options: ["Tea", "Coffee"], votes: [] }
+      });
+    });
+  }
+
+  it("allows one authenticated user to create a vote for a valid option", async () => {
+    await seedPoll();
+    const db = testEnv.authenticatedContext("voter").firestore();
+    await assertSucceeds(setDoc(doc(db, "videos/poll-post/poll_votes/voter"), {
+      uid: "voter", optionIndex: 1, created: 123
+    }));
+  });
+
+  it("rejects duplicate votes because vote documents cannot be overwritten", async () => {
+    await seedPoll();
+    const db = testEnv.authenticatedContext("voter").firestore();
+    const vote = doc(db, "videos/poll-post/poll_votes/voter");
+    await assertSucceeds(setDoc(vote, { uid: "voter", optionIndex: 0, created: 123 }));
+    await assertFails(setDoc(vote, { uid: "voter", optionIndex: 1, created: 124 }));
+  });
+
+  it("rejects out-of-range options and votes written for another UID", async () => {
+    await seedPoll();
+    const db = testEnv.authenticatedContext("voter").firestore();
+    await assertFails(setDoc(doc(db, "videos/poll-post/poll_votes/voter"), {
+      uid: "voter", optionIndex: 2, created: 123
+    }));
+    await assertFails(setDoc(doc(db, "videos/poll-post/poll_votes/other"), {
+      uid: "voter", optionIndex: 0, created: 123
+    }));
+  });
+
+  it("denies votes on follower-only posts to non-followers", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "videos/private-poll"), {
+        ownerUid: "creator", visibility: "followers",
+        poll: { options: ["A", "B"], votes: [] }
+      });
+    });
+    const db = testEnv.authenticatedContext("outsider").firestore();
+    await assertFails(setDoc(doc(db, "videos/private-poll/poll_votes/outsider"), {
+      uid: "outsider", optionIndex: 0, created: 123
+    }));
+  });
+
+  it("denies vote updates and deletes", async () => {
+    await seedPoll();
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "videos/poll-post/poll_votes/voter"), {
+        uid: "voter", optionIndex: 0, created: 123
+      });
+    });
+    const db = testEnv.authenticatedContext("voter").firestore();
+    const vote = doc(db, "videos/poll-post/poll_votes/voter");
+    await assertFails(updateDoc(vote, { optionIndex: 1 }));
+    await assertFails(deleteDoc(vote));
+  });
+});
