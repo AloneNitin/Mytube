@@ -1,0 +1,30 @@
+name: Klyro Gateway Validation
+
+on:
+  pull_request:
+    paths:
+      - "gateway/**"
+      - ".github/workflows/klyro-gateway.yml"
+  push:
+    branches:
+      - "security/comments-parent-visibility"
+    paths:
+      - "gateway/**"
+      - ".github/workflows/klyro-gateway.yml"
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gateway/package.json
+      - run: npm install --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test

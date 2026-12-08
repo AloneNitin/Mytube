@@ -74,7 +74,7 @@ service cloud.firestore {
         (resource.data.uid == request.auth.uid
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt', 'isPrivate',
+            'name', 'pic', 'bio', 'username', 'isPrivate',
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin',
           'publicEmail', 'publicPhone', 'closeFriendsUids'
           ])
@@ -170,7 +170,6 @@ service cloud.firestore {
           'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified',
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x',
           'linkedin', 'publicEmail', 'publicPhone', 'updatedAt',
-          'lastActive', 'typingTo', 'typingAt'
         ])
         && request.resource.data.name is string
         && request.resource.data.username is string
@@ -183,13 +182,11 @@ service cloud.firestore {
           'name', 'username', 'pic', 'bio', 'isPrivate', 'website',
           'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin',
           'publicEmail', 'publicPhone', 'updatedAt',
-          'lastActive', 'typingTo', 'typingAt'
         ])
         && request.resource.data.keys().hasOnly([
           'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified',
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x',
           'linkedin', 'publicEmail', 'publicPhone', 'updatedAt',
-          'lastActive', 'typingTo', 'typingAt'
         ]);
       allow delete: if signedIn() && request.auth.uid == uid;
     }
@@ -216,9 +213,18 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
     }
 
+    // Comments inherit the visibility of their parent video/post.
+    // A missing parent is denied; client-side filtering is not an authorization boundary.
+    function canReadCommentParent(videoId) {
+      return videoId is string
+        && exists(/databases/$(database)/documents/videos/$(videoId))
+        && canReadAudience(get(/databases/$(database)/documents/videos/$(videoId)).data);
+    }
+
     match /comments/{docId} {
-      allow read: if true;
+      allow read: if canReadCommentParent(resource.data.videoId);
       allow create: if signedIn()
+        && canReadCommentParent(request.resource.data.videoId)
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.keys().hasOnly([
           'videoId', 'authorUid', 'name', 'text', 'created', 'parentId'
@@ -317,8 +323,43 @@ service cloud.firestore {
         (resource.data.to == request.auth.uid || isAdmin());
     }
 
+    // Stories use owner-scoped Close Friends membership documents, never UID arrays
+    // embedded in publicly readable Story documents.
+    function canReadStoryAudience(data) {
+      return (signedIn() && data.ownerUid == request.auth.uid)
+        || ('visibility' in data
+          && data.visibility == 'public'
+          && (!isPrivateOwner(data.ownerUid) || isFollowingOwner(data.ownerUid)))
+        || (signedIn()
+          && 'visibility' in data
+          && data.visibility == 'followers'
+          && isFollowingOwner(data.ownerUid))
+        || (signedIn()
+          && 'visibility' in data
+          && data.visibility == 'closeFriends'
+          && !('closeFriendsUids' in data)
+          && exists(/databases/$(database)/documents/close_friends/$(data.ownerUid)/members/$(request.auth.uid))
+          && (!isPrivateOwner(data.ownerUid) || isFollowingOwner(data.ownerUid)));
+    }
+
+
+    // Close Friends membership is private relationship data. A member can read
+    // only their own membership edge; only the owner can add/remove members.
+    match /close_friends/{ownerUid}/members/{memberUid} {
+      allow read: if signedIn()
+        && (request.auth.uid == ownerUid || request.auth.uid == memberUid);
+      allow create: if signedIn()
+        && request.auth.uid == ownerUid
+        && memberUid != ownerUid
+        && request.resource.data.keys().hasOnly(['uid', 'created'])
+        && request.resource.data.uid == memberUid
+        && request.resource.data.created is number;
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == ownerUid;
+    }
+
     match /stories/{docId} {
-      allow read: if canReadAudience(resource.data);
+      allow read: if canReadStoryAudience(resource.data);
       allow create: if signedIn()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.keys().hasAll([
@@ -327,7 +368,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'url', 'type', 'owner', 'ownerUid', 'ownerPic', 'created',
           'archived', 'highlighted', 'title', 'caption',
-          'visibility', 'closeFriendsUids'
+          'visibility'
         ])
         && request.resource.data.url is string
         && request.resource.data.type in ['image', 'video']
@@ -339,16 +380,17 @@ service cloud.firestore {
             && request.resource.data.caption.size() <= 300))
         && (!('visibility' in request.resource.data)
           || request.resource.data.visibility in ['public', 'followers', 'closeFriends'])
-        && (!('closeFriendsUids' in request.resource.data)
-          || (request.resource.data.closeFriendsUids is list
-            && request.resource.data.closeFriendsUids.size() <= 200));
+        && !('closeFriendsUids' in request.resource.data);
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'url', 'type', 'owner', 'ownerPic', 'archived', 'highlighted',
           'title', 'caption', 'visibility', 'closeFriendsUids'
-        ]);
+        ])
+        // Legacy Story UID arrays may only be removed, never created or changed.
+        // A legacy UID array may be deleted, but never added or modified.
+        && !('closeFriendsUids' in request.resource.data);
       allow delete: if signedIn() &&
         (resource.data.ownerUid == request.auth.uid || isAdmin());
 
@@ -358,13 +400,13 @@ service cloud.firestore {
           return get(/databases/$(database)/documents/stories/$(docId)).data;
         }
         allow read: if signedIn()
-          && canReadAudience(parentStory())
+          && canReadStoryAudience(parentStory())
           && (request.auth.uid == viewerUid
             || parentStory().ownerUid == request.auth.uid);
         allow create: if signedIn()
           && request.auth.uid == viewerUid
           && viewerUid != parentStory().ownerUid
-          && canReadAudience(parentStory())
+          && canReadStoryAudience(parentStory())
           && request.resource.data.keys().hasOnly(['viewerUid', 'created'])
           && request.resource.data.viewerUid == request.auth.uid
           && request.resource.data.created is number;

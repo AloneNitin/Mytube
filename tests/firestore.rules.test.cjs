@@ -10,7 +10,8 @@ const {
   updateDoc,
   getDoc,
   addDoc,
-  collection
+  collection,
+  deleteField
 } = require("firebase/firestore");
 
 let testEnv;
@@ -156,7 +157,7 @@ describe("Klyro Firestore baseline security rules", () => {
         url: "https://cdn.example/story.jpg", type: "image",
         owner: "Alice", ownerUid: "alice", ownerPic: "https://cdn.example/a.jpg",
         created: Date.now(), caption: "Hello", visibility: "closeFriends",
-        closeFriendsUids: ["bob"], archived: false, highlighted: false
+        archived: false, highlighted: false
       })
     );
   });
@@ -250,7 +251,7 @@ describe("Klyro Firestore baseline security rules", () => {
     await assertSucceeds(addDoc(collection(aliceDb, "stories"), {
       url: "https://cdn.example/story.jpg", type: "image",
       owner: "Alice", ownerUid: "alice", ownerPic: "",
-      created: Date.now(), visibility: "followers", closeFriendsUids: []
+      created: Date.now(), visibility: "followers"
     }));
   });
 
@@ -385,8 +386,11 @@ describe("Klyro audience read enforcement", () => {
 
   it("allows only listed Close Friends to read a Close Friends story", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "close_friends/alice/members/bob"), {
+        uid: "bob", created: Date.now()
+      });
       await setDoc(doc(context.firestore(), "stories/cfStory"), {
-        ownerUid: "alice", visibility: "closeFriends", closeFriendsUids: ["bob"],
+        ownerUid: "alice", visibility: "closeFriends",
         owner: "Alice", ownerPic: "", url: "https://example.invalid/cf.jpg",
         type: "image", created: Date.now()
       });
@@ -456,14 +460,14 @@ describe("Klyro audience read enforcement", () => {
     await assertSucceeds(getDoc(doc(adminDb, "users/aliceDoc")));
   });
 
-  it("allows owners to update safe presence in their public profile", async () => {
+  it("denies owners from writing presence into their public profile", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "public_profiles/alice"), {
         uid: "alice", name: "Alice", username: "alice", isPrivate: false
       });
     });
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
-    await assertSucceeds(updateDoc(doc(aliceDb, "public_profiles/alice"), {
+    await assertFails(updateDoc(doc(aliceDb, "public_profiles/alice"), {
       lastActive: Date.now(), typingTo: "bob", typingAt: Date.now()
     }));
   });
@@ -478,7 +482,7 @@ describe("Klyro audience read enforcement", () => {
     await assertFails(updateDoc(doc(mallory, "public_profiles/alice"), {lastActive: Date.now()}));
   });
 
-  it("allows the app's story creation payload with Close Friends audience fields", async () => {
+  it("allows the app's new Story creation payload without embedded Close Friends UIDs", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(
       addDoc(collection(aliceDb, "stories"), {
@@ -489,8 +493,7 @@ describe("Klyro audience read enforcement", () => {
         ownerPic: "https://example.invalid/alice.jpg",
         created: Date.now(),
         caption: "A story for close friends",
-        visibility: "closeFriends",
-        closeFriendsUids: ["bob"]
+        visibility: "closeFriends"
       })
     );
   });
@@ -830,7 +833,12 @@ describe("Klyro app payload compatibility", () => {
     }));
   });
 
-  it("allows a creator to publish a reply comment", async () => {
+  it("allows a creator to publish a reply comment on an existing readable post", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "videos/post1"), {
+        ownerUid: "alice", visibility: "public"
+      });
+    });
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(addDoc(collection(db, "comments"), {
       videoId: "post1", authorUid: "alice", name: "Alice",
@@ -909,4 +917,165 @@ describe("Klyro app payload compatibility", () => {
       reason: "Spam", status: "open", createdAt: Date.now()
     }));
   });
+
+  it("denies public profile creation with live presence fields", async () => {
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(setDoc(doc(alice, "public_profiles/alice"), {
+      uid: "alice", name: "Alice", username: "alice",
+      isPrivate: false, lastActive: Date.now(), updatedAt: Date.now()
+    }));
+  });
+
+  it("denies public profile updates that expose typing or presence", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "public_profiles/alice"), {
+        uid: "alice", name: "Alice", username: "alice", isPrivate: false
+      });
+    });
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(alice, "public_profiles/alice"), {
+      typingTo: "bob", typingAt: Date.now()
+    }));
+  });
+
+  it("denies reading a comment when its parent post is private to the owner", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "videos/private-post"), {
+        ownerUid: "alice", visibility: "followers"
+      });
+      await setDoc(doc(db, "comments/private-comment"), {
+        videoId: "private-post", authorUid: "alice",
+        name: "Alice", text: "Private comment", created: Date.now()
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bob, "comments/private-comment")));
+  });
+
+  it("allows reading a comment when its parent post is public", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "videos/public-post"), {
+        ownerUid: "alice", visibility: "public"
+      });
+      await setDoc(doc(db, "comments/public-comment"), {
+        videoId: "public-post", authorUid: "alice",
+        name: "Alice", text: "Public comment", created: Date.now()
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(getDoc(doc(bob, "comments/public-comment")));
+  });
+
+  it("denies creating a comment on a post the user cannot read", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "videos/private-post"), {
+        ownerUid: "alice", visibility: "followers"
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(bob, "comments/forbidden-comment"), {
+      videoId: "private-post", authorUid: "bob",
+      name: "Bob", text: "Should not be allowed", created: Date.now()
+    }));
+  });
+
+  it("denies creating a comment when the parent post does not exist", async () => {
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(bob, "comments/orphan-comment"), {
+      videoId: "missing-post", authorUid: "bob",
+      name: "Bob", text: "Orphan", created: Date.now()
+    }));
+  });
+
+
+  it("allows a Close Friends owner to create a membership edge", async () => {
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(setDoc(doc(alice, "close_friends/alice/members/bob"), {
+      uid: "bob", created: Date.now()
+    }));
+  });
+
+  it("prevents a member from adding themselves to another owner's Close Friends list", async () => {
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(bob, "close_friends/alice/members/bob"), {
+      uid: "bob", created: Date.now()
+    }));
+  });
+
+  it("allows a member to read only their own Close Friends membership edge", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "close_friends/alice/members/bob"), {
+        uid: "bob", created: Date.now()
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(getDoc(doc(bob, "close_friends/alice/members/bob")));
+    await assertFails(getDoc(doc(bob, "close_friends/alice/members/carol")));
+  });
+
+  it("denies Close Friends Story documents that embed member UID lists", async () => {
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(alice, "stories"), {
+      url: "https://cdn.example/story.jpg", type: "image",
+      owner: "Alice", ownerUid: "alice", ownerPic: "",
+      created: Date.now(), visibility: "closeFriends", closeFriendsUids: ["bob"]
+    }));
+  });
+
+  it("allows a Close Friends member to read a Story without an embedded UID list", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "close_friends/alice/members/bob"), {uid:"bob",created:Date.now()});
+      await setDoc(doc(db, "stories/close_story_no_uid_list"), {
+        url:"https://cdn.example/story.jpg",type:"image",owner:"Alice",
+        ownerUid:"alice",ownerPic:"",created:Date.now(),visibility:"closeFriends"
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(getDoc(doc(bob, "stories/close_story_no_uid_list")));
+  });
+
+  it("denies a non-member from reading a Close Friends Story", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "stories/close_story_private"), {
+        url:"https://cdn.example/story.jpg",type:"image",owner:"Alice",
+        ownerUid:"alice",ownerPic:"",created:Date.now(),visibility:"closeFriends"
+      });
+    });
+    const eve = testEnv.authenticatedContext("eve").firestore();
+    await assertFails(getDoc(doc(eve, "stories/close_story_private")));
+  });
+
+
+  it("denies members from reading legacy Stories that still expose UID snapshots", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "close_friends/alice/members/bob"), {uid:"bob",created:Date.now()});
+      await setDoc(doc(db, "stories/legacy_close_story"), {
+        url:"https://cdn.example/story.jpg",type:"image",owner:"Alice",
+        ownerUid:"alice",ownerPic:"",created:Date.now(),visibility:"closeFriends",
+        closeFriendsUids:["bob","carol"]
+      });
+    });
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bob, "stories/legacy_close_story")));
+  });
+
+  it("allows a Story owner to remove a legacy embedded Close Friends UID snapshot", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "stories/legacy_owner_story"), {
+        url:"https://cdn.example/story.jpg",type:"image",owner:"Alice",
+        ownerUid:"alice",ownerPic:"",created:Date.now(),visibility:"closeFriends",
+        closeFriendsUids:["bob"]
+      });
+    });
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(updateDoc(doc(alice, "stories/legacy_owner_story"), {
+      closeFriendsUids: deleteField()
+    }));
+  });
+
 });
