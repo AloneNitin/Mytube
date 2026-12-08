@@ -675,6 +675,23 @@ describe("Klyro audience read enforcement", () => {
     }));
   });
 
+  it("rejects non-HTTPS voice and image attachment URLs", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const common = {
+      from: "alice", to: "bob", created: Date.now(),
+      read: false, reaction: null, replyTo: null
+    };
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "voice", text: "http://cdn.example/voice.webm", duration: 12
+    }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "image", text: "http://cdn.example/photo.jpg"
+    }));
+    await assertSucceeds(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "image", text: "https://cdn.example/photo.jpg"
+    }));
+  });
+
   it("rejects empty voice URLs and non-HTTPS Story-reply URLs", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     const common = {
