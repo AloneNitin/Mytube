@@ -7322,5 +7322,59 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 }
 </style>
 
+
+<style id="klyro-camera-control-finish">
+/* Final touch and compact-landscape refinement for camera and creator upload controls. */
+#cameraStudio :where(button,select,input){font:inherit}
+#cameraStudio :where(button,select,input):focus-visible,
+#fileUpload :where(button,input,textarea,select,label[for]):focus-visible,
+#storyUpload :where(button,input,textarea,select):focus-visible{
+ outline:3px solid rgba(167,153,255,.9)!important;
+ outline-offset:3px!important;
+}
+#cameraStudio .klyro-camera-settings-row select,
+#cameraStudio .klyro-camera-settings-row input,
+#cameraStudio #klyroCameraTimer,
+#cameraStudio #klyroCameraZoom{
+ accent-color:#a99aff;
+}
+#cameraStudio .klyro-camera-settings-row input[type=range],
+#cameraStudio #klyroCameraZoom{min-height:34px;touch-action:pan-x}
+#cameraStudio .klyro-camera-stage-actions button[aria-pressed=true],
+#cameraStudio .klyro-camera-stage-actions button.active{
+ border-color:#b4a7ff!important;background:rgba(121,104,245,.42)!important;color:#fff!important
+}
+#cameraStudio .camera-filter-choice:active,
+#cameraStudio .klyro-camera-stage-actions button:active{transform:scale(.96)}
+#cameraStudio #klyroCapturePhotoButton,
+#cameraStudio #klyroTorchButton{min-height:42px;padding-inline:14px!important}
+#cameraStudio #cameraRecordButton{flex:0 0 68px}
+#fileUpload :where(#vTitle,#vCaption,#vType,#vCategory,#vMentions,#vHashtags):focus{
+ outline:0!important;border-color:var(--klyro-accent,#7167f2)!important;
+ box-shadow:0 0 0 3px rgba(98,89,232,.13)!important
+}
+#fileUpload #uploadBtn:focus-visible{outline-offset:5px!important}
+@media(orientation:landscape) and (max-height:520px){
+ #cameraStudio{height:100dvh;min-height:0}
+ #cameraStudio .klyro-camera-topbar{height:50px;min-height:50px;flex-basis:50px;padding-inline:12px}
+ #cameraStudio>div:last-child{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-content:start;gap:7px;max-height:48dvh;overflow-y:auto;
+  padding:8px 12px max(9px,env(safe-area-inset-bottom))!important
+ }
+ #cameraStudio>div:last-child>div:first-child,
+ #cameraStudio>div:last-child>div:last-child{grid-column:1/-1}
+ #cameraStudio .klyro-camera-settings-row{grid-template-columns:1fr;gap:6px;margin:0}
+ #cameraStudio .klyro-camera-settings-row label{gap:3px}
+ #cameraStudio .klyro-camera-stage-actions{left:10px;right:10px;bottom:8px;top:auto;flex-direction:row;justify-content:center}
+ #cameraStudio .klyro-camera-stage-actions button{min-height:32px;padding:6px 9px}
+ #cameraStudio .camera-filter-choice{min-height:34px}
+ #cameraStudio #cameraRecordButton{width:54px;height:54px;flex-basis:54px}
+}
+@media(prefers-reduced-motion:reduce){
+ #cameraStudio :where(button,.camera-filter-choice),#fileUpload #uploadBtn{transition:none!important;animation:none!important}
+}
+</style>
+
 </body>
 </html>
