@@ -432,7 +432,7 @@ service cloud.firestore {
             && request.resource.data.replyTo.from.size() <= 128))
         && request.resource.data.keys().hasOnly([
           'from', 'to', 'type', 'text', 'created', 'read',
-          'reaction', 'replyTo', 'share', 'image', 'url', 'duration'
+          'reaction', 'replyTo', 'share', 'duration'
         ])
         && request.resource.data.text.size() <= 2000
         && (
