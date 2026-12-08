@@ -5068,19 +5068,20 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
 
     const push=async(to,f={})=>{
         const payload=Object.assign({from:ME(),to,type:'text',text:'',created:Date.now(),read:false,reaction:null,replyTo:null},f);
-        if(!['request_accepted','request_ignored'].includes(payload.type)){
-            const ownRef=doc(db,'dm_requests',ME()+'_'+to);
-            const reverseRef=doc(db,'dm_requests',to+'_'+ME());
-            await runTransaction(db,async tx=>{
-                const own=await tx.get(ownRef);
-                const reverse=await tx.get(reverseRef);
-                if(own.exists()&&own.data().status==='ignored')throw new Error('This message request was ignored.');
-                if(!own.exists()&&!(reverse.exists()&&reverse.data().status==='accepted')){
-                    tx.set(ownRef,{from:ME(),to,status:'pending',created:Date.now()});
-                }
-            });
-        }
-        return addDoc(collection(db,'messages'),payload);
+        if(['request_accepted','request_ignored'].includes(payload.type))return addDoc(collection(db,'messages'),payload);
+        const ownRef=doc(db,'dm_requests',ME()+'_'+to);
+        const reverseRef=doc(db,'dm_requests',to+'_'+ME());
+        const messageRef=doc(collection(db,'messages'));
+        await runTransaction(db,async tx=>{
+            const own=await tx.get(ownRef);
+            const reverse=await tx.get(reverseRef);
+            if(own.exists()&&own.data().status==='ignored')throw new Error('This message request was ignored.');
+            if(!own.exists()&&!(reverse.exists()&&reverse.data().status==='accepted')){
+                tx.set(ownRef,{from:ME(),to,status:'pending',created:Date.now()});
+            }
+            tx.set(messageRef,payload);
+        });
+        return messageRef;
     };
     function ago(ts){let s=(Date.now()-ts)/1000;if(s<60)return 'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d';}
     const tod=ts=>new Date(ts||0).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
@@ -5160,22 +5161,32 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     async function acceptRequest(uid){
         try{
             const requestRef=doc(db,'dm_requests',uid+'_'+ME());
-            await runTransaction(db,async tx=>{
-                const snap=await tx.get(requestRef);
-                if(!snap.exists()||snap.data().status!=='pending')throw new Error('This request is no longer pending.');
-                tx.update(requestRef,{status:'accepted',resolvedBy:ME(),resolvedAt:Date.now()});
-            });
+            const requestSnap=await getDoc(requestRef);
+            if(requestSnap.exists()){
+                await runTransaction(db,async tx=>{
+                    const snap=await tx.get(requestRef);
+                    if(!snap.exists()||snap.data().status!=='pending')throw new Error('This request is no longer pending.');
+                    tx.update(requestRef,{status:'accepted',resolvedBy:ME(),resolvedAt:Date.now()});
+                });
+            }else{
+                await push(uid,{type:'request_accepted',text:'',read:true});
+            }
             toast('Request accepted');switchInbox('primary');openChat(uid);
         }catch(e){toast('Could not accept request: '+e.message);}
     }
     async function ignoreRequest(uid){
         try{
             const requestRef=doc(db,'dm_requests',uid+'_'+ME());
-            await runTransaction(db,async tx=>{
-                const snap=await tx.get(requestRef);
-                if(!snap.exists()||snap.data().status!=='pending')throw new Error('This request is no longer pending.');
-                tx.update(requestRef,{status:'ignored',resolvedBy:ME(),resolvedAt:Date.now()});
-            });
+            const requestSnap=await getDoc(requestRef);
+            if(requestSnap.exists()){
+                await runTransaction(db,async tx=>{
+                    const snap=await tx.get(requestRef);
+                    if(!snap.exists()||snap.data().status!=='pending')throw new Error('This request is no longer pending.');
+                    tx.update(requestRef,{status:'ignored',resolvedBy:ME(),resolvedAt:Date.now()});
+                });
+            }else{
+                await push(uid,{type:'request_ignored',text:'',read:true});
+            }
             const incoming=lastList.filter(m=>m.from===uid&&m.to===ME()&&!m.read&&!['request_accepted','request_ignored'].includes(m.type));
             for(const m of incoming){try{await updateDoc(doc(db,'messages',m.id),{read:true});}catch(markError){console.warn('Could not mark ignored request as read',markError);}}
             toast('Request ignored');renderList();
