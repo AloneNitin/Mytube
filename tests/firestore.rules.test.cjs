@@ -711,6 +711,25 @@ describe("Klyro audience read enforcement", () => {
     );
   });
 
+  it("rejects malformed or self-addressed call invitations", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const base = {
+      from: "alice", to: "bob", type: "video", status: "ringing",
+      offer: { type: "offer", sdp: "valid-offer-sdp" }, created: Date.now()
+    };
+    await assertFails(addDoc(collection(aliceDb, "calls"), { ...base, to: "alice" }));
+    await assertFails(addDoc(collection(aliceDb, "calls"), { ...base, type: "screen" }));
+    await assertFails(addDoc(collection(aliceDb, "calls"), {
+      ...base, offer: { type: "answer", sdp: "not-an-offer" }
+    }));
+    await assertFails(addDoc(collection(aliceDb, "calls"), {
+      ...base, offer: { type: "offer", sdp: 123 }
+    }));
+    await assertFails(addDoc(collection(aliceDb, "calls"), {
+      ...base, unexpected: true
+    }));
+  });
+
   it("allows a recipient to accept a call while it is ringing", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "calls/call1"), {
