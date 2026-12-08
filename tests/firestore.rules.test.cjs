@@ -1572,3 +1572,50 @@ describe("Klyro comment and reply notification compatibility", () => {
     }));
   });
 });
+
+
+describe("Klyro comment reads inherit parent post audience", () => {
+  async function seedPostAndComment(id, visibility = "public", privateOwner = false) {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      if (privateOwner) {
+        await setDoc(doc(db, "public_profiles/alice"), {
+          uid: "alice", name: "Alice", username: "alice", isPrivate: true
+        });
+      }
+      await setDoc(doc(db, `videos/${id}`), {
+        title: "Post", url: "", type: "post", ownerUid: "alice",
+        created: Date.now(), visibility
+      });
+      await setDoc(doc(db, `comments/${id}_comment`), {
+        videoId: id, authorUid: "alice", name: "Alice",
+        text: "Private discussion", created: Date.now()
+      });
+    });
+  }
+
+  it("denies outsiders from reading comments on follower-only posts", async () => {
+    await seedPostAndComment("followers_post", "followers");
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bobDb, "comments/followers_post_comment")));
+  });
+
+  it("denies outsiders from reading comments on private-account posts", async () => {
+    await seedPostAndComment("private_creator_post", "public", true);
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bobDb, "comments/private_creator_post_comment")));
+  });
+
+  it("allows the post owner and an accepted follower to read comments", async () => {
+    await seedPostAndComment("private_creator_followed", "public", true);
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "follows/bob_alice"), {
+        follower: "bob", following: "alice", created: Date.now()
+      });
+    });
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(getDoc(doc(aliceDb, "comments/private_creator_followed_comment")));
+    await assertSucceeds(getDoc(doc(bobDb, "comments/private_creator_followed_comment")));
+  });
+});
