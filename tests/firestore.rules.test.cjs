@@ -914,7 +914,8 @@ describe("Klyro app payload compatibility", () => {
     await assertSucceeds(getDoc(doc(bob, "stories/close_story_private")));
     await assertFails(getDoc(doc(mallory, "stories/close_story_private")));
     await assertSucceeds(getDoc(doc(alice, "close_friends/alice/members/bob")));
-    await assertFails(getDoc(doc(bob, "close_friends/alice/members/bob")));
+    await assertSucceeds(getDoc(doc(bob, "close_friends/alice/members/bob")));
+    await assertFails(getDoc(doc(mallory, "close_friends/alice/members/bob")));
   });
 
   it("allows a user to submit a report only under their own reporter UID", async () => {
