@@ -413,6 +413,15 @@ service cloud.firestore {
         ]
         && request.resource.data.text is string
         && request.resource.data.created is number
+        && request.resource.data.read is bool
+        && ('reaction' in request.resource.data)
+        && (request.resource.data.reaction == null
+          || (request.resource.data.reaction is string
+            && request.resource.data.reaction.size() <= 16))
+        && ('replyTo' in request.resource.data)
+        && (request.resource.data.replyTo == null
+          || (request.resource.data.replyTo is string
+            && request.resource.data.replyTo.size() <= 128))
         && request.resource.data.keys().hasOnly([
           'from', 'to', 'type', 'text', 'created', 'read',
           'reaction', 'replyTo', 'share', 'image', 'url', 'duration'
