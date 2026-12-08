@@ -2037,7 +2037,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile,GoogleAuthProvider,signInWithRedirect,getRedirectResult,signInWithPhoneNumber,RecaptchaVerifier} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,addDoc,setDoc,getDocs,getDoc,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment,startAfter} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,addDoc,setDoc,getDocs,getDoc,query,orderBy,updateDoc,doc,deleteDoc,where,onSnapshot,arrayUnion,limit,increment,startAfter,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyBKbV1KrJM8sjiRu87usgVlCbsDoXBxDSA",authDomain:"mytube-64f4b.firebaseapp.com",projectId:"mytube-64f4b",storageBucket:"mytube-64f4b.firebasestorage.app",messagingSenderId:"847617014950",appId:"1:847617014950:web:d60f6b927ba0b81ef50867"};
 const app=initializeApp(firebaseConfig);
@@ -5062,11 +5062,26 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     const user=uid=>allUsers.find(u=>u.uid===uid)||{uid,name:'User',username:'',pic:'https://i.pravatar.cc/100'};
     const REACTS=['❤️','😂','😮','😢','😡','👍'];
     const EM=['😀','😂','🥰','😍','😎','🤔','😢','😡','👍','👎','❤️','🔥','💯','✨','🎉','👏','🙏','💪','😴','🤗','😇','🤩','😘','🥳','😭','🤣','😅','😊','😉','🙂','😋','😤','🥺','😱','🤯','💔'];
-    let peer=null,peerData=null,chatUnsubs=[],listUnsubs=[],curMsgs=[],lastList=[],replyTo=null,pickMode='chat',inboxMode='primary',pendingShare=null,lastTyping=0,statusTimer=null,wasTyping=false,firstRender=true,chatSessionToken=0;
+    let peer=null,peerData=null,chatUnsubs=[],listUnsubs=[],curMsgs=[],lastList=[],dmRequestStates={},replyTo=null,pickMode='chat',inboxMode='primary',pendingShare=null,lastTyping=0,statusTimer=null,wasTyping=false,firstRender=true,chatSessionToken=0;
     let typingStopTimer=null;
     let watched=null,badgeUnsub=null,incUnsub=null,hbTimer=null;
 
-    const push=(to,f)=>addDoc(collection(db,'messages'),Object.assign({from:ME(),to,type:'text',text:'',created:Date.now(),read:false,reaction:null,replyTo:null},f));
+    const push=async(to,f={})=>{
+        const payload=Object.assign({from:ME(),to,type:'text',text:'',created:Date.now(),read:false,reaction:null,replyTo:null},f);
+        if(!['request_accepted','request_ignored'].includes(payload.type)){
+            const ownRef=doc(db,'dm_requests',ME()+'_'+to);
+            const reverseRef=doc(db,'dm_requests',to+'_'+ME());
+            await runTransaction(db,async tx=>{
+                const own=await tx.get(ownRef);
+                const reverse=await tx.get(reverseRef);
+                if(own.exists()&&own.data().status==='ignored')throw new Error('This message request was ignored.');
+                if(!own.exists()&&!(reverse.exists()&&reverse.data().status==='accepted')){
+                    tx.set(ownRef,{from:ME(),to,status:'pending',created:Date.now()});
+                }
+            });
+        }
+        return addDoc(collection(db,'messages'),payload);
+    };
     function ago(ts){let s=(Date.now()-ts)/1000;if(s<60)return 'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d';}
     const tod=ts=>new Date(ts||0).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
     function dayLbl(ts){let d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return 'Today';let y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{day:'numeric',month:'short'});}
@@ -5089,11 +5104,14 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     function listenList(){
         stopList();
         $('msgListContainer').innerHTML='<p style="text-align:center;padding:20px;color:#888">Loading...</p>';
-        let a=[],b=[];const r=()=>{lastList=a.concat(b);renderList();};
+        let a=[],b=[],outgoing={},incoming={};dmRequestStates={};
+        const r=()=>{lastList=a.concat(b);dmRequestStates={...outgoing,...incoming};renderList();};
         const err=e=>{console.error(e);$('msgListContainer').innerHTML='<p style="text-align:center;padding:20px;color:#f44">Error: '+esc(e.message)+'</p>';};
         listUnsubs=[
             onSnapshot(query(collection(db,'messages'),where('from','==',ME())),s=>{a=docsOf(s);r();},err),
-            onSnapshot(query(collection(db,'messages'),where('to','==',ME())),s=>{b=docsOf(s);r();},err)
+            onSnapshot(query(collection(db,'messages'),where('to','==',ME())),s=>{b=docsOf(s);r();},err),
+            onSnapshot(query(collection(db,'dm_requests'),where('from','==',ME())),s=>{outgoing=Object.fromEntries(docsOf(s).map(x=>[x.to,x]));r();},err),
+            onSnapshot(query(collection(db,'dm_requests'),where('to','==',ME())),s=>{incoming=Object.fromEntries(docsOf(s).map(x=>[x.from,x]));r();},err)
         ];
     }
     function switchInbox(mode){inboxMode=mode;$('dmPrimaryTab').style.background=mode==='primary'?'#eaf2ff':'#f3f3f3';$('dmPrimaryTab').style.color=mode==='primary'?'#1769e0':'#555';$('dmRequestsTab').style.background=mode==='requests'?'#eaf2ff':'#f3f3f3';$('dmRequestsTab').style.color=mode==='requests'?'#1769e0':'#555';renderList();}
@@ -5114,12 +5132,15 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
                 e.lastAction=m.type;
             }
         });
-        return Object.values(by).map(e=>({
-            ...e,
-            accepted:e.lastAction==='request_accepted'&&e.lastActionAt>=e.lastIncomingAt,
-            ignored:e.lastAction==='request_ignored'&&e.lastActionAt>=e.lastIncomingAt,
-            u:user(e.uid)
-        }));
+        return Object.values(by).map(e=>{
+            const state=dmRequestStates[e.uid];
+            return {...e,
+                accepted:state?state.status==='accepted':e.lastAction==='request_accepted'&&e.lastActionAt>=e.lastIncomingAt,
+                ignored:state?state.status==='ignored':e.lastAction==='request_ignored'&&e.lastActionAt>=e.lastIncomingAt,
+                pending:state?state.status==='pending':false,
+                u:user(e.uid)
+            };
+        });
     }
     function renderList(){
         let c=$('msgListContainer');if(!c)return;
@@ -5137,19 +5158,27 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         }).join('');
     }
     async function acceptRequest(uid){
-        try{await push(uid,{type:'request_accepted',text:'',read:true});toast('Request accepted');switchInbox('primary');openChat(uid);}
-        catch(e){toast('Could not accept request: '+e.message);}
+        try{
+            const requestRef=doc(db,'dm_requests',uid+'_'+ME());
+            await runTransaction(db,async tx=>{
+                const snap=await tx.get(requestRef);
+                if(!snap.exists()||snap.data().status!=='pending')throw new Error('This request is no longer pending.');
+                tx.update(requestRef,{status:'accepted',resolvedBy:ME(),resolvedAt:Date.now()});
+            });
+            toast('Request accepted');switchInbox('primary');openChat(uid);
+        }catch(e){toast('Could not accept request: '+e.message);}
     }
     async function ignoreRequest(uid){
         try{
+            const requestRef=doc(db,'dm_requests',uid+'_'+ME());
+            await runTransaction(db,async tx=>{
+                const snap=await tx.get(requestRef);
+                if(!snap.exists()||snap.data().status!=='pending')throw new Error('This request is no longer pending.');
+                tx.update(requestRef,{status:'ignored',resolvedBy:ME(),resolvedAt:Date.now()});
+            });
             const incoming=lastList.filter(m=>m.from===uid&&m.to===ME()&&!m.read&&!['request_accepted','request_ignored'].includes(m.type));
-            for(const m of incoming){
-                try{await updateDoc(doc(db,'messages',m.id),{read:true});}
-                catch(markError){console.warn('Could not mark ignored request as read',markError);}
-            }
-            await push(uid,{type:'request_ignored',text:'',read:true});
-            toast('Request ignored');
-            renderList();
+            for(const m of incoming){try{await updateDoc(doc(db,'messages',m.id),{read:true});}catch(markError){console.warn('Could not mark ignored request as read',markError);}}
+            toast('Request ignored');renderList();
         }catch(e){toast('Could not ignore request: '+e.message);}
     }
     // Device-local hidden chats; this does not encrypt Firestore messages.
