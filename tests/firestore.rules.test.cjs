@@ -675,6 +675,21 @@ describe("Klyro audience read enforcement", () => {
     }));
   });
 
+  it("rejects empty voice URLs and non-HTTPS Story-reply URLs", async () => {
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const common = {
+      from: "alice", to: "bob", created: Date.now(),
+      read: false, reaction: null, replyTo: null
+    };
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "voice", text: "", duration: 1
+    }));
+    await assertFails(addDoc(collection(aliceDb, "messages"), {
+      ...common, type: "story_reply",
+      text: "Reply", share: { url: "http://example.invalid/story.jpg", type: "image" }
+    }));
+  });
+
   it("denies duration metadata on non-voice messages", async () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertFails(addDoc(collection(aliceDb, "messages"), {
