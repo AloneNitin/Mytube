@@ -1866,6 +1866,35 @@ describe("Klyro follow request lifecycle restrictions", () => {
   });
 });
 
+describe("Klyro follow request privacy and document integrity", () => {
+  async function seedRequest() {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "follow_requests/alice_bob"), {
+        from: "alice", to: "bob", status: "pending", created: 100
+      });
+    });
+  }
+
+  it("allows only the sender and recipient to read a follow request", async () => {
+    await seedRequest();
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    const malloryDb = testEnv.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(aliceDb, "follow_requests/alice_bob")));
+    await assertSucceeds(getDoc(doc(bobDb, "follow_requests/alice_bob")));
+    await assertFails(getDoc(doc(malloryDb, "follow_requests/alice_bob")));
+  });
+
+  it("requires deterministic IDs and rejects unexpected request fields", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    const valid = { from: "alice", to: "bob", status: "pending", created: 100 };
+    await assertFails(setDoc(doc(db, "follow_requests/not_the_pair"), valid));
+    await assertFails(setDoc(doc(db, "follow_requests/alice_bob"), {
+      ...valid, privateNote: "unexpected"
+    }));
+  });
+});
+
 describe("Klyro private-profile follow edge authorization", () => {
   async function seedProfilesAndRequest() {
     await testEnv.withSecurityRulesDisabled(async context => {
