@@ -7537,5 +7537,96 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 }
 </style>
 
+
+<style id="klyro-auxiliary-privacy-commerce-finish">
+/* Privacy, vault, business, rewards, status maker and notification surfaces. */
+#klyroPrivateVaultPage,#klyroAppPrivacyPage,#klyroBusinessStudio,#statusMakerPage,#trendingPage,#watchLaterPage,#blockedPage,#savedPage{
+ background:var(--klyro-bg,#0b0e17)!important;color:var(--klyro-text,#f4f5fb)!important;
+ padding-bottom:calc(24px + env(safe-area-inset-bottom))
+}
+#klyroPrivateVaultPage .page-topbar,#klyroAppPrivacyPage .page-topbar,#klyroBusinessStudio .page-topbar,#statusMakerPage .page-topbar,#trendingPage .page-topbar,#watchLaterPage .page-topbar,#blockedPage .page-topbar,#savedPage .page-topbar{
+ position:sticky;top:0;z-index:10;min-height:56px;padding:9px 14px!important;
+ border-bottom:1px solid var(--klyro-line)!important;background:rgba(12,16,28,.96)!important;
+ color:var(--klyro-text)!important;backdrop-filter:blur(16px)
+}
+:where(#klyroPrivateVaultPage,#klyroAppPrivacyPage,#klyroBusinessStudio,#statusMakerPage,#trendingPage,#watchLaterPage,#blockedPage,#savedPage) .page-topbar h2{
+ flex:1;min-width:0;margin:0;color:var(--klyro-text)!important;font-size:16px;font-weight:900
+}
+:where(#klyroPrivateVaultPage,#klyroAppPrivacyPage,#klyroBusinessStudio,#statusMakerPage,#trendingPage,#watchLaterPage,#blockedPage,#savedPage) .page-topbar>button{
+ display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid var(--klyro-line)!important;
+ border-radius:12px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important
+}
+#klyroPrivateVaultPage>section,#klyroAppPrivacyPage>section{width:min(100% - 24px,620px);margin:0 auto;padding:18px 0!important}
+#klyroPrivateVaultPage .klyro-vault-panel,#klyroPrivateVaultPage .klyro-vault-content{
+ padding:clamp(18px,5vw,26px)!important;border:1px solid var(--klyro-line)!important;border-radius:20px!important;
+ background:var(--klyro-surface)!important;color:var(--klyro-text)!important;
+ box-shadow:0 14px 36px rgba(0,0,0,.16)
+}
+#klyroPrivateVaultPage :where(h2,h3,p,label){overflow-wrap:anywhere}
+#klyroPrivateVaultPage .klyro-vault-mark{display:grid;place-items:center;width:58px;height:58px;margin:2px auto 15px;border-radius:19px;background:rgba(154,140,255,.15);color:#c4baff;font-size:30px}
+#klyroPrivateVaultPage .klyro-vault-pin{box-sizing:border-box;width:100%;min-height:48px;border:1px solid var(--klyro-line)!important;border-radius:13px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;letter-spacing:5px;text-align:center;font-size:17px}
+#klyroPrivateVaultPage .klyro-vault-primary,#klyroPrivateVaultPage .klyro-vault-lock{min-height:46px;border-radius:13px!important;font-weight:850}
+#klyroPrivateVaultPage :where(input,button):focus-visible,#klyroAppPrivacyPage :where(button,a):focus-visible{outline:3px solid #a99aff!important;outline-offset:3px}
+#klyroAppPrivacyPage section>div{
+ margin:0 0 13px;padding:18px!important;border:1px solid var(--klyro-line)!important;border-radius:18px!important;
+ background:var(--klyro-surface)!important;color:var(--klyro-text)!important;box-shadow:0 10px 28px rgba(0,0,0,.12)
+}
+#klyroAppPrivacyPage section>div h3{color:var(--klyro-text)!important;font-size:15px;font-weight:850}
+#klyroAppPrivacyPage section>div p{color:var(--klyro-muted)!important;line-height:1.65!important}
+#klyroAppPrivacyPage section>div button{width:100%;min-height:44px;margin-top:10px;border-radius:12px!important;font-weight:800}
+#klyroBusinessStudio>div:nth-child(2){width:min(100% - 24px,680px);margin:0 auto;padding:16px 0!important}
+#klyroBusinessStudio>div:nth-child(2)>div{
+ margin:0 0 14px;padding:clamp(16px,4vw,22px)!important;border:1px solid var(--klyro-line)!important;
+ border-radius:19px!important;background:var(--klyro-surface)!important;color:var(--klyro-text)!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.13)
+}
+#klyroBusinessStudio h3{color:var(--klyro-text)!important;font-size:16px;font-weight:900}
+#klyroBusinessStudio p{color:var(--klyro-muted)!important;line-height:1.6}
+#klyroBusinessStudio label{display:block;margin:14px 0 6px;color:var(--klyro-muted)!important;font-size:11px;font-weight:850}
+#klyroBusinessStudio input:not([type=file]),#klyroBusinessStudio select,#klyroBusinessStudio textarea{
+ box-sizing:border-box;width:100%;min-height:45px;padding:11px 12px!important;border:1px solid var(--klyro-line)!important;
+ border-radius:12px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;font:inherit;font-size:13px!important
+}
+#klyroBusinessStudio textarea{min-height:100px;resize:vertical}
+#klyroBusinessStudio button{min-height:44px;border-radius:12px!important;font-weight:850}
+#klyroBusinessStudio :where(input,select,textarea,button):focus-visible{outline:3px solid #a99aff!important;outline-offset:2px}
+#statusMakerPage>div:nth-child(2){width:min(100% - 24px,740px);margin:0 auto;padding:16px 0!important}
+#statusMakerPage #smCanvasWrap{overflow:hidden;border:1px solid var(--klyro-line);border-radius:18px;background:#111;box-shadow:0 12px 30px rgba(0,0,0,.22)}
+#statusMakerPage #smCanvas{display:block;width:100%;height:auto;max-height:68dvh;object-fit:contain}
+#statusMakerPage .sm-box{display:grid;gap:10px;margin-top:14px;padding:17px;border:1px solid var(--klyro-line);border-radius:18px;background:var(--klyro-surface);color:var(--klyro-text)}
+#statusMakerPage .sm-box label{margin-top:5px;color:var(--klyro-muted);font-size:11px;font-weight:850}
+#statusMakerPage .sm-box textarea{box-sizing:border-box;width:100%;min-height:90px;padding:12px;border:1px solid var(--klyro-line);border-radius:12px;background:var(--klyro-surface-2);color:var(--klyro-text)}
+#statusMakerPage .sm-box input[type=range]{width:100%;accent-color:#9b8cff}
+#statusMakerPage .sm-box button{min-height:46px;border-radius:13px;font-weight:850}
+#coinPage{
+ box-sizing:border-box;min-height:100dvh!important;padding:calc(12px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))!important;
+ background:var(--klyro-bg,#0b0e17)!important;color:var(--klyro-text,#f4f5fb)!important
+}
+#coinPage>div:first-child{position:sticky;top:0;z-index:5;min-height:54px;margin:0 0 15px!important;padding:10px 13px!important;border:1px solid var(--klyro-line);border-radius:14px!important;background:var(--klyro-surface)!important;color:var(--klyro-text)!important}
+#coinPage>div:first-child h2{font-size:16px;font-weight:900}
+#coinPage>div:first-child button{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--klyro-line);border-radius:10px;background:var(--klyro-surface-2);color:var(--klyro-text)}
+#coinPage>div:nth-child(2){padding:24px!important;border-radius:20px!important;background:linear-gradient(135deg,#6259e8,#9a64d7)!important;box-shadow:0 16px 34px rgba(98,89,232,.24)}
+#coinPage>div:nth-child(2) h1{font-size:clamp(38px,10vw,52px)!important;font-weight:950;font-variant-numeric:tabular-nums}
+#coinPage h3{margin:20px 0 12px;color:var(--klyro-text);font-size:14px;font-weight:900}
+#coinPage>div:nth-of-type(n+3)>div{border:1px solid var(--klyro-line)!important;border-radius:14px!important;background:var(--klyro-surface)!important;color:var(--klyro-text)!important}
+#notifSheet{background:var(--klyro-surface)!important;color:var(--klyro-text)!important;border:1px solid var(--klyro-line)!important;border-radius:22px 22px 0 0!important}
+#notifSheet .sheet-header{position:sticky;top:0;z-index:4;min-height:56px;padding:12px 17px!important;border-bottom:1px solid var(--klyro-line)!important;background:rgba(18,23,36,.97)!important;color:var(--klyro-text)!important;font-size:15px;font-weight:900;backdrop-filter:blur(16px)}
+#notifSheet .sheet-close{display:grid;place-items:center;width:35px;height:35px;border:1px solid var(--klyro-line);border-radius:11px;background:var(--klyro-surface-2);color:var(--klyro-text)}
+#notifSheet .sheet-content{padding:14px 15px calc(22px + env(safe-area-inset-bottom))!important;color:var(--klyro-text)}
+@media(min-width:760px){
+ #klyroBusinessStudio>div:nth-child(2){padding-top:22px!important}
+ #statusMakerPage>div:nth-child(2){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.85fr);align-items:start;gap:18px}
+ #statusMakerPage #smCanvasWrap{position:sticky;top:72px}
+ #statusMakerPage .sm-box{margin-top:0}
+}
+@media(max-width:380px){
+ #klyroBusinessStudio>div:nth-child(2),#klyroAppPrivacyPage>section{width:calc(100% - 20px)}
+ #coinPage{padding-inline:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #klyroPrivateVaultPage *,#klyroAppPrivacyPage *,#klyroBusinessStudio *,#statusMakerPage *,#coinPage *,#notifSheet *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+</style>
+
 </body>
 </html>
