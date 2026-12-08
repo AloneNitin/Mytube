@@ -69,6 +69,11 @@ jobs:
           for (const selector of ['#cameraStudio', '#storyViewer', '#shortsPlayer', '#msgPage', '#notifSheet', '#coinPage', '#statusMakerPage', '#klyroBusinessStudio', '#klyroQrCard', '.bottom-nav']) {
             if (!html.includes(selector)) throw new Error('Missing responsive screen styling hook: ' + selector);
           }
+          const navMatch = html.match(/<nav class="bottom-nav"[^>]*>([\\s\\S]*?)<\\/nav>/);
+          if (!navMatch) throw new Error('Main bottom navigation markup is missing');
+          const navButtons = [...navMatch[1].matchAll(/<button\\b[\\s\\S]*?<\\/button>/g)];
+          if (navButtons.length !== 5) throw new Error('Main navigation must contain five complete button controls; found ' + navButtons.length);
+          if (/<button\\b[\\s\\S]*?<\\/div>/.test(navMatch[1])) throw new Error('Main navigation contains a button closed with a div tag');
           if (!html.includes('@media(min-width:900px)') || !html.includes('@media(max-width:420px)')) throw new Error('Desktop and compact-phone layout breakpoints are required');
           if (!html.includes('prefers-reduced-motion')) throw new Error('Reduced-motion accessibility styling is missing');
           const viewportMeta = html.match(/<meta\b[^>]*name=["']viewport["'][^>]*>/i);
