@@ -1153,3 +1153,25 @@ describe("Klyro app payload compatibility", () => {
     }));
   });
 });
+
+
+describe("Klyro DM top-level attachment field allowlist", () => {
+  const validMessage = () => ({
+    from: "alice", to: "bob", type: "text", text: "Hello",
+    created: Date.now(), read: false, reaction: null, replyTo: null
+  });
+
+  it("rejects an unused top-level image attachment field", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "messages"), {
+      ...validMessage(), image: "https://cdn.example/image.jpg"
+    }));
+  });
+
+  it("rejects an unused top-level url attachment field", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "messages"), {
+      ...validMessage(), url: "https://cdn.example/file"
+    }));
+  });
+});
