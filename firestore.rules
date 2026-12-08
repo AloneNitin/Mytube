@@ -756,12 +756,23 @@ service cloud.firestore {
         && request.resource.data.reporterUid == request.auth.uid
         && request.resource.data.targetType in ['post', 'comment', 'user']
         && request.resource.data.targetId is string
+        && request.resource.data.targetId.size() > 0
         && request.resource.data.targetId.size() <= 160
+        && (!('targetOwnerUid' in request.resource.data)
+          || (request.resource.data.targetOwnerUid is string
+            && request.resource.data.targetOwnerUid.size() <= 128))
+        && (!('postId' in request.resource.data)
+          || (request.resource.data.postId is string
+            && request.resource.data.postId.size() <= 160))
+        && (!('reporterName' in request.resource.data)
+          || (request.resource.data.reporterName is string
+            && request.resource.data.reporterName.size() <= 80))
         && request.resource.data.reason is string
         && request.resource.data.reason.size() > 0
         && request.resource.data.reason.size() <= 120
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt is number
+        && request.resource.data.createdAt >= 0
         && request.resource.data.keys().hasOnly([
           'targetType', 'targetId', 'targetOwnerUid', 'postId',
           'reporterUid', 'reporterName', 'reason', 'status', 'createdAt'
