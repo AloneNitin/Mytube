@@ -288,6 +288,34 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("does not let a legacy request_accepted marker authorize new messages", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "messages/legacy_accept_marker"), {
+        from: "bob", to: "alice", type: "request_accepted",
+        text: "", created: 100, read: true, reaction: null, replyTo: null
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "text", text: "Legacy bypass attempt",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
+  it("does not let a legacy request_ignored marker authorize new messages", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "messages/legacy_ignore_marker"), {
+        from: "bob", to: "alice", type: "request_ignored",
+        text: "", created: 100, read: true, reaction: null, replyTo: null
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(addDoc(collection(db, "messages"), {
+      from: "alice", to: "bob", type: "text", text: "Ignored bypass attempt",
+      created: Date.now(), read: false, reaction: null, replyTo: null
+    }));
+  });
+
   it("allows the first message only when its pending request is created atomically", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(runTransaction(db, async tx => {
