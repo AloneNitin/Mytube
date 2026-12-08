@@ -4019,6 +4019,7 @@ window.uploadStory=async()=>{
         if(!currentUserDocId)return toast('Your account is still loading. Try again.');
         try{const ownSnap=await getDoc(doc(db,'users',currentUserDocId));closeFriendsUids=ownSnap.exists()&&Array.isArray(ownSnap.data().closeFriendsUids)?ownSnap.data().closeFriendsUids:[];}catch(e){return toast('Could not load your Close Friends list. Try again.');}
         if(!closeFriendsUids.length)return toast('Add people to Close Friends before sharing to this audience.');
+        try{await Promise.all([...new Set(closeFriendsUids)].filter(uid=>uid&&uid!==currentUser.uid).map(uid=>setDoc(doc(db,'close_friends',currentUser.uid,'members',uid),{uid,created:Date.now()})));}catch(e){return toast('Could not prepare your private audience list. Save Close Friends again and retry.');}
     }
     let btn=document.querySelector('#storyUpload .auth-btn');
     btn.innerText='Uploading...';btn.disabled=true;
