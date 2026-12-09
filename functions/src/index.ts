@@ -49,7 +49,7 @@ export const projectFollowCreated = onDocumentCreated("follows/{edgeId}", async 
     const projectedAt = FieldValue.serverTimestamp();
     // createTime distinguishes two separate follow generations even if their
     // client-provided "created" values happen to be identical.
-    const generation = canonical.createTime.toMillis();
+    const generation = canonical.createTime?.toMillis() ?? current.created;
     tx.set(followersRef, {
       uid: current.follower,
       created: current.created,
@@ -89,7 +89,7 @@ export const projectFollowDeleted = onDocumentDeleted("follows/{edgeId}", async 
     // this delayed delete trigger runs. Delete only projections belonging to
     // the deleted document generation. Legacy backfill rows without a
     // generation are matched by their canonical created value.
-    const deletedGeneration = snapshot.createTime.toMillis();
+    const deletedGeneration = snapshot.createTime?.toMillis() ?? edge.created;
     const belongsToDeletedEdge = (data: { generation?: unknown; created?: unknown } | undefined) => {
       if (!data) return false;
       if (typeof data.generation === "number") {
