@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -212,7 +213,7 @@ private fun NativeKlyroRoot(
                 "title" to title,
                 "caption" to mediaCaption.trim().take(5000),
                 "url" to uploaded.secureUrl,
-                "thumb" to "",
+                "thumb" to uploaded.thumbnailUrl,
                 "mediaKind" to uploaded.resourceType,
                 "type" to "post",
                 "category" to "General",
@@ -575,7 +576,7 @@ private fun NativePostCard(post: NativeKlyroPost) {
                     modifier = Modifier.fillMaxWidth().height(320.dp)
                 )
             } else if (post.mediaKind == "video" && post.mediaUrl.isNotBlank()) {
-                NativeVideoPlayer(url = post.mediaUrl)
+                NativeVideoPlayer(url = post.mediaUrl, thumbnailUrl = post.imageUrl)
             } else if (post.mediaKind != "text" && post.imageUrl.isNotBlank()) {
                 AsyncImage(
                     model = post.imageUrl,
@@ -601,29 +602,50 @@ private fun NativePostCard(post: NativeKlyroPost) {
 }
 
 @Composable
-private fun NativeVideoPlayer(url: String) {
-    val context = LocalContext.current
-    val player = remember(url) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(url))
-            playWhenReady = false
-            prepare()
-        }
-    }
-    DisposableEffect(player) {
-        onDispose { player.release() }
-    }
-    AndroidView(
-        factory = { viewContext ->
-            PlayerView(viewContext).apply {
-                this.player = player
-                useController = true
-                controllerAutoShow = true
+private fun NativeVideoPlayer(url: String, thumbnailUrl: String) {
+    var playbackRequested by remember(url) { mutableStateOf(false) }
+    if (!playbackRequested) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(240.dp).clickable { playbackRequested = true },
+            contentAlignment = Alignment.Center
+        ) {
+            if (thumbnailUrl.isNotBlank()) {
+                AsyncImage(
+                    model = thumbnailUrl,
+                    contentDescription = "Video thumbnail. Tap to play.",
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(Modifier.fillMaxSize().background(Color(0xFF20242B)))
             }
-        },
-        update = { view -> view.player = player },
-        modifier = Modifier.fillMaxWidth().height(240.dp)
-    )
+            Surface(color = Color(0xAA000000), shape = CircleShape) {
+                Text("▶  Play", color = Color.White, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    } else {
+        val context = LocalContext.current
+        val player = remember(url) {
+            ExoPlayer.Builder(context).build().apply {
+                setMediaItem(MediaItem.fromUri(url))
+                playWhenReady = false
+                prepare()
+            }
+        }
+        DisposableEffect(player) {
+            onDispose { player.release() }
+        }
+        AndroidView(
+            factory = { viewContext ->
+                PlayerView(viewContext).apply {
+                    this.player = player
+                    useController = true
+                    controllerAutoShow = true
+                }
+            },
+            update = { view -> view.player = player },
+            modifier = Modifier.fillMaxWidth().height(240.dp)
+        )
+    }
 }
 
 @Composable
