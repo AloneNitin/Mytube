@@ -46,13 +46,21 @@ internal class KlyroAuthGateway(
         signInWithCredential(credential, onComplete)
     }
 
+    /**
+     * Starts native SMS verification. Invalid input is reported to the caller
+     * instead of throwing, so a sign-in screen can show an inline validation error.
+     *
+     * @return true when the verification request was submitted to Firebase.
+     */
     fun requestPhoneCode(
         activity: Activity,
         phoneNumber: String,
-        callbacks: PhoneAuthProvider.OnVerificationStateChangedCallbacks
-    ) {
-        require(KlyroPhoneNumberPolicy.isValidE164(phoneNumber)) {
-            "Enter a phone number in international format, including country code."
+        callbacks: PhoneAuthProvider.OnVerificationStateChangedCallbacks,
+        onInvalidNumber: (String) -> Unit = {}
+    ): Boolean {
+        if (!KlyroPhoneNumberPolicy.isValidE164(phoneNumber)) {
+            onInvalidNumber("Enter a phone number in international format, including country code.")
+            return false
         }
         val options = PhoneAuthOptions.newBuilder(auth)
             .setPhoneNumber(phoneNumber)
@@ -61,6 +69,7 @@ internal class KlyroAuthGateway(
             .setCallbacks(callbacks)
             .build()
         PhoneAuthProvider.verifyPhoneNumber(options)
+        return true
     }
 
     private fun signInWithCredential(
