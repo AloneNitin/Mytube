@@ -1,0 +1,131 @@
+package com.alonenitin.mytube.editor
+
+import android.content.Context
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+
+/** Small versioned, atomic local store for non-destructive Creator Studio projects. */
+object CreatorStudioDraftStore {
+    private const val FORMAT_VERSION = 1
+    private const val MAX_TRACKS = 100
+    private const val MAX_CLIPS_PER_TRACK = 2_000
+    private const val MAX_STRING_LENGTH = 16_384
+
+    data class DraftInfo(val id: String, val title: String, val updatedAtMs: Long)
+
+    private fun directory(context: Context): File =
+        File(context.filesDir, "creator_studio_drafts").apply { if (!exists()) mkdirs() }
+
+    private fun fileFor(context: Context, id: String): File {
+        require(id.matches(Regex("[A-Za-z0-9_-]{1,120}"))) { "Invalid draft ID." }
+        return File(directory(context), "$id.kstudio")
+    }
+
+    fun save(context: Context, project: StudioProject) {
+        project.requireValid()
+        val target = fileFor(context, project.id)
+        val temporary = File(target.parentFile, target.name + ".tmp")
+        try {
+            DataOutputStream(BufferedOutputStream(FileOutputStream(temporary))).use { out ->
+                out.writeInt(FORMAT_VERSION)
+                out.writeUTF(project.id)
+                out.writeUTF(project.title)
+                out.writeUTF(project.aspectRatio)
+                out.writeInt(project.frameRate)
+                out.writeLong(project.updatedAtMs)
+                require(project.tracks.size <= MAX_TRACKS) { "Too many tracks in this draft." }
+                out.writeInt(project.tracks.size)
+                project.tracks.forEach { track ->
+                    out.writeUTF(track.id)
+                    out.writeUTF(track.kind.name)
+                    out.writeUTF(track.name)
+                    out.writeBoolean(track.muted)
+                    out.writeBoolean(track.locked)
+                    require(track.clips.size <= MAX_CLIPS_PER_TRACK) { "Too many clips in this draft." }
+                    out.writeInt(track.clips.size)
+                    track.clips.forEach { clip ->
+                        out.writeUTF(clip.id)
+                        out.writeUTF(clip.trackId)
+                        out.writeUTF(clip.sourceUri)
+                        out.writeUTF(clip.mediaType)
+                        out.writeLong(clip.timelineStartMs)
+                        out.writeLong(clip.sourceStartMs)
+                        out.writeLong(clip.sourceEndMs)
+                        out.writeFloat(clip.playbackSpeed)
+                        out.writeFloat(clip.volume)
+                        out.writeBoolean(clip.muted)
+                        out.writeFloat(clip.opacity)
+                        out.writeFloat(clip.rotationDegrees)
+                    }
+                }
+                out.flush()
+            }
+            if (target.exists() && !target.delete()) error("Could not replace the previous draft.")
+            if (!temporary.renameTo(target)) error("Could not finish saving the draft.")
+        } finally {
+            if (temporary.exists()) temporary.delete()
+        }
+    }
+
+    fun load(context: Context, id: String): StudioProject? {
+        val file = fileFor(context, id)
+        if (!file.isFile) return null
+        return DataInputStream(BufferedInputStream(FileInputStream(file))).use { input ->
+            require(input.readInt() == FORMAT_VERSION) { "This draft uses an unsupported format." }
+            val projectId = input.readUTF()
+            val title = input.readUTF()
+            val ratio = input.readUTF()
+            val frameRate = input.readInt()
+            val updatedAt = input.readLong()
+            val trackCount = input.readInt()
+            require(trackCount in 0..MAX_TRACKS) { "Draft track count is invalid." }
+            val tracks = List(trackCount) {
+                val trackId = input.readUTF()
+                val kind = StudioTrackKind.valueOf(input.readUTF())
+                val name = input.readUTF()
+                val muted = input.readBoolean()
+                val locked = input.readBoolean()
+                val clipCount = input.readInt()
+                require(clipCount in 0..MAX_CLIPS_PER_TRACK) { "Draft clip count is invalid." }
+                val clips = List(clipCount) {
+                    StudioClip(
+                        id = input.readUTF(),
+                        trackId = input.readUTF(),
+                        sourceUri = input.readUTF(),
+                        mediaType = input.readUTF(),
+                        timelineStartMs = input.readLong(),
+                        sourceStartMs = input.readLong(),
+                        sourceEndMs = input.readLong(),
+                        playbackSpeed = input.readFloat(),
+                        volume = input.readFloat(),
+                        muted = input.readBoolean(),
+                        opacity = input.readFloat(),
+                        rotationDegrees = input.readFloat()
+                    )
+                }
+                StudioTrack(trackId, kind, name, muted, locked, clips)
+            }
+            StudioProject(projectId, title, ratio, frameRate, tracks, updatedAt).requireValid()
+        }
+    }
+
+    fun list(context: Context): List<DraftInfo> = directory(context).listFiles()
+        .orEmpty()
+        .filter { it.isFile && it.extension == "kstudio" }
+        .mapNotNull { file ->
+            runCatching { load(context, file.nameWithoutExtension) }.getOrNull()?.let {
+                DraftInfo(it.id, it.title, it.updatedAtMs)
+            }
+        }
+        .sortedByDescending { it.updatedAtMs }
+
+    fun delete(context: Context, id: String): Boolean {
+        val file = fileFor(context, id)
+        return !file.exists() || file.delete()
+    }
+}
