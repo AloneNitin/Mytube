@@ -354,27 +354,30 @@ class MainActivity : FragmentActivity() {
             val id = rawId.toLongOrNull() ?: return false
             return id > 0L && prefs.contains("download_$id")
         }
-        fun saveMedia(rawUrl: String, rawName: String) {
+        fun saveMedia(rawUrl: String, rawName: String, onResult: (Boolean) -> Unit) {
             runOnUiThread {
+                var queued = false
                 try {
                     if (!CloudinaryDownloadUrlPolicy.isAllowed(rawUrl)) {
                         Toast.makeText(this@MainActivity, "This media source cannot be downloaded safely.", Toast.LENGTH_LONG).show()
-                        return@runOnUiThread
+                    } else {
+                        val uri = Uri.parse(rawUrl)
+                        val mediaPath = uri.path.orEmpty()
+                        val cleanName = rawName.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().take(70).ifBlank { "Klyro_media" }
+                        val extension = mediaPath.substringAfterLast('.', "").takeIf { it.matches(Regex("[A-Za-z0-9]{2,5}")) }
+                        val fileName = if (extension != null && !cleanName.endsWith("." + extension, true)) cleanName + "." + extension else cleanName
+                        val request = DownloadManager.Request(uri).setTitle(fileName).setDescription("Saving media from Klyro").setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setAllowedOverMetered(true).setAllowedOverRoaming(false).setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Klyro/" + fileName)
+                        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                        val downloadId = manager.enqueue(request)
+                        prefs.edit().putString("download_$downloadId", fileName).apply()
+                        queued = true
+                        Toast.makeText(this@MainActivity, "Download started. Check notifications.", Toast.LENGTH_LONG).show()
                     }
-                    val uri = Uri.parse(rawUrl)
-                    val mediaPath = uri.path.orEmpty()
-                    val cleanName = rawName.replace(Regex("[^A-Za-z0-9._ -]"), "_").trim().take(70).ifBlank { "Klyro_media" }
-                    val extension = mediaPath.substringAfterLast('.', "").takeIf { it.matches(Regex("[A-Za-z0-9]{2,5}")) }
-                    val fileName = if (extension != null && !cleanName.endsWith("." + extension, true)) cleanName + "." + extension else cleanName
-                    val request = DownloadManager.Request(uri).setTitle(fileName).setDescription("Saving media from Klyro").setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setAllowedOverMetered(true).setAllowedOverRoaming(false).setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Klyro/" + fileName)
-                    val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-                    val downloadId = manager.enqueue(request)
-                    prefs.edit().putString("download_$downloadId", fileName).apply()
-                    Toast.makeText(this@MainActivity, "Download started. Check notifications.", Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
                     Toast.makeText(this@MainActivity, "Could not start download.", Toast.LENGTH_SHORT).show()
                     android.util.Log.e("KlyroDownloads", "Download request failed", e)
                 }
+                onResult(queued)
             }
         }
         fun listDownloads(): String {
@@ -481,9 +484,14 @@ class MainActivity : FragmentActivity() {
                 if (!CloudinaryDownloadUrlPolicy.isAllowed(url)) {
                     respond(error = "This media source cannot be downloaded safely.")
                 } else {
-                    downloads.saveMedia(url, payload.optString("name"))
-                    // true means the validated request was queued, not that the download completed.
-                    respond(true)
+                    downloads.saveMedia(url, payload.optString("name")) { queued ->
+                        if (queued) {
+                            // true means DownloadManager accepted the request, not that transfer completed.
+                            respond(true)
+                        } else {
+                            respond(error = "Could not queue this download.")
+                        }
+                    }
                 }
             }
             "downloads.localLibrary" -> {
