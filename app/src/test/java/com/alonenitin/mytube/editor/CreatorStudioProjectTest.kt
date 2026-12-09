@@ -41,11 +41,12 @@ class CreatorStudioProjectTest {
 
     @Test fun splitsAtTimelinePositionAndMapsSpeedToSourceTime() {
         val split = splitStudioClip(clip(speed = 2f), 2_000L)
-        assertNotNull(split)
-        assertEquals(4_000L, split!!.first.sourceEndMs)
-        assertEquals(4_000L, split.second.sourceStartMs)
-        assertEquals(2_000L, split.second.timelineStartMs)
-        assertEquals(2_000L, split.first.timelineDurationMs)
+        val result = split ?: error("Expected a valid split")
+        assertNotNull(result)
+        assertEquals(4_000L, result.first.sourceEndMs)
+        assertEquals(4_000L, result.second.sourceStartMs)
+        assertEquals(2_000L, result.second.timelineStartMs)
+        assertEquals(2_000L, result.first.timelineDurationMs)
     }
 
     @Test fun refusesSplitsAtEdgesOrOutsideClip() {
