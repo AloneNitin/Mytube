@@ -606,7 +606,8 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showOfflinePlayer(uri: Uri) {
-        offlinePlayerOverlay?.let { rootLayout.removeView(it) }
+        // Stop and detach any previous player before replacing its overlay.
+        closeOfflinePlayer()
         val overlay = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         val player = VideoView(this).apply { setVideoURI(uri) }
         val mediaController = MediaController(this)
@@ -644,11 +645,20 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun closeOfflinePlayer() {
-        offlinePlayerOverlay?.let { overlay ->
-            (overlay.getChildAt(0) as? VideoView)?.stopPlayback()
-            rootLayout.removeView(overlay)
-        }
+        val overlay = offlinePlayerOverlay ?: return
+        // Clear the reference first so delayed callbacks cannot treat this player as active.
         offlinePlayerOverlay = null
+        try {
+            (overlay.getChildAt(0) as? VideoView)?.stopPlayback()
+        } catch (failure: Exception) {
+            android.util.Log.w("KlyroDownloads", "Could not stop offline playback cleanly.", failure)
+        } finally {
+            try {
+                if (::rootLayout.isInitialized) rootLayout.removeView(overlay)
+            } catch (failure: Exception) {
+                android.util.Log.w("KlyroDownloads", "Could not detach offline player overlay.", failure)
+            }
+        }
     }
 
     private fun initializeAds() {
