@@ -98,6 +98,7 @@ class MainActivity : FragmentActivity() {
     private var lastBackPressedAt = 0L
     private var androidBackCheckPending = false
     private var offlinePlayerOverlay: FrameLayout? = null
+    private var offlinePlaybackWasPlayingBeforePause = false
     private var pendingUploadNotification: Triple<String, Int, Boolean>? = null
     private var uploadNotificationPermissionAsked = false
     private val uploadNotificationId = 4201
@@ -1190,13 +1191,32 @@ class MainActivity : FragmentActivity() {
             webView.evaluateJavascript("window.klyroHandleAppBackground && window.klyroHandleAppBackground()", null)
             webView.onPause()
         }
-        (offlinePlayerOverlay?.getChildAt(0) as? VideoView)?.pause()
+        val offlinePlayer = offlinePlayerOverlay?.getChildAt(0) as? VideoView
+        offlinePlaybackWasPlayingBeforePause = try {
+            offlinePlayer?.isPlaying == true
+        } catch (failure: Exception) {
+            android.util.Log.w("KlyroDownloads", "Could not inspect offline playback state.", failure)
+            false
+        }
+        try { offlinePlayer?.pause() }
+        catch (failure: Exception) {
+            android.util.Log.w("KlyroDownloads", "Could not pause offline playback.", failure)
+        }
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
         if (appLockNeedsGate && appLockEnabled()) showAppLockGate()
+        // Resume only if playback was active before backgrounding. If app lock is
+        // enabled, leave it paused so media cannot start behind the lock screen.
+        if (offlinePlaybackWasPlayingBeforePause && !appLockEnabled() && !isFinishing && !isDestroyed) {
+            try { (offlinePlayerOverlay?.getChildAt(0) as? VideoView)?.start() }
+            catch (failure: Exception) {
+                android.util.Log.w("KlyroDownloads", "Could not resume offline playback.", failure)
+            }
+        }
+        offlinePlaybackWasPlayingBeforePause = false
         if (::webView.isInitialized && !isFinishing && !isDestroyed) {
             webView.onResume()
             webView.evaluateJavascript("window.klyroHandleAppForeground && window.klyroHandleAppForeground()", null)
