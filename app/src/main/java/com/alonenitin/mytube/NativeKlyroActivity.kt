@@ -70,6 +70,7 @@ import com.alonenitin.mytube.editor.StudioClip
 import com.alonenitin.mytube.editor.StudioProject
 import com.alonenitin.mytube.editor.StudioTrack
 import com.alonenitin.mytube.editor.StudioTrackKind
+import com.alonenitin.mytube.editor.CreatorStudioDraftStore
 
 private data class NativeKlyroComment(val id: String, val name: String, val text: String, val created: Long)
 private data class NativeFollowRequest(val id: String, val fromUid: String, val name: String, val username: String, val pic: String)
@@ -132,6 +133,7 @@ private fun NativeKlyroRoot(
     var selectedMediaMime by remember { mutableStateOf("") }
     var showCreatorStudio by remember { mutableStateOf(false) }
     var studioProject by remember { mutableStateOf<StudioProject?>(null) }
+    var savedStudioDrafts by remember { mutableStateOf<List<CreatorStudioDraftStore.DraftInfo>>(emptyList()) }
     var showProfile by remember { mutableStateOf(false) }
     var profileLoading by remember { mutableStateOf(false) }
     var profileSaving by remember { mutableStateOf(false) }
@@ -303,6 +305,11 @@ private fun NativeKlyroRoot(
             if (uid == null) {
                 mediaMessage = "Sign in before uploading."
             } else {
+                try {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (_: SecurityException) {
+                    // Some document providers do not offer persistable grants.
+                }
                 selectedMediaUri = uri
                 selectedMediaMime = context.contentResolver.getType(uri).orEmpty()
                 mediaMessage = if (selectedMediaMime.startsWith("image/") || selectedMediaMime.startsWith("video/")) {
@@ -553,7 +560,10 @@ private fun NativeKlyroRoot(
         }
     }
 
-    LaunchedEffect(Unit) { loadFeed() }
+    LaunchedEffect(Unit) {
+        loadFeed()
+        savedStudioDrafts = withContext(Dispatchers.IO) { CreatorStudioDraftStore.list(context) }
+    }
 
     Scaffold(
         topBar = {
@@ -682,6 +692,25 @@ private fun NativeKlyroRoot(
                 ) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Create a post", fontWeight = FontWeight.SemiBold)
+                        if (savedStudioDrafts.isNotEmpty()) {
+                            OutlinedButton(
+                                onClick = {
+                                    val latest = savedStudioDrafts.first()
+                                    coroutineScope.launch {
+                                        try {
+                                            studioProject = withContext(Dispatchers.IO) {
+                                                CreatorStudioDraftStore.load(context, latest.id)
+                                            }
+                                            if (studioProject != null) showCreatorStudio = true
+                                            else mediaMessage = "That saved draft could not be found."
+                                        } catch (exception: Exception) {
+                                            mediaMessage = exception.localizedMessage ?: "Could not open saved draft."
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Open latest saved draft") }
+                        }
                         androidx.compose.material3.OutlinedButton(
                             onClick = { mediaPicker.launch(arrayOf("image/*", "video/*")) },
                             enabled = !uploadingMedia,
@@ -1004,15 +1033,31 @@ private fun NativeKlyroRoot(
                     project = studioProject!!,
                     onProjectChange = { studioProject = it },
                     onCancel = { showCreatorStudio = false },
-                    onSaveDraft = {
-                        studioProject = it
-                        showCreatorStudio = false
-                        mediaMessage = "Creator Studio draft saved in this session. The source media is unchanged."
+                    onSaveDraft = { project ->
+                        studioProject = project
+                        coroutineScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { CreatorStudioDraftStore.save(context, project) }
+                                savedStudioDrafts = withContext(Dispatchers.IO) { CreatorStudioDraftStore.list(context) }
+                                showCreatorStudio = false
+                                mediaMessage = "Draft saved on this device. You can reopen it later; original media is unchanged."
+                            } catch (exception: Exception) {
+                                mediaMessage = exception.localizedMessage ?: "Could not save Creator Studio draft."
+                            }
+                        }
                     },
-                    onContinue = {
-                        studioProject = it
-                        showCreatorStudio = false
-                        mediaMessage = "Edits saved as a draft. Export is not available yet, so publishing will still use the original media."
+                    onContinue = { project ->
+                        studioProject = project
+                        coroutineScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { CreatorStudioDraftStore.save(context, project) }
+                                savedStudioDrafts = withContext(Dispatchers.IO) { CreatorStudioDraftStore.list(context) }
+                                showCreatorStudio = false
+                                mediaMessage = "Draft saved. Export is not available yet, so publishing still uses the original media."
+                            } catch (exception: Exception) {
+                                mediaMessage = exception.localizedMessage ?: "Could not save Creator Studio draft."
+                            }
+                        }
                     }
                 )
             }
