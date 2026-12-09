@@ -86,7 +86,6 @@ fun moveStudioClip(clip: StudioClip, newTimelineStartMs: Long): StudioClip? {
 fun rippleDeleteStudioClip(project: StudioProject, clipId: String): StudioProject? {
     val target = project.tracks.asSequence().flatMap { it.clips.asSequence() }.firstOrNull { it.id == clipId }
         ?: return null
-    val gapStart = target.timelineStartMs
     val gapEnd = target.timelineEndMs
     val gapDuration = target.timelineDurationMs
     val updatedTracks = project.tracks.map { track ->
