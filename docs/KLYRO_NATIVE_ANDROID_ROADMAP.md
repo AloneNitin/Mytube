@@ -136,8 +136,8 @@ The Android release target is full Klyro feature parity, not only the current na
 
 ## Creator Studio implementation status (2026-12-09)
 
-- Implemented: native upload entry into Creator Studio, non-destructive project model, timeline trim/split/move/ripple-delete helpers, playback preview, local versioned draft persistence, and a first on-device still-photo exporter (aspect-ratio center crop and rotation). A single-photo project can now export to JPEG and pass that file into the existing Cloudinary upload/publish flow; export failure blocks publishing the original as if it were edited.
-- Not yet implemented: video rendering/export, multi-layer compositing, audio mixing, captions/graphics rendering, filters, transitions, and edited-video export-to-publish handoff. Multi-layer photo projects are not yet rendered. The latest CI success predates this photo-publish integration commit, so the new handoff still needs CI and device verification.
+- Implemented: native upload entry into Creator Studio, non-destructive project model, timeline trim/split/move/ripple-delete helpers, playback preview, local versioned draft persistence, and on-device single-photo JPEG export (aspect-ratio center crop and rotation). A single-photo project is connected to the existing Cloudinary upload/publish flow. A first single-video MP4 exporter now applies source trim and rotation and is connected to that same publish flow; unsupported multi-clip projects and export failures block silent fallback to the original media.
+- Not yet implemented: multi-clip video composition, speed/volume edits in the rendered output, multi-layer compositing, audio mixing, captions/graphics rendering, filters, transitions, and full export preset controls. The latest CI run for the exporter/publish changes is still running; no physical-device export test has been completed.
 - Drafts are stored locally on the device. Source media access depends on the document provider granting persistent URI access; unavailable source files must surface a clear restore error.
 
 ## Next native milestones
