@@ -628,7 +628,14 @@ class MainActivity : FragmentActivity() {
         }
         offlinePlayerOverlay = overlay
         rootLayout.addView(overlay, FrameLayout.LayoutParams(-1, -1))
-        player.setOnPreparedListener { media -> media.isLooping = false; player.start() }
+        player.setOnPreparedListener { media ->
+            if (isFinishing || isDestroyed || offlinePlayerOverlay !== overlay) {
+                player.stopPlayback()
+                return@setOnPreparedListener
+            }
+            media.isLooping = false
+            player.start()
+        }
     }
 
     private fun closeOfflinePlayer() {
@@ -1187,6 +1194,8 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        // Release VideoView and detach its overlay before the Activity context is destroyed.
+        closeOfflinePlayer()
         fileCallback?.onReceiveValue(null)
         fileCallback = null
         pendingWebPermission?.deny()
