@@ -1,0 +1,390 @@
+package com.alonenitin.mytube
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.PhoneAuthOptions
+import com.google.firebase.auth.PhoneAuthProvider
+import com.google.firebase.firestore.FirebaseFirestore
+import java.util.concurrent.TimeUnit
+
+private data class NativeKlyroPost(
+    val id: String,
+    val owner: String,
+    val ownerUid: String,
+    val ownerPic: String,
+    val title: String,
+    val caption: String,
+    val imageUrl: String,
+    val mediaKind: String,
+    val type: String,
+    val created: Long
+)
+
+class NativeKlyroActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        FirebaseApp.initializeApp(this)
+        setContent {
+            MaterialTheme {
+                NativeKlyroRoot(
+                    auth = FirebaseAuth.getInstance(),
+                    firestore = FirebaseFirestore.getInstance(),
+                    onOpenLegacy = {
+                        startActivity(Intent(this, MainActivity::class.java))
+                    }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NativeKlyroRoot(
+    auth: FirebaseAuth,
+    firestore: FirebaseFirestore,
+    onOpenLegacy: () -> Unit
+) {
+    var posts by remember { mutableStateOf<List<NativeKlyroPost>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var showSignIn by remember { mutableStateOf(false) }
+    var reelsOnly by remember { mutableStateOf(false) }
+    var signedInUid by remember { mutableStateOf(auth.currentUser?.uid) }
+
+    fun loadFeed() {
+        loading = true
+        error = null
+        val collected = mutableListOf<NativeKlyroPost>()
+        val finished = java.util.concurrent.atomic.AtomicInteger(0)
+        val profileIds = linkedSetOf<String>()
+        firestore.collection("public_profiles")
+            .whereEqualTo("isPrivate", false)
+            .limit(30)
+            .get()
+            .addOnSuccessListener { profiles ->
+                profiles.documents.forEach { profile ->
+                    profile.getString("uid")?.takeIf { it.isNotBlank() }?.let(profileIds::add)
+                }
+                signedInUid?.let(profileIds::add)
+                if (profileIds.isEmpty()) {
+                    posts = emptyList()
+                    loading = false
+                    return@addOnSuccessListener
+                }
+                profileIds.forEach { uid ->
+                    val query = firestore.collection("videos")
+                        .whereEqualTo("ownerUid", uid)
+                        .orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                        .limit(12)
+                    query.get()
+                        .addOnSuccessListener { snapshot ->
+                            snapshot.documents.forEach { doc ->
+                                val visibility = doc.getString("visibility") ?: "public"
+                                if (uid == signedInUid || visibility == "public") {
+                                    collected.add(
+                                        NativeKlyroPost(
+                                            id = doc.id,
+                                            owner = doc.getString("owner") ?: "Creator",
+                                            ownerUid = uid,
+                                            ownerPic = doc.getString("ownerPic") ?: "",
+                                            title = doc.getString("title") ?: "",
+                                            caption = doc.getString("caption") ?: "",
+                                            imageUrl = doc.getString("thumb")?.takeIf { it.isNotBlank() }
+                                                ?: doc.getString("url").orEmpty(),
+                                            mediaKind = doc.getString("mediaKind") ?: "",
+                                            type = doc.getString("type") ?: "post",
+                                            created = doc.getLong("created") ?: 0L
+                                        )
+                                    )
+                                }
+                            }
+                            if (finished.incrementAndGet() == profileIds.size) {
+                                posts = collected.distinctBy { it.id }.sortedByDescending { it.created }
+                                loading = false
+                            }
+                        }
+                        .addOnFailureListener { exception ->
+                            if (error == null) error = exception.localizedMessage ?: "Could not load posts."
+                            if (finished.incrementAndGet() == profileIds.size) {
+                                posts = collected.distinctBy { it.id }.sortedByDescending { it.created }
+                                loading = false
+                            }
+                        }
+                }
+            }
+            .addOnFailureListener {
+                error = it.localizedMessage ?: "Could not load public creators."
+                loading = false
+            }
+    }
+
+    LaunchedEffect(Unit) { loadFeed() }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Klyro", fontWeight = FontWeight.Bold)
+                        Text("  •  Native", color = Color(0xFF777777), style = MaterialTheme.typography.labelMedium)
+                    }
+                },
+                actions = {
+                    TextButton(onClick = { showSignIn = true }) {
+                        Text(if (signedInUid == null) "Sign in" else "Account")
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            Surface(shadowElevation = 8.dp) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceAround,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { reelsOnly = false }) { Text(if (!reelsOnly) "● Feed" else "Feed") }
+                    TextButton(onClick = { reelsOnly = true }) { Text(if (reelsOnly) "● Reels" else "Reels") }
+                    TextButton(onClick = onOpenLegacy) { Text("More features") }
+                }
+            }
+        }
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TextButton(onClick = { loadFeed() }) { Text("Refresh") }
+                Text(
+                    text = if (signedInUid == null) "Public creator posts" else "Your public creator feed",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.align(Alignment.CenterVertically)
+                )
+            }
+            when {
+                loading && posts.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                error != null && posts.isEmpty() -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Feed couldn't load", fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
+                        Text(error.orEmpty(), color = Color.Gray)
+                        Button(onClick = { loadFeed() }) { Text("Try again") }
+                    }
+                }
+                else -> {
+                    val visible = posts.filter { if (reelsOnly) it.type == "short" else it.type != "short" }
+                    if (visible.isEmpty()) {
+                        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                            Text(if (reelsOnly) "No public Reels found yet." else "No public posts found yet.")
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(visible, key = { it.id }) { post ->
+                                NativePostCard(post)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showSignIn) {
+        NativePhoneSignInDialog(
+            auth = auth,
+            onDismiss = { showSignIn = false },
+            onSignedIn = {
+                signedInUid = auth.currentUser?.uid
+                showSignIn = false
+                loadFeed()
+            }
+        )
+    }
+}
+
+@Composable
+private fun NativePostCard(post: NativeKlyroPost) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column {
+            Row(
+                Modifier.fillMaxWidth().padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (post.ownerPic.isNotBlank()) {
+                    AsyncImage(
+                        model = post.ownerPic,
+                        contentDescription = "Creator profile photo",
+                        modifier = Modifier.size(40.dp).clip(CircleShape)
+                    )
+                } else {
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape).background(Color(0xFFECEFF1)),
+                        contentAlignment = Alignment.Center
+                    ) { Text(post.owner.take(1).uppercase(), fontWeight = FontWeight.Bold) }
+                }
+                Column(Modifier.padding(start = 10.dp)) {
+                    Text(post.owner, fontWeight = FontWeight.SemiBold)
+                    Text(if (post.type == "short") "Reel" else "Post", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            if (post.mediaKind == "image" && post.imageUrl.isNotBlank()) {
+                AsyncImage(
+                    model = post.imageUrl,
+                    contentDescription = post.title.ifBlank { "Post image" },
+                    modifier = Modifier.fillMaxWidth().height(320.dp)
+                )
+            } else if (post.mediaKind != "text" && post.imageUrl.isNotBlank()) {
+                AsyncImage(
+                    model = post.imageUrl,
+                    contentDescription = post.title.ifBlank { "Post media thumbnail" },
+                    modifier = Modifier.fillMaxWidth().height(230.dp)
+                )
+            } else {
+                Box(
+                    Modifier.fillMaxWidth().background(Color(0xFFF2F4F7)).padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(post.title.ifBlank { post.caption }, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            if (post.title.isNotBlank() || post.caption.isNotBlank()) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    if (post.title.isNotBlank()) Text(post.title, fontWeight = FontWeight.SemiBold)
+                    if (post.caption.isNotBlank()) Text(post.caption, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativePhoneSignInDialog(
+    auth: FirebaseAuth,
+    onDismiss: () -> Unit,
+    onSignedIn: () -> Unit
+) {
+    var phone by remember { mutableStateOf("+91") }
+    var code by remember { mutableStateOf("") }
+    var verificationId by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Card(shape = RoundedCornerShape(24.dp)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Sign in to Klyro", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Use your phone number with country code.")
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("Phone number") },
+                    singleLine = true,
+                    enabled = verificationId == null,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (verificationId != null) {
+                    OutlinedTextField(
+                        value = code,
+                        onValueChange = { code = it.filter(Char::isDigit).take(6) },
+                        label = { Text("SMS verification code") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                Button(
+                    onClick = {
+                        busy = true
+                        message = null
+                        if (verificationId == null) {
+                            val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+                                override fun onVerificationCompleted(credential: com.google.firebase.auth.PhoneAuthCredential) {
+                                    auth.signInWithCredential(credential).addOnCompleteListener { task ->
+                                        busy = false
+                                        if (task.isSuccessful) onSignedIn()
+                                        else message = task.exception?.localizedMessage ?: "Sign-in failed."
+                                    }
+                                }
+                                override fun onVerificationFailed(exception: com.google.firebase.FirebaseException) {
+                                    busy = false
+                                    message = exception.localizedMessage ?: "Phone verification failed."
+                                }
+                                override fun onCodeSent(id: String, token: PhoneAuthProvider.ForceResendingToken) {
+                                    busy = false
+                                    verificationId = id
+                                    message = "Verification code sent."
+                                }
+                            }
+                            KlyroAuthGateway(auth).requestPhoneCode(
+                                activity = (androidx.compose.ui.platform.LocalContext.current as android.app.Activity),
+                                phoneNumber = phone.trim(),
+                                callbacks = callbacks,
+                                onInvalidNumber = { busy = false; message = it }
+                            )
+                        } else {
+                            val id = verificationId.orEmpty()
+                            KlyroAuthGateway(auth).signInWithPhoneCredential(id, code) { success, error ->
+                                busy = false
+                                if (success) onSignedIn() else message = error ?: "Invalid verification code."
+                            }
+                        }
+                    },
+                    enabled = !busy && (verificationId == null || code.length == 6),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (verificationId == null) "Send code" else "Verify and sign in") }
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Cancel") }
+            }
+        }
+    }
+}
