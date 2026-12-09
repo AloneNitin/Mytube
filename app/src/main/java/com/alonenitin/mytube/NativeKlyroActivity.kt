@@ -104,6 +104,8 @@ private fun NativeKlyroRoot(
     var uploadingMedia by remember { mutableStateOf(false) }
     var mediaMessage by remember { mutableStateOf<String?>(null) }
     var mediaCaption by remember { mutableStateOf("") }
+    var selectedMediaUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var selectedMediaMime by remember { mutableStateOf("") }
     var showProfile by remember { mutableStateOf(false) }
     var profileLoading by remember { mutableStateOf(false) }
     var profileSaving by remember { mutableStateOf(false) }
@@ -184,48 +186,63 @@ private fun NativeKlyroRoot(
             }
     }
 
+    suspend fun publishSelectedMedia() {
+        val uri = selectedMediaUri ?: return
+        val uid = auth.currentUser?.uid
+        if (uid == null) {
+            mediaMessage = "Sign in before uploading."
+            return
+        }
+        uploadingMedia = true
+        mediaMessage = "Uploading media…"
+        try {
+            val uploaded = withContext(Dispatchers.IO) {
+                NativeCloudinaryUploader.upload(context.contentResolver, uri, selectedMediaMime)
+            }
+            val profile = firestore.collection("public_profiles").document(uid).get().await()
+            val audience = if (profile.getBoolean("isPrivate") == true) "followers" else "public"
+            val title = if (uploaded.resourceType == "video") "Video post" else "Photo post"
+            val post = hashMapOf<String, Any>(
+                "title" to title,
+                "caption" to mediaCaption.trim().take(5000),
+                "url" to uploaded.secureUrl,
+                "thumb" to "",
+                "mediaKind" to uploaded.resourceType,
+                "type" to "post",
+                "category" to "General",
+                "owner" to (profile.getString("name") ?: profile.getString("username") ?: "Creator"),
+                "ownerUid" to uid,
+                "ownerPic" to profile.getString("pic").orEmpty(),
+                "likes" to 0,
+                "views" to 0,
+                "created" to System.currentTimeMillis(),
+                "visibility" to audience
+            )
+            firestore.collection("videos").add(post).await()
+            mediaMessage = "Media post published."
+            mediaCaption = ""
+            selectedMediaUri = null
+            selectedMediaMime = ""
+            loadFeed()
+        } catch (exception: Exception) {
+            mediaMessage = exception.localizedMessage ?: "Media upload failed."
+        } finally {
+            uploadingMedia = false
+        }
+    }
+
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val uid = auth.currentUser?.uid
             if (uid == null) {
                 mediaMessage = "Sign in before uploading."
             } else {
-                coroutineScope.launch {
-                    uploadingMedia = true
-                    mediaMessage = "Uploading media…"
-                    try {
-                        val mimeType = context.contentResolver.getType(uri).orEmpty()
-                        val uploaded = withContext(Dispatchers.IO) {
-                            NativeCloudinaryUploader.upload(context.contentResolver, uri, mimeType)
-                        }
-                        val profile = firestore.collection("public_profiles").document(uid).get().await()
-                        val audience = if (profile.getBoolean("isPrivate") == true) "followers" else "public"
-                        val title = if (uploaded.resourceType == "video") "Video post" else "Photo post"
-                        val post = hashMapOf<String, Any>(
-                            "title" to title,
-                            "caption" to mediaCaption.trim().take(5000),
-                            "url" to uploaded.secureUrl,
-                            "thumb" to "",
-                            "mediaKind" to uploaded.resourceType,
-                            "type" to "post",
-                            "category" to "General",
-                            "owner" to (profile.getString("name") ?: profile.getString("username") ?: "Creator"),
-                            "ownerUid" to uid,
-                            "ownerPic" to profile.getString("pic").orEmpty(),
-                            "likes" to 0,
-                            "views" to 0,
-                            "created" to System.currentTimeMillis(),
-                            "visibility" to audience
-                        )
-                        firestore.collection("videos").add(post).await()
-                        mediaMessage = "Media post published."
-                        mediaCaption = ""
-                        loadFeed()
-                    } catch (exception: Exception) {
-                        mediaMessage = exception.localizedMessage ?: "Media upload failed."
-                    } finally {
-                        uploadingMedia = false
-                    }
+                selectedMediaUri = uri
+                selectedMediaMime = context.contentResolver.getType(uri).orEmpty()
+                mediaMessage = if (selectedMediaMime.startsWith("image/") || selectedMediaMime.startsWith("video/")) {
+                    "Media selected. Review it and publish when ready."
+                } else {
+                    "This file type is not supported. Choose an image or video."
                 }
             }
         }
@@ -373,8 +390,35 @@ private fun NativeKlyroRoot(
                             onClick = { mediaPicker.launch(arrayOf("image/*", "video/*")) },
                             enabled = !uploadingMedia,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (uploadingMedia) "Uploading media…" else "Choose photo or video") }
-                        mediaMessage?.let { Text(it, color = if (it.contains("failed", true)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+                        ) { Text(if (selectedMediaUri == null) "Choose photo or video" else "Change selected media") }
+                        selectedMediaUri?.let { uri ->
+                            if (selectedMediaMime.startsWith("image/")) {
+                                AsyncImage(
+                                    model = uri,
+                                    contentDescription = "Selected photo preview",
+                                    modifier = Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(14.dp))
+                                )
+                            } else if (selectedMediaMime.startsWith("video/")) {
+                                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("Video selected", fontWeight = FontWeight.SemiBold)
+                                        Text(selectedMediaMime, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = {
+                                    selectedMediaUri = null
+                                    selectedMediaMime = ""
+                                    mediaMessage = "Selection cleared."
+                                }, enabled = !uploadingMedia) { Text("Remove") }
+                                Button(
+                                    onClick = { coroutineScope.launch { publishSelectedMedia() } },
+                                    enabled = !uploadingMedia && selectedMediaMime.let { it.startsWith("image/") || it.startsWith("video/") }
+                                ) { Text(if (uploadingMedia) "Uploading…" else "Publish media") }
+                            }
+                        }
+                        mediaMessage?.let { Text(it, color = if (it.contains("failed", true) || it.contains("not supported", true)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
                         OutlinedTextField(
                             value = mediaCaption,
                             onValueChange = { mediaCaption = it.take(5000) },
