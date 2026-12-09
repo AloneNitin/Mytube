@@ -63,6 +63,7 @@ import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
 
 private data class NativeKlyroComment(val id: String, val name: String, val text: String, val created: Long)
+private data class NativeFollowRequest(val id: String, val fromUid: String, val name: String, val username: String, val pic: String)
 
 private data class NativeKlyroPost(
     val id: String,
@@ -146,6 +147,11 @@ private fun NativeKlyroRoot(
     var followBusy by remember { mutableStateOf(false) }
     var followMessage by remember { mutableStateOf<String?>(null) }
     var followRequestPending by remember { mutableStateOf(false) }
+    var showFollowRequests by remember { mutableStateOf(false) }
+    var incomingFollowRequests by remember { mutableStateOf<List<NativeFollowRequest>>(emptyList()) }
+    var followRequestsLoading by remember { mutableStateOf(false) }
+    var followRequestActionId by remember { mutableStateOf<String?>(null) }
+    var followRequestsMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -451,6 +457,46 @@ private fun NativeKlyroRoot(
         }
     }
 
+    suspend fun refreshIncomingFollowRequests() {
+        val uid = auth.currentUser?.uid ?: return
+        followRequestsLoading = true
+        followRequestsMessage = null
+        try {
+            val snapshot = firestore.collection("follow_requests").whereEqualTo("to", uid).get().await()
+            incomingFollowRequests = snapshot.documents.filter { it.getString("status") == "pending" }.map { request ->
+                val fromUid = request.getString("from").orEmpty()
+                val profile = if (fromUid.isBlank()) null else firestore.collection("public_profiles").document(fromUid).get().await()
+                NativeFollowRequest(request.id, fromUid, profile?.getString("name") ?: "Klyro user", profile?.getString("username").orEmpty(), profile?.getString("pic").orEmpty())
+            }
+        } catch (exception: Exception) {
+            followRequestsMessage = exception.localizedMessage ?: "Could not load follow requests."
+        } finally { followRequestsLoading = false }
+    }
+
+    fun openIncomingFollowRequests() {
+        if (auth.currentUser == null) { showSignIn = true; return }
+        showFollowRequests = true
+        coroutineScope.launch { refreshIncomingFollowRequests() }
+    }
+
+    fun answerIncomingFollowRequest(request: NativeFollowRequest, accept: Boolean) {
+        val ownerUid = auth.currentUser?.uid ?: return
+        if (followRequestActionId != null) return
+        followRequestActionId = request.id
+        followRequestsMessage = null
+        coroutineScope.launch {
+            try {
+                if (accept) firestore.collection("follows").document("${request.fromUid}_${ownerUid}")
+                    .set(mapOf("follower" to request.fromUid, "following" to ownerUid, "created" to System.currentTimeMillis())).await()
+                firestore.collection("follow_requests").document(request.id).delete().await()
+                incomingFollowRequests = incomingFollowRequests.filterNot { it.id == request.id }
+                followRequestsMessage = if (accept) "Follow request accepted." else "Follow request declined."
+            } catch (exception: Exception) {
+                followRequestsMessage = exception.localizedMessage ?: "Could not process this request."
+            } finally { followRequestActionId = null }
+        }
+    }
+
     LaunchedEffect(Unit) { loadFeed() }
 
     Scaffold(
@@ -463,6 +509,7 @@ private fun NativeKlyroRoot(
                     }
                 },
                 actions = {
+                    if (signedInUid != null) TextButton(onClick = { openIncomingFollowRequests() }) { Text("Requests") }
                     TextButton(onClick = { showSignIn = true }) {
                         Text(if (signedInUid == null) "Sign in" else "Account")
                     }
@@ -705,6 +752,35 @@ private fun NativeKlyroRoot(
                 }
             }
         }
+    }
+
+    if (showFollowRequests) {
+        AlertDialog(
+            onDismissRequest = { showFollowRequests = false },
+            title = { Text("Follow requests") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (followRequestsLoading) CircularProgressIndicator()
+                    followRequestsMessage?.let { Text(it, color = if (it.startsWith("Could not")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+                    if (!followRequestsLoading && incomingFollowRequests.isEmpty()) Text("No pending follow requests.", color = Color.Gray)
+                    LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(incomingFollowRequests, key = { it.id }) { request ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                if (request.pic.isNotBlank()) AsyncImage(model = request.pic, contentDescription = "Requester profile photo", modifier = Modifier.size(42.dp).clip(CircleShape))
+                                else Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFFECEFF1)), contentAlignment = Alignment.Center) { Text(request.name.take(1).uppercase()) }
+                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                    Text(request.name, fontWeight = FontWeight.SemiBold)
+                                    if (request.username.isNotBlank()) Text("@${request.username}", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                }
+                                TextButton(onClick = { answerIncomingFollowRequest(request, true) }, enabled = followRequestActionId == null) { Text("Accept") }
+                                TextButton(onClick = { answerIncomingFollowRequest(request, false) }, enabled = followRequestActionId == null) { Text("Decline") }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showFollowRequests = false }) { Text("Close") } }
+        )
     }
 
     creatorDialogUid?.let { creatorUid ->
