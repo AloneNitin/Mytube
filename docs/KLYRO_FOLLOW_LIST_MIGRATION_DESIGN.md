@@ -75,3 +75,14 @@ The Functions TypeScript source has passed the repository CI compile step on com
 A guarded Admin SDK backfill is available as `npm run backfill:follow-projections -- --project=mytube-64f4b`. It is dry-run by default. A write run additionally requires `--apply --confirm-project=mytube-64f4b`. The script validates deterministic edge IDs and re-reads each canonical edge transactionally before writing projections, so a stale scan page cannot restore an edge deleted before the transaction. Do not run the apply mode until the Functions and rules migration has been tested in an isolated project and production rules/data have been backed up.
 
 Do not deploy candidate rules or Functions as a production migration yet.
+
+## Website projection-read integration (feature flag remains OFF)
+
+The website now contains a guarded read-path integration for the projection contract:
+
+- `loadMyFollowing()` can read the profile's `following` projection.
+- Profile follower/following lists can read the corresponding projection subcollection.
+- Follow counts can be derived from both projection subcollections.
+- New-post follower notifications can enumerate the follower projection.
+
+The switch `KLYRO_USE_RELATIONSHIP_PROJECTIONS` is deliberately `false`. The current canonical `follows` queries remain active. Do not change this flag until Functions are deployed and tested, the projection backfill has been validated, the candidate rules have been reviewed against production rules, and the rollout is explicitly approved. The existing website's follow/unfollow writes still target canonical `follows` documents; backend triggers are intended to maintain projections after deployment.
