@@ -477,6 +477,15 @@ class MainActivity : FragmentActivity() {
                 if (id == null || !prefs.contains(key)) { onResult(false); return@runOnUiThread }
                 try {
                     val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                    val existing = manager.query(DownloadManager.Query().setFilterById(id))
+                    val exists = existing?.use { it.moveToFirst() } ?: false
+                    if (!exists) {
+                        // Android confirms this record is already gone; clear only our stale local index.
+                        prefs.edit().remove(key).apply()
+                        webView.evaluateJavascript("window.refreshKlyroDownloads && window.refreshKlyroDownloads()", null)
+                        onResult(false)
+                        return@runOnUiThread
+                    }
                     val removed = manager.remove(id) > 0
                     if (removed) {
                         prefs.edit().remove(key).apply()
