@@ -277,15 +277,17 @@ private fun NativeKlyroRoot(
                                     val uid = auth.currentUser?.uid ?: return@Button
                                     profileSaving = true
                                     profileMessage = null
-                                    firestore.collection("public_profiles").document(uid).update(
-                                        mapOf(
-                                            "name" to profileName.trim(),
-                                            "username" to profileUsername.trim(),
-                                            "bio" to profileBio.trim(),
-                                            "isPrivate" to profilePrivate,
-                                            "updatedAt" to System.currentTimeMillis()
-                                        )
-                                    ).addOnSuccessListener {
+                                    val updates = mapOf<String, Any>(
+                                        "name" to profileName.trim(),
+                                        "username" to profileUsername.trim(),
+                                        "bio" to profileBio.trim(),
+                                        "isPrivate" to profilePrivate,
+                                        "updatedAt" to System.currentTimeMillis()
+                                    )
+                                    val batch = firestore.batch()
+                                    batch.update(firestore.collection("public_profiles").document(uid), updates)
+                                    batch.update(firestore.collection("users").document(uid), updates)
+                                    batch.commit().addOnSuccessListener {
                                         profileMessage = "Profile saved."
                                     }.addOnFailureListener { exception ->
                                         profileMessage = exception.localizedMessage ?: "Could not save profile."
@@ -362,7 +364,7 @@ private fun NativeKlyroRoot(
                     }
                 }
             }
-            when {
+            if (!showProfile) when {
                 loading && posts.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
