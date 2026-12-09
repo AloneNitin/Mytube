@@ -38,6 +38,44 @@ Last updated: 2026-12-09
 - Cloudinary uses the existing unsigned upload preset. No Cloudinary API secret is embedded in the app.
 - No production Firebase rules, indexes, functions, or live data have been changed by this work.
 
+## Klyro Creator Studio — flagship editing advantage
+
+Klyro should ship a native, professional multi-track creator editor as a first-class Android feature, designed to compete with CapCut-style workflows and go beyond the built-in Instagram editor. This is a product target, not a claim that these tools are implemented today. Prioritize reliable core editing, offline operation, export quality, accessibility, and creator control before optional AI features.
+
+### Editing and timeline
+- Multi-track timeline for video, photos, overlays, voice-over, music, sound effects, captions, and graphics.
+- Frame-accurate trimming, splitting, joining, ripple delete, clip reorder, crop, resize, rotate, flip, speed ramping, reverse, freeze frame, and transitions.
+- Keyframes for position, scale, rotation, opacity, volume, effects, and animation; easing curves and motion presets.
+- Layer ordering, picture-in-picture, split screen, masks, blend modes, chroma key/green screen, background removal where device capability permits.
+- Undo/redo history, autosave, project recovery, draft management, proxy previews for large media, and non-destructive edits.
+
+### Image, video and visual effects
+- Color correction and grading: exposure, contrast, highlights, shadows, saturation, temperature, tint, curves, HSL, LUT import, and presets.
+- Filters, blur, sharpen, denoise, vignette, grain, glow, stabilization where supported, and adjustable effect stacks.
+- Text, titles, animated typography, stickers, shapes, drawing, overlays, custom fonts, brand kits, and reusable templates.
+- Photo editing tools: crop, perspective, retouch controls, selective adjustments, collage, background and aspect-ratio tools.
+- Export presets for vertical, square, landscape, Stories, Reels, Shorts, and long-form video; resolution, frame rate, bitrate, codec, HDR handling where supported, and watermark-free export for user-created projects.
+
+### Audio and accessibility
+- Multi-track music and sound effects, voice-over recording, volume automation, fades, ducking, noise reduction, equalizer, pitch and speed controls, beat markers, and audio sync.
+- Caption generation and subtitle editing, word-level timing where available, subtitle import/export (SRT/VTT), translation workflow, text-to-speech and voice tools only where lawful and technically supported.
+- Screen-reader labels, large controls, keyboard/accessibility support where relevant, and localized editing terminology.
+
+### Creator intelligence and collaboration
+- Smart reframing, scene detection, silence removal, beat sync, auto captions, background removal, and AI-assisted edits as optional assistive tools with user approval and manual override.
+- Templates, reusable brand presets, project duplication, draft sharing/collaboration, version history, and export variants.
+- Clear licensing checks for music, fonts, stock assets, and templates; no unlicensed music library or misleading rights claims.
+- Keep core editing and export usable without paid AI services. Any paid processing or infrastructure must be disclosed before enabling it; free-tier constraints and on-device processing are preferred.
+
+### Delivery order
+1. Native editor foundation: project model, media import, timeline, trim/split/reorder, preview, undo/redo, autosave, export.
+2. Multi-track audio/video, text/graphics, transitions, speed, crop/transform, aspect-ratio presets.
+3. Color tools, masks, keyframes, chroma key, filters/effects, subtitles and voice-over.
+4. Performance, proxy editing, crash recovery, accessibility, localization and device compatibility.
+5. Optional AI-assisted tools and collaboration after privacy, licensing, cost, and on-device/cloud processing have been evaluated.
+
+Every editor feature must be implemented and tested on supported Android devices before it is marked complete. Do not promise a feature merely because it appears in the roadmap.
+
 ## Android-first full-feature completion commitment
 
 Android is the first and only platform in active delivery until the complete Android feature scope is implemented and verified. iPhone, Mac, and Windows remain deferred.
