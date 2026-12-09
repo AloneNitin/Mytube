@@ -1,0 +1,66 @@
+package com.alonenitin.mytube.editor
+
+/** Platform-neutral Creator Studio project model. Media remains referenced by URI. */
+enum class StudioTrackKind { VIDEO, PHOTO, OVERLAY, AUDIO, VOICEOVER, CAPTION, GRAPHIC }
+
+data class StudioClip(
+    val id: String, val trackId: String, val sourceUri: String, val mediaType: String,
+    val timelineStartMs: Long, val sourceStartMs: Long, val sourceEndMs: Long,
+    val playbackSpeed: Float = 1f, val volume: Float = 1f, val muted: Boolean = false,
+    val opacity: Float = 1f, val rotationDegrees: Float = 0f
+) {
+    val sourceDurationMs: Long get() = sourceEndMs - sourceStartMs
+    val timelineDurationMs: Long get() = (sourceDurationMs / playbackSpeed).toLong().coerceAtLeast(1L)
+    val timelineEndMs: Long get() = timelineStartMs + timelineDurationMs
+}
+
+data class StudioTrack(
+    val id: String, val kind: StudioTrackKind, val name: String,
+    val muted: Boolean = false, val locked: Boolean = false, val clips: List<StudioClip> = emptyList()
+)
+
+data class StudioProject(
+    val id: String, val title: String, val aspectRatio: String = "9:16",
+    val frameRate: Int = 30, val tracks: List<StudioTrack> = emptyList(),
+    val updatedAtMs: Long = System.currentTimeMillis()
+) {
+    fun validationErrors(): List<String> {
+        val errors = mutableListOf<String>()
+        if (id.isBlank()) errors += "Project ID is required."
+        if (title.isBlank()) errors += "Project title is required."
+        if (aspectRatio !in setOf("9:16", "16:9", "1:1", "4:5", "3:4")) errors += "Unsupported aspect ratio."
+        if (frameRate !in setOf(24, 25, 30, 50, 60, 120)) errors += "Unsupported frame rate."
+        if (tracks.any { it.id.isBlank() } || tracks.map { it.id }.distinct().size != tracks.size) errors += "Track IDs must be present and unique."
+        val clips = tracks.flatMap { it.clips }
+        if (clips.any { it.id.isBlank() } || clips.map { it.id }.distinct().size != clips.size) errors += "Clip IDs must be present and unique."
+        val trackIds = tracks.map { it.id }.toSet()
+        clips.forEach { clip ->
+            if (clip.trackId !in trackIds) errors += "Clip ${clip.id} references a missing track."
+            if (clip.sourceUri.isBlank()) errors += "Clip ${clip.id} has no media URI."
+            if (clip.timelineStartMs < 0L || clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) errors += "Clip ${clip.id} has invalid timing."
+            if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) errors += "Clip ${clip.id} has an unsupported playback speed."
+            if (!clip.volume.isFinite() || clip.volume !in 0f..2f) errors += "Clip ${clip.id} has invalid volume."
+            if (!clip.opacity.isFinite() || clip.opacity !in 0f..1f) errors += "Clip ${clip.id} has invalid opacity."
+            if (!clip.rotationDegrees.isFinite()) errors += "Clip ${clip.id} has invalid rotation."
+        }
+        return errors.distinct()
+    }
+    fun requireValid(): StudioProject {
+        val errors = validationErrors()
+        require(errors.isEmpty()) { errors.joinToString(" ") }
+        return this
+    }
+    fun durationMs(): Long = tracks.flatMap { it.clips }.maxOfOrNull { it.timelineEndMs } ?: 0L
+}
+
+/** Split at timeline time while preserving source-time accuracy at non-1x speed. */
+fun splitStudioClip(clip: StudioClip, splitAtTimelineMs: Long): Pair<StudioClip, StudioClip>? {
+    if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) return null
+    if (splitAtTimelineMs <= clip.timelineStartMs || splitAtTimelineMs >= clip.timelineEndMs) return null
+    val elapsedTimeline = splitAtTimelineMs - clip.timelineStartMs
+    val sourceSplit = clip.sourceStartMs + (elapsedTimeline * clip.playbackSpeed).toLong()
+    if (sourceSplit - clip.sourceStartMs < 50L || clip.sourceEndMs - sourceSplit < 50L) return null
+    val left = clip.copy(sourceEndMs = sourceSplit)
+    val right = clip.copy(id = "${clip.id}_split_${splitAtTimelineMs}", timelineStartMs = splitAtTimelineMs, sourceStartMs = sourceSplit)
+    return left to right
+}
