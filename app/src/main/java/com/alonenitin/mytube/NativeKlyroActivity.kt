@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -62,6 +63,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
+import java.util.UUID
+import android.media.MediaMetadataRetriever
+import com.alonenitin.mytube.editor.CreatorStudioScreen
+import com.alonenitin.mytube.editor.StudioClip
+import com.alonenitin.mytube.editor.StudioProject
+import com.alonenitin.mytube.editor.StudioTrack
+import com.alonenitin.mytube.editor.StudioTrackKind
 
 private data class NativeKlyroComment(val id: String, val name: String, val text: String, val created: Long)
 private data class NativeFollowRequest(val id: String, val fromUid: String, val name: String, val username: String, val pic: String)
@@ -122,6 +130,8 @@ private fun NativeKlyroRoot(
     var mediaCaption by remember { mutableStateOf("") }
     var selectedMediaUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var selectedMediaMime by remember { mutableStateOf("") }
+    var showCreatorStudio by remember { mutableStateOf(false) }
+    var studioProject by remember { mutableStateOf<StudioProject?>(null) }
     var showProfile by remember { mutableStateOf(false) }
     var profileLoading by remember { mutableStateOf(false) }
     var profileSaving by remember { mutableStateOf(false) }
@@ -678,6 +688,49 @@ private fun NativeKlyroRoot(
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(if (selectedMediaUri == null) "Choose photo or video" else "Change selected media") }
                         selectedMediaUri?.let { uri ->
+                            OutlinedButton(
+                                onClick = {
+                                    coroutineScope.launch {
+                                        val durationMs = withContext(Dispatchers.IO) {
+                                            if (selectedMediaMime.startsWith("image/")) 5_000L else {
+                                                val retriever = MediaMetadataRetriever()
+                                                try {
+                                                    retriever.setDataSource(context, uri)
+                                                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()?.coerceAtLeast(1_000L) ?: 5_000L
+                                                } catch (_: Exception) { 5_000L }
+                                                finally { retriever.release() }
+                                            }
+                                        }
+                                        val trackId = "main_${UUID.randomUUID()}"
+                                        val clip = StudioClip(
+                                            id = "clip_${UUID.randomUUID()}",
+                                            trackId = trackId,
+                                            sourceUri = uri.toString(),
+                                            mediaType = selectedMediaMime,
+                                            timelineStartMs = 0L,
+                                            sourceStartMs = 0L,
+                                            sourceEndMs = durationMs
+                                        )
+                                        studioProject = StudioProject(
+                                            id = "project_${UUID.randomUUID()}",
+                                            title = if (selectedMediaMime.startsWith("image/")) "Photo edit" else "Video edit",
+                                            aspectRatio = if (selectedMediaMime.startsWith("image/")) "4:5" else "9:16",
+                                            tracks = listOf(StudioTrack(
+                                                id = trackId,
+                                                kind = if (selectedMediaMime.startsWith("image/")) StudioTrackKind.PHOTO else StudioTrackKind.VIDEO,
+                                                name = if (selectedMediaMime.startsWith("image/")) "Photo" else "Video",
+                                                clips = listOf(clip)
+                                            ))
+                                        )
+                                        showCreatorStudio = true
+                                    }
+                                },
+                                enabled = !uploadingMedia,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Edit in Creator Studio") }
+                            if (studioProject != null) {
+                                Text("An editing draft is saved in this session.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                            }
                             if (selectedMediaMime.startsWith("image/")) {
                                 AsyncImage(
                                     model = uri,
@@ -936,6 +989,34 @@ private fun NativeKlyroRoot(
             },
             dismissButton = { TextButton(onClick = { commentsPostId = null }) { Text("Close") } }
         )
+    }
+
+    if (showCreatorStudio && studioProject != null) {
+        Dialog(
+            onDismissRequest = { showCreatorStudio = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                CreatorStudioScreen(
+                    project = studioProject!!,
+                    onProjectChange = { studioProject = it },
+                    onCancel = { showCreatorStudio = false },
+                    onSaveDraft = {
+                        studioProject = it
+                        showCreatorStudio = false
+                        mediaMessage = "Creator Studio draft saved in this session. The source media is unchanged."
+                    },
+                    onContinue = {
+                        studioProject = it
+                        showCreatorStudio = false
+                        mediaMessage = "Edits saved as a draft. Export is not available yet, so publishing will still use the original media."
+                    }
+                )
+            }
+        }
     }
 
     if (showSignIn) {
