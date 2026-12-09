@@ -9,7 +9,8 @@ import java.util.UUID
 
 internal data class NativeCloudinaryUpload(
     val secureUrl: String,
-    val resourceType: String
+    val resourceType: String,
+    val thumbnailUrl: String
 )
 
 /**
@@ -85,7 +86,13 @@ internal object NativeCloudinaryUploader {
             require(parsed.protocol == "https" && parsed.host == "res.cloudinary.com") {
                 "Upload service returned an unexpected media URL."
             }
-            return NativeCloudinaryUpload(secureUrl, resource)
+            val thumbnailUrl = if (resource == "video") {
+                val path = parsed.path.orEmpty()
+                val transformed = path.replaceFirst("/video/upload/", "/video/upload/so_0,f_jpg/")
+                    .replace(Regex("\\.[^./]+$"), ".jpg")
+                URL(parsed.protocol, parsed.host, parsed.port, transformed).toString()
+            } else secureUrl
+            return NativeCloudinaryUpload(secureUrl, resource, thumbnailUrl)
         } finally {
             connection.disconnect()
         }
