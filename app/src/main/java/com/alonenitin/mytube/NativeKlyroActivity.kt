@@ -1091,7 +1091,13 @@ private fun NativeKlyroRoot(
                                 }
                                 showCreatorStudio = false
                             } catch (exception: Exception) {
-                                mediaMessage = exception.localizedMessage ?: "Could not save Creator Studio draft."
+                                val hasPhoto = project.tracks.flatMap { it.clips }.any { it.mediaType.startsWith("image/") }
+                                if (hasPhoto) {
+                                    editedPhotoExport?.delete()
+                                    editedPhotoExport = null
+                                    editedPhotoExportError = "Photo export failed. The original photo will not be published as an edited version."
+                                }
+                                mediaMessage = exception.localizedMessage ?: "Could not save or export the Creator Studio draft."
                             }
                         }
                     }
