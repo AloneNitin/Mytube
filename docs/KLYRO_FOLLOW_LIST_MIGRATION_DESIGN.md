@@ -70,4 +70,8 @@ The repository now contains an isolated Cloud Functions v2 TypeScript scaffold u
 - Candidate rules now define read access for the projection paths and deny all client writes.
 - Emulator tests cover public list reads, private owner/follower access, stranger denial, and client-write denial.
 
-This is source code and rule-test scaffolding only. It has not yet been built by the Functions TypeScript compiler, exercised in the Functions Emulator, deployed, or connected to a backfill. The current website still queries canonical `follows` documents and has not been migrated to the projection paths. Do not deploy the candidate rules or Functions as a production migration yet.
+The Functions TypeScript source has passed the repository CI compile step on commit `dfa3655f`; later backfill and consistency changes are still awaiting their own CI runs. The functions have not been exercised in the Functions Emulator or deployed, and the website still queries canonical `follows` documents.
+
+A guarded Admin SDK backfill is available as `npm run backfill:follow-projections -- --project=mytube-64f4b`. It is dry-run by default. A write run additionally requires `--apply --confirm-project=mytube-64f4b`. The script validates deterministic edge IDs and re-reads each canonical edge transactionally before writing projections, so a stale scan page cannot restore an edge deleted before the transaction. Do not run the apply mode until the Functions and rules migration has been tested in an isolated project and production rules/data have been backed up.
+
+Do not deploy candidate rules or Functions as a production migration yet.
