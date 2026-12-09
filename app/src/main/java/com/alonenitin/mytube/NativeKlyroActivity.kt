@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -60,6 +61,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.TimeUnit
+
+private data class NativeKlyroComment(val id: String, val name: String, val text: String, val created: Long)
 
 private data class NativeKlyroPost(
     val id: String,
@@ -126,6 +129,12 @@ private fun NativeKlyroRoot(
     var signedInUid by remember { mutableStateOf(auth.currentUser?.uid) }
     var likedPostIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var likeMessage by remember { mutableStateOf<String?>(null) }
+    var commentsPostId by remember { mutableStateOf<String?>(null) }
+    var nativeComments by remember { mutableStateOf<List<NativeKlyroComment>>(emptyList()) }
+    var commentsLoading by remember { mutableStateOf(false) }
+    var commentDraft by remember { mutableStateOf("") }
+    var commentSending by remember { mutableStateOf(false) }
+    var commentMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -284,6 +293,62 @@ private fun NativeKlyroRoot(
             context.getSharedPreferences("klyro_native_likes", android.content.Context.MODE_PRIVATE)
                 .getStringSet("liked_" + signedInUid, emptySet())?.toSet() ?: emptySet()
         }
+    }
+
+    fun loadNativeComments(postId: String) {
+        commentsLoading = true
+        commentMessage = null
+        firestore.collection("comments").whereEqualTo("videoId", postId).get()
+            .addOnSuccessListener { snapshot ->
+                nativeComments = snapshot.documents.map { doc ->
+                    NativeKlyroComment(
+                        id = doc.id,
+                        name = doc.getString("name") ?: "User",
+                        text = doc.getString("text") ?: "",
+                        created = (doc.get("created") as? Number)?.toLong() ?: 0L
+                    )
+                }.sortedBy { it.created }
+                commentsLoading = false
+            }
+            .addOnFailureListener { exception ->
+                commentMessage = exception.localizedMessage ?: "Could not load comments."
+                commentsLoading = false
+            }
+    }
+
+    fun sendNativeComment() {
+        val uid = auth.currentUser?.uid
+        val postId = commentsPostId
+        val body = commentDraft.trim()
+        if (uid == null) { showSignIn = true; return }
+        if (postId.isNullOrBlank() || body.isBlank() || body.length > 500 || commentSending) return
+        commentSending = true
+        commentMessage = null
+        firestore.collection("public_profiles").document(uid).get()
+            .addOnSuccessListener { profile ->
+                val name = profile.getString("name") ?: profile.getString("username") ?: "User"
+                val payload = hashMapOf<String, Any>(
+                    "videoId" to postId,
+                    "authorUid" to uid,
+                    "name" to name,
+                    "text" to body,
+                    "created" to System.currentTimeMillis()
+                )
+                firestore.collection("comments").add(payload)
+                    .addOnSuccessListener {
+                        commentDraft = ""
+                        loadNativeComments(postId)
+                        commentSending = false
+                    }
+                    .addOnFailureListener { exception ->
+                        commentMessage = exception.localizedMessage ?: "Could not post comment."
+                        commentSending = false
+                    }
+            }
+            .addOnFailureListener { exception ->
+                commentMessage = exception.localizedMessage ?: "Could not load your profile."
+                commentSending = false
+            }
     }
 
     fun toggleNativeLike(post: NativeKlyroPost) {
@@ -550,7 +615,7 @@ private fun NativeKlyroRoot(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(visible, key = { it.id }) { post ->
-                                NativePostCard(post = post, liked = post.id in likedPostIds, onLike = { toggleNativeLike(post) })
+                                NativePostCard(post = post, liked = post.id in likedPostIds, onLike = { toggleNativeLike(post) }, onComment = { commentsPostId = post.id; loadNativeComments(post.id) })
                             }
                         }
                     }
@@ -558,6 +623,40 @@ private fun NativeKlyroRoot(
                 }
             }
         }
+    }
+
+    commentsPostId?.let { postId ->
+        AlertDialog(
+            onDismissRequest = { commentsPostId = null },
+            title = { Text("Comments") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (commentsLoading) CircularProgressIndicator()
+                    LazyColumn(Modifier.height(240.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(nativeComments, key = { it.id }) { comment ->
+                            Column {
+                                Text(comment.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelMedium)
+                                Text(comment.text)
+                            }
+                        }
+                    }
+                    commentMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    OutlinedTextField(
+                        value = commentDraft,
+                        onValueChange = { commentDraft = it.take(500) },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Add a comment…") },
+                        supportingText = { Text(commentDraft.length.toString() + "/500") }
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = { sendNativeComment() }, enabled = !commentSending && commentDraft.isNotBlank()) {
+                    Text(if (commentSending) "Posting…" else "Post")
+                }
+            },
+            dismissButton = { TextButton(onClick = { commentsPostId = null }) { Text("Close") } }
+        )
     }
 
     if (showSignIn) {
@@ -574,7 +673,7 @@ private fun NativeKlyroRoot(
 }
 
 @Composable
-private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, onLike: () -> Unit) {
+private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, onLike: () -> Unit, onComment: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         shape = RoundedCornerShape(18.dp),
@@ -627,6 +726,7 @@ private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, onLike: () -> 
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 TextButton(onClick = onLike) { Text(if (liked) "♥ Liked" else "♡ Like", color = if (liked) Color(0xFFE54864) else MaterialTheme.colorScheme.onSurface) }
                 Text(post.likes.toString() + " likes", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                TextButton(onClick = onComment) { Text("Comments") }
             }
             if (post.title.isNotBlank() || post.caption.isNotBlank()) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
