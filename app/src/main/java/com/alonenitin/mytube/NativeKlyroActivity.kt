@@ -145,6 +145,7 @@ private fun NativeKlyroRoot(
     var followingUids by remember { mutableStateOf<Set<String>>(emptySet()) }
     var followBusy by remember { mutableStateOf(false) }
     var followMessage by remember { mutableStateOf<String?>(null) }
+    var followRequestPending by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -308,6 +309,7 @@ private fun NativeKlyroRoot(
     fun openCreatorProfile(uid: String) {
         creatorDialogUid = uid
         followMessage = null
+        followRequestPending = false
         firestore.collection("public_profiles").document(uid).get()
             .addOnSuccessListener { doc ->
                 creatorDialogName = doc.getString("name") ?: "Creator"
@@ -323,6 +325,8 @@ private fun NativeKlyroRoot(
                 .addOnSuccessListener { snapshot ->
                     followingUids = snapshot.documents.mapNotNull { it.getString("following") }.toSet()
                 }
+            firestore.collection("follow_requests").document("${viewerUid}_${uid}").get()
+                .addOnSuccessListener { request -> followRequestPending = request.getString("status") == "pending" }
         }
     }
 
@@ -331,12 +335,32 @@ private fun NativeKlyroRoot(
         val targetUid = creatorDialogUid
         if (viewerUid == null) { showSignIn = true; return }
         if (targetUid.isNullOrBlank() || targetUid == viewerUid || followBusy) return
-        if (creatorDialogPrivate) {
-            followMessage = "This account is private. Follow requests will be added in a later update."
-            return
-        }
         followBusy = true
         followMessage = null
+        if (creatorDialogPrivate && targetUid !in followingUids) {
+            if (followRequestPending) {
+                followMessage = "Your follow request is awaiting approval."
+                followBusy = false
+                return
+            }
+            val request = mapOf(
+                "from" to viewerUid,
+                "to" to targetUid,
+                "status" to "pending",
+                "created" to System.currentTimeMillis()
+            )
+            firestore.collection("follow_requests").document("${viewerUid}_${targetUid}").set(request)
+                .addOnSuccessListener {
+                    followRequestPending = true
+                    followMessage = "Follow request sent."
+                    followBusy = false
+                }
+                .addOnFailureListener {
+                    followMessage = it.localizedMessage ?: "Could not send follow request."
+                    followBusy = false
+                }
+            return
+        }
         val edge = firestore.collection("follows").document("${viewerUid}_${targetUid}")
         if (targetUid in followingUids) {
             edge.delete()
@@ -698,8 +722,8 @@ private fun NativeKlyroRoot(
             },
             confirmButton = {
                 if (auth.currentUser?.uid != creatorUid) {
-                    Button(onClick = { toggleCreatorFollow() }, enabled = !followBusy && !creatorDialogPrivate) {
-                        Text(if (followBusy) "Please wait…" else if (creatorUid in followingUids) "Following" else "Follow")
+                    Button(onClick = { toggleCreatorFollow() }, enabled = !followBusy) {
+                        Text(if (followBusy) "Please wait…" else if (creatorUid in followingUids) "Following" else if (creatorDialogPrivate && followRequestPending) "Requested" else "Follow")
                     }
                 }
             },
