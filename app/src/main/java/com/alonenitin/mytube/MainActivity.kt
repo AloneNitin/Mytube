@@ -413,28 +413,28 @@ class MainActivity : FragmentActivity() {
         }
         fun playDownload(rawId: String, onResult: (Boolean) -> Unit) {
             runOnUiThread {
-                val id = rawId.toLongOrNull()
-                if (id == null || !prefs.contains("download_$id")) { onResult(false); return@runOnUiThread }
-                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-                val cursor = manager.query(DownloadManager.Query().setFilterById(id))
-                var ready = false
-                cursor?.use { if (it.moveToFirst()) ready = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL }
-                if (!ready) {
-                    Toast.makeText(this@MainActivity, "This download is not ready yet.", Toast.LENGTH_SHORT).show()
-                    onResult(false)
-                    return@runOnUiThread
-                }
-                val uri = manager.getUriForDownloadedFile(id)
-                if (uri == null) {
-                    Toast.makeText(this@MainActivity, "Downloaded file is unavailable.", Toast.LENGTH_SHORT).show()
-                    onResult(false)
-                    return@runOnUiThread
-                }
                 try {
+                    val id = rawId.toLongOrNull()
+                    if (id == null || !prefs.contains("download_$id")) { onResult(false); return@runOnUiThread }
+                    val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                    val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+                    var ready = false
+                    cursor?.use { if (it.moveToFirst()) ready = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL }
+                    if (!ready) {
+                        Toast.makeText(this@MainActivity, "This download is not ready yet.", Toast.LENGTH_SHORT).show()
+                        onResult(false)
+                        return@runOnUiThread
+                    }
+                    val uri = manager.getUriForDownloadedFile(id)
+                    if (uri == null) {
+                        Toast.makeText(this@MainActivity, "Downloaded file is unavailable.", Toast.LENGTH_SHORT).show()
+                        onResult(false)
+                        return@runOnUiThread
+                    }
                     showOfflinePlayer(uri)
                     onResult(true)
                 } catch (failure: Exception) {
-                    android.util.Log.w("KlyroDownloads", "Could not start offline player.", failure)
+                    android.util.Log.w("KlyroDownloads", "Could not play downloaded media.", failure)
                     Toast.makeText(this@MainActivity, "Could not play this downloaded file.", Toast.LENGTH_SHORT).show()
                     onResult(false)
                 }
@@ -442,23 +442,24 @@ class MainActivity : FragmentActivity() {
         }
         fun openDownload(rawId: String, onResult: (Boolean) -> Unit) {
             runOnUiThread {
-                val id = rawId.toLongOrNull()
-                if (id == null || !prefs.contains("download_$id")) { onResult(false); return@runOnUiThread }
-                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-                val cursor = manager.query(DownloadManager.Query().setFilterById(id))
-                var ready = false
-                cursor?.use { if (it.moveToFirst()) ready = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL }
-                if (!ready) {
-                    Toast.makeText(this@MainActivity, "This download is not ready yet.", Toast.LENGTH_SHORT).show()
-                    onResult(false)
-                    return@runOnUiThread
-                }
                 try {
+                    val id = rawId.toLongOrNull()
+                    if (id == null || !prefs.contains("download_$id")) { onResult(false); return@runOnUiThread }
+                    val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                    val cursor = manager.query(DownloadManager.Query().setFilterById(id))
+                    var ready = false
+                    cursor?.use { if (it.moveToFirst()) ready = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL }
+                    if (!ready) {
+                        Toast.makeText(this@MainActivity, "This download is not ready yet.", Toast.LENGTH_SHORT).show()
+                        onResult(false)
+                        return@runOnUiThread
+                    }
                     val uri = manager.getUriForDownloadedFile(id) ?: throw IllegalStateException("No downloaded file")
                     val mime = contentResolver.getType(uri) ?: "*/*"
                     startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
                     onResult(true)
-                } catch (e: Exception) {
+                } catch (failure: Exception) {
+                    android.util.Log.w("KlyroDownloads", "Could not open downloaded media.", failure)
                     Toast.makeText(this@MainActivity, "No app can open this media.", Toast.LENGTH_SHORT).show()
                     onResult(false)
                 }
