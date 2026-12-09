@@ -115,51 +115,7 @@ private fun NativeKlyroRoot(
     var signedInUid by remember { mutableStateOf(auth.currentUser?.uid) }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val uid = auth.currentUser?.uid
-            if (uid == null) {
-                mediaMessage = "Sign in before uploading."
-            } else {
-                coroutineScope.launch {
-                    uploadingMedia = true
-                    mediaMessage = "Uploading media…"
-                    try {
-                        val mimeType = context.contentResolver.getType(uri).orEmpty()
-                        val uploaded = withContext(Dispatchers.IO) {
-                            NativeCloudinaryUploader.upload(context.contentResolver, uri, mimeType)
-                        }
-                        val profile = firestore.collection("public_profiles").document(uid).get().await()
-                        val audience = if (profile.getBoolean("isPrivate") == true) "followers" else "public"
-                        val title = if (uploaded.resourceType == "video") "Video post" else "Photo post"
-                        val post = hashMapOf<String, Any>(
-                            "title" to title,
-                            "caption" to "",
-                            "url" to uploaded.secureUrl,
-                            "thumb" to "",
-                            "mediaKind" to uploaded.resourceType,
-                            "type" to "post",
-                            "category" to "General",
-                            "owner" to (profile.getString("name") ?: profile.getString("username") ?: "Creator"),
-                            "ownerUid" to uid,
-                            "ownerPic" to profile.getString("pic").orEmpty(),
-                            "likes" to 0,
-                            "views" to 0,
-                            "created" to System.currentTimeMillis(),
-                            "visibility" to audience
-                        )
-                        firestore.collection("videos").add(post).await()
-                        mediaMessage = "Media post published."
-                        loadFeed()
-                    } catch (exception: Exception) {
-                        mediaMessage = exception.localizedMessage ?: "Media upload failed."
-                    } finally {
-                        uploadingMedia = false
-                    }
-                }
-            }
-        }
-    }
+
 
     fun loadFeed() {
         loading = true
@@ -225,6 +181,52 @@ private fun NativeKlyroRoot(
                 error = it.localizedMessage ?: "Could not load public creators."
                 loading = false
             }
+    }
+
+    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val uid = auth.currentUser?.uid
+            if (uid == null) {
+                mediaMessage = "Sign in before uploading."
+            } else {
+                coroutineScope.launch {
+                    uploadingMedia = true
+                    mediaMessage = "Uploading media…"
+                    try {
+                        val mimeType = context.contentResolver.getType(uri).orEmpty()
+                        val uploaded = withContext(Dispatchers.IO) {
+                            NativeCloudinaryUploader.upload(context.contentResolver, uri, mimeType)
+                        }
+                        val profile = firestore.collection("public_profiles").document(uid).get().await()
+                        val audience = if (profile.getBoolean("isPrivate") == true) "followers" else "public"
+                        val title = if (uploaded.resourceType == "video") "Video post" else "Photo post"
+                        val post = hashMapOf<String, Any>(
+                            "title" to title,
+                            "caption" to "",
+                            "url" to uploaded.secureUrl,
+                            "thumb" to "",
+                            "mediaKind" to uploaded.resourceType,
+                            "type" to "post",
+                            "category" to "General",
+                            "owner" to (profile.getString("name") ?: profile.getString("username") ?: "Creator"),
+                            "ownerUid" to uid,
+                            "ownerPic" to profile.getString("pic").orEmpty(),
+                            "likes" to 0,
+                            "views" to 0,
+                            "created" to System.currentTimeMillis(),
+                            "visibility" to audience
+                        )
+                        firestore.collection("videos").add(post).await()
+                        mediaMessage = "Media post published."
+                        loadFeed()
+                    } catch (exception: Exception) {
+                        mediaMessage = exception.localizedMessage ?: "Media upload failed."
+                    } finally {
+                        uploadingMedia = false
+                    }
+                }
+            }
+        }
     }
 
     fun loadProfile() {
