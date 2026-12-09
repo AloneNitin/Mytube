@@ -478,7 +478,12 @@ class MainActivity : FragmentActivity() {
                 try {
                     val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
                     val existing = manager.query(DownloadManager.Query().setFilterById(id))
-                    val exists = existing?.use { it.moveToFirst() } ?: false
+                        ?: run {
+                            // A null cursor is not proof that the download is gone.
+                            onResult(false)
+                            return@runOnUiThread
+                        }
+                    val exists = existing.use { it.moveToFirst() }
                     if (!exists) {
                         // Android confirms this record is already gone; clear only our stale local index.
                         prefs.edit().remove(key).apply()
