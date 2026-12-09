@@ -411,55 +411,64 @@ class MainActivity : FragmentActivity() {
             }
             return result.toString()
         }
-        fun playDownload(rawId: String) {
+        fun playDownload(rawId: String, onResult: (Boolean) -> Unit) {
             runOnUiThread {
-                val id = rawId.toLongOrNull() ?: return@runOnUiThread
-                if (!prefs.contains("download_$id")) return@runOnUiThread
+                val id = rawId.toLongOrNull()
+                if (id == null || !prefs.contains("download_$id")) { onResult(false); return@runOnUiThread }
                 val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
                 val cursor = manager.query(DownloadManager.Query().setFilterById(id))
                 var ready = false
                 cursor?.use { if (it.moveToFirst()) ready = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL }
                 if (!ready) {
                     Toast.makeText(this@MainActivity, "This download is not ready yet.", Toast.LENGTH_SHORT).show()
+                    onResult(false)
                     return@runOnUiThread
                 }
                 val uri = manager.getUriForDownloadedFile(id)
                 if (uri == null) {
                     Toast.makeText(this@MainActivity, "Downloaded file is unavailable.", Toast.LENGTH_SHORT).show()
+                    onResult(false)
                     return@runOnUiThread
                 }
                 showOfflinePlayer(uri)
+                onResult(true)
             }
         }
-        fun openDownload(rawId: String) {
+        fun openDownload(rawId: String, onResult: (Boolean) -> Unit) {
             runOnUiThread {
-                val id = rawId.toLongOrNull() ?: return@runOnUiThread
-                if (!prefs.contains("download_$id")) return@runOnUiThread
+                val id = rawId.toLongOrNull()
+                if (id == null || !prefs.contains("download_$id")) { onResult(false); return@runOnUiThread }
                 val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
                 val cursor = manager.query(DownloadManager.Query().setFilterById(id))
-                cursor?.use {
-                    if (!it.moveToFirst() || it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) != DownloadManager.STATUS_SUCCESSFUL) {
-                        Toast.makeText(this@MainActivity, "This download is not ready yet.", Toast.LENGTH_SHORT).show()
-                        return@runOnUiThread
-                    }
+                var ready = false
+                cursor?.use { if (it.moveToFirst()) ready = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL }
+                if (!ready) {
+                    Toast.makeText(this@MainActivity, "This download is not ready yet.", Toast.LENGTH_SHORT).show()
+                    onResult(false)
+                    return@runOnUiThread
                 }
                 try {
                     val uri = manager.getUriForDownloadedFile(id) ?: throw IllegalStateException("No downloaded file")
                     val mime = contentResolver.getType(uri) ?: "*/*"
                     startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                    onResult(true)
                 } catch (e: Exception) {
                     Toast.makeText(this@MainActivity, "No app can open this media.", Toast.LENGTH_SHORT).show()
+                    onResult(false)
                 }
             }
         }
-        fun removeDownload(rawId: String) {
+        fun removeDownload(rawId: String, onResult: (Boolean) -> Unit) {
             runOnUiThread {
-                val id = rawId.toLongOrNull() ?: return@runOnUiThread
+                val id = rawId.toLongOrNull()
                 val key = "download_$id"
-                if (!prefs.contains(key)) return@runOnUiThread
-                (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).remove(id)
-                prefs.edit().remove(key).apply()
-                webView.evaluateJavascript("window.refreshKlyroDownloads && window.refreshKlyroDownloads()", null)
+                if (id == null || !prefs.contains(key)) { onResult(false); return@runOnUiThread }
+                val removed = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).remove(id) > 0
+                if (removed) {
+                    prefs.edit().remove(key).apply()
+                    webView.evaluateJavascript("window.refreshKlyroDownloads && window.refreshKlyroDownloads()", null)
+                }
+                onResult(removed)
             }
         }
     }
@@ -507,13 +516,15 @@ class MainActivity : FragmentActivity() {
                 if (!downloads.isTrackedDownload(id)) {
                     respond(error = "This download is not in your Klyro download list.")
                 } else {
-                    when (action) {
-                        "downloads.play" -> downloads.playDownload(id)
-                        "downloads.open" -> downloads.openDownload(id)
-                        "downloads.remove" -> downloads.removeDownload(id)
+                    val onResult: (Boolean) -> Unit = { succeeded ->
+                        if (succeeded) respond(true)
+                        else respond(error = "This download could not be opened, played or removed.")
                     }
-                    // true means the tracked operation was accepted for processing.
-                    respond(true)
+                    when (action) {
+                        "downloads.play" -> downloads.playDownload(id, onResult)
+                        "downloads.open" -> downloads.openDownload(id, onResult)
+                        "downloads.remove" -> downloads.removeDownload(id, onResult)
+                    }
                 }
             }
             else -> respond(error = "Unsupported downloads action.")
