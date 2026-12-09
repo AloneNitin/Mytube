@@ -15,6 +15,8 @@ Last updated: 2026-12-09
 - Native feed image rendering and tap-to-play video playback with Media3; video playback is user-initiated (no autoplay).
 - Native likes update the existing Firestore `videos.likes` counter; same-device like state is stored locally. A rapid-tap guard prevents duplicate in-flight requests.
 - Native comments read and create records using the existing `comments` schema and parent-post audience checks.
+- Native creator profile preview supports public follow/unfollow and private-account follow requests; an incoming Requests screen supports accept/decline.
+- Native creator profiles expose follower/following lists, with private-account list access limited to the owner or an approved follower.
 - Legacy full-featured website remains accessible through the More entry point.
 
 ## Verification status
@@ -28,7 +30,8 @@ Last updated: 2026-12-09
 - Native Firebase Auth state is not automatically shared with the WebView's Firebase JavaScript Auth instance.
 - The feed is a public creator feed plus the signed-in user's own posts; it is not yet a personalized following feed and does not yet include follower-only posts from followed accounts.
 - Native media publishing currently supports image/video posts. Story creation, editing existing media posts, captions on upload, and native Reels authoring remain future work.
-- Native follow/unfollow, follower/following lists, messaging, calls, notifications, and creator monetization are not yet implemented in the native Compose experience.
+- Native follower/following lists currently read the existing public `follows` collection; the production rules still allow public reads of relationship edges. A future privacy-hardening migration is needed before changing that policy.
+- Native messaging, calls, notifications, and creator monetization are not yet implemented in the native Compose experience.
 - Native like state is currently device-local and can become inconsistent across devices; a secure per-user like record design and compatible rules/tests are still needed.
 - Cloudinary uses the existing unsigned upload preset. No Cloudinary API secret is embedded in the app.
 - No production Firebase rules, indexes, functions, or live data have been changed by this work.
@@ -38,7 +41,7 @@ Last updated: 2026-12-09
 1. Verify the latest Android build and resolve any compiler/test failures.
 2. Test Google sign-in and phone OTP on a real Android device after confirming Firebase app SHA-1/SHA-256 configuration.
 3. Add upload progress, retry, and safe cancellation; validate Cloudinary uploads on a real device.
-4. Design native follow/unfollow and follower/following navigation against the current canonical `follows` and `follow_requests` rules. Do not enable projection reads until security rules explicitly support them.
+4. Verify native follow-request acceptance and follower/following lists on device; plan a privacy-safe relationship projection before tightening public `follows` reads. Do not enable projection reads until security rules explicitly support them.
 5. Design secure per-user like state before replacing the current device-local liked-post cache.
 6. Add Stories/Reels authoring, notifications, DMs, and calling only after their data models and access rules are reviewed.
 7. Plan a trusted auth handoff or full native migration so the WebView and native screens do not appear signed out independently.
