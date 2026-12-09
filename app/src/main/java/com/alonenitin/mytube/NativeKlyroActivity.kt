@@ -117,6 +117,7 @@ private fun NativeKlyroRoot(
     var publishing by remember { mutableStateOf(false) }
     var publishMessage by remember { mutableStateOf<String?>(null) }
     var uploadingMedia by remember { mutableStateOf(false) }
+    var mediaUploadProgress by remember { mutableStateOf(0f) }
     var mediaMessage by remember { mutableStateOf<String?>(null) }
     var mediaCaption by remember { mutableStateOf("") }
     var selectedMediaUri by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -243,10 +244,15 @@ private fun NativeKlyroRoot(
             return
         }
         uploadingMedia = true
+        mediaUploadProgress = 0f
         mediaMessage = "Uploading media…"
         try {
             val uploaded = withContext(Dispatchers.IO) {
-                NativeCloudinaryUploader.upload(context.contentResolver, uri, selectedMediaMime)
+                NativeCloudinaryUploader.upload(context.contentResolver, uri, selectedMediaMime) { sent, total ->
+                    if (total > 0L) context.mainExecutor.execute {
+                        mediaUploadProgress = (sent.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                    }
+                }
             }
             val profile = firestore.collection("public_profiles").document(uid).get().await()
             val audience = if (profile.getBoolean("isPrivate") == true) "followers" else "public"
@@ -277,6 +283,7 @@ private fun NativeKlyroRoot(
             mediaMessage = exception.localizedMessage ?: "Media upload failed."
         } finally {
             uploadingMedia = false
+            mediaUploadProgress = 0f
         }
     }
 
@@ -696,6 +703,13 @@ private fun NativeKlyroRoot(
                                     enabled = !uploadingMedia && selectedMediaMime.let { it.startsWith("image/") || it.startsWith("video/") }
                                 ) { Text(if (uploadingMedia) "Uploading…" else "Publish media") }
                             }
+                        }
+                        if (uploadingMedia) {
+                            androidx.compose.material3.LinearProgressIndicator(
+                                progress = mediaUploadProgress,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text("${(mediaUploadProgress * 100).toInt()}% uploaded", style = MaterialTheme.typography.labelSmall)
                         }
                         mediaMessage?.let { Text(it, color = if (it.contains("failed", true) || it.contains("not supported", true)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
                         OutlinedTextField(
