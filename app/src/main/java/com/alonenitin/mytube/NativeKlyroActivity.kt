@@ -112,6 +112,7 @@ private fun NativeKlyroRoot(
     var error by remember { mutableStateOf<String?>(null) }
     var showSignIn by remember { mutableStateOf(false) }
     var reelsOnly by remember { mutableStateOf(false) }
+    var feedSearch by remember { mutableStateOf("") }
     var postDraft by remember { mutableStateOf("") }
     var publishing by remember { mutableStateOf(false) }
     var publishMessage by remember { mutableStateOf<String?>(null) }
@@ -586,9 +587,18 @@ private fun NativeKlyroRoot(
             ) {
                 if (!showProfile) TextButton(onClick = { loadFeed() }) { Text("Refresh") }
                 Text(
-                    text = if (showProfile) "Your profile" else if (signedInUid == null) "Public creator posts" else "Your public creator feed",
+                    text = if (showProfile) "Your profile" else if (signedInUid == null) "Discover public posts" else "Following + public posts",
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.align(Alignment.CenterVertically)
+                )
+            }
+            if (!showProfile) {
+                OutlinedTextField(
+                    value = feedSearch,
+                    onValueChange = { feedSearch = it },
+                    singleLine = true,
+                    label = { Text("Search posts and creators") },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
             if (showProfile) {
@@ -771,10 +781,14 @@ private fun NativeKlyroRoot(
                     }
                 }
                 else -> {
-                    val visible = posts.filter { if (reelsOnly) it.type == "short" else it.type != "short" }
+                    val term = feedSearch.trim().lowercase()
+                    val visible = posts.filter { post ->
+                        (if (reelsOnly) post.type == "short" else post.type != "short") &&
+                            (term.isBlank() || post.owner.lowercase().contains(term) || post.title.lowercase().contains(term) || post.caption.lowercase().contains(term))
+                    }
                     if (visible.isEmpty()) {
                         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                            Text(if (reelsOnly) "No public Reels found yet." else "No public posts found yet.")
+                            Text(if (term.isNotBlank()) "No matching posts found." else if (reelsOnly) "No public Reels found yet." else "No posts found yet.")
                         }
                     } else {
                         LazyColumn(
