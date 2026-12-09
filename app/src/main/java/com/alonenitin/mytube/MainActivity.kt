@@ -1019,10 +1019,20 @@ class MainActivity : FragmentActivity() {
             }
         })
 
-        if (savedInstanceState == null) {
-            webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        val restoredWebState = if (savedInstanceState == null) {
+            null
         } else {
-            webView.restoreState(savedInstanceState)
+            try {
+                webView.restoreState(savedInstanceState)
+            } catch (failure: Exception) {
+                android.util.Log.w("KlyroWebView", "Could not restore the previous WebView state.", failure)
+                null
+            }
+        }
+        // restoreState can return null when Android has no usable navigation
+        // snapshot. Always load the bundled app rather than leaving a blank screen.
+        if (restoredWebState == null) {
+            webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -1224,7 +1234,13 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        webView.saveState(outState)
+        if (::webView.isInitialized && !isDestroyed) {
+            try {
+                webView.saveState(outState)
+            } catch (failure: Exception) {
+                android.util.Log.w("KlyroWebView", "Could not save WebView navigation state.", failure)
+            }
+        }
         super.onSaveInstanceState(outState)
     }
 
