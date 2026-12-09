@@ -284,14 +284,21 @@ private fun NativeKlyroRoot(
                                         "isPrivate" to profilePrivate,
                                         "updatedAt" to System.currentTimeMillis()
                                     )
-                                    val batch = firestore.batch()
-                                    batch.update(firestore.collection("public_profiles").document(uid), updates)
-                                    batch.update(firestore.collection("users").document(uid), updates)
-                                    batch.commit().addOnSuccessListener {
-                                        profileMessage = "Profile saved."
-                                    }.addOnFailureListener { exception ->
-                                        profileMessage = exception.localizedMessage ?: "Could not save profile."
-                                    }.addOnCompleteListener { profileSaving = false }
+                                    firestore.collection("users").whereEqualTo("uid", uid).get()
+                                        .addOnSuccessListener { userDocs ->
+                                            val batch = firestore.batch()
+                                            batch.update(firestore.collection("public_profiles").document(uid), updates)
+                                            userDocs.documents.forEach { userDoc -> batch.update(userDoc.reference, updates) }
+                                            batch.commit().addOnSuccessListener {
+                                                profileMessage = "Profile saved."
+                                            }.addOnFailureListener { exception ->
+                                                profileMessage = exception.localizedMessage ?: "Could not save profile."
+                                            }.addOnCompleteListener { profileSaving = false }
+                                        }
+                                        .addOnFailureListener { exception ->
+                                            profileMessage = exception.localizedMessage ?: "Could not verify your account profile."
+                                            profileSaving = false
+                                        }
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text(if (profileSaving) "Saving…" else "Save profile") }
