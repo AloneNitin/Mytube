@@ -34,6 +34,17 @@ The existing web app also has email/password sign-up and sign-in. Do not remove 
 6. Do not loosen or deploy Firestore rules as part of client integration. Validate against the emulator and current rules first.
 7. Verify Android sign-in, sign-out, token refresh, Firestore reads/writes, and account recovery on device before calling the integration complete.
 
+## Authentication session handoff decision
+
+Using the same Firebase project gives Android and Web the same user directory, but it does **not** automatically share their in-memory Firebase Auth sessions. A native Firebase ID token is not a Firebase Web Auth credential that can simply be passed to the Web SDK to sign the WebView in.
+
+Safe choices:
+- **Keep WebView authentication as the source of truth** for the current hybrid app. The bundled web UI continues to sign in directly with Firebase Web Auth. Do not add a second native sign-in screen until the app is ready to use native auth independently.
+- **Use a trusted custom-token exchange** for a future native-to-WebView handoff. A trusted backend must verify the native Firebase ID token and mint a Firebase custom token for the same UID using the Firebase Admin SDK. The WebView can then call Firebase Web Auth `signInWithCustomToken`. Admin SDK credentials must remain server-side; never embed a service-account key or signing secret in the APK, HTML, or JavaScript. This backend has not been deployed.
+- **Complete a full native migration later**, moving authenticated UI and data access to Android Firebase SDKs as a coordinated migration while retaining the web client until feature parity is verified.
+
+Do not send a raw native ID token to the page and label it a shared Web SDK session. Never trust a client-supplied UID when minting a custom token. Any bridge must restrict origin and main-frame access and avoid logging tokens.
+
 ## Native implementation checkpoint (9 December 2026)
 
 Implemented in the Android source:
