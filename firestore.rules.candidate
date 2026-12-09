@@ -168,6 +168,25 @@ service cloud.firestore {
     }
 
     // Deterministic follow edges support exact per-viewer privacy checks.
+    // Server-maintained list projections. Clients may read only lists for
+    // public profiles, their own profile, or a private profile they follow.
+    // Admin SDK Cloud Functions own all writes to this collection.
+    match /public_relationships/{profileUid}/{relationType}/{otherUid} {
+      function profileIsPublic() {
+        return exists(/databases/$(database)/documents/public_profiles/$(profileUid))
+          && get(/databases/$(database)/documents/public_profiles/$(profileUid)).data.isPrivate == false;
+      }
+      function viewerIsApprovedFollower() {
+        return exists(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + $(profileUid)))
+          && get(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + $(profileUid))).data.follower == request.auth.uid
+          && get(/databases/$(database)/documents/follows/$(request.auth.uid + '_' + $(profileUid))).data.following == $(profileUid);
+      }
+      allow read: if signedIn()
+        && (relationType == 'followers' || relationType == 'following')
+        && (request.auth.uid == profileUid || profileIsPublic() || viewerIsApprovedFollower());
+      allow write: if false;
+    }
+
     match /follows/{docId} {
       function edgeIsValid() {
         return request.resource.data.follower is string
