@@ -350,6 +350,10 @@ class MainActivity : FragmentActivity() {
         fun openLocalVideoLibrary() {
             runOnUiThread { showLocalVideoLibrary() }
         }
+        fun isTrackedDownload(rawId: String): Boolean {
+            val id = rawId.toLongOrNull() ?: return false
+            return id > 0L && prefs.contains("download_$id")
+        }
         fun saveMedia(rawUrl: String, rawName: String) {
             runOnUiThread {
                 try {
@@ -462,17 +466,48 @@ class MainActivity : FragmentActivity() {
         val action = payload.optString("action")
         val downloads = DownloadsBridge()
         fun respond(result: Any? = JSONObject.NULL, error: String? = null) {
-            val response = JSONObject().put("version", 1).put("action", "downloads.result").put("requestId", requestId).put("result", result ?: JSONObject.NULL).put("error", error ?: JSONObject.NULL).toString()
-            runOnUiThread { if (!isFinishing && !isDestroyed) try { replyProxy.postMessage(response) } catch (failure: Exception) { android.util.Log.w("KlyroBridge", "Could not return downloads response.", failure) } }
+            val response = JSONObject().put("version", 1).put("action", "downloads.result")
+                .put("requestId", requestId).put("result", result ?: JSONObject.NULL)
+                .put("error", error ?: JSONObject.NULL).toString()
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) try { replyProxy.postMessage(response) }
+                catch (failure: Exception) { android.util.Log.w("KlyroBridge", "Could not return downloads response.", failure) }
+            }
         }
         when (action) {
             "downloads.list" -> respond(downloads.listDownloads())
-            "downloads.save" -> { downloads.saveMedia(payload.optString("url"), payload.optString("name")); respond(true) }
-            "downloads.localLibrary" -> { downloads.openLocalVideoLibrary(); respond(true) }
-            "downloads.pickLocal" -> { downloads.openLocalVideoPicker(); respond(true) }
-            "downloads.play" -> { downloads.playDownload(payload.optString("id")); respond(true) }
-            "downloads.open" -> { downloads.openDownload(payload.optString("id")); respond(true) }
-            "downloads.remove" -> { downloads.removeDownload(payload.optString("id")); respond(true) }
+            "downloads.save" -> {
+                val url = payload.optString("url")
+                if (!CloudinaryDownloadUrlPolicy.isAllowed(url)) {
+                    respond(error = "This media source cannot be downloaded safely.")
+                } else {
+                    downloads.saveMedia(url, payload.optString("name"))
+                    // true means the validated request was queued, not that the download completed.
+                    respond(true)
+                }
+            }
+            "downloads.localLibrary" -> {
+                if (isFinishing || isDestroyed) respond(error = "Klyro is closing.")
+                else { downloads.openLocalVideoLibrary(); respond(true) }
+            }
+            "downloads.pickLocal" -> {
+                if (isFinishing || isDestroyed) respond(error = "Klyro is closing.")
+                else { downloads.openLocalVideoPicker(); respond(true) }
+            }
+            "downloads.play", "downloads.open", "downloads.remove" -> {
+                val id = payload.optString("id")
+                if (!downloads.isTrackedDownload(id)) {
+                    respond(error = "This download is not in your Klyro download list.")
+                } else {
+                    when (action) {
+                        "downloads.play" -> downloads.playDownload(id)
+                        "downloads.open" -> downloads.openDownload(id)
+                        "downloads.remove" -> downloads.removeDownload(id)
+                    }
+                    // true means the tracked operation was accepted for processing.
+                    respond(true)
+                }
+            }
             else -> respond(error = "Unsupported downloads action.")
         }
     }
