@@ -97,6 +97,15 @@ private fun NativeKlyroRoot(
     var postDraft by remember { mutableStateOf("") }
     var publishing by remember { mutableStateOf(false) }
     var publishMessage by remember { mutableStateOf<String?>(null) }
+    var showProfile by remember { mutableStateOf(false) }
+    var profileLoading by remember { mutableStateOf(false) }
+    var profileSaving by remember { mutableStateOf(false) }
+    var profileMessage by remember { mutableStateOf<String?>(null) }
+    var profileName by remember { mutableStateOf("") }
+    var profileUsername by remember { mutableStateOf("") }
+    var profileBio by remember { mutableStateOf("") }
+    var profilePic by remember { mutableStateOf("") }
+    var profilePrivate by remember { mutableStateOf(false) }
     var signedInUid by remember { mutableStateOf(auth.currentUser?.uid) }
 
     fun loadFeed() {
@@ -165,6 +174,25 @@ private fun NativeKlyroRoot(
             }
     }
 
+    fun loadProfile() {
+        val uid = auth.currentUser?.uid ?: return
+        profileLoading = true
+        profileMessage = null
+        firestore.collection("public_profiles").document(uid).get()
+            .addOnSuccessListener { doc ->
+                profileName = doc.getString("name").orEmpty()
+                profileUsername = doc.getString("username").orEmpty()
+                profileBio = doc.getString("bio").orEmpty()
+                profilePic = doc.getString("pic").orEmpty()
+                profilePrivate = doc.getBoolean("isPrivate") == true
+                profileLoading = false
+            }
+            .addOnFailureListener { exception ->
+                profileMessage = exception.localizedMessage ?: "Could not load your profile."
+                profileLoading = false
+            }
+    }
+
     LaunchedEffect(Unit) { loadFeed() }
 
     Scaffold(
@@ -192,7 +220,18 @@ private fun NativeKlyroRoot(
                 ) {
                     TextButton(onClick = { reelsOnly = false }) { Text(if (!reelsOnly) "● Feed" else "Feed") }
                     TextButton(onClick = { reelsOnly = true }) { Text(if (reelsOnly) "● Reels" else "Reels") }
-                    TextButton(onClick = onOpenLegacy) { Text("More features") }
+                    TextButton(onClick = {
+                        showProfile = false
+                        reelsOnly = false
+                        onOpenLegacy()
+                    }) { Text("More") }
+                    TextButton(onClick = {
+                        if (auth.currentUser == null) showSignIn = true
+                        else {
+                            showProfile = true
+                            loadProfile()
+                        }
+                    }) { Text("Profile") }
                 }
             }
         }
@@ -202,14 +241,62 @@ private fun NativeKlyroRoot(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TextButton(onClick = { loadFeed() }) { Text("Refresh") }
+                if (!showProfile) TextButton(onClick = { loadFeed() }) { Text("Refresh") }
                 Text(
-                    text = if (signedInUid == null) "Public creator posts" else "Your public creator feed",
+                    text = if (showProfile) "Your profile" else if (signedInUid == null) "Public creator posts" else "Your public creator feed",
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.align(Alignment.CenterVertically)
                 )
             }
-            if (signedInUid != null && !reelsOnly) {
+            if (showProfile) {
+                if (profileLoading) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                } else if (signedInUid == null) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Sign in to view your profile.") }
+                } else {
+                    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (profilePic.isNotBlank()) AsyncImage(model = profilePic, contentDescription = "Your profile photo", modifier = Modifier.size(72.dp).clip(CircleShape))
+                                else Box(Modifier.size(72.dp).clip(CircleShape).background(Color(0xFFECEFF1)), contentAlignment = Alignment.Center) { Text(profileName.take(1).uppercase(), fontWeight = FontWeight.Bold) }
+                                Column {
+                                    Text(profileName.ifBlank { "Your profile" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Text("@${profileUsername}", color = Color.Gray)
+                                    Text(if (profilePrivate) "Private account" else "Public account", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                            OutlinedTextField(value = profileName, onValueChange = { profileName = it.take(120) }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(value = profileUsername, onValueChange = { profileUsername = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '.' }.take(40) }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(value = profileBio, onValueChange = { profileBio = it.take(500) }, label = { Text("Bio") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                            androidx.compose.material3.Switch(checked = profilePrivate, onCheckedChange = { profilePrivate = it })
+                            Text("Private account", style = MaterialTheme.typography.labelLarge)
+                            profileMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            Button(
+                                enabled = !profileSaving && profileName.isNotBlank() && profileUsername.isNotBlank(),
+                                onClick = {
+                                    val uid = auth.currentUser?.uid ?: return@Button
+                                    profileSaving = true
+                                    profileMessage = null
+                                    firestore.collection("public_profiles").document(uid).update(
+                                        mapOf(
+                                            "name" to profileName.trim(),
+                                            "username" to profileUsername.trim(),
+                                            "bio" to profileBio.trim(),
+                                            "isPrivate" to profilePrivate,
+                                            "updatedAt" to System.currentTimeMillis()
+                                        )
+                                    ).addOnSuccessListener {
+                                        profileMessage = "Profile saved."
+                                    }.addOnFailureListener { exception ->
+                                        profileMessage = exception.localizedMessage ?: "Could not save profile."
+                                    }.addOnCompleteListener { profileSaving = false }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(if (profileSaving) "Saving…" else "Save profile") }
+                        }
+                    }
+                }
+            } else if (signedInUid != null && !reelsOnly) {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(18.dp)
