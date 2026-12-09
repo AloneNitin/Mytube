@@ -24,4 +24,11 @@ class KlyroPhoneNumberPolicyTest {
         assertFalse(KlyroPhoneNumberPolicy.isValidE164("+1234567"))
         assertFalse(KlyroPhoneNumberPolicy.isValidE164("+1234567890123456"))
     }
+    @Test
+    fun rejectsWhitespaceAndNonDigitCharacters() {
+        assertFalse(KlyroPhoneNumberPolicy.isValidE164(""))
+        assertFalse(KlyroPhoneNumberPolicy.isValidE164("+91-9876543210"))
+        assertFalse(KlyroPhoneNumberPolicy.isValidE164("+91abc543210"))
+    }
+
 }
