@@ -64,3 +64,37 @@ fun splitStudioClip(clip: StudioClip, splitAtTimelineMs: Long): Pair<StudioClip,
     val right = clip.copy(id = "${clip.id}_split_${splitAtTimelineMs}", timelineStartMs = splitAtTimelineMs, sourceStartMs = sourceSplit)
     return left to right
 }
+
+/** Non-destructive trim: source bounds change while the clip keeps its timeline start. */
+fun trimStudioClip(clip: StudioClip, newSourceStartMs: Long, newSourceEndMs: Long): StudioClip? {
+    if (newSourceStartMs < 0L || newSourceEndMs <= newSourceStartMs) return null
+    if (newSourceStartMs < clip.sourceStartMs || newSourceEndMs > clip.sourceEndMs) return null
+    if (newSourceEndMs - newSourceStartMs < 50L) return null
+    return clip.copy(sourceStartMs = newSourceStartMs, sourceEndMs = newSourceEndMs)
+}
+
+/** Move a clip without changing its source selection. */
+fun moveStudioClip(clip: StudioClip, newTimelineStartMs: Long): StudioClip? {
+    if (newTimelineStartMs < 0L) return null
+    return clip.copy(timelineStartMs = newTimelineStartMs)
+}
+
+/**
+ * Removes one clip and closes the gap on its own track. Other tracks are untouched,
+ * which is the expected ripple-delete behaviour for a single-track edit.
+ */
+fun rippleDeleteStudioClip(project: StudioProject, clipId: String): StudioProject? {
+    val target = project.tracks.asSequence().flatMap { it.clips.asSequence() }.firstOrNull { it.id == clipId }
+        ?: return null
+    val gapStart = target.timelineStartMs
+    val gapEnd = target.timelineEndMs
+    val gapDuration = target.timelineDurationMs
+    val updatedTracks = project.tracks.map { track ->
+        if (track.id != target.trackId) track
+        else track.copy(clips = track.clips.filterNot { it.id == clipId }.map { clip ->
+            if (clip.timelineStartMs >= gapEnd) clip.copy(timelineStartMs = clip.timelineStartMs - gapDuration)
+            else clip
+        })
+    }
+    return project.copy(tracks = updatedTracks, updatedAtMs = System.currentTimeMillis())
+}
