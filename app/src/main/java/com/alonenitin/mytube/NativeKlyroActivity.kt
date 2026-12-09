@@ -524,7 +524,9 @@ private fun NativeKlyroRoot(
                     }
                 }
             }
-            if (!showProfile) when {
+            if (!showProfile) {
+                likeMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp)) }
+                when {
                 loading && posts.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
@@ -548,10 +550,11 @@ private fun NativeKlyroRoot(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(visible, key = { it.id }) { post ->
-                                NativePostCard(post)
+                                NativePostCard(post = post, liked = post.id in likedPostIds, onLike = { toggleNativeLike(post) })
                             }
                         }
                     }
+                }
                 }
             }
         }
@@ -571,7 +574,7 @@ private fun NativeKlyroRoot(
 }
 
 @Composable
-private fun NativePostCard(post: NativeKlyroPost) {
+private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, onLike: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         shape = RoundedCornerShape(18.dp),
@@ -620,6 +623,10 @@ private fun NativePostCard(post: NativeKlyroPost) {
                 ) {
                     Text(post.title.ifBlank { post.caption }, style = MaterialTheme.typography.titleMedium)
                 }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                TextButton(onClick = onLike) { Text(if (liked) "♥ Liked" else "♡ Like", color = if (liked) Color(0xFFE54864) else MaterialTheme.colorScheme.onSurface) }
+                Text(post.likes.toString() + " likes", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
             }
             if (post.title.isNotBlank() || post.caption.isNotBlank()) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
