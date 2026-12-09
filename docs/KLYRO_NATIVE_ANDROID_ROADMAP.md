@@ -30,7 +30,7 @@ Last updated: 2026-12-09
 ## Important integration boundaries
 
 - Native Firebase Auth state is not automatically shared with the WebView's Firebase JavaScript Auth instance.
-- The personalized following feed implementation is committed but not yet build-verified or device-tested; actual visibility depends on deployed Firestore rules and follow edges.
+- The personalized following feed is build-verified but not yet device-tested; actual visibility depends on deployed Firestore rules and follow edges.
 - Native media publishing currently supports image/video posts. Story creation, editing existing media posts, captions on upload, and native Reels authoring remain future work.
 - Native follower/following lists currently read the existing public `follows` collection; the production rules still allow public reads of relationship edges. A future privacy-hardening migration is needed before changing that policy.
 - Native messaging, calls, notifications, and creator monetization are not yet implemented in the native Compose experience.
@@ -40,7 +40,7 @@ Last updated: 2026-12-09
 
 ## Next native milestones
 
-1. Finish CI verification for the personalized feed and feed search; resolve any compiler/test failures before adding more screens.
+1. Finish CI verification for feed search; resolve any compiler/test failures before adding more screens.
 2. Test Google sign-in and phone OTP on a real Android device after confirming Firebase app SHA-1/SHA-256 configuration.
 3. Add upload progress, retry, and safe cancellation; validate Cloudinary uploads on a real device.
 4. Verify native follow-request acceptance and follower/following lists on device; plan a privacy-safe relationship projection before tightening public `follows` reads. Do not enable projection reads until security rules explicitly support them.
