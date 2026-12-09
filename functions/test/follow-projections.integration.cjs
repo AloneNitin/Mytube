@@ -48,7 +48,15 @@ async function main() {
         pair.asFollower.get("created") === 1001 &&
         pair.asFollowing.get("created") === 1001;
     }, "both projections after follow create");
-    console.log("PASS: follow creates both projections");
+    const createdPair = await readPair(follower, following);
+    assert.equal(createdPair.asFollower.get("uid"), follower);
+    assert.equal(createdPair.asFollowing.get("uid"), following);
+    assert.equal(typeof createdPair.asFollower.get("generation"), "number");
+    assert.equal(createdPair.asFollower.get("generation"), createdPair.asFollowing.get("generation"));
+    const expectedFields = ["created", "generation", "projectedAt", "uid"];
+    assert.deepEqual(Object.keys(createdPair.asFollower.data()).sort(), expectedFields);
+    assert.deepEqual(Object.keys(createdPair.asFollowing.data()).sort(), expectedFields);
+    console.log("PASS: follow creates minimal, matching directional projections");
 
     // Delete: both projections must eventually disappear.
     await edgeRef.delete();
@@ -73,6 +81,15 @@ async function main() {
     assert.equal(finalPair.asFollower.get("created"), 3003);
     assert.equal(finalPair.asFollowing.get("created"), 3003);
     console.log("PASS: rapid re-follow retains the newest projections");
+
+    // Malformed canonical IDs must never produce a relationship projection.
+    const malformedRef = db.doc("follows/malformed_edge");
+    const malformedProjection = db.doc("public_relationships/integration_creator/followers/malformed_follower");
+    await malformedRef.set({ follower: "malformed_follower", following, created: 4004 });
+    await sleep(1200);
+    assert.equal((await malformedProjection.get()).exists, false);
+    await malformedRef.delete();
+    console.log("PASS: malformed canonical edges are ignored");
   } finally {
     await edgeRef.delete();
     await followersRef.delete();
