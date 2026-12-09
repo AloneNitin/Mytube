@@ -23,7 +23,7 @@ internal object NativeCloudinaryUploader {
     private const val MAX_IMAGE_BYTES = 20L * 1024 * 1024
     private const val MAX_VIDEO_BYTES = 150L * 1024 * 1024
 
-    fun upload(contentResolver: ContentResolver, uri: Uri, mimeType: String): NativeCloudinaryUpload {
+    fun upload(contentResolver: ContentResolver, uri: Uri, mimeType: String, onProgress: (Long, Long) -> Unit = { _, _ -> }): NativeCloudinaryUpload {
         val isImage = mimeType.startsWith("image/")
         val isVideo = mimeType.startsWith("video/")
         require(isImage || isVideo) { "Choose an image or video file." }
@@ -68,6 +68,7 @@ internal object NativeCloudinaryUploader {
                             "File is too large. Maximum allowed: ${maxBytes / (1024 * 1024)} MB."
                         }
                         output.write(buffer, 0, count)
+                        onProgress(total, size)
                     }
                 } ?: throw IllegalStateException("Could not open the selected file.")
                 output.write("\r\n--$boundary--\r\n".toByteArray())
