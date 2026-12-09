@@ -90,7 +90,7 @@ export const projectFollowDeleted = onDocumentDeleted("follows/{edgeId}", async 
     // the deleted document generation. Legacy backfill rows without a
     // generation are matched by their canonical created value.
     const deletedGeneration = snapshot.createTime.toMillis();
-    const belongsToDeletedEdge = (data: FirebaseFirestore.DocumentData | undefined) => {
+    const belongsToDeletedEdge = (data: { generation?: unknown; created?: unknown } | undefined) => {
       if (!data) return false;
       if (typeof data.generation === "number") {
         return data.generation === deletedGeneration;
