@@ -3,6 +3,8 @@ package com.alonenitin.mytube
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +46,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.concurrent.TimeUnit
 
@@ -388,12 +392,42 @@ private fun NativePhoneSignInDialog(
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val activity = LocalContext.current as android.app.Activity
+    val googleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+            try {
+                val token = task.getResult(com.google.android.gms.common.api.ApiException::class.java).idToken
+                if (token.isNullOrBlank()) {
+                    message = "Google did not return an ID token. Check Firebase OAuth configuration."
+                } else {
+                    busy = true
+                    KlyroAuthGateway(auth).signInWithGoogleIdToken(token) { success, error ->
+                        busy = false
+                        if (success) onSignedIn() else message = error ?: "Google sign-in failed."
+                    }
+                }
+            } catch (exception: Exception) {
+                message = exception.localizedMessage ?: "Google sign-in was cancelled or failed."
+            }
+        }
+    }
 
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Card(shape = RoundedCornerShape(24.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Sign in to Klyro", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Use your phone number with country code.")
+                Text("Continue with Google or use your phone number with country code.")
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                            .requestIdToken(activity.getString(R.string.default_web_client_id))
+                            .requestEmail()
+                            .build()
+                        googleLauncher.launch(GoogleSignIn.getClient(activity, options).signInIntent)
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Continue with Google") }
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
