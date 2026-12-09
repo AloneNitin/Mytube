@@ -9,6 +9,7 @@ on:
       - 'firebase.json'
       - 'package.json'
       - 'tests/**'
+      - 'functions/**'
       - '.github/workflows/firestore-emulator.yml'
   pull_request:
     paths:
@@ -18,6 +19,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tests/**'
+      - 'functions/**'
       - '.github/workflows/firestore-emulator.yml'
   workflow_dispatch:
 
@@ -41,5 +43,9 @@ jobs:
           java-version: '17'
       - name: Install test dependencies
         run: npm install --no-audit --no-fund
+      - name: Install Cloud Functions dependencies
+        run: npm --prefix functions install --no-audit --no-fund
+      - name: Compile Cloud Functions TypeScript
+        run: npm --prefix functions run build
       - name: Run Firestore Emulator rules tests
         run: npm run test:all:rules
