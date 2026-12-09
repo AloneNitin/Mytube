@@ -59,3 +59,15 @@ A trusted backend (Cloud Functions or another authenticated server using the Adm
 ## Current verified boundary
 
 The repository contains source-level rules tests and an isolated candidate rules test suite. Passing emulator tests for candidate rules would prove only the tested rule behavior, not that the production Firebase Console rules match the repository. No live rules, user data, backend functions, or production relationship records have been changed.
+
+## Initial backend implementation scaffold (not deployed)
+
+The repository now contains an isolated Cloud Functions v2 TypeScript scaffold under `functions/`:
+
+- `projectFollowCreated` writes minimal follower/following projections only after re-reading the canonical edge in a transaction.
+- `projectFollowDeleted` removes projections only if the canonical edge is still absent, protecting a rapid re-follow from a delayed delete event.
+- Malformed edge IDs or payloads are ignored and logged.
+- Candidate rules now define read access for the projection paths and deny all client writes.
+- Emulator tests cover public list reads, private owner/follower access, stranger denial, and client-write denial.
+
+This is source code and rule-test scaffolding only. It has not yet been built by the Functions TypeScript compiler, exercised in the Functions Emulator, deployed, or connected to a backfill. The current website still queries canonical `follows` documents and has not been migrated to the projection paths. Do not deploy the candidate rules or Functions as a production migration yet.
