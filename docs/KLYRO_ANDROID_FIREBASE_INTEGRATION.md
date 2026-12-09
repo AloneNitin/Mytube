@@ -34,6 +34,23 @@ The existing web app also has email/password sign-up and sign-in. Do not remove 
 6. Do not loosen or deploy Firestore rules as part of client integration. Validate against the emulator and current rules first.
 7. Verify Android sign-in, sign-out, token refresh, Firestore reads/writes, and account recovery on device before calling the integration complete.
 
+## Native implementation checkpoint (9 December 2026)
+
+Implemented in the Android source:
+- Firebase startup initializes Auth and Firestore only after checking the configured project ID and Android Firebase app ID.
+- A native authentication gateway supports Firebase credential sign-in with a Google ID token, phone OTP requests, SMS-code credential sign-in, current-user access, and sign-out.
+- E.164 phone-number validation is isolated in a policy helper and covered by unit tests for valid international numbers and malformed inputs.
+- Latest validation commits `6f23f623` and `72b66f5f` both passed GitHub Actions.
+
+Not yet implemented or verified:
+- The gateway is not connected to a native sign-in screen or the WebView's authentication state. The bundled website remains the active sign-in UI.
+- No native Google ID-token acquisition flow is wired in. Android signing SHA-1/SHA-256 fingerprints and the matching Firebase OAuth configuration still need verification.
+- Phone OTP delivery, automatic SMS retrieval, resend behavior, and sign-in on a physical device have not been tested.
+- Native Firestore repository operations and profile synchronization are not implemented.
+- No end-to-end device test has verified shared web/native sign-in and sign-out behavior.
+
 ## Current limitations
 
 Adding the Android SDK dependencies and configuration does not itself make native authentication or Firestore operations active. The main activity currently hosts the bundled web app; native Firebase flows still need explicit UI and lifecycle integration. No production Firebase rules or Authentication provider settings are changed by this setup.
+
+Do not report native authentication as complete until the UI is integrated and Google/phone flows are verified on a real Android device. Keep the existing web sign-in paths available throughout migration.
