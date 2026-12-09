@@ -49,3 +49,5 @@ jobs:
         run: npm --prefix functions run build
       - name: Run Firestore Emulator rules tests
         run: npm run test:all:rules
+      - name: Run Cloud Functions Emulator integration tests
+        run: npm run test:functions:projections
