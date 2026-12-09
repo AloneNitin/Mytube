@@ -17,8 +17,8 @@ Last updated: 2026-12-09
 - Native comments read and create records using the existing `comments` schema and parent-post audience checks.
 - Native creator profile preview supports public follow/unfollow and private-account follow requests; an incoming Requests screen supports accept/decline.
 - Native creator profiles expose follower/following lists, with private-account list access limited to the owner or an approved follower.
-- Native feed now includes followed creators and requests public plus followers-only posts using existing Firestore audience rules; this code is committed and awaiting final build verification.
-- Native feed search filters loaded posts by creator name, title, and caption; search is local to the currently loaded feed.
+- Native feed now includes followed creators and requests public plus followers-only posts using existing Firestore audience rules; CI passed for this commit.
+- Native feed search filters loaded posts by creator name, title, and caption; search is local to the currently loaded feed (latest CI verification pending).
 - Legacy full-featured website remains accessible through the More entry point.
 
 ## Verification status
@@ -37,6 +37,39 @@ Last updated: 2026-12-09
 - Native like state is currently device-local and can become inconsistent across devices; a secure per-user like record design and compatible rules/tests are still needed.
 - Cloudinary uses the existing unsigned upload preset. No Cloudinary API secret is embedded in the app.
 - No production Firebase rules, indexes, functions, or live data have been changed by this work.
+
+## Fast-track completion plan
+
+The shortest path to a usable Android release is a staged hybrid release, not a rewrite of every website feature at once.
+
+### Phase A — Android core release gate
+- Keep the native Compose launcher and finish feed/search, auth, profile, follow graph, post creation, upload, playback, likes, and comments.
+- Add pull-to-refresh/pagination and upload progress/retry/cancel.
+- Resolve native-to-WebView authentication continuity so users do not appear signed out when opening More.
+- Complete real-device checks for OTP, Google OAuth, upload, media playback, and private-account visibility.
+- Fix every CI failure and produce a signed release build only after the release gate passes.
+
+### Phase B — Reuse existing website capabilities
+- Keep the current website experience available inside the Android app for Stories, messaging, calls, notifications, and creator features while their native implementations are unfinished.
+- The existing HTML asset contains code paths for Stories, chat/messaging, calls, notifications, and Reels; code presence is not proof of production readiness, so validate each module before presenting it as complete.
+- Do not duplicate these modules in Compose until their website flows, Firestore schemas, and access rules have been audited.
+
+### Phase C — Native parity in priority order
+1. Stories creation/viewing and Reels authoring.
+2. Notifications and synchronized per-user likes.
+3. Direct messaging.
+4. Calling only after signaling, TURN relay, permissions, and end-to-end security design are verified.
+5. Creator subscriptions, gifts, and ads after policy, billing, and test configuration are ready.
+
+### Phase D — Other platforms
+- Start iPhone after Android's core release is stable.
+- Mac and Windows are later targets; no native implementation is claimed for them yet.
+
+### Speed rules
+- Batch related code changes into one commit/CI run instead of triggering a full Android workflow for every tiny edit.
+- Reuse the existing Firebase project and website data model; avoid migrations unless required for security.
+- Do not change production Firestore rules, deploy functions, run backfills, or modify live data as a shortcut.
+- Keep a single prioritized release gate; defer non-blocking polish until the app is installable, secure, and testable.
 
 ## Next native milestones
 
