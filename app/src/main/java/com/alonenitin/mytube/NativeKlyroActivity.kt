@@ -90,6 +90,9 @@ private fun NativeKlyroRoot(
     var error by remember { mutableStateOf<String?>(null) }
     var showSignIn by remember { mutableStateOf(false) }
     var reelsOnly by remember { mutableStateOf(false) }
+    var postDraft by remember { mutableStateOf("") }
+    var publishing by remember { mutableStateOf(false) }
+    var publishMessage by remember { mutableStateOf<String?>(null) }
     var signedInUid by remember { mutableStateOf(auth.currentUser?.uid) }
 
     fun loadFeed() {
@@ -201,6 +204,72 @@ private fun NativeKlyroRoot(
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.align(Alignment.CenterVertically)
                 )
+            }
+            if (signedInUid != null && !reelsOnly) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Create a post", fontWeight = FontWeight.SemiBold)
+                        OutlinedTextField(
+                            value = postDraft,
+                            onValueChange = { postDraft = it.take(200) },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("Share something with your community…") },
+                            supportingText = { Text("${postDraft.length}/200") }
+                        )
+                        publishMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        Button(
+                            enabled = !publishing && postDraft.isNotBlank(),
+                            onClick = {
+                                val user = auth.currentUser ?: return@Button
+                                val body = postDraft.trim()
+                                if (body.isEmpty()) return@Button
+                                publishing = true
+                                publishMessage = null
+                                firestore.collection("public_profiles").document(user.uid).get()
+                                    .addOnSuccessListener { profile ->
+                                        val name = profile.getString("name")
+                                            ?: profile.getString("username") ?: "Creator"
+                                        val pic = profile.getString("pic").orEmpty()
+                                        val audience = if (profile.getBoolean("isPrivate") == true) "followers" else "public"
+                                        val post = hashMapOf<String, Any>(
+                                            "title" to body,
+                                            "caption" to "",
+                                            "url" to "",
+                                            "thumb" to "",
+                                            "mediaKind" to "text",
+                                            "type" to "post",
+                                            "category" to "General",
+                                            "owner" to name,
+                                            "ownerUid" to user.uid,
+                                            "ownerPic" to pic,
+                                            "likes" to 0,
+                                            "views" to 0,
+                                            "created" to System.currentTimeMillis(),
+                                            "visibility" to audience
+                                        )
+                                        firestore.collection("videos").add(post)
+                                            .addOnSuccessListener {
+                                                postDraft = ""
+                                                publishMessage = "Post published."
+                                                loadFeed()
+                                            }
+                                            .addOnFailureListener { exception ->
+                                                publishMessage = exception.localizedMessage ?: "Could not publish post."
+                                            }
+                                            .addOnCompleteListener { publishing = false }
+                                    }
+                                    .addOnFailureListener { exception ->
+                                        publishMessage = exception.localizedMessage ?: "Could not load your profile."
+                                        publishing = false
+                                    }
+                            },
+                            modifier = Modifier.align(Alignment.End)
+                        ) { Text(if (publishing) "Publishing…" else "Publish") }
+                    }
+                }
             }
             when {
                 loading && posts.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
