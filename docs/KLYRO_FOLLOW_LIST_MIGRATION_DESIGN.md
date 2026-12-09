@@ -86,3 +86,8 @@ The website now contains a guarded read-path integration for the projection cont
 - New-post follower notifications can enumerate the follower projection.
 
 The switch `KLYRO_USE_RELATIONSHIP_PROJECTIONS` is deliberately `false`. The current canonical `follows` queries remain active. Do not change this flag until Functions are deployed and tested, the projection backfill has been validated, the candidate rules have been reviewed against production rules, and the rollout is explicitly approved. The existing website's follow/unfollow writes still target canonical `follows` documents; backend triggers are intended to maintain projections after deployment.
+
+
+## Latest CI verification
+
+On 2026-12-09, the website validation workflow for the gated projection-read integration completed successfully (run `48266849406`). The Android workflow for the same website integration commit completed successfully (run `48266849453`), and the subsequent Android documentation commit also passed (run `48266873498`). These checks cover repository validation, Android unit tests, and debug APK compilation/artifact upload. They do not exercise deployed Cloud Functions, live Firebase rules, production relationship data, or physical-device behavior.
