@@ -136,8 +136,8 @@ The Android release target is full Klyro feature parity, not only the current na
 
 ## Creator Studio implementation status (2026-12-09)
 
-- Implemented: native upload entry into Creator Studio, non-destructive project model, timeline trim/split/move/ripple-delete helpers, playback preview, local versioned draft persistence, and a first on-device still-photo exporter (aspect-ratio center crop and rotation).
-- Not yet implemented: video rendering/export, multi-layer compositing, audio mixing, captions/graphics rendering, filters, transitions, and export-to-publish handoff. The current publish path must not be described as publishing edited video until that handoff is implemented and verified.
+- Implemented: native upload entry into Creator Studio, non-destructive project model, timeline trim/split/move/ripple-delete helpers, playback preview, local versioned draft persistence, and a first on-device still-photo exporter (aspect-ratio center crop and rotation). A single-photo project can now export to JPEG and pass that file into the existing Cloudinary upload/publish flow; export failure blocks publishing the original as if it were edited.
+- Not yet implemented: video rendering/export, multi-layer compositing, audio mixing, captions/graphics rendering, filters, transitions, and edited-video export-to-publish handoff. Multi-layer photo projects are not yet rendered. The latest CI success predates this photo-publish integration commit, so the new handoff still needs CI and device verification.
 - Drafts are stored locally on the device. Source media access depends on the document provider granting persistent URI access; unavailable source files must surface a clear restore error.
 
 ## Next native milestones
