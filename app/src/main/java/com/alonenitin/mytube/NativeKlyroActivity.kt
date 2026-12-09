@@ -164,71 +164,74 @@ private fun NativeKlyroRoot(
 
 
     fun loadFeed() {
+        val viewerUid = auth.currentUser?.uid
+        signedInUid = viewerUid
         loading = true
         error = null
-        val collected = mutableListOf<NativeKlyroPost>()
-        val finished = java.util.concurrent.atomic.AtomicInteger(0)
-        val profileIds = linkedSetOf<String>()
-        firestore.collection("public_profiles")
-            .whereEqualTo("isPrivate", false)
-            .limit(30)
-            .get()
-            .addOnSuccessListener { profiles ->
-                profiles.documents.forEach { profile ->
-                    profile.getString("uid")?.takeIf { it.isNotBlank() }?.let(profileIds::add)
-                }
-                signedInUid?.let(profileIds::add)
-                if (profileIds.isEmpty()) {
-                    posts = emptyList()
-                    loading = false
-                    return@addOnSuccessListener
-                }
-                profileIds.forEach { uid ->
-                    var query = firestore.collection("videos").whereEqualTo("ownerUid", uid)
-                    if (uid != signedInUid) query = query.whereEqualTo("visibility", "public")
-                    query = query.orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(12)
-                    query.get()
-                        .addOnSuccessListener { snapshot ->
-                            snapshot.documents.forEach { doc ->
-                                val visibility = doc.getString("visibility") ?: "public"
-                                if (uid == signedInUid || visibility == "public") {
-                                    collected.add(
-                                        NativeKlyroPost(
-                                            id = doc.id,
-                                            owner = doc.getString("owner") ?: "Creator",
-                                            ownerUid = uid,
-                                            ownerPic = doc.getString("ownerPic") ?: "",
-                                            title = doc.getString("title") ?: "",
-                                            caption = doc.getString("caption") ?: "",
-                                            imageUrl = if (doc.getString("mediaKind") == "image") doc.getString("url").orEmpty()
-                                                else doc.getString("thumb").orEmpty(),
-                                            mediaUrl = doc.getString("url").orEmpty(),
-                                            mediaKind = doc.getString("mediaKind") ?: "",
-                                            type = doc.getString("type") ?: "post",
-                                            likes = (doc.get("likes") as? Number)?.toLong() ?: 0L,
-                                            created = (doc.get("created") as? Number)?.toLong() ?: 0L
-                                        )
-                                    )
-                                }
-                            }
-                            if (finished.incrementAndGet() == profileIds.size) {
-                                posts = collected.distinctBy { it.id }.sortedByDescending { it.created }
-                                loading = false
+        coroutineScope.launch {
+            try {
+                val creatorProfiles = firestore.collection("public_profiles")
+                    .whereEqualTo("isPrivate", false).limit(30).get().await()
+                val creatorIds = creatorProfiles.documents.mapNotNull { it.getString("uid") }.toMutableSet()
+                val followedIds = if (viewerUid != null) {
+                    firestore.collection("follows").whereEqualTo("follower", viewerUid).get().await()
+                        .documents.mapNotNull { it.getString("following") }.toSet()
+                } else emptySet()
+                creatorIds.addAll(followedIds)
+                if (viewerUid != null) creatorIds.add(viewerUid)
+
+                val loaded = mutableListOf<NativeKlyroPost>()
+                creatorIds.forEach { creatorUid ->
+                    val queries = if (creatorUid == viewerUid) {
+                        listOf(
+                            firestore.collection("videos").whereEqualTo("ownerUid", creatorUid)
+                                .orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(20)
+                        )
+                    } else {
+                        buildList {
+                            add(firestore.collection("videos").whereEqualTo("ownerUid", creatorUid)
+                                .whereEqualTo("visibility", "public")
+                                .orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(20))
+                            if (creatorUid in followedIds) {
+                                add(firestore.collection("videos").whereEqualTo("ownerUid", creatorUid)
+                                    .whereEqualTo("visibility", "followers")
+                                    .orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(20))
                             }
                         }
-                        .addOnFailureListener { exception ->
-                            if (error == null) error = exception.localizedMessage ?: "Could not load posts."
-                            if (finished.incrementAndGet() == profileIds.size) {
-                                posts = collected.distinctBy { it.id }.sortedByDescending { it.created }
-                                loading = false
-                            }
+                    }
+                    queries.forEach { query ->
+                        val snapshot = query.get().await()
+                        snapshot.documents.forEach { doc ->
+                            val visibility = doc.getString("visibility") ?: "public"
+                            if (creatorUid != viewerUid && visibility == "followers" && creatorUid !in followedIds) return@forEach
+                            loaded.add(
+                                NativeKlyroPost(
+                                    id = doc.id,
+                                    owner = doc.getString("owner") ?: "Creator",
+                                    ownerUid = creatorUid,
+                                    ownerPic = doc.getString("ownerPic") ?: "",
+                                    title = doc.getString("title") ?: "",
+                                    caption = doc.getString("caption") ?: "",
+                                    imageUrl = if (doc.getString("mediaKind") == "image") doc.getString("url").orEmpty()
+                                        else doc.getString("thumb").orEmpty(),
+                                    mediaUrl = doc.getString("url").orEmpty(),
+                                    mediaKind = doc.getString("mediaKind") ?: "",
+                                    type = doc.getString("type") ?: "post",
+                                    likes = (doc.get("likes") as? Number)?.toLong() ?: 0L,
+                                    created = (doc.get("created") as? Number)?.toLong() ?: 0L
+                                )
+                            )
                         }
+                    }
                 }
-            }
-            .addOnFailureListener {
-                error = it.localizedMessage ?: "Could not load public creators."
+                posts = loaded.distinctBy { it.id }.sortedByDescending { it.created }
+            } catch (exception: Exception) {
+                error = exception.localizedMessage ?: "Could not load your feed."
+                posts = emptyList()
+            } finally {
                 loading = false
             }
+        }
     }
 
     suspend fun publishSelectedMedia() {
