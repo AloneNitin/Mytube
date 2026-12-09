@@ -17,7 +17,8 @@ Last updated: 2026-12-09
 - Native comments read and create records using the existing `comments` schema and parent-post audience checks.
 - Native creator profile preview supports public follow/unfollow and private-account follow requests; an incoming Requests screen supports accept/decline.
 - Native creator profiles expose follower/following lists, with private-account list access limited to the owner or an approved follower.
-- Native feed now includes followed creators and requests public plus followers-only posts using existing Firestore audience rules; build and live-account behavior still need verification.
+- Native feed now includes followed creators and requests public plus followers-only posts using existing Firestore audience rules; this code is committed and awaiting final build verification.
+- Native feed search filters loaded posts by creator name, title, and caption; search is local to the currently loaded feed.
 - Legacy full-featured website remains accessible through the More entry point.
 
 ## Verification status
@@ -39,7 +40,7 @@ Last updated: 2026-12-09
 
 ## Next native milestones
 
-1. Verify the latest Android build and resolve any compiler/test failures.
+1. Finish CI verification for the personalized feed and feed search; resolve any compiler/test failures before adding more screens.
 2. Test Google sign-in and phone OTP on a real Android device after confirming Firebase app SHA-1/SHA-256 configuration.
 3. Add upload progress, retry, and safe cancellation; validate Cloudinary uploads on a real device.
 4. Verify native follow-request acceptance and follower/following lists on device; plan a privacy-safe relationship projection before tightening public `follows` reads. Do not enable projection reads until security rules explicitly support them.
