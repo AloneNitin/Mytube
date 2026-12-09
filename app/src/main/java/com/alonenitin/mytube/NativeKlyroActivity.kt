@@ -103,6 +103,7 @@ private fun NativeKlyroRoot(
     var publishMessage by remember { mutableStateOf<String?>(null) }
     var uploadingMedia by remember { mutableStateOf(false) }
     var mediaMessage by remember { mutableStateOf<String?>(null) }
+    var mediaCaption by remember { mutableStateOf("") }
     var showProfile by remember { mutableStateOf(false) }
     var profileLoading by remember { mutableStateOf(false) }
     var profileSaving by remember { mutableStateOf(false) }
@@ -202,7 +203,7 @@ private fun NativeKlyroRoot(
                         val title = if (uploaded.resourceType == "video") "Video post" else "Photo post"
                         val post = hashMapOf<String, Any>(
                             "title" to title,
-                            "caption" to "",
+                            "caption" to mediaCaption.trim().take(5000),
                             "url" to uploaded.secureUrl,
                             "thumb" to "",
                             "mediaKind" to uploaded.resourceType,
@@ -218,6 +219,7 @@ private fun NativeKlyroRoot(
                         )
                         firestore.collection("videos").add(post).await()
                         mediaMessage = "Media post published."
+                        mediaCaption = ""
                         loadFeed()
                     } catch (exception: Exception) {
                         mediaMessage = exception.localizedMessage ?: "Media upload failed."
@@ -374,10 +376,19 @@ private fun NativeKlyroRoot(
                         ) { Text(if (uploadingMedia) "Uploading media…" else "Choose photo or video") }
                         mediaMessage?.let { Text(it, color = if (it.contains("failed", true)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
                         OutlinedTextField(
+                            value = mediaCaption,
+                            onValueChange = { mediaCaption = it.take(5000) },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("Add a caption to your photo or video…") },
+                            supportingText = { Text("${mediaCaption.length}/5000") },
+                            minLines = 2,
+                            maxLines = 5
+                        )
+                        OutlinedTextField(
                             value = postDraft,
                             onValueChange = { postDraft = it.take(200) },
                             modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text("Share something with your community…") },
+                            placeholder = { Text("Share a text post with your community…") },
                             supportingText = { Text("${postDraft.length}/200") }
                         )
                         publishMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
