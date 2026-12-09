@@ -54,6 +54,7 @@ import com.google.firebase.auth.PhoneAuthProvider
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,6 +72,7 @@ private data class NativeKlyroPost(
     val mediaUrl: String,
     val mediaKind: String,
     val type: String,
+    val likes: Long,
     val created: Long
 )
 
@@ -122,6 +124,8 @@ private fun NativeKlyroRoot(
     var profilePic by remember { mutableStateOf("") }
     var profilePrivate by remember { mutableStateOf(false) }
     var signedInUid by remember { mutableStateOf(auth.currentUser?.uid) }
+    var likedPostIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var likeMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -168,6 +172,7 @@ private fun NativeKlyroRoot(
                                             mediaUrl = doc.getString("url").orEmpty(),
                                             mediaKind = doc.getString("mediaKind") ?: "",
                                             type = doc.getString("type") ?: "post",
+                                            likes = (doc.get("likes") as? Number)?.toLong() ?: 0L,
                                             created = (doc.get("created") as? Number)?.toLong() ?: 0L
                                         )
                                     )
@@ -272,6 +277,31 @@ private fun NativeKlyroRoot(
                 profileMessage = exception.localizedMessage ?: "Could not load your profile."
                 profileLoading = false
             }
+    }
+
+    LaunchedEffect(signedInUid) {
+        likedPostIds = if (signedInUid == null) emptySet() else {
+            context.getSharedPreferences("klyro_native_likes", android.content.Context.MODE_PRIVATE)
+                .getStringSet("liked_" + signedInUid, emptySet())?.toSet() ?: emptySet()
+        }
+    }
+
+    fun toggleNativeLike(post: NativeKlyroPost) {
+        val uid = auth.currentUser?.uid
+        if (uid == null) { showSignIn = true; return }
+        val wasLiked = post.id in likedPostIds
+        val delta = if (wasLiked) -1L else 1L
+        coroutineScope.launch {
+            try {
+                firestore.collection("videos").document(post.id).update("likes", FieldValue.increment(delta)).await()
+                val updated = if (wasLiked) likedPostIds - post.id else likedPostIds + post.id
+                likedPostIds = updated
+                context.getSharedPreferences("klyro_native_likes", android.content.Context.MODE_PRIVATE).edit().putStringSet("liked_" + uid, updated).apply()
+                posts = posts.map { item -> if (item.id == post.id) item.copy(likes = (item.likes + delta).coerceAtLeast(0L)) else item }
+            } catch (exception: Exception) {
+                likeMessage = exception.localizedMessage ?: "Could not update your like."
+            }
+        }
     }
 
     LaunchedEffect(Unit) { loadFeed() }
