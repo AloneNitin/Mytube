@@ -41,6 +41,7 @@ internal object NativeCloudinaryUploader {
             connectTimeout = 20_000
             readTimeout = 180_000
             setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            setChunkedStreamingMode(64 * 1024)
         }
 
         try {
