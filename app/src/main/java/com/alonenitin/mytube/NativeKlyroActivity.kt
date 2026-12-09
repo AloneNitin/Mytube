@@ -136,6 +136,15 @@ private fun NativeKlyroRoot(
     var commentDraft by remember { mutableStateOf("") }
     var commentSending by remember { mutableStateOf(false) }
     var commentMessage by remember { mutableStateOf<String?>(null) }
+    var creatorDialogUid by remember { mutableStateOf<String?>(null) }
+    var creatorDialogName by remember { mutableStateOf("") }
+    var creatorDialogUsername by remember { mutableStateOf("") }
+    var creatorDialogBio by remember { mutableStateOf("") }
+    var creatorDialogPic by remember { mutableStateOf("") }
+    var creatorDialogPrivate by remember { mutableStateOf(false) }
+    var followingUids by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var followBusy by remember { mutableStateOf(false) }
+    var followMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -293,6 +302,50 @@ private fun NativeKlyroRoot(
         likedPostIds = if (signedInUid == null) emptySet() else {
             context.getSharedPreferences("klyro_native_likes", android.content.Context.MODE_PRIVATE)
                 .getStringSet("liked_" + signedInUid, emptySet())?.toSet() ?: emptySet()
+        }
+    }
+
+    fun openCreatorProfile(uid: String) {
+        creatorDialogUid = uid
+        followMessage = null
+        firestore.collection("public_profiles").document(uid).get()
+            .addOnSuccessListener { doc ->
+                creatorDialogName = doc.getString("name") ?: "Creator"
+                creatorDialogUsername = doc.getString("username").orEmpty()
+                creatorDialogBio = doc.getString("bio").orEmpty()
+                creatorDialogPic = doc.getString("pic").orEmpty()
+                creatorDialogPrivate = doc.getBoolean("isPrivate") == true
+            }
+            .addOnFailureListener { followMessage = it.localizedMessage ?: "Could not load creator profile." }
+        val viewerUid = auth.currentUser?.uid
+        if (viewerUid != null) {
+            firestore.collection("follows").whereEqualTo("follower", viewerUid).get()
+                .addOnSuccessListener { snapshot ->
+                    followingUids = snapshot.documents.mapNotNull { it.getString("following") }.toSet()
+                }
+        }
+    }
+
+    fun toggleCreatorFollow() {
+        val viewerUid = auth.currentUser?.uid
+        val targetUid = creatorDialogUid
+        if (viewerUid == null) { showSignIn = true; return }
+        if (targetUid.isNullOrBlank() || targetUid == viewerUid || followBusy) return
+        if (creatorDialogPrivate) {
+            followMessage = "This account is private. Follow requests will be added in a later update."
+            return
+        }
+        followBusy = true
+        followMessage = null
+        val edge = firestore.collection("follows").document("${viewerUid}_${targetUid}")
+        if (targetUid in followingUids) {
+            edge.delete()
+                .addOnSuccessListener { followingUids = followingUids - targetUid; followBusy = false }
+                .addOnFailureListener { followMessage = it.localizedMessage ?: "Could not unfollow."; followBusy = false }
+        } else {
+            edge.set(mapOf("follower" to viewerUid, "following" to targetUid, "created" to System.currentTimeMillis()))
+                .addOnSuccessListener { followingUids = followingUids + targetUid; followBusy = false }
+                .addOnFailureListener { followMessage = it.localizedMessage ?: "Could not follow."; followBusy = false }
         }
     }
 
@@ -620,7 +673,7 @@ private fun NativeKlyroRoot(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(visible, key = { it.id }) { post ->
-                                NativePostCard(post = post, liked = post.id in likedPostIds, likeBusy = post.id in likingPostIds, onLike = { toggleNativeLike(post) }, onComment = { commentsPostId = post.id; loadNativeComments(post.id) })
+                                NativePostCard(post = post, liked = post.id in likedPostIds, likeBusy = post.id in likingPostIds, onLike = { toggleNativeLike(post) }, onComment = { commentsPostId = post.id; loadNativeComments(post.id) }, onOpenProfile = { openCreatorProfile(post.ownerUid) })
                             }
                         }
                     }
@@ -628,6 +681,30 @@ private fun NativeKlyroRoot(
                 }
             }
         }
+    }
+
+    creatorDialogUid?.let { creatorUid ->
+        AlertDialog(
+            onDismissRequest = { creatorDialogUid = null },
+            title = { Text(creatorDialogName.ifBlank { "Creator profile" }) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (creatorDialogPic.isNotBlank()) AsyncImage(model = creatorDialogPic, contentDescription = "Creator profile photo", modifier = Modifier.size(72.dp).clip(CircleShape))
+                    if (creatorDialogUsername.isNotBlank()) Text("@${creatorDialogUsername}", color = Color.Gray)
+                    if (creatorDialogBio.isNotBlank()) Text(creatorDialogBio)
+                    Text(if (creatorDialogPrivate) "Private account" else "Public account", color = Color.Gray)
+                    followMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                if (auth.currentUser?.uid != creatorUid) {
+                    Button(onClick = { toggleCreatorFollow() }, enabled = !followBusy && !creatorDialogPrivate) {
+                        Text(if (followBusy) "Please wait…" else if (creatorUid in followingUids) "Following" else "Follow")
+                    }
+                }
+            },
+            dismissButton = { TextButton(onClick = { creatorDialogUid = null }) { Text("Close") } }
+        )
     }
 
     commentsPostId?.let { postId ->
@@ -678,7 +755,7 @@ private fun NativeKlyroRoot(
 }
 
 @Composable
-private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Boolean, onLike: () -> Unit, onComment: () -> Unit) {
+private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Boolean, onLike: () -> Unit, onComment: () -> Unit, onOpenProfile: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         shape = RoundedCornerShape(18.dp),
@@ -686,7 +763,7 @@ private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Bool
     ) {
         Column {
             Row(
-                Modifier.fillMaxWidth().padding(14.dp),
+                Modifier.fillMaxWidth().padding(14.dp).clickable(onClick = onOpenProfile),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (post.ownerPic.isNotBlank()) {
