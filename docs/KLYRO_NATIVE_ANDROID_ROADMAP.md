@@ -38,38 +38,57 @@ Last updated: 2026-12-09
 - Cloudinary uses the existing unsigned upload preset. No Cloudinary API secret is embedded in the app.
 - No production Firebase rules, indexes, functions, or live data have been changed by this work.
 
-## Fast-track completion plan
+## Android-first full-feature completion commitment
 
-The shortest path to a usable Android release is a staged hybrid release, not a rewrite of every website feature at once.
+Android is the first and only platform in active delivery until the complete Android feature scope is implemented and verified. iPhone, Mac, and Windows remain deferred.
 
-### Phase A — Android core release gate
-- Keep the native Compose launcher and finish feed/search, auth, profile, follow graph, post creation, upload, playback, likes, and comments.
-- Add pull-to-refresh/pagination and upload progress/retry/cancel.
-- Resolve native-to-WebView authentication continuity so users do not appear signed out when opening More.
-- Complete real-device checks for OTP, Google OAuth, upload, media playback, and private-account visibility.
-- Fix every CI failure and produce a signed release build only after the release gate passes.
+The Android release target is full Klyro feature parity, not only the current native core:
+- Social feed, personalized following feed, search, saved posts, sharing, likes, comments, reposts, and notifications.
+- Stories: capture/upload, viewing, expiry, audience controls, replies, reactions, and story insights where supported.
+- Reels and video: creation, editing tools, camera, filters, trimming, audio/music selection where licensed, playback, and creator discovery.
+- Profiles: editing, public/private accounts, follow requests, follower/following lists, blocking, and reporting.
+- Messaging: one-to-one and group conversations, media, delivery/read state, and notification handling.
+- Voice/video calls: signaling, TURN relay, call lifecycle, permissions, and a documented end-to-end encryption design before any strong-encryption claim.
+- Safety and privacy: access-control rules, reporting, blocking, account controls, secure session handling, and data deletion flows.
+- Creator/business features: ads, subscriptions, gifts, and monetization only with compliant billing, platform policies, and tested payment flows.
+- Settings, language/localization, accessibility, performance, and visual polish.
 
-### Phase B — Reuse existing website capabilities
-- Keep the current website experience available inside the Android app for Stories, messaging, calls, notifications, and creator features while their native implementations are unfinished.
-- The existing HTML asset contains code paths for Stories, chat/messaging, calls, notifications, and Reels; code presence is not proof of production readiness, so validate each module before presenting it as complete.
-- Do not duplicate these modules in Compose until their website flows, Firestore schemas, and access rules have been audited.
+## Fast-track delivery method
 
-### Phase C — Native parity in priority order
-1. Stories creation/viewing and Reels authoring.
-2. Notifications and synchronized per-user likes.
-3. Direct messaging.
-4. Calling only after signaling, TURN relay, permissions, and end-to-end security design are verified.
-5. Creator subscriptions, gifts, and ads after policy, billing, and test configuration are ready.
+### Phase A — stabilize the native core
+- Finish feed/search/refresh/pagination, auth, profile, follow graph, post creation, upload, playback, likes, and comments.
+- Add upload progress/retry/cancel and reliable error states.
+- Resolve native-to-WebView authentication continuity.
+- Test OTP, Google OAuth, uploads, playback, and private-account visibility on a real Android device.
 
-### Phase D — Other platforms
-- Start iPhone after Android's core release is stable.
-- Mac and Windows are later targets; no native implementation is claimed for them yet.
+### Phase B — bring the existing website capabilities into Android
+- Keep existing website modules accessible while native equivalents are built.
+- Audit each existing Stories, chat, calls, notifications, and Reels flow against its Firestore schema and access rules before relying on it.
+- Reuse compatible models and services; do not treat code presence as proof of feature readiness.
 
-### Speed rules
-- Batch related code changes into one commit/CI run instead of triggering a full Android workflow for every tiny edit.
-- Reuse the existing Firebase project and website data model; avoid migrations unless required for security.
-- Do not change production Firestore rules, deploy functions, run backfills, or modify live data as a shortcut.
-- Keep a single prioritized release gate; defer non-blocking polish until the app is installable, secure, and testable.
+### Phase C — complete native Android parity
+1. Stories and Reels creation and editing.
+2. Notifications, saved posts, sharing, and synchronized per-user likes.
+3. Direct and group messaging.
+4. Calling, after signaling, TURN relay, and encryption design are implemented and verified.
+5. Safety, moderation, creator subscriptions, gifts, and ads.
+6. Localization, accessibility, performance, and full regression testing.
+
+### Phase D — Android release gate
+- All agreed Android features implemented; no placeholder or fake feature flows.
+- Firestore security rules and backend behavior tested with emulator and real accounts.
+- Real-device testing for authentication, media, permissions, privacy, messaging, and calls.
+- Release signing, crash/error checks, and final install/update verification.
+- Do not label Android complete until this gate passes.
+
+## Speed and safety rules
+
+- Batch related code changes into fewer coherent commits and CI runs.
+- Reuse the existing Firebase project and website data model where safe.
+- Keep the free-tier constraint; flag any feature that requires paid infrastructure before enabling it.
+- Do not change production Firestore rules, deploy functions, run backfills, or modify live data without explicit approval.
+- Do not claim end-to-end encrypted calls, payments, or production readiness until verified.
+- Defer all other platform development until Android's release gate passes.
 
 ## Next native milestones
 
