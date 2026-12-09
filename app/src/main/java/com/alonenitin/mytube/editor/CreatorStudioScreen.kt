@@ -34,6 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.runtime.DisposableEffect
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 
 /**
@@ -100,15 +106,31 @@ fun CreatorStudioScreen(
                         contentDescription = "Selected media preview",
                         modifier = Modifier.fillMaxSize()
                     )
-                } else {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            if (selectedClip == null) "Select a clip" else "Video clip selected",
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text("Timeline preview controls are being built", color = Color.LightGray)
+                } else if (selectedClip != null && selectedClip.mediaType.startsWith("video")) {
+                    val context = LocalContext.current
+                    val previewPlayer = remember(selectedClip.id, selectedClip.sourceUri) {
+                        ExoPlayer.Builder(context).build().apply {
+                            setMediaItem(MediaItem.fromUri(selectedClip.sourceUri))
+                            prepare()
+                            playWhenReady = false
+                        }
                     }
+                    DisposableEffect(previewPlayer) {
+                        onDispose { previewPlayer.release() }
+                    }
+                    AndroidView(
+                        factory = { viewContext ->
+                            PlayerView(viewContext).apply {
+                                player = previewPlayer
+                                useController = true
+                            }
+                        },
+                        update = { it.player = previewPlayer },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Text("Select a clip to preview", color = Color.White,
+                        style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
