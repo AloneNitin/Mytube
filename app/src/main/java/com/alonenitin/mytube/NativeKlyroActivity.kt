@@ -129,6 +129,7 @@ private fun NativeKlyroRoot(
     var signedInUid by remember { mutableStateOf(auth.currentUser?.uid) }
     var likedPostIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var likeMessage by remember { mutableStateOf<String?>(null) }
+    var likingPostIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var commentsPostId by remember { mutableStateOf<String?>(null) }
     var nativeComments by remember { mutableStateOf<List<NativeKlyroComment>>(emptyList()) }
     var commentsLoading by remember { mutableStateOf(false) }
@@ -354,8 +355,10 @@ private fun NativeKlyroRoot(
     fun toggleNativeLike(post: NativeKlyroPost) {
         val uid = auth.currentUser?.uid
         if (uid == null) { showSignIn = true; return }
+        if (post.id in likingPostIds) return
         val wasLiked = post.id in likedPostIds
         val delta = if (wasLiked) -1L else 1L
+        likingPostIds = likingPostIds + post.id
         coroutineScope.launch {
             try {
                 firestore.collection("videos").document(post.id).update("likes", FieldValue.increment(delta)).await()
@@ -365,6 +368,8 @@ private fun NativeKlyroRoot(
                 posts = posts.map { item -> if (item.id == post.id) item.copy(likes = (item.likes + delta).coerceAtLeast(0L)) else item }
             } catch (exception: Exception) {
                 likeMessage = exception.localizedMessage ?: "Could not update your like."
+            } finally {
+                likingPostIds = likingPostIds - post.id
             }
         }
     }
@@ -615,7 +620,7 @@ private fun NativeKlyroRoot(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(visible, key = { it.id }) { post ->
-                                NativePostCard(post = post, liked = post.id in likedPostIds, onLike = { toggleNativeLike(post) }, onComment = { commentsPostId = post.id; loadNativeComments(post.id) })
+                                NativePostCard(post = post, liked = post.id in likedPostIds, likeBusy = post.id in likingPostIds, onLike = { toggleNativeLike(post) }, onComment = { commentsPostId = post.id; loadNativeComments(post.id) })
                             }
                         }
                     }
@@ -673,7 +678,7 @@ private fun NativeKlyroRoot(
 }
 
 @Composable
-private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, onLike: () -> Unit, onComment: () -> Unit) {
+private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Boolean, onLike: () -> Unit, onComment: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         shape = RoundedCornerShape(18.dp),
@@ -724,7 +729,7 @@ private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, onLike: () -> 
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                TextButton(onClick = onLike) { Text(if (liked) "♥ Liked" else "♡ Like", color = if (liked) Color(0xFFE54864) else MaterialTheme.colorScheme.onSurface) }
+                TextButton(onClick = onLike, enabled = !likeBusy) { Text(if (likeBusy) "Updating…" else if (liked) "♥ Liked" else "♡ Like", color = if (liked) Color(0xFFE54864) else MaterialTheme.colorScheme.onSurface) }
                 Text(post.likes.toString() + " likes", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
                 TextButton(onClick = onComment) { Text("Comments") }
             }
