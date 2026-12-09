@@ -2596,10 +2596,22 @@ window.renderTrendingStrip = () => {
     }).join('');
 };
 
+// Keep disabled until Functions deployment, projection backfill, and candidate rules
+// have been verified in an isolated Firebase project and approved for rollout.
+const KLYRO_USE_RELATIONSHIP_PROJECTIONS = false;
+
 async function loadMyFollowing(){
     if(!currentUser){myFollowingIds=[];return;}
-    try{let s=await getDocs(query(collection(db,"follows"),where("follower","==",currentUser.uid)));myFollowingIds=s.docs.map(d=>d.data().following);}
-    catch(e){myFollowingIds=[];}
+    try{
+        const source=KLYRO_USE_RELATIONSHIP_PROJECTIONS
+            ? collection(db,"public_relationships",currentUser.uid,"following")
+            : collection(db,"follows");
+        const constraints=KLYRO_USE_RELATIONSHIP_PROJECTIONS
+            ? []
+            : [where("follower","==",currentUser.uid)];
+        const s=await getDocs(query(source,...constraints));
+        myFollowingIds=[...new Set(s.docs.map(d=>KLYRO_USE_RELATIONSHIP_PROJECTIONS?d.data().uid:d.data().following).filter(Boolean))];
+    }catch(e){myFollowingIds=[];console.warn("Could not load following relationships",e);}
 }
 
 // One-time-safe, owner-only metadata backfill for legacy content.
@@ -2631,8 +2643,17 @@ async function migrateOwnLegacyVisibility(){
 }
 async function getFollowCounts(uid){
     if(followingCache[uid])return followingCache[uid];
-    try{let f=await getDocs(query(collection(db,"follows"),where("following","==",uid)));let g=await getDocs(query(collection(db,"follows"),where("follower","==",uid)));followingCache[uid]={followers:f.size,following:g.size};return followingCache[uid];}
-    catch(e){return{followers:0,following:0};}
+    try{
+        const followersQuery=KLYRO_USE_RELATIONSHIP_PROJECTIONS
+            ? collection(db,"public_relationships",uid,"followers")
+            : query(collection(db,"follows"),where("following","==",uid));
+        const followingQuery=KLYRO_USE_RELATIONSHIP_PROJECTIONS
+            ? collection(db,"public_relationships",uid,"following")
+            : query(collection(db,"follows"),where("follower","==",uid));
+        const [followers,following]=await Promise.all([getDocs(followersQuery),getDocs(followingQuery)]);
+        followingCache[uid]={followers:followers.size,following:following.size};
+        return followingCache[uid];
+    }catch(e){console.warn("Could not load follow counts",e);return{followers:0,following:0};}
 }
 
 window.handleFollowClick=async()=>{
@@ -2674,9 +2695,11 @@ function updateFollowBtn(){let b=document.getElementById('followBtn');if(!b)retu
 async function notifyFollowersOfNewPost(postId,postType){
  if(!currentUser||!postId)return;
  try{
-  const followers=await getDocs(query(collection(db,"follows"),where("following","==",currentUser.uid),limit(200)));
+  const followers=KLYRO_USE_RELATIONSHIP_PROJECTIONS
+   ? await getDocs(query(collection(db,"public_relationships",currentUser.uid,"followers"),limit(200)))
+   : await getDocs(query(collection(db,"follows"),where("following","==",currentUser.uid),limit(200)));
   await Promise.all(followers.docs.map(f=>{
-   const followerUid=f.data().follower;if(!followerUid||followerUid===currentUser.uid)return Promise.resolve();
+   const followerUid=KLYRO_USE_RELATIONSHIP_PROJECTIONS?f.data().uid:f.data().follower;if(!followerUid||followerUid===currentUser.uid)return Promise.resolve();
    const notificationId=("post_"+postId+"_"+followerUid).replace(/[^A-Za-z0-9_-]/g,"_").slice(0,140);
    return setDoc(doc(db,"notifications",notificationId),{to:followerUid,from:currentName,fromUid:currentUser.uid,type:"following_post",postId,postType:postType||"post",read:false,created:Date.now()},{merge:false}).catch(e=>console.warn("Follower notification failed",e));
   }));
@@ -5795,9 +5818,15 @@ async function loadRelationshipRows(){
  document.getElementById('relFollowingTab').classList.toggle('active',!followers);
  root.innerHTML='<p class="rel-empty">Loading people…</p>';
  try{
-  const snap=await getDocs(query(collection(db,'follows'),where(followers?'following':'follower','==',uid)));
+  const relationCollection=KLYRO_USE_RELATIONSHIP_PROJECTIONS
+   ? collection(db,'public_relationships',uid,followers?'followers':'following')
+   : collection(db,'follows');
+  const relationQuery=KLYRO_USE_RELATIONSHIP_PROJECTIONS
+   ? relationCollection
+   : query(relationCollection,where(followers?'following':'follower','==',uid));
+  const snap=await getDocs(relationQuery);
   if(currentProfileUid!==uid||relationshipMode!==mode||token!==relationshipLoadToken)return;
-  const ids=[...new Set(snap.docs.map(d=>d.data()[followers?'follower':'following']).filter(Boolean))];
+  const ids=[...new Set(snap.docs.map(d=>KLYRO_USE_RELATIONSHIP_PROJECTIONS?d.data().uid:d.data()[followers?'follower':'following']).filter(Boolean))];
   const known=new Map(allUsers.filter(u=>u&&u.uid).map(u=>[u.uid,u]));
   const missing=ids.filter(id=>!known.has(id));
   for(let i=0;i<missing.length;i+=30){
