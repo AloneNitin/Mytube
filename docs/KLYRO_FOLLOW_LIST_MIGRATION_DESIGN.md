@@ -91,3 +91,5 @@ The switch `KLYRO_USE_RELATIONSHIP_PROJECTIONS` is deliberately `false`. The cur
 ## Latest CI verification
 
 On 2026-12-09, the website validation workflow for the gated projection-read integration completed successfully (run `48266849406`). The Android workflow for the same website integration commit completed successfully (run `48266849453`), and the subsequent Android documentation commit also passed (run `48266873498`). These checks cover repository validation, Android unit tests, and debug APK compilation/artifact upload. They do not exercise deployed Cloud Functions, live Firebase rules, production relationship data, or physical-device behavior.
+
+The follow-projection concurrency hardening was verified by Firestore Emulator workflow run `48267883823` on commit `2f870c40`: TypeScript compilation and the existing Firestore rules Emulator suite both passed. This still does not invoke the Cloud Functions handlers in the Functions Emulator. Android build run `48267883676` had passed unit tests and was compiling the debug APK at the time of this note.
