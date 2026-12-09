@@ -863,3 +863,29 @@ describe("Isolated candidate rules: store order records", () => {
     await assertFails(setDoc(doc(seller, "store_orders/extra"), { ...order(), paid: true }));
   });
 });
+
+describe("Isolated candidate rules: follow-edge privacy", () => {
+  it("allows only relationship participants to read a follow edge and supports participant-scoped queries", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), "follows/bob_alice"), {
+        follower: "bob", following: "alice", created: 20
+      });
+    });
+
+    const bob = env.authenticatedContext("bob").firestore();
+    const alice = env.authenticatedContext("alice").firestore();
+    const carol = env.authenticatedContext("carol").firestore();
+
+    await assertSucceeds(getDoc(doc(bob, "follows/bob_alice")));
+    await assertSucceeds(getDoc(doc(alice, "follows/bob_alice")));
+    await assertFails(getDoc(doc(carol, "follows/bob_alice")));
+
+    await assertSucceeds(getDocs(query(
+      collection(bob, "follows"), where("follower", "==", "bob")
+    )));
+    await assertSucceeds(getDocs(query(
+      collection(alice, "follows"), where("following", "==", "alice")
+    )));
+    await assertFails(getDocs(collection(carol, "follows")));
+  });
+});
