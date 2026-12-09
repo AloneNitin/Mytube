@@ -255,11 +255,11 @@ private fun NativeKlyroRoot(
     }
 
     suspend fun publishSelectedMedia() {
-        if (editedPhotoExportError != null) {
-            mediaMessage = editedPhotoExportError
+        if (editedMediaExportError != null) {
+            mediaMessage = editedMediaExportError
             return
         }
-        val exportFile = editedPhotoExport
+        val exportFile = editedMediaExport
         val uri = exportFile?.let { android.net.Uri.fromFile(it) } ?: selectedMediaUri ?: return
         val uploadMime = if (exportFile != null) if (exportFile.extension == "mp4") "video/mp4" else "image/jpeg" else selectedMediaMime
         val uid = auth.currentUser?.uid
@@ -302,9 +302,9 @@ private fun NativeKlyroRoot(
             mediaCaption = ""
             selectedMediaUri = null
             selectedMediaMime = ""
-            editedPhotoExport?.delete()
-            editedPhotoExport = null
-            editedPhotoExportError = null
+            editedMediaExport?.delete()
+            editedMediaExport = null
+            editedMediaExportError = null
             loadFeed()
         } catch (exception: Exception) {
             mediaMessage = exception.localizedMessage ?: "Media upload failed."
@@ -325,9 +325,9 @@ private fun NativeKlyroRoot(
                 } catch (_: SecurityException) {
                     // Some document providers do not offer persistable grants.
                 }
-                editedPhotoExport?.delete()
-                editedPhotoExport = null
-                editedPhotoExportError = null
+                editedMediaExport?.delete()
+                editedMediaExport = null
+                editedMediaExportError = null
                 selectedMediaUri = uri
                 selectedMediaMime = context.contentResolver.getType(uri).orEmpty()
                 mediaMessage = if (selectedMediaMime.startsWith("image/") || selectedMediaMime.startsWith("video/")) {
@@ -796,9 +796,9 @@ private fun NativeKlyroRoot(
                                 TextButton(onClick = {
                                     selectedMediaUri = null
                                     selectedMediaMime = ""
-                                    editedPhotoExport?.delete()
-                                    editedPhotoExport = null
-                                    editedPhotoExportError = null
+                                    editedMediaExport?.delete()
+                                    editedMediaExport = null
+                                    editedMediaExportError = null
                                     mediaMessage = "Selection cleared."
                                 }, enabled = !uploadingMedia) { Text("Remove") }
                                 Button(
@@ -1101,9 +1101,9 @@ private fun NativeKlyroRoot(
                             } catch (exception: Exception) {
                                 val hasMedia = project.tracks.flatMap { it.clips }.any { it.mediaType.startsWith("image/") || it.mediaType.startsWith("video/") }
                                 if (hasMedia) {
-                                    editedPhotoExport?.delete()
-                                    editedPhotoExport = null
-                                    editedPhotoExportError = "Media export failed. The original file will not be published as an edited version."
+                                    editedMediaExport?.delete()
+                                    editedMediaExport = null
+                                    editedMediaExportError = "Media export failed. The original file will not be published as an edited version."
                                 }
                                 mediaMessage = exception.localizedMessage ?: "Could not save or export the Creator Studio draft."
                             }
