@@ -21,7 +21,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * Exports one video clip to an MP4 file, applying source trim and clip rotation.
  * Multi-clip composition, audio mixing, speed changes and project overlays are not handled here.
  */
-@UnstableApi
+@OptIn(UnstableApi::class)
 object StudioVideoExporter {
     suspend fun export(context: Context, project: StudioProject, clip: StudioClip): File {
         project.requireValid()
