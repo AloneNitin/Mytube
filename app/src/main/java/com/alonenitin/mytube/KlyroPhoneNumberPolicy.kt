@@ -5,7 +5,7 @@ package com.alonenitin.mytube
  * This is input validation only; Firebase still verifies ownership via SMS.
  */
 internal object KlyroPhoneNumberPolicy {
-    private val e164Pattern = Regex("^\\\\+[1-9]\\\\d{7,14}$")
+    private val e164Pattern = Regex("""^\+[1-9]\d{7,14}$""")
 
     fun isValidE164(value: String): Boolean = e164Pattern.matches(value)
 }
