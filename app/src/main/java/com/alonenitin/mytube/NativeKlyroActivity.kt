@@ -65,6 +65,7 @@ import java.util.concurrent.TimeUnit
 
 private data class NativeKlyroComment(val id: String, val name: String, val text: String, val created: Long)
 private data class NativeFollowRequest(val id: String, val fromUid: String, val name: String, val username: String, val pic: String)
+private data class NativeFollowUser(val uid: String, val name: String, val username: String, val pic: String)
 
 private data class NativeKlyroPost(
     val id: String,
@@ -153,6 +154,11 @@ private fun NativeKlyroRoot(
     var followRequestsLoading by remember { mutableStateOf(false) }
     var followRequestActionId by remember { mutableStateOf<String?>(null) }
     var followRequestsMessage by remember { mutableStateOf<String?>(null) }
+    var showRelationshipList by remember { mutableStateOf(false) }
+    var relationshipListTitle by remember { mutableStateOf("Followers") }
+    var relationshipUsers by remember { mutableStateOf<List<NativeFollowUser>>(emptyList()) }
+    var relationshipLoading by remember { mutableStateOf(false) }
+    var relationshipMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -455,6 +461,34 @@ private fun NativeKlyroRoot(
             } finally {
                 likingPostIds = likingPostIds - post.id
             }
+        }
+    }
+
+    fun openRelationshipList(profileUid: String, showFollowers: Boolean) {
+        if (creatorDialogPrivate && profileUid != auth.currentUser?.uid && profileUid !in followingUids) {
+            relationshipMessage = "Follow this private account to view its connections."
+            return
+        }
+        showRelationshipList = true
+        relationshipListTitle = if (showFollowers) "Followers" else "Following"
+        relationshipUsers = emptyList()
+        relationshipLoading = true
+        relationshipMessage = null
+        coroutineScope.launch {
+            try {
+                val field = if (showFollowers) "following" else "follower"
+                val snapshot = firestore.collection("follows").whereEqualTo(field, profileUid).get().await()
+                val userRows = snapshot.documents.mapNotNull { edge ->
+                    val uid = edge.getString(if (showFollowers) "follower" else "following").orEmpty()
+                    if (uid.isBlank()) null else {
+                        val profile = firestore.collection("public_profiles").document(uid).get().await()
+                        NativeFollowUser(uid, profile.getString("name") ?: "Klyro user", profile.getString("username").orEmpty(), profile.getString("pic").orEmpty())
+                    }
+                }
+                relationshipUsers = userRows
+            } catch (exception: Exception) {
+                relationshipMessage = exception.localizedMessage ?: "Could not load this list."
+            } finally { relationshipLoading = false }
         }
     }
 
@@ -784,6 +818,32 @@ private fun NativeKlyroRoot(
         )
     }
 
+    if (showRelationshipList) {
+        AlertDialog(
+            onDismissRequest = { showRelationshipList = false },
+            title = { Text(relationshipListTitle) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (relationshipLoading) CircularProgressIndicator()
+                    relationshipMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    if (!relationshipLoading && relationshipUsers.isEmpty() && relationshipMessage == null) Text("No accounts to show yet.", color = Color.Gray)
+                    LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(relationshipUsers, key = { it.uid }) { user ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                if (user.pic.isNotBlank()) AsyncImage(model = user.pic, contentDescription = "Profile photo", modifier = Modifier.size(40.dp).clip(CircleShape))
+                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                    Text(user.name, fontWeight = FontWeight.SemiBold)
+                                    if (user.username.isNotBlank()) Text("@${user.username}", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showRelationshipList = false }) { Text("Close") } }
+        )
+    }
+
     creatorDialogUid?.let { creatorUid ->
         AlertDialog(
             onDismissRequest = { creatorDialogUid = null },
@@ -794,7 +854,12 @@ private fun NativeKlyroRoot(
                     if (creatorDialogUsername.isNotBlank()) Text("@${creatorDialogUsername}", color = Color.Gray)
                     if (creatorDialogBio.isNotBlank()) Text(creatorDialogBio)
                     Text(if (creatorDialogPrivate) "Private account" else "Public account", color = Color.Gray)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { openRelationshipList(creatorUid, true) }) { Text("Followers") }
+                        TextButton(onClick = { openRelationshipList(creatorUid, false) }) { Text("Following") }
+                    }
                     followMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    relationshipMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             },
             confirmButton = {
