@@ -3,6 +3,8 @@ package com.alonenitin.mytube
 import android.content.ContentResolver
 import android.net.Uri
 import org.json.JSONObject
+import java.io.File
+import java.io.FileInputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
@@ -29,7 +31,11 @@ internal object NativeCloudinaryUploader {
         require(isImage || isVideo) { "Choose an image or video file." }
         val resource = if (isImage) "image" else "video"
         val maxBytes = if (isImage) MAX_IMAGE_BYTES else MAX_VIDEO_BYTES
-        val size = contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+        val size = if (uri.scheme == "file") {
+            File(uri.path ?: "").takeIf { it.isFile }?.length() ?: -1L
+        } else {
+            contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+        }
         require(size <= 0L || size <= maxBytes) {
             "File is too large. Maximum allowed: ${maxBytes / (1024 * 1024)} MB."
         }
@@ -57,7 +63,12 @@ internal object NativeCloudinaryUploader {
                 output.write("--$boundary\r\n".toByteArray())
                 output.write("Content-Disposition: form-data; name=\"file\"; filename=\"klyro-upload\"\r\n".toByteArray())
                 output.write("Content-Type: $mimeType\r\n\r\n".toByteArray())
-                contentResolver.openInputStream(uri)?.use { input ->
+                val inputStream = if (uri.scheme == "file") {
+                    File(uri.path ?: "").takeIf { it.isFile }?.let { FileInputStream(it) }
+                } else {
+                    contentResolver.openInputStream(uri)
+                }
+                inputStream?.use { input ->
                     val buffer = ByteArray(64 * 1024)
                     var total = 0L
                     while (true) {
