@@ -44,7 +44,6 @@ async function main() {
     const page = await query.get();
     if (page.empty) break;
 
-    const batch = apply ? db.batch() : null;
     for (const snapshot of page.docs) {
       scanned += 1;
       const edge = validEdge(snapshot.id, snapshot.data() as Edge);
@@ -53,16 +52,25 @@ async function main() {
         continue;
       }
       valid += 1;
-      if (!batch) continue;
+      if (!apply) continue;
 
+      const canonicalRef = db.doc(`follows/${snapshot.id}`);
       const followerProjection = db.doc(`public_relationships/${edge.following}/followers/${edge.follower}`);
       const followingProjection = db.doc(`public_relationships/${edge.follower}/following/${edge.following}`);
-      const common = { created: edge.created, projectedAt: FieldValue.serverTimestamp() };
-      batch.set(followerProjection, { uid: edge.follower, ...common }, { merge: true });
-      batch.set(followingProjection, { uid: edge.following, ...common }, { merge: true });
-      written += 2;
+      const projected = await db.runTransaction(async (tx) => {
+        // Re-check canonical state at commit time. A stale page snapshot must
+        // never recreate a projection after the user has unfollowed.
+        const currentSnapshot = await tx.get(canonicalRef);
+        if (!currentSnapshot.exists) return false;
+        const current = validEdge(snapshot.id, currentSnapshot.data() as Edge);
+        if (!current || current.follower !== edge.follower || current.following !== edge.following) return false;
+        const common = { created: current.created, projectedAt: FieldValue.serverTimestamp() };
+        tx.set(followerProjection, { uid: current.follower, ...common }, { merge: true });
+        tx.set(followingProjection, { uid: current.following, ...common }, { merge: true });
+        return true;
+      });
+      if (projected) written += 2;
     }
-    if (batch) await batch.commit();
     cursor = page.docs[page.docs.length - 1];
     if (page.size < 400) break;
   }
