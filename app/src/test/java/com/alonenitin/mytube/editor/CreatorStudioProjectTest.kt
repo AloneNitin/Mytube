@@ -54,4 +54,38 @@ class CreatorStudioProjectTest {
         assertNull(splitStudioClip(clip(), 10_000L))
         assertNull(splitStudioClip(clip(), 20_000L))
     }
+
+    @Test fun trimsWithinOriginalSourceRange() {
+        val trimmed = trimStudioClip(clip(), 1_000L, 8_000L)
+        assertNotNull(trimmed)
+        assertEquals(1_000L, trimmed!!.sourceStartMs)
+        assertEquals(8_000L, trimmed.sourceEndMs)
+        assertNull(trimStudioClip(clip(), 0L, 11_000L))
+    }
+
+    @Test fun movesClipWithoutChangingSourceSelection() {
+        val moved = moveStudioClip(clip(), 5_000L)
+        assertNotNull(moved)
+        assertEquals(5_000L, moved!!.timelineStartMs)
+        assertEquals(0L, moved.sourceStartMs)
+        assertNull(moveStudioClip(clip(), -1L))
+    }
+
+    @Test fun rippleDeleteClosesGapOnlyOnTheSameTrack() {
+        val first = clip().copy(id = "first", sourceEndMs = 2_000L)
+        val removed = clip().copy(id = "removed", timelineStartMs = 2_000L, sourceEndMs = 3_000L)
+        val later = clip().copy(id = "later", timelineStartMs = 3_000L, sourceEndMs = 2_000L)
+        val musicClip = clip().copy(id = "music", trackId = "music-1", timelineStartMs = 3_000L)
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(first, removed, later)),
+            StudioTrack("music-1", StudioTrackKind.AUDIO, "Music", clips = listOf(musicClip))
+        ))
+        val updated = rippleDeleteStudioClip(project, "removed") ?: error("Expected project update")
+        val video = updated.tracks.first { it.id == "video-1" }.clips
+        val music = updated.tracks.first { it.id == "music-1" }.clips
+        assertEquals(2, video.size)
+        assertEquals(2_000L, video.first { it.id == "later" }.timelineStartMs)
+        assertEquals(3_000L, music.single().timelineStartMs)
+    }
+
 }
