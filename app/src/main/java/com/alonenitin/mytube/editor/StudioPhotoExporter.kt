@@ -1,0 +1,71 @@
+package com.alonenitin.mytube.editor
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.net.Uri
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * On-device still-image export for a single photo clip.
+ * Applies the project's aspect-ratio crop and clip rotation; leaves the source untouched.
+ */
+object StudioPhotoExporter {
+    fun export(context: Context, project: StudioProject, clip: StudioClip): File {
+        project.requireValid()
+        require(clip.mediaType.startsWith("image/")) { "Only still photos can be exported by this exporter." }
+        val sourceUri = Uri.parse(clip.sourceUri)
+        val decoded = context.contentResolver.openInputStream(sourceUri)?.use {
+            BitmapFactory.decodeStream(it)
+        } ?: error("Could not read the selected photo.")
+
+        var working: Bitmap = decoded
+        try {
+            val rotation = ((clip.rotationDegrees % 360f) + 360f) % 360f
+            if (rotation != 0f) {
+                val matrix = Matrix().apply { postRotate(rotation) }
+                val rotated = Bitmap.createBitmap(working, 0, 0, working.width, working.height, matrix, true)
+                if (rotated !== working) {
+                    if (working !== decoded) working.recycle()
+                    working = rotated
+                }
+            }
+
+            val ratioParts = project.aspectRatio.split(":")
+            val targetRatio = ratioParts[0].toFloat() / ratioParts[1].toFloat()
+            val sourceRatio = working.width.toFloat() / working.height.toFloat()
+            val cropWidth: Int
+            val cropHeight: Int
+            if (sourceRatio > targetRatio) {
+                cropHeight = working.height
+                cropWidth = max(1, (cropHeight * targetRatio).toInt()).coerceAtMost(working.width)
+            } else {
+                cropWidth = working.width
+                cropHeight = max(1, (cropWidth / targetRatio).toInt()).coerceAtMost(working.height)
+            }
+            val left = (working.width - cropWidth) / 2
+            val top = (working.height - cropHeight) / 2
+            val cropped = Bitmap.createBitmap(working, left, top, cropWidth, cropHeight)
+            val output = if (cropped.width > 2160 || cropped.height > 2160) {
+                val scale = min(2160f / cropped.width, 2160f / cropped.height)
+                Bitmap.createScaledBitmap(cropped, (cropped.width * scale).toInt(), (cropped.height * scale).toInt(), true)
+            } else cropped
+
+            val destination = File(context.cacheDir, "klyro_creator_${project.id}_${clip.id}.jpg")
+            FileOutputStream(destination).use { stream ->
+                check(output.compress(Bitmap.CompressFormat.JPEG, 94, stream)) { "Photo export failed." }
+                stream.flush()
+            }
+            if (output !== cropped) output.recycle()
+            if (cropped !== working) cropped.recycle()
+            return destination
+        } finally {
+            if (working !== decoded) working.recycle()
+            decoded.recycle()
+        }
+    }
+}
