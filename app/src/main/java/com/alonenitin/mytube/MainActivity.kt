@@ -385,8 +385,13 @@ class MainActivity : FragmentActivity() {
             val result = JSONArray()
             prefs.all.filterKeys { it.startsWith("download_") }.forEach { (key, value) ->
                 val id = key.removePrefix("download_").toLongOrNull() ?: return@forEach
-                val cursor = manager.query(DownloadManager.Query().setFilterById(id))
-                cursor?.use {
+                val cursor = try {
+                    manager.query(DownloadManager.Query().setFilterById(id))
+                } catch (failure: Exception) {
+                    android.util.Log.w("KlyroDownloads", "Could not inspect download $id; keeping its saved record.", failure)
+                    return@forEach
+                } ?: return@forEach
+                cursor.use {
                     if (!it.moveToFirst()) {
                         prefs.edit().remove(key).apply()
                         return@use
