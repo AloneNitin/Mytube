@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -112,10 +113,9 @@ private fun NativeKlyroRoot(
                     return@addOnSuccessListener
                 }
                 profileIds.forEach { uid ->
-                    val query = firestore.collection("videos")
-                        .whereEqualTo("ownerUid", uid)
-                        .orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING)
-                        .limit(12)
+                    var query = firestore.collection("videos").whereEqualTo("ownerUid", uid)
+                    if (uid != signedInUid) query = query.whereEqualTo("visibility", "public")
+                    query = query.orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(12)
                     query.get()
                         .addOnSuccessListener { snapshot ->
                             snapshot.documents.forEach { doc ->
@@ -129,11 +129,11 @@ private fun NativeKlyroRoot(
                                             ownerPic = doc.getString("ownerPic") ?: "",
                                             title = doc.getString("title") ?: "",
                                             caption = doc.getString("caption") ?: "",
-                                            imageUrl = doc.getString("thumb")?.takeIf { it.isNotBlank() }
-                                                ?: doc.getString("url").orEmpty(),
+                                            imageUrl = if (doc.getString("mediaKind") == "image") doc.getString("url").orEmpty()
+                                                else doc.getString("thumb").orEmpty(),
                                             mediaKind = doc.getString("mediaKind") ?: "",
                                             type = doc.getString("type") ?: "post",
-                                            created = doc.getLong("created") ?: 0L
+                                            created = (doc.get("created") as? Number)?.toLong() ?: 0L
                                         )
                                     )
                                 }
@@ -318,6 +318,7 @@ private fun NativePhoneSignInDialog(
     var verificationId by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    val activity = LocalContext.current as android.app.Activity
 
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Card(shape = RoundedCornerShape(24.dp)) {
@@ -367,7 +368,7 @@ private fun NativePhoneSignInDialog(
                                 }
                             }
                             KlyroAuthGateway(auth).requestPhoneCode(
-                                activity = (androidx.compose.ui.platform.LocalContext.current as android.app.Activity),
+                                activity = activity,
                                 phoneNumber = phone.trim(),
                                 callbacks = callbacks,
                                 onInvalidNumber = { busy = false; message = it }
