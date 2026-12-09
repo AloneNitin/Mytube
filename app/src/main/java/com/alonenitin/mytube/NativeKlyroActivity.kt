@@ -41,6 +41,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
@@ -63,6 +67,7 @@ private data class NativeKlyroPost(
     val title: String,
     val caption: String,
     val imageUrl: String,
+    val mediaUrl: String,
     val mediaKind: String,
     val type: String,
     val created: Long
@@ -159,6 +164,7 @@ private fun NativeKlyroRoot(
                                             caption = doc.getString("caption") ?: "",
                                             imageUrl = if (doc.getString("mediaKind") == "image") doc.getString("url").orEmpty()
                                                 else doc.getString("thumb").orEmpty(),
+                                            mediaUrl = doc.getString("url").orEmpty(),
                                             mediaKind = doc.getString("mediaKind") ?: "",
                                             type = doc.getString("type") ?: "post",
                                             created = (doc.get("created") as? Number)?.toLong() ?: 0L
@@ -568,6 +574,8 @@ private fun NativePostCard(post: NativeKlyroPost) {
                     contentDescription = post.title.ifBlank { "Post image" },
                     modifier = Modifier.fillMaxWidth().height(320.dp)
                 )
+            } else if (post.mediaKind == "video" && post.mediaUrl.isNotBlank()) {
+                NativeVideoPlayer(url = post.mediaUrl)
             } else if (post.mediaKind != "text" && post.imageUrl.isNotBlank()) {
                 AsyncImage(
                     model = post.imageUrl,
@@ -590,6 +598,32 @@ private fun NativePostCard(post: NativeKlyroPost) {
             }
         }
     }
+}
+
+@Composable
+private fun NativeVideoPlayer(url: String) {
+    val context = LocalContext.current
+    val player = remember(url) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(url))
+            playWhenReady = false
+            prepare()
+        }
+    }
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+    AndroidView(
+        factory = { viewContext ->
+            PlayerView(viewContext).apply {
+                this.player = player
+                useController = true
+                controllerAutoShow = true
+            }
+        },
+        update = { view -> view.player = player },
+        modifier = Modifier.fillMaxWidth().height(240.dp)
+    )
 }
 
 @Composable
