@@ -36,6 +36,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
@@ -662,6 +665,26 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    /**
+     * Initialize native Firebase services for the same project as the web app.
+     * This startup check is read-only; it does not create or modify user data.
+     */
+    private fun initializeFirebaseServices() {
+        try {
+            val app = FirebaseApp.getInstance()
+            val options = app.options
+            if (!KlyroFirebaseProject.matches(options.projectId, options.applicationId)) {
+                android.util.Log.e("KlyroFirebase", "Firebase config does not match the expected Klyro Android app; native Firebase access is disabled.")
+                return
+            }
+            FirebaseAuth.getInstance(app)
+            FirebaseFirestore.getInstance(app)
+            android.util.Log.i("KlyroFirebase", "Native Firebase Auth and Firestore initialized for Klyro.")
+        } catch (error: Exception) {
+            android.util.Log.e("KlyroFirebase", "Native Firebase initialization failed; the web client will continue independently.", error)
+        }
+    }
+
     private fun initializeAds() {
         Thread {
             try {
@@ -861,6 +884,7 @@ class MainActivity : FragmentActivity() {
         handleIncomingVideoIntent(intent)
         installRestrictedWebMessageBridge()
         ensureUploadNotificationChannel()
+        initializeFirebaseServices()
         initializeAds()
 
         val assetLoader = WebViewAssetLoader.Builder()
