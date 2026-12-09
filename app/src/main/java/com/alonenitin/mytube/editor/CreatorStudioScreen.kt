@@ -1,0 +1,261 @@
+package com.alonenitin.mytube.editor
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+
+/**
+ * First interactive native Creator Studio surface.
+ *
+ * Editing operations update the in-memory project and are returned through onProjectChange.
+ * This screen deliberately does not publish or overwrite the source media.
+ */
+@Composable
+fun CreatorStudioScreen(
+    project: StudioProject,
+    onProjectChange: (StudioProject) -> Unit,
+    onCancel: () -> Unit,
+    onSaveDraft: (StudioProject) -> Unit,
+    onContinue: (StudioProject) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var working by remember(project.id) { mutableStateOf(project) }
+    var selectedClipId by remember(project.id) {
+        mutableStateOf(project.tracks.flatMap { it.clips }.firstOrNull()?.id)
+    }
+    var notice by remember(project.id) { mutableStateOf("Edits are non-destructive until you export.") }
+    val selectedClip = working.tracks.asSequence().flatMap { it.clips.asSequence() }
+        .firstOrNull { it.id == selectedClipId }
+
+    fun update(next: StudioProject, message: String) {
+        working = next.copy(updatedAtMs = System.currentTimeMillis())
+        onProjectChange(working)
+        notice = message
+    }
+
+    fun replaceClip(updated: StudioClip, message: String) {
+        val tracks = working.tracks.map { track ->
+            track.copy(clips = track.clips.map { if (it.id == updated.id) updated else it })
+        }
+        update(working.copy(tracks = tracks), message)
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onCancel) { Text("Close") }
+            Spacer(Modifier.weight(1f))
+            Text("CREATOR STUDIO", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        }
+        Text(working.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("Preview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF151922))
+        ) {
+            Box(
+                Modifier.fillMaxWidth().height(250.dp).padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (selectedClip != null && selectedClip.mediaType.startsWith("image")) {
+                    AsyncImage(
+                        model = selectedClip.sourceUri,
+                        contentDescription = "Selected media preview",
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            if (selectedClip == null) "Select a clip" else "Video clip selected",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text("Timeline preview controls are being built", color = Color.LightGray)
+                    }
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Timeline", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(formatStudioTime(working.durationMs()), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        working.tracks.forEach { track ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(track.name, style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (track.clips.isEmpty()) {
+                        Text("No clips", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    track.clips.sortedBy { it.timelineStartMs }.forEach { clip ->
+                        val selected = clip.id == selectedClipId
+                        Surface(
+                            modifier = Modifier.clickable { selectedClipId = clip.id },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceVariant,
+                            border = androidx.compose.foundation.BorderStroke(
+                                if (selected) 2.dp else 0.dp,
+                                if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+                            )
+                        ) {
+                            Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                Text(clip.mediaType.uppercase(), fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelSmall)
+                                Text(formatStudioTime(clip.timelineDurationMs),
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (selectedClip != null) {
+            Text("Clip controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Speed: ${selectedClip.playbackSpeed}×  •  Volume: ${(selectedClip.volume * 100).toInt()}%",
+                style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0.5f, 1f, 1.5f, 2f, 3f, 4f).forEach { speed ->
+                    val action: () -> Unit = {
+                        replaceClip(selectedClip.copy(playbackSpeed = speed), "Playback speed set to ${speed}×.")
+                    }
+                    if (selectedClip.playbackSpeed == speed) {
+                        Button(onClick = action) { Text("${speed}×") }
+                    } else {
+                        OutlinedButton(onClick = action) { Text("${speed}×") }
+                    }
+                }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val trimmed = trimStudioClip(
+                        selectedClip,
+                        selectedClip.sourceStartMs + 250L,
+                        selectedClip.sourceEndMs
+                    )
+                    if (trimmed != null) replaceClip(trimmed, "Trimmed 0.25 seconds from the start.")
+                    else notice = "This clip is too short to trim further."
+                }) { Text("Trim start −0.25s") }
+                OutlinedButton(onClick = {
+                    val trimmed = trimStudioClip(
+                        selectedClip,
+                        selectedClip.sourceStartMs,
+                        selectedClip.sourceEndMs - 250L
+                    )
+                    if (trimmed != null) replaceClip(trimmed, "Trimmed 0.25 seconds from the end.")
+                    else notice = "This clip is too short to trim further."
+                }) { Text("Trim end −0.25s") }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val moved = moveStudioClip(selectedClip, (selectedClip.timelineStartMs - 1000L).coerceAtLeast(0L))
+                    if (moved != null) replaceClip(moved, "Moved clip earlier by up to one second.")
+                }) { Text("← Move") }
+                OutlinedButton(onClick = {
+                    val moved = moveStudioClip(selectedClip, selectedClip.timelineStartMs + 1000L)
+                    if (moved != null) replaceClip(moved, "Moved clip later by one second.")
+                }) { Text("Move →") }
+                OutlinedButton(onClick = {
+                    val splitAt = selectedClip.timelineStartMs + selectedClip.timelineDurationMs / 2L
+                    val split = splitStudioClip(selectedClip, splitAt)
+                    if (split == null) {
+                        notice = "Clip must have at least 0.1 seconds to split safely."
+                    } else {
+                        val tracks = working.tracks.map { track ->
+                            if (track.id != selectedClip.trackId) track
+                            else track.copy(clips = track.clips.flatMap { clip ->
+                                if (clip.id == selectedClip.id) listOf(split.first, split.second) else listOf(clip)
+                            })
+                        }
+                        update(working.copy(tracks = tracks), "Clip split into two parts.")
+                        selectedClipId = split.second.id
+                    }
+                }) { Text("Split") }
+                OutlinedButton(onClick = {
+                    val next = rippleDeleteStudioClip(working, selectedClip.id)
+                    if (next != null) {
+                        update(next, "Clip deleted and its track closed the gap.")
+                        selectedClipId = next.tracks.flatMap { it.clips }.firstOrNull()?.id
+                    }
+                }) { Text("Delete") }
+            }
+        }
+        Text("Canvas ratio", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("9:16", "16:9", "1:1", "4:5", "3:4").forEach { ratio ->
+                if (working.aspectRatio == ratio) {
+                    Button(onClick = { update(working.copy(aspectRatio = ratio), "Canvas ratio: $ratio.") }) { Text(ratio) }
+                } else {
+                    OutlinedButton(onClick = { update(working.copy(aspectRatio = ratio), "Canvas ratio: $ratio.") }) { Text(ratio) }
+                }
+            }
+        }
+        Text(notice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = { onSaveDraft(working) }, modifier = Modifier.weight(1f)) {
+                Text("Save draft")
+            }
+            Button(
+                onClick = { onContinue(working) },
+                modifier = Modifier.weight(1f),
+                enabled = working.validationErrors().isEmpty() && working.tracks.any { it.clips.isNotEmpty() }
+            ) { Text("Continue") }
+        }
+        if (working.validationErrors().isNotEmpty()) {
+            Text(working.validationErrors().joinToString("\n"), color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+private fun formatStudioTime(milliseconds: Long): String {
+    val safe = milliseconds.coerceAtLeast(0L)
+    val minutes = safe / 60_000L
+    val seconds = (safe % 60_000L) / 1_000L
+    val centiseconds = (safe % 1_000L) / 10L
+    return "%02d:%02d.%02d".format(minutes, seconds, centiseconds)
+}
