@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "847617014950",
+    "project_id": "mytube-64f4b",
+    "storage_bucket": "mytube-64f4b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:847617014950:android:f9b63059c44fef4df50867",
+        "android_client_info": {
+          "package_name": "com.alonenitin.mytube"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "847617014950-nr1am8q6dt7diddbtfo5b7rogh763fu8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBYIoo1naDkTgO67Q0mV-BVfBB-41w1Gvg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "847617014950-nr1am8q6dt7diddbtfo5b7rogh763fu8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
