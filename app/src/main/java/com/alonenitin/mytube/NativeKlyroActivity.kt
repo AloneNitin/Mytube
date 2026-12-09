@@ -72,6 +72,8 @@ import com.alonenitin.mytube.editor.StudioProject
 import com.alonenitin.mytube.editor.StudioTrack
 import com.alonenitin.mytube.editor.StudioTrackKind
 import com.alonenitin.mytube.editor.CreatorStudioDraftStore
+import com.alonenitin.mytube.editor.StudioPhotoExporter
+import java.io.File
 
 private data class NativeKlyroComment(val id: String, val name: String, val text: String, val created: Long)
 private data class NativeFollowRequest(val id: String, val fromUid: String, val name: String, val username: String, val pic: String)
@@ -135,6 +137,8 @@ private fun NativeKlyroRoot(
     var showCreatorStudio by remember { mutableStateOf(false) }
     var studioProject by remember { mutableStateOf<StudioProject?>(null) }
     var savedStudioDrafts by remember { mutableStateOf<List<CreatorStudioDraftStore.DraftInfo>>(emptyList()) }
+    var editedPhotoExport by remember { mutableStateOf<File?>(null) }
+    var editedPhotoExportError by remember { mutableStateOf<String?>(null) }
     var showProfile by remember { mutableStateOf(false) }
     var profileLoading by remember { mutableStateOf(false) }
     var profileSaving by remember { mutableStateOf(false) }
@@ -250,7 +254,13 @@ private fun NativeKlyroRoot(
     }
 
     suspend fun publishSelectedMedia() {
-        val uri = selectedMediaUri ?: return
+        if (editedPhotoExportError != null) {
+            mediaMessage = editedPhotoExportError
+            return
+        }
+        val exportFile = editedPhotoExport
+        val uri = exportFile?.let { android.net.Uri.fromFile(it) } ?: selectedMediaUri ?: return
+        val uploadMime = if (exportFile != null) "image/jpeg" else selectedMediaMime
         val uid = auth.currentUser?.uid
         if (uid == null) {
             mediaMessage = "Sign in before uploading."
@@ -261,7 +271,7 @@ private fun NativeKlyroRoot(
         mediaMessage = "Uploading media…"
         try {
             val uploaded = withContext(Dispatchers.IO) {
-                NativeCloudinaryUploader.upload(context.contentResolver, uri, selectedMediaMime) { sent, total ->
+                NativeCloudinaryUploader.upload(context.contentResolver, uri, uploadMime) { sent, total ->
                     if (total > 0L) context.mainExecutor.execute {
                         mediaUploadProgress = (sent.toFloat() / total.toFloat()).coerceIn(0f, 1f)
                     }
@@ -291,6 +301,9 @@ private fun NativeKlyroRoot(
             mediaCaption = ""
             selectedMediaUri = null
             selectedMediaMime = ""
+            editedPhotoExport?.delete()
+            editedPhotoExport = null
+            editedPhotoExportError = null
             loadFeed()
         } catch (exception: Exception) {
             mediaMessage = exception.localizedMessage ?: "Media upload failed."
@@ -311,6 +324,9 @@ private fun NativeKlyroRoot(
                 } catch (_: SecurityException) {
                     // Some document providers do not offer persistable grants.
                 }
+                editedPhotoExport?.delete()
+                editedPhotoExport = null
+                editedPhotoExportError = null
                 selectedMediaUri = uri
                 selectedMediaMime = context.contentResolver.getType(uri).orEmpty()
                 mediaMessage = if (selectedMediaMime.startsWith("image/") || selectedMediaMime.startsWith("video/")) {
@@ -779,6 +795,9 @@ private fun NativeKlyroRoot(
                                 TextButton(onClick = {
                                     selectedMediaUri = null
                                     selectedMediaMime = ""
+                                    editedPhotoExport?.delete()
+                                    editedPhotoExport = null
+                                    editedPhotoExportError = null
                                     mediaMessage = "Selection cleared."
                                 }, enabled = !uploadingMedia) { Text("Remove") }
                                 Button(
@@ -1053,8 +1072,24 @@ private fun NativeKlyroRoot(
                             try {
                                 withContext(Dispatchers.IO) { CreatorStudioDraftStore.save(context, project) }
                                 savedStudioDrafts = withContext(Dispatchers.IO) { CreatorStudioDraftStore.list(context) }
+                                val photoClips = project.tracks.flatMap { it.clips }.filter { it.mediaType.startsWith("image/") }
+                                val allClips = project.tracks.flatMap { it.clips }
+                                if (photoClips.size == 1 && allClips.size == 1) {
+                                    val exported = withContext(Dispatchers.IO) {
+                                        StudioPhotoExporter.export(context, project, photoClips.single())
+                                    }
+                                    editedPhotoExport?.delete()
+                                    editedPhotoExport = exported
+                                    editedPhotoExportError = null
+                                    mediaMessage = "Edited photo exported. Publish media to upload this edited JPEG."
+                                } else if (allClips.any { it.mediaType.startsWith("video/") }) {
+                                    editedPhotoExportError = null
+                                    mediaMessage = "Draft saved. Video export is not available yet; publishing a video still uses its original source."
+                                } else {
+                                    editedPhotoExportError = "This export currently supports one photo clip only. Remove extra layers or save the draft."
+                                    mediaMessage = editedPhotoExportError
+                                }
                                 showCreatorStudio = false
-                                mediaMessage = "Draft saved. Export is not available yet, so publishing still uses the original media."
                             } catch (exception: Exception) {
                                 mediaMessage = exception.localizedMessage ?: "Could not save Creator Studio draft."
                             }
