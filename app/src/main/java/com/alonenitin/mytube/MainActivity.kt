@@ -430,8 +430,14 @@ class MainActivity : FragmentActivity() {
                     onResult(false)
                     return@runOnUiThread
                 }
-                showOfflinePlayer(uri)
-                onResult(true)
+                try {
+                    showOfflinePlayer(uri)
+                    onResult(true)
+                } catch (failure: Exception) {
+                    android.util.Log.w("KlyroDownloads", "Could not start offline player.", failure)
+                    Toast.makeText(this@MainActivity, "Could not play this downloaded file.", Toast.LENGTH_SHORT).show()
+                    onResult(false)
+                }
             }
         }
         fun openDownload(rawId: String, onResult: (Boolean) -> Unit) {
@@ -463,12 +469,18 @@ class MainActivity : FragmentActivity() {
                 val id = rawId.toLongOrNull()
                 val key = "download_$id"
                 if (id == null || !prefs.contains(key)) { onResult(false); return@runOnUiThread }
-                val removed = (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).remove(id) > 0
-                if (removed) {
-                    prefs.edit().remove(key).apply()
-                    webView.evaluateJavascript("window.refreshKlyroDownloads && window.refreshKlyroDownloads()", null)
+                try {
+                    val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                    val removed = manager.remove(id) > 0
+                    if (removed) {
+                        prefs.edit().remove(key).apply()
+                        webView.evaluateJavascript("window.refreshKlyroDownloads && window.refreshKlyroDownloads()", null)
+                    }
+                    onResult(removed)
+                } catch (failure: Exception) {
+                    android.util.Log.w("KlyroDownloads", "Could not remove download.", failure)
+                    onResult(false)
                 }
-                onResult(removed)
             }
         }
     }
