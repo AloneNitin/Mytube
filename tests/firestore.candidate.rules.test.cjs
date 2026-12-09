@@ -889,3 +889,39 @@ describe("Isolated candidate rules: follow-edge privacy", () => {
     await assertFails(getDocs(collection(carol, "follows")));
   });
 });
+
+describe("Isolated candidate rules: server-owned relationship projections", () => {
+  it("allows signed-in visitors to read public profile lists but forbids client writes", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), { uid: "alice", isPrivate: false });
+      await setDoc(doc(db, "public_relationships/alice/followers/bob"), {
+        uid: "bob", created: 30
+      });
+    });
+    const carol = env.authenticatedContext("carol").firestore();
+    await assertSucceeds(getDoc(doc(carol, "public_relationships/alice/followers/bob")));
+    await assertFails(setDoc(doc(carol, "public_relationships/alice/followers/carol"), {
+      uid: "carol", created: 31
+    }));
+  });
+
+  it("restricts private profile list projections to owner and approved followers", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), { uid: "alice", isPrivate: true });
+      await setDoc(doc(db, "follows/bob_alice"), {
+        follower: "bob", following: "alice", created: 32
+      });
+      await setDoc(doc(db, "public_relationships/alice/followers/bob"), {
+        uid: "bob", created: 32
+      });
+    });
+    const owner = env.authenticatedContext("alice").firestore();
+    const follower = env.authenticatedContext("bob").firestore();
+    const stranger = env.authenticatedContext("carol").firestore();
+    await assertSucceeds(getDoc(doc(owner, "public_relationships/alice/followers/bob")));
+    await assertSucceeds(getDoc(doc(follower, "public_relationships/alice/followers/bob")));
+    await assertFails(getDoc(doc(stranger, "public_relationships/alice/followers/bob")));
+  });
+});
