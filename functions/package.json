@@ -2,10 +2,13 @@
   "name": "klyro-relationship-projections",
   "private": true,
   "main": "lib/index.js",
-  "engines": { "node": "20" },
+  "engines": {
+    "node": "20"
+  },
   "scripts": {
     "build": "tsc",
-    "clean": "rm -rf lib"
+    "clean": "rm -rf lib",
+    "backfill:follow-projections": "npm run build && node lib/backfillFollowProjections.js"
   },
   "dependencies": {
     "firebase-admin": "^13.0.0",
