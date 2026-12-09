@@ -73,6 +73,7 @@ import com.alonenitin.mytube.editor.StudioTrack
 import com.alonenitin.mytube.editor.StudioTrackKind
 import com.alonenitin.mytube.editor.CreatorStudioDraftStore
 import com.alonenitin.mytube.editor.StudioPhotoExporter
+import com.alonenitin.mytube.editor.StudioVideoExporter
 import java.io.File
 
 private data class NativeKlyroComment(val id: String, val name: String, val text: String, val created: Long)
@@ -137,8 +138,8 @@ private fun NativeKlyroRoot(
     var showCreatorStudio by remember { mutableStateOf(false) }
     var studioProject by remember { mutableStateOf<StudioProject?>(null) }
     var savedStudioDrafts by remember { mutableStateOf<List<CreatorStudioDraftStore.DraftInfo>>(emptyList()) }
-    var editedPhotoExport by remember { mutableStateOf<File?>(null) }
-    var editedPhotoExportError by remember { mutableStateOf<String?>(null) }
+    var editedMediaExport by remember { mutableStateOf<File?>(null) }
+    var editedMediaExportError by remember { mutableStateOf<String?>(null) }
     var showProfile by remember { mutableStateOf(false) }
     var profileLoading by remember { mutableStateOf(false) }
     var profileSaving by remember { mutableStateOf(false) }
@@ -260,7 +261,7 @@ private fun NativeKlyroRoot(
         }
         val exportFile = editedPhotoExport
         val uri = exportFile?.let { android.net.Uri.fromFile(it) } ?: selectedMediaUri ?: return
-        val uploadMime = if (exportFile != null) "image/jpeg" else selectedMediaMime
+        val uploadMime = if (exportFile != null) if (exportFile.extension == "mp4") "video/mp4" else "image/jpeg" else selectedMediaMime
         val uid = auth.currentUser?.uid
         if (uid == null) {
             mediaMessage = "Sign in before uploading."
@@ -1074,28 +1075,35 @@ private fun NativeKlyroRoot(
                                 savedStudioDrafts = withContext(Dispatchers.IO) { CreatorStudioDraftStore.list(context) }
                                 val photoClips = project.tracks.flatMap { it.clips }.filter { it.mediaType.startsWith("image/") }
                                 val allClips = project.tracks.flatMap { it.clips }
+                                val videoClips = allClips.filter { it.mediaType.startsWith("video/") }
+                                editedMediaExport?.delete()
+                                editedMediaExport = null
                                 if (photoClips.size == 1 && allClips.size == 1) {
                                     val exported = withContext(Dispatchers.IO) {
                                         StudioPhotoExporter.export(context, project, photoClips.single())
                                     }
-                                    editedPhotoExport?.delete()
-                                    editedPhotoExport = exported
-                                    editedPhotoExportError = null
+                                    editedMediaExport = exported
+                                    editedMediaExportError = null
                                     mediaMessage = "Edited photo exported. Publish media to upload this edited JPEG."
-                                } else if (allClips.any { it.mediaType.startsWith("video/") }) {
-                                    editedPhotoExportError = null
-                                    mediaMessage = "Draft saved. Video export is not available yet; publishing a video still uses its original source."
+                                } else if (videoClips.size == 1 && allClips.size == 1) {
+                                    val exported = StudioVideoExporter.export(context, project, videoClips.single())
+                                    editedMediaExport = exported
+                                    editedMediaExportError = null
+                                    mediaMessage = "Edited video exported. Publish media to upload this MP4."
+                                } else if (videoClips.isNotEmpty()) {
+                                    editedMediaExportError = "Video export currently supports one video clip only. Save the draft; multi-clip export is not ready."
+                                    mediaMessage = editedMediaExportError
                                 } else {
-                                    editedPhotoExportError = "This export currently supports one photo clip only. Remove extra layers or save the draft."
-                                    mediaMessage = editedPhotoExportError
+                                    editedMediaExportError = "Export currently supports one photo or one video clip only. Save the draft or simplify the timeline."
+                                    mediaMessage = editedMediaExportError
                                 }
                                 showCreatorStudio = false
                             } catch (exception: Exception) {
-                                val hasPhoto = project.tracks.flatMap { it.clips }.any { it.mediaType.startsWith("image/") }
-                                if (hasPhoto) {
+                                val hasMedia = project.tracks.flatMap { it.clips }.any { it.mediaType.startsWith("image/") || it.mediaType.startsWith("video/") }
+                                if (hasMedia) {
                                     editedPhotoExport?.delete()
                                     editedPhotoExport = null
-                                    editedPhotoExportError = "Photo export failed. The original photo will not be published as an edited version."
+                                    editedPhotoExportError = "Media export failed. The original file will not be published as an edited version."
                                 }
                                 mediaMessage = exception.localizedMessage ?: "Could not save or export the Creator Studio draft."
                             }
