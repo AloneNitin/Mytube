@@ -38,6 +38,12 @@ Last updated: 2026-12-09
 - Cloudinary uses the existing unsigned upload preset. No Cloudinary API secret is embedded in the app.
 - No production Firebase rules, indexes, functions, or live data have been changed by this work.
 
+## Creator Studio entry point in every upload flow
+
+Creator Studio is the editing step for every signed-in user, not a creator-only privilege. When any user or creator chooses to publish a photo, video, Reel, or Story, the flow should offer **Edit in Creator Studio** before the final Publish/Share action. The same editor project and tools should be available regardless of account type; creator accounts may receive additional publishing, analytics, and monetization controls, but not exclusive access to basic editing.
+
+The upload journey should be: choose media or record → open Creator Studio → edit and preview → choose caption, cover, audience, and other post settings → publish. Users may skip editing and publish the original media when they want. Drafts must autosave, and returning from the editor must preserve the selected media and edits. Exported media should be attached to the intended post/story/Reel without silently publishing or changing the audience.
+
 ## Klyro Creator Studio — flagship editing advantage
 
 Klyro should ship a native, professional multi-track creator editor as a first-class Android feature, designed to compete with CapCut-style workflows and go beyond the built-in Instagram editor. This is a product target, not a claim that these tools are implemented today. Prioritize reliable core editing, offline operation, export quality, accessibility, and creator control before optional AI features.
