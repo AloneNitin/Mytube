@@ -73,7 +73,7 @@ class CreatorStudioProjectTest {
 
     @Test fun rippleDeleteClosesGapOnlyOnTheSameTrack() {
         val first = clip().copy(id = "first", sourceEndMs = 2_000L)
-        val removed = clip().copy(id = "removed", timelineStartMs = 2_000L, sourceEndMs = 3_000L)
+        val removed = clip().copy(id = "removed", timelineStartMs = 2_000L, sourceStartMs = 2_000L, sourceEndMs = 3_000L)
         val later = clip().copy(id = "later", timelineStartMs = 3_000L, sourceEndMs = 2_000L)
         val musicClip = clip().copy(id = "music", trackId = "music-1", timelineStartMs = 3_000L)
         val project = StudioProject("p", "Edit", tracks = listOf(
