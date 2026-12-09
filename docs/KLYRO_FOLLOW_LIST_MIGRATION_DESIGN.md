@@ -93,3 +93,13 @@ The switch `KLYRO_USE_RELATIONSHIP_PROJECTIONS` is deliberately `false`. The cur
 On 2026-12-09, the website validation workflow for the gated projection-read integration completed successfully (run `48266849406`). The Android workflow for the same website integration commit completed successfully (run `48266849453`), and the subsequent Android documentation commit also passed (run `48266873498`). These checks cover repository validation, Android unit tests, and debug APK compilation/artifact upload. They do not exercise deployed Cloud Functions, live Firebase rules, production relationship data, or physical-device behavior.
 
 The follow-projection concurrency hardening was verified by Firestore Emulator workflow run `48267883823` on commit `2f870c40`: TypeScript compilation and the existing Firestore rules Emulator suite both passed. This still does not invoke the Cloud Functions handlers in the Functions Emulator. Android build run `48267883676` had passed unit tests and was compiling the debug APK at the time of this note.
+
+## Local Cloud Functions Emulator integration test
+
+The repository now includes `tests/follow-projections.integration.cjs` and the `npm run test:functions:projections` command. It starts the Firestore and Functions Emulators under the isolated `demo-klyro-functions` project and checks:
+
+1. A canonical follow edge creates both directional projections.
+2. Deleting the canonical edge removes both projections.
+3. A rapid unfollow/re-follow leaves the newest projection generation intact.
+
+The GitHub Actions Firestore workflow runs this integration test after the existing rules suites. This exercises actual trigger delivery in the local Functions Emulator; it is stronger than TypeScript compilation alone. It does not yet simulate arbitrary duplicate/retried event payloads or production traffic, and it does not validate deployed Firebase Console configuration. Production deployment, backfill, rules changes, and the website feature flag remain blocked pending isolated verification and explicit rollout approval.
