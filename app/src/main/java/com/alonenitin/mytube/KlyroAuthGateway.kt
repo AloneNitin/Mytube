@@ -51,7 +51,7 @@ internal class KlyroAuthGateway(
         phoneNumber: String,
         callbacks: PhoneAuthProvider.OnVerificationStateChangedCallbacks
     ) {
-        require(phoneNumber.matches(Regex("^\\+[1-9]\\d{7,14}$"))) {
+        require(KlyroPhoneNumberPolicy.isValidE164(phoneNumber)) {
             "Enter a phone number in international format, including country code."
         }
         val options = PhoneAuthOptions.newBuilder(auth)
