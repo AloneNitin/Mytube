@@ -17,6 +17,7 @@ Last updated: 2026-12-09
 - Native comments read and create records using the existing `comments` schema and parent-post audience checks.
 - Native creator profile preview supports public follow/unfollow and private-account follow requests; an incoming Requests screen supports accept/decline.
 - Native creator profiles expose follower/following lists, with private-account list access limited to the owner or an approved follower.
+- Native feed now includes followed creators and requests public plus followers-only posts using existing Firestore audience rules; build and live-account behavior still need verification.
 - Legacy full-featured website remains accessible through the More entry point.
 
 ## Verification status
@@ -28,7 +29,7 @@ Last updated: 2026-12-09
 ## Important integration boundaries
 
 - Native Firebase Auth state is not automatically shared with the WebView's Firebase JavaScript Auth instance.
-- The feed is a public creator feed plus the signed-in user's own posts; it is not yet a personalized following feed and does not yet include follower-only posts from followed accounts.
+- The personalized following feed implementation is committed but not yet build-verified or device-tested; actual visibility depends on deployed Firestore rules and follow edges.
 - Native media publishing currently supports image/video posts. Story creation, editing existing media posts, captions on upload, and native Reels authoring remain future work.
 - Native follower/following lists currently read the existing public `follows` collection; the production rules still allow public reads of relationship edges. A future privacy-hardening migration is needed before changing that policy.
 - Native messaging, calls, notifications, and creator monetization are not yet implemented in the native Compose experience.
