@@ -47,14 +47,19 @@ export const projectFollowCreated = onDocumentCreated("follows/{edgeId}", async 
     const current = parseEdge(event.params.edgeId, canonical.data() as FollowEdge);
     if (!current) return;
     const projectedAt = FieldValue.serverTimestamp();
+    // createTime distinguishes two separate follow generations even if their
+    // client-provided "created" values happen to be identical.
+    const generation = canonical.createTime.toMillis();
     tx.set(followersRef, {
       uid: current.follower,
       created: current.created,
+      generation,
       projectedAt
     });
     tx.set(followingRef, {
       uid: current.following,
       created: current.created,
+      generation,
       projectedAt
     });
   });
@@ -73,9 +78,30 @@ export const projectFollowDeleted = onDocumentDeleted("follows/{edgeId}", async 
     // If the same pair was followed again before this delete event ran,
     // retain the projection; the newer create event will ensure it exists.
     const canonicalRef = db.doc(`follows/${event.params.edgeId}`);
-    const canonical = await tx.get(canonicalRef);
+    const [canonical, followersProjection, followingProjection] = await Promise.all([
+      tx.get(canonicalRef),
+      tx.get(followersRef),
+      tx.get(followingRef)
+    ]);
     if (canonical.exists) return;
-    tx.delete(followersRef);
-    tx.delete(followingRef);
+
+    // A fast re-follow may already have produced a newer projection before
+    // this delayed delete trigger runs. Delete only projections belonging to
+    // the deleted document generation. Legacy backfill rows without a
+    // generation are matched by their canonical created value.
+    const deletedGeneration = snapshot.createTime.toMillis();
+    const belongsToDeletedEdge = (data: FirebaseFirestore.DocumentData | undefined) => {
+      if (!data) return false;
+      if (typeof data.generation === "number") {
+        return data.generation === deletedGeneration;
+      }
+      return data.created === edge.created;
+    };
+    if (followersProjection.exists && belongsToDeletedEdge(followersProjection.data())) {
+      tx.delete(followersRef);
+    }
+    if (followingProjection.exists && belongsToDeletedEdge(followingProjection.data())) {
+      tx.delete(followingRef);
+    }
   });
 });
