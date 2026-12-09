@@ -134,6 +134,12 @@ The Android release target is full Klyro feature parity, not only the current na
 - Do not claim end-to-end encrypted calls, payments, or production readiness until verified.
 - Defer all other platform development until Android's release gate passes.
 
+## Creator Studio implementation status (2026-12-09)
+
+- Implemented: native upload entry into Creator Studio, non-destructive project model, timeline trim/split/move/ripple-delete helpers, playback preview, local versioned draft persistence, and a first on-device still-photo exporter (aspect-ratio center crop and rotation).
+- Not yet implemented: video rendering/export, multi-layer compositing, audio mixing, captions/graphics rendering, filters, transitions, and export-to-publish handoff. The current publish path must not be described as publishing edited video until that handoff is implemented and verified.
+- Drafts are stored locally on the device. Source media access depends on the document provider granting persistent URI access; unavailable source files must surface a clear restore error.
+
 ## Next native milestones
 
 1. Finish CI verification for feed search; resolve any compiler/test failures before adding more screens.
