@@ -39,11 +39,6 @@ export const projectFollowCreated = onDocumentCreated("follows/{edgeId}", async 
     return;
   }
   const [followersRef, followingRef] = projectionRefs(edge);
-  const payload = {
-    uid: edge.follower,
-    created: edge.created,
-    projectedAt: FieldValue.serverTimestamp()
-  };
   await db.runTransaction(async (tx) => {
     // Re-read the canonical edge so a delayed create event cannot resurrect
     // projections after a rapid unfollow.
@@ -51,11 +46,16 @@ export const projectFollowCreated = onDocumentCreated("follows/{edgeId}", async 
     if (!canonical.exists) return;
     const current = parseEdge(event.params.edgeId, canonical.data() as FollowEdge);
     if (!current) return;
-    tx.set(followersRef, payload);
+    const projectedAt = FieldValue.serverTimestamp();
+    tx.set(followersRef, {
+      uid: current.follower,
+      created: current.created,
+      projectedAt
+    });
     tx.set(followingRef, {
-      uid: edge.following,
-      created: edge.created,
-      projectedAt: FieldValue.serverTimestamp()
+      uid: current.following,
+      created: current.created,
+      projectedAt
     });
   });
 });
