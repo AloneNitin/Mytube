@@ -314,6 +314,67 @@ private fun NativeKlyroRoot(
         }
     }
 
+    suspend fun publishSelectedStory() {
+        if (editedMediaExportError != null) {
+            mediaMessage = editedMediaExportError
+            return
+        }
+        val exportFile = editedMediaExport
+        val uri = exportFile?.let { android.net.Uri.fromFile(it) } ?: selectedMediaUri ?: return
+        val uploadMime = if (exportFile != null) if (exportFile.extension == "mp4") "video/mp4" else "image/jpeg" else selectedMediaMime
+        val uid = auth.currentUser?.uid
+        if (uid == null) {
+            mediaMessage = "Sign in before sharing a Story."
+            return
+        }
+        if (!uploadMime.startsWith("image/") && !uploadMime.startsWith("video/")) {
+            mediaMessage = "Choose an image or video for your Story."
+            return
+        }
+        uploadingMedia = true
+        mediaUploadProgress = 0f
+        mediaMessage = "Uploading Story…"
+        try {
+            val uploaded = withContext(Dispatchers.IO) {
+                NativeCloudinaryUploader.upload(context.contentResolver, uri, uploadMime) { sent, total ->
+                    if (total > 0L) context.mainExecutor.execute {
+                        mediaUploadProgress = (sent.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                    }
+                }
+            }
+            val profile = firestore.collection("public_profiles").document(uid).get().await()
+            val now = System.currentTimeMillis()
+            val audience = if (profile.getBoolean("isPrivate") == true) "followers" else "public"
+            val story = hashMapOf<String, Any>(
+                "url" to uploaded.secureUrl,
+                "type" to uploaded.resourceType,
+                "owner" to (profile.getString("name") ?: profile.getString("username") ?: "Creator"),
+                "ownerUid" to uid,
+                "ownerPic" to profile.getString("pic").orEmpty(),
+                "created" to now,
+                "expiresAt" to (now + 86_400_000L),
+                "archived" to false,
+                "highlighted" to false,
+                "caption" to mediaCaption.trim().take(300),
+                "visibility" to audience
+            )
+            firestore.collection("stories").add(story).await()
+            mediaMessage = "Story shared. It expires in 24 hours."
+            mediaCaption = ""
+            selectedMediaUri = null
+            selectedMediaMime = ""
+            editedMediaExport?.delete()
+            editedMediaExport = null
+            editedMediaExportError = null
+            loadFeed()
+        } catch (exception: Exception) {
+            mediaMessage = exception.localizedMessage ?: "Story upload failed."
+        } finally {
+            uploadingMedia = false
+            mediaUploadProgress = 0f
+        }
+    }
+
     val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val uid = auth.currentUser?.uid
@@ -805,6 +866,10 @@ private fun NativeKlyroRoot(
                                     onClick = { coroutineScope.launch { publishSelectedMedia() } },
                                     enabled = !uploadingMedia && selectedMediaMime.let { it.startsWith("image/") || it.startsWith("video/") }
                                 ) { Text(if (uploadingMedia) "Uploading…" else "Publish media") }
+                                OutlinedButton(
+                                    onClick = { coroutineScope.launch { publishSelectedStory() } },
+                                    enabled = !uploadingMedia && selectedMediaMime.let { it.startsWith("image/") || it.startsWith("video/") }
+                                ) { Text("Share as Story") }
                             }
                         }
                         if (uploadingMedia) {
