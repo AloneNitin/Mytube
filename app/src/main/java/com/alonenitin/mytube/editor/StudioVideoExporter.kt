@@ -24,7 +24,9 @@ import androidx.media3.transformer.Transformer
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 /**
  * Exports one video clip to MP4, applying trim, speed, clip/track gain, rotation and project crop.
@@ -61,15 +63,19 @@ object StudioVideoExporter {
                 override fun getSpeed(timeUs: Long): Float = clip.playbackSpeed
                 override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
             }
-            val hasAudio = runCatching {
-                val retriever = MediaMetadataRetriever()
-                try {
-                    retriever.setDataSource(context, Uri.parse(clip.sourceUri))
-                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
-                } finally {
-                    retriever.release()
-                }
-            }.getOrDefault(true)
+            // MediaMetadataRetriever may block while resolving a cloud-backed/content URI.
+            // Keep that probe off the UI thread before starting Transformer on the main looper.
+            val hasAudio = withContext(Dispatchers.IO) {
+                runCatching {
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(context, Uri.parse(clip.sourceUri))
+                        retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
+                    } finally {
+                        retriever.release()
+                    }
+                }.getOrDefault(true)
+            }
 
             if (hasAudio) {
                 // Media3 1.5.1 synchronizes audio and video speed changes through this API.
