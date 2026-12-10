@@ -22,7 +22,8 @@ internal fun buildStudioAudioSequence(track: StudioTrack, videoDurationMs: Long)
         "Only audio and voiceover tracks can be mixed with video."
     }
     val clips = track.clips.sortedBy { it.timelineStartMs }
-    require(clips.isNotEmpty()) { "Audio track ${track.name} has no clips." }
+        .filter { it.timelineStartMs < videoDurationMs }
+    require(clips.isNotEmpty()) { "Audio track ${track.name} has no clips inside the video duration." }
 
     val sequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
     var cursorMs = 0L
