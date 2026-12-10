@@ -1,6 +1,6 @@
 # Klyro Native Android Roadmap
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 
 ## Implemented in the native Kotlin/Compose launcher
 
@@ -24,7 +24,7 @@ Last updated: 2026-12-09
 ## Verification status
 
 - Native feed, auth, text composer, profile editor, media publishing, playback, likes, and comments changes have passed the Android GitHub Actions workflow through the comments commit.
-- The rapid-like-tap guard is committed separately and its workflow is pending; verify that run before treating that latest change as build-verified.
+- The latest native preview/editor integration and Creator Studio export changes have passed Android unit tests and debug APK packaging in GitHub Actions.
 - No physical-device test has been performed from this workflow. Google OAuth SHA fingerprints, phone OTP delivery, Cloudinary preset acceptance, media playback, and Firestore index/rule behavior still need device-side validation.
 
 ## Important integration boundaries
@@ -134,18 +134,21 @@ The Android release target is full Klyro feature parity, not only the current na
 - Do not claim end-to-end encrypted calls, payments, or production readiness until verified.
 - Defer all other platform development until Android's release gate passes.
 
-## Creator Studio implementation status (2026-12-09)
+## Creator Studio implementation status (2026-12-10)
 
-- Implemented: native upload entry into Creator Studio, non-destructive project model, timeline trim/split/move/ripple-delete helpers, playback preview, local versioned draft persistence, and on-device single-photo JPEG export (aspect-ratio center crop and rotation). A single-photo project is connected to the existing Cloudinary upload/publish flow. A first single-video MP4 exporter now applies source trim and rotation and is connected to that same publish flow; unsupported multi-clip projects and export failures block silent fallback to the original media.
-- Not yet implemented: multi-clip video composition, speed/volume edits in the rendered output, multi-layer compositing, audio mixing, captions/graphics rendering, filters, transitions, and full export preset controls. The latest CI run for the exporter/publish changes is still running; no physical-device export test has been completed.
+- Implemented: native upload entry into Creator Studio, non-destructive project model, timeline trim/split/move/ripple-delete helpers, playback preview, local versioned draft persistence, and on-device single-photo JPEG export (aspect-ratio center crop and rotation). A single-photo project is connected to the existing Cloudinary upload/publish flow.
+- Implemented for the supported single-video export: source trim, playback speed (with audio/video sync where source audio is detected), rotation, project aspect-ratio crop, and clip/track mute and gain controls. Export failure and unsupported multi-clip projects block silent fallback to original media.
+- The Creator Studio audio/crop exporter and latest preview/UI integration passed Android unit tests and debug APK packaging in GitHub Actions. Latest run: https://github.com/AloneNitin/Mytube/actions/runs/48580789751. A debug APK artifact was uploaded by that run.
+- Not yet implemented: multi-clip composition, multi-track audio mixing, multi-layer compositing, captions/graphics rendering, filters, transitions, keyframes, and full export preset controls. No physical-device export test has been completed; CI success is not proof of device playback compatibility.
 - Drafts are stored locally on the device. Source media access depends on the document provider granting persistent URI access; unavailable source files must surface a clear restore error.
 
 ## Next native milestones
 
-1. Finish CI verification for feed search; resolve any compiler/test failures before adding more screens.
-2. Test Google sign-in and phone OTP on a real Android device after confirming Firebase app SHA-1/SHA-256 configuration.
-3. Add upload progress, retry, and safe cancellation; validate Cloudinary uploads on a real device.
-4. Verify native follow-request acceptance and follower/following lists on device; plan a privacy-safe relationship projection before tightening public `follows` reads. Do not enable projection reads until security rules explicitly support them.
-5. Design secure per-user like state before replacing the current device-local liked-post cache.
-6. Add Stories/Reels authoring, notifications, DMs, and calling only after their data models and access rules are reviewed.
-7. Plan a trusted auth handoff or full native migration so the WebView and native screens do not appear signed out independently.
+1. Implement multi-clip video composition with deterministic ordering, gap handling, and export validation; keep unsupported layered timelines blocked from publishing.
+2. Add multi-track music and voice-over mixing, including fades and per-track gain, with tests for supported audio formats.
+3. Render captions, text, stickers, and graphic overlays; add export presets for Stories, Reels, Shorts, square, and landscape.
+4. Add upload progress, retry, and safe cancellation; validate Cloudinary uploads on a real device.
+5. Test Google sign-in, phone OTP, edited photo/video export, and publishing on a real Android device after confirming Firebase app SHA-1/SHA-256 configuration.
+6. Verify native follow-request acceptance and follower/following lists on device; plan a privacy-safe relationship projection before tightening public `follows` reads. Do not enable projection reads until security rules explicitly support them.
+7. Design secure per-user like state before replacing the current device-local liked-post cache; then continue Stories/Reels authoring, notifications, DMs, and calling after their data models and access rules are reviewed.
+8. Plan a trusted auth handoff or full native migration so the WebView and native screens do not appear signed out independently.
