@@ -39,6 +39,7 @@ data class KlyroStoryFrame(
     val ownerId: String,
     val ownerName: String,
     val mediaUrl: String,
+    val mediaType: String = "image",
     val caption: String = "",
     val createdAtLabel: String = "",
     val durationMillis: Long = 5_000L,
