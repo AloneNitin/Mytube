@@ -32,6 +32,15 @@ class CreatorStudioProjectTest {
         assertTrue(errors.contains("missing track"))
     }
 
+    @Test fun rejectsClipWhoseTrackReferenceDoesNotMatchItsContainingTrack() {
+        val misplaced = clip().copy(trackId = "music-1")
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(misplaced)),
+            StudioTrack("music-1", StudioTrackKind.AUDIO, "Music")
+        ))
+        assertTrue(project.validationErrors().any { it.contains("stored on video-1") })
+    }
+
     @Test fun rejectsInvalidSpeedAndTiming() {
         val project = StudioProject("p", "Edit", tracks = listOf(
             StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(clip(5f).copy(sourceEndMs = 0L)))
