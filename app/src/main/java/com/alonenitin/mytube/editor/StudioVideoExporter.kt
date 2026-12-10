@@ -157,15 +157,29 @@ object StudioVideoExporter {
 
         @Suppress("DEPRECATION")
         val sequence = EditedMediaItemSequence(editedItems)
-        val audioSequences = audioTracks.map { track ->
-            buildStudioAudioSequence(context, track, ordered.last().timelineEndMs)
+        val temporaryAudioFiles = mutableListOf<File>()
+        val audioSequences = try {
+            audioTracks.map { audioTrack ->
+                buildStudioAudioSequence(
+                    context, audioTrack, ordered.last().timelineEndMs, temporaryAudioFiles
+                )
+            }
+        } catch (exception: Exception) {
+            cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
+            throw exception
         }
-        val composition = Composition.Builder(listOf(sequence) + audioSequences).build()
+        val composition = try {
+            Composition.Builder(listOf(sequence) + audioSequences).build()
+        } catch (exception: Exception) {
+            cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
+            throw exception
+        }
         return suspendCancellableCoroutine { continuation ->
             val transformer = Transformer.Builder(context.applicationContext)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         if (continuation.isActive) {
+                            cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
                             if (output.isFile && output.length() > 0L) continuation.resume(output)
                             else continuation.resumeWithException(IllegalStateException("Video export produced an empty file."))
                         }
@@ -177,6 +191,7 @@ object StudioVideoExporter {
                         exportException: ExportException
                     ) {
                         output.delete()
+                        cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
                         if (continuation.isActive) {
                             continuation.resumeWithException(IllegalStateException(
                                 exportException.localizedMessage ?: "Video export failed."
@@ -190,12 +205,14 @@ object StudioVideoExporter {
                 Handler(Looper.getMainLooper()).post {
                     transformer.cancel()
                     output.delete()
+                    cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
                 }
             }
             try {
                 transformer.start(composition, output.absolutePath)
             } catch (exception: Exception) {
                 output.delete()
+                cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
                 if (continuation.isActive) continuation.resumeWithException(exception)
             }
         }
