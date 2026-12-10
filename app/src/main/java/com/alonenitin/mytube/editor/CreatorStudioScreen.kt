@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,12 +34,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import androidx.media3.common.MediaItem
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
@@ -64,6 +68,7 @@ fun CreatorStudioScreen(
     var notice by remember(project.id) { mutableStateOf("Edits are non-destructive until you export.") }
     val selectedClip = working.tracks.asSequence().flatMap { it.clips.asSequence() }
         .firstOrNull { it.id == selectedClipId }
+    val previewAspectRatio = working.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() }
 
     fun update(next: StudioProject, message: String) {
         working = next.copy(updatedAtMs = System.currentTimeMillis())
@@ -104,7 +109,8 @@ fun CreatorStudioScreen(
                     AsyncImage(
                         model = selectedClip.sourceUri,
                         contentDescription = "Selected media preview",
-                        modifier = Modifier.fillMaxSize()
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
                     )
                 } else if (selectedClip != null && selectedClip.mediaType.startsWith("video")) {
                     val context = LocalContext.current
@@ -122,11 +128,12 @@ fun CreatorStudioScreen(
                         factory = { viewContext ->
                             PlayerView(viewContext).apply {
                                 player = previewPlayer
+                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                                 useController = true
                             }
                         },
                         update = { it.player = previewPlayer },
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
                     )
                 } else {
                     Text("Select a clip to preview", color = Color.White,
