@@ -158,7 +158,7 @@ object StudioVideoExporter {
         @Suppress("DEPRECATION")
         val sequence = EditedMediaItemSequence(editedItems)
         val audioSequences = audioTracks.map { track ->
-            buildStudioAudioSequence(track, ordered.last().timelineEndMs)
+            buildStudioAudioSequence(context, track, ordered.last().timelineEndMs)
         }
         val composition = Composition.Builder(listOf(sequence) + audioSequences).build()
         return suspendCancellableCoroutine { continuation ->
