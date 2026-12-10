@@ -1,12 +1,18 @@
 package com.alonenitin.mytube.editor
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import androidx.media3.common.C
+import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.ScaleAndRotateTransformation
+import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
@@ -18,8 +24,8 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
- * Exports one video clip to an MP4 file, applying source trim and clip rotation.
- * Multi-clip composition, audio mixing, speed changes and project overlays are not handled here.
+ * Exports one video clip to MP4, applying source trim, playback speed and rotation.
+ * Clip gain/mute, multi-clip composition, audio mixing and project overlays are not handled here.
  */
 @OptIn(UnstableApi::class)
 object StudioVideoExporter {
@@ -44,15 +50,43 @@ object StudioVideoExporter {
             .setClippingConfiguration(clipping)
             .build()
 
-        val videoEffects = if (clip.rotationDegrees % 360f == 0f) {
-            emptyList()
-        } else {
-            listOf(ScaleAndRotateTransformation.Builder()
+        val audioProcessors = mutableListOf<AudioProcessor>()
+        val videoEffects = mutableListOf<Effect>()
+
+        if (clip.playbackSpeed != 1f) {
+            val speedProvider = object : SpeedProvider {
+                override fun getSpeed(timeUs: Long): Float = clip.playbackSpeed
+                override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
+            }
+            val hasAudio = runCatching {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(context, Uri.parse(clip.sourceUri))
+                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
+                } finally {
+                    retriever.release()
+                }
+            }.getOrDefault(true)
+
+            if (hasAudio) {
+                // Media3 1.5.1 synchronizes audio and video speed changes through this API.
+                @Suppress("DEPRECATION")
+                val speedEffects = Effects.createExperimentalSpeedChangingEffect(speedProvider)
+                audioProcessors += speedEffects.first
+                videoEffects += speedEffects.second
+            } else {
+                // Silent videos do not need an audio processor to adjust timestamps.
+                videoEffects += SpeedChangeEffect(speedProvider)
+            }
+        }
+
+        if (clip.rotationDegrees % 360f != 0f) {
+            videoEffects += ScaleAndRotateTransformation.Builder()
                 .setRotationDegrees(clip.rotationDegrees)
-                .build())
+                .build()
         }
         val edited = EditedMediaItem.Builder(mediaItem)
-            .setEffects(Effects(emptyList(), videoEffects))
+            .setEffects(Effects(audioProcessors, videoEffects))
             .build()
 
         return suspendCancellableCoroutine { continuation ->
