@@ -1082,7 +1082,7 @@ private fun NativeKlyroRoot(
         }
     }
 
-    storyViewerIndex?.let { startIndex ->
+    storyViewerIndex?.takeIf { stories.isNotEmpty() }?.let { startIndex ->
         val frames = stories.map { item ->
             KlyroStoryFrame(
                 id = item.id,
