@@ -1,6 +1,7 @@
 package com.alonenitin.mytube.editor
 
-import androidx.media3.common.C
+import android.content.Context
+import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
@@ -9,15 +10,20 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
+import java.io.File
+import java.io.RandomAccessFile
 import java.util.Locale
 
 /**
- * Builds one audio-only sequence for a timeline track.
- * Clips are placed with explicit silent gaps; separate tracks become separate
- * Composition sequences and are mixed by Media3 during export.
+ * Builds an audio-only sequence. Timeline gaps are represented by valid silent
+ * PCM WAV items because Media3 1.5.1 sequences concatenate EditedMediaItems.
  */
 @UnstableApi
-internal fun buildStudioAudioSequence(track: StudioTrack, videoDurationMs: Long): EditedMediaItemSequence {
+internal fun buildStudioAudioSequence(
+    context: Context,
+    track: StudioTrack,
+    videoDurationMs: Long
+): EditedMediaItemSequence {
     require(track.kind == StudioTrackKind.AUDIO || track.kind == StudioTrackKind.VOICEOVER) {
         "Only audio and voiceover tracks can be mixed with video."
     }
@@ -25,7 +31,7 @@ internal fun buildStudioAudioSequence(track: StudioTrack, videoDurationMs: Long)
         .filter { it.timelineStartMs < videoDurationMs }
     require(clips.isNotEmpty()) { "Audio track ${track.name} has no clips inside the video duration." }
 
-    val sequence = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+    val items = mutableListOf<EditedMediaItem>()
     var cursorMs = 0L
     clips.forEach { clip ->
         require(clip.mediaType.lowercase(Locale.ROOT).startsWith("audio/")) {
@@ -38,33 +44,78 @@ internal fun buildStudioAudioSequence(track: StudioTrack, videoDurationMs: Long)
             "Audio clips on track ${track.name} overlap. Split them across separate audio tracks to mix them."
         }
         val startMs = clip.timelineStartMs
-        if (startMs > cursorMs) sequence.addGap((startMs - cursorMs) * 1_000L)
-        if (startMs < videoDurationMs) {
-            val visibleDurationMs = minOf(clip.timelineDurationMs, videoDurationMs - startMs)
-            if (visibleDurationMs > 0L) {
-                val sourceEndMs = minOf(clip.sourceEndMs, clip.sourceStartMs + visibleDurationMs)
-                val mediaItem = MediaItem.Builder()
-                    .setUri(android.net.Uri.parse(clip.sourceUri))
-                    .setClippingConfiguration(
-                        MediaItem.ClippingConfiguration.Builder()
-                            .setStartPositionMs(clip.sourceStartMs)
-                            .setEndPositionMs(sourceEndMs)
-                            .build()
-                    )
-                    .build()
-                val gain = if (track.muted || clip.muted) 0f else clip.volume
-                val processors = if (gain == 1f) emptyList() else listOf(createStudioGainProcessor(gain))
-                sequence.addItem(
-                    EditedMediaItem.Builder(mediaItem)
-                        .setRemoveVideo(true)
-                        .setEffects(Effects(processors, emptyList()))
+        if (startMs > cursorMs) {
+            val gapFile = createSilentWav(context, startMs - cursorMs)
+            items += EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(gapFile)))
+                .setRemoveVideo(true)
+                .build()
+        }
+        val visibleDurationMs = minOf(clip.timelineDurationMs, videoDurationMs - startMs)
+        if (visibleDurationMs > 0L) {
+            val sourceEndMs = minOf(clip.sourceEndMs, clip.sourceStartMs + visibleDurationMs)
+            val mediaItem = MediaItem.Builder()
+                .setUri(Uri.parse(clip.sourceUri))
+                .setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(clip.sourceStartMs)
+                        .setEndPositionMs(sourceEndMs)
                         .build()
                 )
-                cursorMs = startMs + visibleDurationMs
-            }
+                .build()
+            val gain = if (track.muted || clip.muted) 0f else clip.volume
+            val processors = if (gain == 1f) emptyList() else listOf(createStudioGainProcessor(gain))
+            items += EditedMediaItem.Builder(mediaItem)
+                .setRemoveVideo(true)
+                .setEffects(Effects(processors, emptyList()))
+                .build()
+            cursorMs = startMs + visibleDurationMs
         }
     }
-    return sequence.build()
+    require(items.isNotEmpty()) { "Audio track ${track.name} has no exportable audio." }
+    @Suppress("DEPRECATION")
+    return EditedMediaItemSequence(items)
+}
+
+/** Creates a small-header, sparse PCM silence file for an exact timeline gap. */
+private fun createSilentWav(context: Context, durationMs: Long): File {
+    val sampleRate = 44_100
+    val channels = 2
+    val bytesPerSample = 2
+    val dataBytesLong = durationMs * sampleRate * channels * bytesPerSample / 1_000L
+    require(dataBytesLong in 1L..(Int.MAX_VALUE.toLong() - 36L)) {
+        "Audio timeline gap is too long to represent as a WAV silence segment."
+    }
+    val dataBytes = dataBytesLong.toInt()
+    val file = File.createTempFile("klyro_silence_", ".wav", context.cacheDir)
+    RandomAccessFile(file, "rw").use { wav ->
+        wav.writeBytes("RIFF")
+        wav.writeIntLE(36 + dataBytes)
+        wav.writeBytes("WAVE")
+        wav.writeBytes("fmt ")
+        wav.writeIntLE(16)
+        wav.writeShortLE(1)
+        wav.writeShortLE(channels)
+        wav.writeIntLE(sampleRate)
+        wav.writeIntLE(sampleRate * channels * bytesPerSample)
+        wav.writeShortLE(channels * bytesPerSample)
+        wav.writeShortLE(bytesPerSample * 8)
+        wav.writeBytes("data")
+        wav.writeIntLE(dataBytes)
+        wav.setLength(44L + dataBytes)
+    }
+    return file
+}
+
+private fun RandomAccessFile.writeIntLE(value: Int) {
+    write(value and 0xff)
+    write((value ushr 8) and 0xff)
+    write((value ushr 16) and 0xff)
+    write((value ushr 24) and 0xff)
+}
+
+private fun RandomAccessFile.writeShortLE(value: Int) {
+    write(value and 0xff)
+    write((value ushr 8) and 0xff)
 }
 
 private fun createStudioGainProcessor(gain: Float): AudioProcessor {
