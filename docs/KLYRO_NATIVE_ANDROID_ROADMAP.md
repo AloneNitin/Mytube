@@ -145,13 +145,16 @@ The Android release target is full Klyro feature parity, not only the current na
 - Implemented for the supported single-video export: source trim, playback speed (with audio/video sync where source audio is detected), rotation, project aspect-ratio crop, and clip/track mute and gain controls. Export failure and unsupported multi-clip projects block silent fallback to original media.
 - The Creator Studio audio/crop exporter and latest preview/UI integration passed Android unit tests and debug APK packaging in GitHub Actions. Latest run: https://github.com/AloneNitin/Mytube/actions/runs/48580789751. A debug APK artifact was uploaded by that run.
 - Implemented: sequential multi-clip video composition and connection to the publishing/export path; Android unit tests and debug APK packaging passed in GitHub Actions run 48584904659.
-- Not yet implemented: multi-track audio mixing, multi-layer compositing, captions/graphics rendering, filters, transitions, keyframes, and full export preset controls. No physical-device export test has been completed; CI success is not proof of device playback compatibility.
+- Implemented in the multi-clip video exporter: separate music and voice-over audio tracks are composed with the video, including per-clip and per-track gain/mute. Non-overlapping clips on each audio track are placed on the video timeline; timeline gaps are filled with generated silent PCM WAV segments. Unsupported audio speed changes and overlapping clips on one audio track are rejected with explicit errors.
+- Implemented: temporary silence WAVs are cleaned after successful export, export error, cancellation, and composition setup failure. Arithmetic overflow is checked when sizing long silence segments.
+- Implemented: draft replacement preserves the last good draft using a backup file, and draft loading attempts recovery if the app was interrupted during replacement. These latest draft-recovery changes are awaiting CI verification.
+- Not yet implemented: audio fades/automation, multi-layer compositing, captions/graphics rendering, filters, transitions, keyframes, and full export preset controls. No physical-device export test has been completed; CI success is not proof of device playback compatibility.
 - Drafts are stored locally on the device. Source media access depends on the document provider granting persistent URI access; unavailable source files must surface a clear restore error.
 
 ## Next native milestones
 
-1. Add multi-track music and voice-over mixing, including fades and per-track gain, with tests for supported audio formats.
-2. Render captions, text, stickers, and graphic overlays; add export presets for Stories, Reels, Shorts, square, and landscape.
+1. Add audio fades and automation, then test mixed audio export on supported Android devices.
+2. Render timed captions, text, stickers, and graphic overlays; add export presets for Stories, Reels, Shorts, square, and landscape.
 3. Add upload progress, retry, and safe cancellation; validate Cloudinary uploads on a real device.
 4. Connect Story replies and reactions to a reviewed, rules-backed native messaging/engagement flow; implement highlights and owner insights.
 5. Test Google sign-in, phone OTP, edited photo/video/Story export, and publishing on a real Android device after confirming Firebase app SHA-1/SHA-256 configuration.
