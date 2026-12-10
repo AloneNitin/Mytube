@@ -62,6 +62,7 @@ fun CreatorStudioScreen(
     modifier: Modifier = Modifier
 ) {
     var working by remember(project.id) { mutableStateOf(project) }
+    var history by remember(project.id) { mutableStateOf(StudioEditHistory(project)) }
     var selectedClipId by remember(project.id) {
         mutableStateOf(project.tracks.flatMap { it.clips }.firstOrNull()?.id)
     }
@@ -72,8 +73,25 @@ fun CreatorStudioScreen(
 
     fun update(next: StudioProject, message: String) {
         working = next.copy(updatedAtMs = System.currentTimeMillis())
+        history = recordStudioEdit(history, working)
         onProjectChange(working)
         notice = message
+    }
+
+    fun undo() {
+        val previous = undoStudioEdit(history) ?: return
+        history = previous
+        working = previous.present
+        onProjectChange(working)
+        notice = "Last edit undone."
+    }
+
+    fun redo() {
+        val next = redoStudioEdit(history) ?: return
+        history = next
+        working = next.present
+        onProjectChange(working)
+        notice = "Edit restored."
     }
 
     fun replaceClip(updated: StudioClip, message: String) {
@@ -93,6 +111,13 @@ fun CreatorStudioScreen(
             Spacer(Modifier.weight(1f))
             Text("CREATOR STUDIO", style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { undo() }, enabled = history.past.isNotEmpty()) { Text("Undo") }
+            OutlinedButton(onClick = { redo() }, enabled = history.future.isNotEmpty()) { Text("Redo") }
+            Spacer(Modifier.weight(1f))
+            Text("${history.past.size}/50", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(working.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Preview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
