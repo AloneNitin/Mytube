@@ -143,7 +143,8 @@ object StudioVideoExporter {
                 .build()
         }
 
-        val sequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedItems)
+        @Suppress("DEPRECATION")
+        val sequence = EditedMediaItemSequence(editedItems)
         val composition = Composition.Builder(sequence).build()
         return suspendCancellableCoroutine { continuation ->
             val transformer = Transformer.Builder(context.applicationContext)
