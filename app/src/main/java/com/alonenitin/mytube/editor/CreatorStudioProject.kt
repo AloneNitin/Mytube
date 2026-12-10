@@ -40,6 +40,18 @@ data class StudioProject(
             if (containingTrack != null && clip.trackId != containingTrack.id) {
                 errors += "Clip ${clip.id} is stored on ${containingTrack.id} but references ${clip.trackId}."
             }
+            val owningKind = tracks.firstOrNull { track -> track.clips.any { it.id == clip.id } }?.kind
+            val mediaType = clip.mediaType.lowercase()
+            if (owningKind == StudioTrackKind.VIDEO && !mediaType.startsWith("video/")) {
+                errors += "Clip ${clip.id} is not video media for its video track."
+            }
+            if ((owningKind == StudioTrackKind.AUDIO || owningKind == StudioTrackKind.VOICEOVER) &&
+                !mediaType.startsWith("audio/")) {
+                errors += "Clip ${clip.id} is not audio media for its audio track."
+            }
+            if (owningKind == StudioTrackKind.PHOTO && !mediaType.startsWith("image/")) {
+                errors += "Clip ${clip.id} is not image media for its photo track."
+            }
             if (clip.sourceUri.isBlank()) errors += "Clip ${clip.id} has no media URI."
             if (clip.timelineStartMs < 0L || clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) errors += "Clip ${clip.id} has invalid timing."
             if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) errors += "Clip ${clip.id} has an unsupported playback speed."
