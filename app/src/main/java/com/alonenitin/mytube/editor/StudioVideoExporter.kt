@@ -33,7 +33,8 @@ import kotlinx.coroutines.withContext
 /**
  * Exports one or more contiguous video clips from a single video track.
  * Applies per-clip trim, speed, gain and rotation, plus the project canvas crop.
- * Overlays, gaps, transitions and separate audio tracks are intentionally rejected.
+ * Separate music and voiceover tracks are composed with generated silence for timeline gaps.
+ * Visual overlays, transitions and gaps in the video track remain unsupported.
  */
 @OptIn(UnstableApi::class)
 object StudioVideoExporter {
@@ -178,10 +179,15 @@ object StudioVideoExporter {
             val transformer = Transformer.Builder(context.applicationContext)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        // Always release generated silence files, even if the caller cancelled
+                        // while Transformer was finishing its completion callback.
+                        cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
                         if (continuation.isActive) {
-                            cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
                             if (output.isFile && output.length() > 0L) continuation.resume(output)
-                            else continuation.resumeWithException(IllegalStateException("Video export produced an empty file."))
+                            else {
+                                output.delete()
+                                continuation.resumeWithException(IllegalStateException("Video export produced an empty file."))
+                            }
                         }
                     }
 
