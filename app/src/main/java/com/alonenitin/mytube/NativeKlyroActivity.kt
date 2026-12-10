@@ -1085,13 +1085,13 @@ private fun NativeKlyroRoot(
                                     editedMediaExport = exported
                                     editedMediaExportError = null
                                     mediaMessage = "Edited photo exported. Publish media to upload this edited JPEG."
-                                } else if (videoClips.size == 1 && allClips.size == 1) {
-                                    val exported = StudioVideoExporter.export(context, project, videoClips.single())
+                                } else if (videoClips.isNotEmpty() && allClips.size == videoClips.size) {
+                                    val exported = StudioVideoExporter.export(context, project, videoClips)
                                     editedMediaExport = exported
                                     editedMediaExportError = null
-                                    mediaMessage = "Edited video exported. Publish media to upload this MP4."
+                                    mediaMessage = "Edited video sequence exported. Publish media to upload this MP4."
                                 } else if (videoClips.isNotEmpty()) {
-                                    editedMediaExportError = "Video export currently supports one video clip only. Save the draft; multi-clip export is not ready."
+                                    editedMediaExportError = "This timeline contains unsupported mixed or layered media. Use one contiguous video track; save the draft while multi-track export is being developed."
                                     mediaMessage = editedMediaExportError
                                 } else {
                                     editedMediaExportError = "Export currently supports one photo or one video clip only. Save the draft or simplify the timeline."
