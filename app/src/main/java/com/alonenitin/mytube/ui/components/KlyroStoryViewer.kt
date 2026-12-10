@@ -167,10 +167,5 @@ fun KlyroStoryViewer(
             }
         }
 
-        // Navigation zones remain separate from the media renderer to preserve player gestures.
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index > 0) { onPrevious() })
-            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index < stories.lastIndex) { onNext() })
-        }
     }
 }
