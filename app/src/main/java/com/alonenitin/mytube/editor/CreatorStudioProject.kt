@@ -36,6 +36,10 @@ data class StudioProject(
         val trackIds = tracks.map { it.id }.toSet()
         clips.forEach { clip ->
             if (clip.trackId !in trackIds) errors += "Clip ${clip.id} references a missing track."
+            val containingTrack = tracks.firstOrNull { track -> track.clips.any { it.id == clip.id } }
+            if (containingTrack != null && clip.trackId != containingTrack.id) {
+                errors += "Clip ${clip.id} is stored on ${containingTrack.id} but references ${clip.trackId}."
+            }
             if (clip.sourceUri.isBlank()) errors += "Clip ${clip.id} has no media URI."
             if (clip.timelineStartMs < 0L || clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) errors += "Clip ${clip.id} has invalid timing."
             if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) errors += "Clip ${clip.id} has an unsupported playback speed."
