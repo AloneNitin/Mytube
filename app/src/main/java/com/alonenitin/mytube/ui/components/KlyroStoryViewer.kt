@@ -60,6 +60,7 @@ fun KlyroStoryViewer(
     onStorySeen: (KlyroStoryFrame) -> Unit,
     onReply: (KlyroStoryFrame, String) -> Unit,
     onLike: (KlyroStoryFrame) -> Unit,
+    actionMessage: String? = null,
     mediaContent: @Composable (KlyroStoryFrame) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -132,6 +133,10 @@ fun KlyroStoryViewer(
             if (story.caption.isNotBlank()) {
                 Text(story.caption, color = Color.White, modifier = Modifier.padding(bottom = 12.dp),
                     style = MaterialTheme.typography.bodyLarge)
+            }
+            if (!actionMessage.isNullOrBlank()) {
+                Text(actionMessage, color = Color.White, style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(bottom = 8.dp))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
