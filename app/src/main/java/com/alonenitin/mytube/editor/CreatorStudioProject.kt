@@ -113,3 +113,38 @@ fun rippleDeleteStudioClip(project: StudioProject, clipId: String): StudioProjec
     }
     return project.copy(tracks = updatedTracks, updatedAtMs = System.currentTimeMillis())
 }
+
+
+/** Bounded non-destructive edit history for reliable undo and redo. */
+data class StudioEditHistory(
+    val present: StudioProject,
+    val past: List<StudioProject> = emptyList(),
+    val future: List<StudioProject> = emptyList()
+)
+
+private const val MAX_STUDIO_HISTORY = 50
+
+fun recordStudioEdit(history: StudioEditHistory, next: StudioProject): StudioEditHistory =
+    history.copy(
+        present = next,
+        past = (history.past + history.present).takeLast(MAX_STUDIO_HISTORY),
+        future = emptyList()
+    )
+
+fun undoStudioEdit(history: StudioEditHistory): StudioEditHistory? {
+    val previous = history.past.lastOrNull() ?: return null
+    return history.copy(
+        present = previous,
+        past = history.past.dropLast(1),
+        future = (history.future + history.present).takeLast(MAX_STUDIO_HISTORY)
+    )
+}
+
+fun redoStudioEdit(history: StudioEditHistory): StudioEditHistory? {
+    val next = history.future.lastOrNull() ?: return null
+    return history.copy(
+        present = next,
+        past = (history.past + history.present).takeLast(MAX_STUDIO_HISTORY),
+        future = history.future.dropLast(1)
+    )
+}
