@@ -177,6 +177,7 @@ fun CreatorStudioScreen(
             }
         }
         if (selectedClip != null) {
+            val selectedTrack = working.tracks.firstOrNull { it.id == selectedClip.trackId }
             Text("Clip controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("Speed: ${selectedClip.playbackSpeed}×  •  Volume: ${(selectedClip.volume * 100).toInt()}%",
                 style = MaterialTheme.typography.bodyMedium)
@@ -190,6 +191,34 @@ fun CreatorStudioScreen(
                     } else {
                         OutlinedButton(onClick = action) { Text("${speed}×") }
                     }
+                }
+            }
+            Text("Clip audio", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0f, 0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f).forEach { gain ->
+                    val action: () -> Unit = {
+                        replaceClip(selectedClip.copy(volume = gain), "Clip volume set to ${(gain * 100).toInt()}%.")
+                    }
+                    if (selectedClip.volume == gain) {
+                        Button(onClick = action) { Text("${(gain * 100).toInt()}%") }
+                    } else {
+                        OutlinedButton(onClick = action) { Text("${(gain * 100).toInt()}%") }
+                    }
+                }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    replaceClip(selectedClip.copy(muted = !selectedClip.muted),
+                        if (selectedClip.muted) "Clip audio unmuted." else "Clip audio muted.")
+                }) { Text(if (selectedClip.muted) "Unmute clip" else "Mute clip") }
+                if (selectedTrack != null) {
+                    OutlinedButton(onClick = {
+                        val tracks = working.tracks.map { track ->
+                            if (track.id == selectedTrack.id) track.copy(muted = !track.muted) else track
+                        }
+                        update(working.copy(tracks = tracks),
+                            if (selectedTrack.muted) "Track audio unmuted." else "Track audio muted.")
+                    }) { Text(if (selectedTrack.muted) "Unmute track" else "Mute track") }
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
