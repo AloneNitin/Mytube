@@ -43,9 +43,21 @@ object StudioVideoExporter {
     suspend fun export(context: Context, project: StudioProject, clips: List<StudioClip>): File {
         project.requireValid()
         require(clips.isNotEmpty()) { "Add at least one video clip to export." }
-        val allClips = project.tracks.flatMap { it.clips }
-        require(allClips.size == clips.size && allClips.all { it.mediaType.startsWith("video/") }) {
-            "Export currently supports video clips on one track only. Remove overlays and other media tracks first."
+        val videoTracks = project.tracks.filter { it.kind == StudioTrackKind.VIDEO }
+        val audioTracks = project.tracks.filter {
+            (it.kind == StudioTrackKind.AUDIO || it.kind == StudioTrackKind.VOICEOVER) && it.clips.isNotEmpty()
+        }
+        val unsupportedTracks = project.tracks.filter {
+            it.clips.isNotEmpty() && it.kind !in setOf(
+                StudioTrackKind.VIDEO, StudioTrackKind.AUDIO, StudioTrackKind.VOICEOVER
+            )
+        }
+        require(unsupportedTracks.isEmpty()) {
+            "This export supports video plus music/voiceover tracks. Export captions, graphics and overlays after their render pipeline is added."
+        }
+        require(videoTracks.sumOf { it.clips.size } == clips.size &&
+            videoTracks.flatMap { it.clips }.all { it.mediaType.startsWith("video/") }) {
+            "Export requires all video clips to belong to the selected video track."
         }
         val trackIds = clips.map { it.trackId }.distinct()
         require(trackIds.size == 1) { "Sequential export requires all video clips on the same track." }
@@ -145,7 +157,10 @@ object StudioVideoExporter {
 
         @Suppress("DEPRECATION")
         val sequence = EditedMediaItemSequence(editedItems)
-        val composition = Composition.Builder(sequence).build()
+        val audioSequences = audioTracks.map { track ->
+            buildStudioAudioSequence(track, ordered.last().timelineEndMs)
+        }
+        val composition = Composition.Builder(listOf(sequence) + audioSequences).build()
         return suspendCancellableCoroutine { continuation ->
             val transformer = Transformer.Builder(context.applicationContext)
                 .addListener(object : Transformer.Listener {
