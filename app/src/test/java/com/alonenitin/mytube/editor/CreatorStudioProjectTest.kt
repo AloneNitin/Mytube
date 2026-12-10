@@ -105,4 +105,27 @@ class CreatorStudioProjectTest {
         assertEquals(3_000L, music.single().timelineStartMs)
     }
 
+    @Test fun editHistorySupportsUndoRedoAndClearsRedoAfterNewEdit() {
+        val original = StudioProject("p", "Original")
+        val edited = original.copy(title = "Edited")
+        val second = edited.copy(title = "Second")
+        val firstEdit = recordStudioEdit(StudioEditHistory(original), edited)
+        assertEquals("Edited", firstEdit.present.title)
+        val undone = undoStudioEdit(firstEdit) ?: error("Undo should be available")
+        assertEquals("Original", undone.present.title)
+        val redone = redoStudioEdit(undone) ?: error("Redo should be available")
+        assertEquals("Edited", redone.present.title)
+        val branched = recordStudioEdit(redone, second)
+        assertEquals("Second", branched.present.title)
+        assertTrue(branched.future.isEmpty())
+        assertEquals("Edited", undoStudioEdit(branched)?.present?.title)
+    }
+
+    @Test fun editHistoryIsBoundedToFiftyUndoSteps() {
+        var history = StudioEditHistory(StudioProject("p", "0"))
+        repeat(60) { index ->
+            history = recordStudioEdit(history, history.present.copy(title = (index + 1).toString()))
+        }
+        assertEquals(50, history.past.size)
+    }
 }
