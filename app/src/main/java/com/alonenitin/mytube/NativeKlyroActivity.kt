@@ -1125,7 +1125,7 @@ private fun NativeKlyroRoot(
                 onLike = { mediaMessage = "Story reactions are not connected in the native app yet." },
                 mediaContent = { frame ->
                     val story = stories.firstOrNull { it.id == frame.id }
-                    if (story?.type == "video") NativeVideoPlayer(url = frame.mediaUrl, thumbnailUrl = "")
+                    if (frame.mediaType == "video") NativeVideoPlayer(url = frame.mediaUrl, thumbnailUrl = "")
                     else AsyncImage(model = frame.mediaUrl, contentDescription = "Story by ${frame.ownerName}",
                         modifier = Modifier.fillMaxSize())
                 }
