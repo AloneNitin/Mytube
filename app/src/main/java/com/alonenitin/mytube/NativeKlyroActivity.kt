@@ -138,6 +138,7 @@ private fun NativeKlyroRoot(
     var posts by remember { mutableStateOf<List<NativeKlyroPost>>(emptyList()) }
     var stories by remember { mutableStateOf<List<NativeKlyroStory>>(emptyList()) }
     var storyViewerIndex by remember { mutableStateOf<Int?>(null) }
+    var storyActionMessage by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var showSignIn by remember { mutableStateOf(false) }
@@ -778,6 +779,7 @@ private fun NativeKlyroRoot(
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.clickable {
+                                storyActionMessage = null
                                 storyViewerIndex = stories.indexOfFirst { it.ownerUid == ownerStory.ownerUid }.takeIf { it >= 0 }
                             }
                         ) {
@@ -1095,16 +1097,17 @@ private fun NativeKlyroRoot(
             )
         }
         Dialog(
-            onDismissRequest = { storyViewerIndex = null },
+            onDismissRequest = { storyViewerIndex = null; storyActionMessage = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             KlyroStoryViewer(
                 stories = frames,
                 initialIndex = startIndex.coerceIn(frames.indices),
-                onClose = { storyViewerIndex = null },
-                onPrevious = { storyViewerIndex = ((storyViewerIndex ?: 0) - 1).coerceAtLeast(0) },
+                onClose = { storyViewerIndex = null; storyActionMessage = null },
+                onPrevious = { storyActionMessage = null; storyViewerIndex = ((storyViewerIndex ?: 0) - 1).coerceAtLeast(0) },
                 onNext = {
                     val next = (storyViewerIndex ?: 0) + 1
+                    storyActionMessage = null
                     if (next < frames.size) storyViewerIndex = next else storyViewerIndex = null
                 },
                 onStorySeen = { frame ->
@@ -1121,8 +1124,9 @@ private fun NativeKlyroRoot(
                         }
                     }
                 },
-                onReply = { _, _ -> mediaMessage = "Story replies are not connected in the native app yet." },
-                onLike = { mediaMessage = "Story reactions are not connected in the native app yet." },
+                actionMessage = storyActionMessage,
+                onReply = { _, _ -> storyActionMessage = "Story replies are not available in the native app yet." },
+                onLike = { storyActionMessage = "Story reactions are not available in the native app yet." },
                 mediaContent = { frame ->
                     val story = stories.firstOrNull { it.id == frame.id }
                     if (frame.mediaType == "video") NativeVideoPlayer(url = frame.mediaUrl, thumbnailUrl = "")
