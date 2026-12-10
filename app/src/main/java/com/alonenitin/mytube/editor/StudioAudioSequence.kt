@@ -22,7 +22,8 @@ import java.util.Locale
 internal fun buildStudioAudioSequence(
     context: Context,
     track: StudioTrack,
-    videoDurationMs: Long
+    videoDurationMs: Long,
+    temporaryFiles: MutableList<File>
 ): EditedMediaItemSequence {
     require(track.kind == StudioTrackKind.AUDIO || track.kind == StudioTrackKind.VOICEOVER) {
         "Only audio and voiceover tracks can be mixed with video."
@@ -46,6 +47,7 @@ internal fun buildStudioAudioSequence(
         val startMs = clip.timelineStartMs
         if (startMs > cursorMs) {
             val gapFile = createSilentWav(context, startMs - cursorMs)
+            temporaryFiles += gapFile
             items += EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(gapFile)))
                 .setRemoveVideo(true)
                 .build()
@@ -81,7 +83,17 @@ private fun createSilentWav(context: Context, durationMs: Long): File {
     val sampleRate = 44_100
     val channels = 2
     val bytesPerSample = 2
-    val dataBytesLong = durationMs * sampleRate * channels * bytesPerSample / 1_000L
+    val dataBytesLong = try {
+        Math.multiplyExact(
+            Math.multiplyExact(
+                Math.multiplyExact(durationMs, sampleRate.toLong()),
+                channels.toLong()
+            ),
+            bytesPerSample.toLong()
+        ) / 1_000L
+    } catch (_: ArithmeticException) {
+        throw IllegalArgumentException("Audio timeline gap is too long to represent as a WAV silence segment.")
+    }
     require(dataBytesLong in 1L..(Int.MAX_VALUE.toLong() - 36L)) {
         "Audio timeline gap is too long to represent as a WAV silence segment."
     }
@@ -127,4 +139,10 @@ private fun createStudioGainProcessor(gain: Float): AudioProcessor {
         processor.putChannelMixingMatrix(ChannelMixingMatrix(channels, channels, coefficients))
     }
     return processor
+}
+
+
+/** Removes temporary silence WAVs after the Transformer no longer needs them. */
+internal fun cleanupStudioAudioTemporaryFiles(files: List<File>) {
+    files.forEach { file -> runCatching { if (file.exists()) file.delete() } }
 }
