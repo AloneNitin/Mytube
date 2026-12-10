@@ -127,18 +127,33 @@ object CreatorStudioDraftStore {
         }
     }
 
-    fun list(context: Context): List<DraftInfo> = directory(context).listFiles()
-        .orEmpty()
-        .filter { it.isFile && it.extension == "kstudio" }
-        .mapNotNull { file ->
-            runCatching { load(context, file.nameWithoutExtension) }.getOrNull()?.let {
-                DraftInfo(it.id, it.title, it.updatedAtMs)
-            }
+    fun list(context: Context): List<DraftInfo> {
+        val files = directory(context).listFiles().orEmpty()
+        // A process may stop after moving the previous draft to .bak. Recover it
+        // before filtering the visible draft list, otherwise it would disappear.
+        files.filter { it.isFile && it.name.endsWith(".kstudio.bak") }.forEach { backup ->
+            val id = backup.name.removeSuffix(".kstudio.bak")
+            val target = runCatching { fileFor(context, id) }.getOrNull() ?: return@forEach
+            if (!target.exists()) backup.renameTo(target)
+            else backup.delete()
         }
-        .sortedByDescending { it.updatedAtMs }
+        return directory(context).listFiles().orEmpty()
+            .filter { it.isFile && it.extension == "kstudio" }
+            .mapNotNull { file ->
+                runCatching { load(context, file.nameWithoutExtension) }.getOrNull()?.let {
+                    DraftInfo(it.id, it.title, it.updatedAtMs)
+                }
+            }
+            .sortedByDescending { it.updatedAtMs }
+    }
 
     fun delete(context: Context, id: String): Boolean {
         val file = fileFor(context, id)
-        return !file.exists() || file.delete()
+        val backup = File(file.parentFile, file.name + ".bak")
+        val temporary = File(file.parentFile, file.name + ".tmp")
+        val results = listOf(file, backup, temporary).map { candidate ->
+            !candidate.exists() || candidate.delete()
+        }
+        return results.all { it }
     }
 }
