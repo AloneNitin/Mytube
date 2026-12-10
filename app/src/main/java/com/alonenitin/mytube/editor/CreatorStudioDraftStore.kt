@@ -84,6 +84,9 @@ object CreatorStudioDraftStore {
 
     fun load(context: Context, id: String): StudioProject? {
         val file = fileFor(context, id)
+        val backup = File(file.parentFile, file.name + ".bak")
+        // Recover the last known-good draft if the app was interrupted mid-save.
+        if (!file.exists() && backup.isFile) backup.renameTo(file)
         if (!file.isFile) return null
         return DataInputStream(BufferedInputStream(FileInputStream(file))).use { input ->
             require(input.readInt() == FORMAT_VERSION) { "This draft uses an unsupported format." }
