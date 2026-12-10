@@ -41,6 +41,14 @@ class CreatorStudioProjectTest {
         assertTrue(project.validationErrors().any { it.contains("stored on video-1") })
     }
 
+    @Test fun rejectsMediaTypeThatDoesNotMatchItsTrackKind() {
+        val audioOnVideo = clip().copy(mediaType = "audio/mpeg")
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(audioOnVideo))
+        ))
+        assertTrue(project.validationErrors().any { it.contains("not video media") })
+    }
+
     @Test fun rejectsInvalidSpeedAndTiming() {
         val project = StudioProject("p", "Edit", tracks = listOf(
             StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(clip(5f).copy(sourceEndMs = 0L)))
