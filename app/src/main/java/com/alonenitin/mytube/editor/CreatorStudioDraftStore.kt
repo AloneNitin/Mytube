@@ -65,8 +65,18 @@ object CreatorStudioDraftStore {
                 }
                 out.flush()
             }
-            if (target.exists() && !target.delete()) error("Could not replace the previous draft.")
-            if (!temporary.renameTo(target)) error("Could not finish saving the draft.")
+            // Keep the last good draft until the new file is safely in place.
+            val backup = File(target.parentFile, target.name + ".bak")
+            if (backup.exists() && !backup.delete()) error("Could not clear the previous draft backup.")
+            val hadPreviousDraft = target.exists()
+            if (hadPreviousDraft && !target.renameTo(backup)) {
+                error("Could not preserve the previous draft before saving.")
+            }
+            if (!temporary.renameTo(target)) {
+                if (hadPreviousDraft && backup.exists()) backup.renameTo(target)
+                error("Could not finish saving the draft; the previous draft was restored when possible.")
+            }
+            if (backup.exists()) backup.delete()
         } finally {
             if (temporary.exists()) temporary.delete()
         }
