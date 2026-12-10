@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -67,6 +68,8 @@ import java.util.concurrent.TimeUnit
 import java.util.UUID
 import android.media.MediaMetadataRetriever
 import com.alonenitin.mytube.editor.CreatorStudioScreen
+import com.alonenitin.mytube.ui.components.KlyroStoryFrame
+import com.alonenitin.mytube.ui.components.KlyroStoryViewer
 import com.alonenitin.mytube.editor.StudioClip
 import com.alonenitin.mytube.editor.StudioProject
 import com.alonenitin.mytube.editor.StudioTrack
@@ -75,6 +78,18 @@ import com.alonenitin.mytube.editor.CreatorStudioDraftStore
 import com.alonenitin.mytube.editor.StudioPhotoExporter
 import com.alonenitin.mytube.editor.StudioVideoExporter
 import java.io.File
+
+private data class NativeKlyroStory(
+    val id: String,
+    val ownerUid: String,
+    val owner: String,
+    val ownerPic: String,
+    val url: String,
+    val type: String,
+    val caption: String,
+    val created: Long,
+    val expiresAt: Long
+)
 
 private data class NativeKlyroComment(val id: String, val name: String, val text: String, val created: Long)
 private data class NativeFollowRequest(val id: String, val fromUid: String, val name: String, val username: String, val pic: String)
@@ -121,6 +136,8 @@ private fun NativeKlyroRoot(
     onOpenLegacy: () -> Unit
 ) {
     var posts by remember { mutableStateOf<List<NativeKlyroPost>>(emptyList()) }
+    var stories by remember { mutableStateOf<List<NativeKlyroStory>>(emptyList()) }
+    var storyViewerIndex by remember { mutableStateOf<Int?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var showSignIn by remember { mutableStateOf(false) }
@@ -245,6 +262,49 @@ private fun NativeKlyroRoot(
                     }
                 }
                 posts = loaded.distinctBy { it.id }.sortedByDescending { it.created }
+
+                // Story reads are isolated from feed loading so a missing optional index
+                // never makes the main feed unavailable. Every query is owner-scoped and
+                // visibility-scoped to match the Firestore audience rules.
+                try {
+                    val storyRows = mutableListOf<NativeKlyroStory>()
+                    creatorIds.forEach { creatorUid ->
+                        val storyQueries = if (creatorUid == viewerUid) {
+                            listOf(firestore.collection("stories").whereEqualTo("ownerUid", creatorUid).limit(30))
+                        } else {
+                            buildList {
+                                add(firestore.collection("stories").whereEqualTo("ownerUid", creatorUid)
+                                    .whereEqualTo("visibility", "public").limit(20))
+                                if (creatorUid in followedIds) {
+                                    add(firestore.collection("stories").whereEqualTo("ownerUid", creatorUid)
+                                        .whereEqualTo("visibility", "followers").limit(20))
+                                }
+                            }
+                        }
+                        storyQueries.forEach { query ->
+                            query.get().await().documents.forEach { doc ->
+                                val expiresAt = (doc.get("expiresAt") as? Number)?.toLong() ?: 0L
+                                val createdAt = (doc.get("created") as? Number)?.toLong() ?: 0L
+                                if (expiresAt > System.currentTimeMillis() && doc.getBoolean("archived") != true) {
+                                    storyRows.add(NativeKlyroStory(
+                                        id = doc.id,
+                                        ownerUid = creatorUid,
+                                        owner = doc.getString("owner") ?: "Creator",
+                                        ownerPic = doc.getString("ownerPic").orEmpty(),
+                                        url = doc.getString("url").orEmpty(),
+                                        type = doc.getString("type") ?: "image",
+                                        caption = doc.getString("caption").orEmpty(),
+                                        created = createdAt,
+                                        expiresAt = expiresAt
+                                    ))
+                                }
+                            }
+                        }
+                    }
+                    stories = storyRows.distinctBy { it.id }.sortedBy { it.created }
+                } catch (_: Exception) {
+                    stories = emptyList()
+                }
             } catch (exception: Exception) {
                 error = exception.localizedMessage ?: "Could not load your feed."
                 posts = emptyList()
@@ -707,6 +767,40 @@ private fun NativeKlyroRoot(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
+            if (!showProfile && stories.isNotEmpty()) {
+                val storyOwners = stories.distinctBy { it.ownerUid }
+                androidx.compose.foundation.lazy.LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    items(storyOwners, key = { it.ownerUid }) { ownerStory ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.clickable {
+                                storyViewerIndex = stories.indexOfFirst { it.ownerUid == ownerStory.ownerUid }.takeIf { it >= 0 }
+                            }
+                        ) {
+                            Box(
+                                Modifier.size(66.dp).clip(CircleShape)
+                                    .background(Color(0xFFB54BE8)).padding(3.dp)
+                                    .background(MaterialTheme.colorScheme.background, CircleShape).padding(3.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (ownerStory.ownerPic.isNotBlank()) {
+                                    AsyncImage(model = ownerStory.ownerPic, contentDescription = "${ownerStory.owner} story",
+                                        modifier = Modifier.fillMaxSize().clip(CircleShape))
+                                } else {
+                                    Text(ownerStory.owner.take(1).uppercase(), fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Text(ownerStory.owner, style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(top = 4.dp))
+                        }
+                    }
+                }
+            }
             if (showProfile) {
                 if (profileLoading) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -985,6 +1079,57 @@ private fun NativeKlyroRoot(
                 }
                 }
             }
+        }
+    }
+
+    storyViewerIndex?.let { startIndex ->
+        val frames = stories.map { item ->
+            KlyroStoryFrame(
+                id = item.id,
+                ownerId = item.ownerUid,
+                ownerName = item.owner,
+                mediaUrl = item.url,
+                mediaType = item.type,
+                caption = item.caption,
+                createdAtLabel = ""
+            )
+        }
+        Dialog(
+            onDismissRequest = { storyViewerIndex = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            KlyroStoryViewer(
+                stories = frames,
+                initialIndex = startIndex.coerceIn(frames.indices),
+                onClose = { storyViewerIndex = null },
+                onPrevious = { storyViewerIndex = ((storyViewerIndex ?: 0) - 1).coerceAtLeast(0) },
+                onNext = {
+                    val next = (storyViewerIndex ?: 0) + 1
+                    if (next < frames.size) storyViewerIndex = next else storyViewerIndex = null
+                },
+                onStorySeen = { frame ->
+                    val uid = auth.currentUser?.uid
+                    if (uid != null && uid != frame.ownerId) {
+                        coroutineScope.launch {
+                            runCatching {
+                                val receipt = firestore.collection("stories").document(frame.id)
+                                    .collection("views").document(uid)
+                                if (!receipt.get().await().exists()) {
+                                    receipt.set(mapOf("viewerUid" to uid, "created" to System.currentTimeMillis())).await()
+                                }
+                            }
+                        }
+                    }
+                },
+                onReply = { _, _ -> mediaMessage = "Story replies are not connected in the native app yet." },
+                onLike = { mediaMessage = "Story reactions are not connected in the native app yet." },
+                mediaContent = { frame ->
+                    val story = stories.firstOrNull { it.id == frame.id }
+                    if (story?.type == "video") NativeVideoPlayer(url = frame.mediaUrl, thumbnailUrl = "")
+                    else AsyncImage(model = frame.mediaUrl, contentDescription = "Story by ${frame.ownerName}",
+                        modifier = Modifier.fillMaxSize())
+                }
+            )
         }
     }
 
