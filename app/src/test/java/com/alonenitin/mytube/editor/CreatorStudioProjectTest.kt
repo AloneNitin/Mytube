@@ -501,4 +501,31 @@ class CreatorStudioProjectTest {
         }
         assertEquals(50, history.past.size)
     }
+
+    @Test fun trackLockAndMuteControlsUpdateOnlyTheSelectedTrack() {
+        val video = StudioTrack("video", StudioTrackKind.VIDEO, "Video")
+        val music = StudioTrack("music", StudioTrackKind.AUDIO, "Music")
+        val project = StudioProject("p", "Edit", tracks = listOf(video, music))
+
+        val locked = setStudioTrackLocked(project, "video", true)!!
+        assertTrue(locked.tracks.first { it.id == "video" }.locked)
+        assertTrue(!locked.tracks.first { it.id == "music" }.locked)
+        assertTrue(!project.tracks.first { it.id == "video" }.locked)
+
+        val muted = setStudioTrackMuted(locked, "music", true)!!
+        assertTrue(muted.tracks.first { it.id == "music" }.muted)
+        assertTrue(!muted.tracks.first { it.id == "video" }.muted)
+        assertTrue(!project.tracks.first { it.id == "music" }.muted)
+    }
+
+    @Test fun trackControlsRejectUnknownOrBlankTrackIds() {
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video", StudioTrackKind.VIDEO, "Video")
+        ))
+        assertNull(setStudioTrackLocked(project, "missing", true))
+        assertNull(setStudioTrackLocked(project, "", true))
+        assertNull(setStudioTrackMuted(project, "missing", true))
+        assertNull(setStudioTrackMuted(project, "", true))
+    }
+
 }
