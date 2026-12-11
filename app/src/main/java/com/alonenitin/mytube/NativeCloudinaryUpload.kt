@@ -26,9 +26,9 @@ internal object NativeCloudinaryUploader {
     private const val MAX_VIDEO_BYTES = 150L * 1024 * 1024
 
     fun upload(contentResolver: ContentResolver, uri: Uri, mimeType: String, onProgress: (Long, Long) -> Unit = { _, _ -> }): NativeCloudinaryUpload {
+        require(KlyroMediaMimePolicy.isSupported(mimeType)) { "Choose a valid image or video file." }
         val isImage = mimeType.startsWith("image/")
         val isVideo = mimeType.startsWith("video/")
-        require(isImage || isVideo) { "Choose an image or video file." }
         val resource = if (isImage) "image" else "video"
         val maxBytes = if (isImage) MAX_IMAGE_BYTES else MAX_VIDEO_BYTES
         val size = if (uri.scheme == "file") {
