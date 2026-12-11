@@ -51,7 +51,8 @@ internal data class KlyroDmMessage(
     val to: String,
     val text: String,
     val created: Long,
-    val read: Boolean
+    val read: Boolean,
+    val reaction: String? = null
 )
 
 internal data class KlyroDmConversation(
@@ -107,7 +108,8 @@ internal fun NativeKlyroDirectMessagesDialog(
                     id = doc.id, from = from, to = to,
                     text = doc.getString("text").orEmpty(),
                     created = (doc.get("created") as? Number)?.toLong() ?: 0L,
-                    read = doc.getBoolean("read") ?: false
+                    read = doc.getBoolean("read") ?: false,
+                    reaction = doc.getString("reaction")
                 )
             }
             conversations = buildKlyroDmConversations(rows, uid)
@@ -145,7 +147,8 @@ internal fun NativeKlyroDirectMessagesDialog(
                 KlyroDmMessage(
                     doc.id, from, to, doc.getString("text").orEmpty(),
                     (doc.get("created") as? Number)?.toLong() ?: 0L,
-                    doc.getBoolean("read") ?: false
+                    doc.getBoolean("read") ?: false,
+                    doc.getString("reaction")
                 )
             }
             docs.filter { it.getString("to") == uid && it.getBoolean("read") == false }.forEach { doc ->
@@ -155,6 +158,16 @@ internal fun NativeKlyroDirectMessagesDialog(
             message = e.localizedMessage ?: "Could not open this conversation."
         } finally {
             loading = false
+        }
+    }
+
+    suspend fun toggleHeart(item: KlyroDmMessage) {
+        val next = if (item.reaction == "❤️") null else "❤️"
+        try {
+            firestore.collection("messages").document(item.id).update("reaction", next).await()
+            messages = messages.map { if (it.id == item.id) it.copy(reaction = next) else it }
+        } catch (e: Exception) {
+            message = e.localizedMessage ?: "Could not update reaction."
         }
     }
 
@@ -301,11 +314,16 @@ internal fun NativeKlyroDirectMessagesDialog(
                                 ) {
                                     Column(Modifier.padding(12.dp)) {
                                         Text(item.text)
-                                        Text(
-                                            android.text.format.DateUtils.getRelativeTimeSpanString(item.created, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.Gray
-                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            TextButton(onClick = { scope.launch { toggleHeart(item) } }) {
+                                                Text(if (item.reaction == "❤️") "❤️ Liked" else "♡ React")
+                                            }
+                                            Text(
+                                                android.text.format.DateUtils.getRelativeTimeSpanString(item.created, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color.Gray
+                                            )
+                                        }
                                     }
                                 }
                             }
