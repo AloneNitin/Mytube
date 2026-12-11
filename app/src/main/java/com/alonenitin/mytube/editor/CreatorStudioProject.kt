@@ -132,9 +132,12 @@ fun studioAudioExportRange(clip: StudioClip, exportDurationMs: Long): StudioAudi
 fun splitStudioClip(clip: StudioClip, splitAtTimelineMs: Long): Pair<StudioClip, StudioClip>? {
     if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) return null
     if (splitAtTimelineMs <= clip.timelineStartMs || splitAtTimelineMs >= clip.timelineEndMs) return null
+    if (clip.timelineStartMs < 0L || clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) return null
     val elapsedTimeline = splitAtTimelineMs - clip.timelineStartMs
-    val sourceSplit = clip.sourceStartMs + (elapsedTimeline * clip.playbackSpeed).toLong()
-    if (sourceSplit - clip.sourceStartMs < 50L || clip.sourceEndMs - sourceSplit < 50L) return null
+    val sourceOffset = (elapsedTimeline.toDouble() * clip.playbackSpeed.toDouble()).toLong()
+    val sourceDuration = clip.sourceEndMs - clip.sourceStartMs
+    if (sourceOffset < 50L || sourceOffset > sourceDuration - 50L) return null
+    val sourceSplit = clip.sourceStartMs + sourceOffset
     val left = clip.copy(sourceEndMs = sourceSplit)
     val right = clip.copy(id = "${clip.id}_split_${splitAtTimelineMs}", timelineStartMs = splitAtTimelineMs, sourceStartMs = sourceSplit)
     return left to right
@@ -150,7 +153,10 @@ fun trimStudioClip(clip: StudioClip, newSourceStartMs: Long, newSourceEndMs: Lon
 
 /** Move a clip without changing its source selection. */
 fun moveStudioClip(clip: StudioClip, newTimelineStartMs: Long): StudioClip? {
-    if (newTimelineStartMs < 0L) return null
+    if (newTimelineStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) return null
+    if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) return null
+    val duration = clip.timelineDurationMs
+    if (duration <= 0L || newTimelineStartMs > Long.MAX_VALUE - duration) return null
     return clip.copy(timelineStartMs = newTimelineStartMs)
 }
 
