@@ -177,6 +177,12 @@ class CreatorStudioProjectTest {
         }
     }
 
+    @Test fun timelineDurationRetainsMillisecondPrecisionForLongClips() {
+        val longClip = clip().copy(sourceEndMs = 30_000_001L)
+        assertEquals(30_000_001L, longClip.timelineDurationMs)
+        assertEquals(60_000_002L, longClip.copy(playbackSpeed = 0.5f).timelineDurationMs)
+    }
+
     @Test fun safeTimelineEndRejectsInvalidRangesAndOverflow() {
         assertEquals(5_000L, studioSafeTimelineEndMs(2_000L, 3_000L))
         assertNull(studioSafeTimelineEndMs(-1L, 1L))
