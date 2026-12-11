@@ -89,6 +89,23 @@ data class StudioProject(
     fun durationMs(): Long = tracks.flatMap { it.clips }.maxOfOrNull { it.timelineEndMs } ?: 0L
 }
 
+/** Exact source/timeline range for an audio clip clipped to the export duration. */
+data class StudioAudioExportRange(
+    val sourceStartMs: Long,
+    val sourceEndMs: Long,
+    val timelineDurationMs: Long
+)
+
+fun studioAudioExportRange(clip: StudioClip, exportDurationMs: Long): StudioAudioExportRange? {
+    if (exportDurationMs <= 0L || clip.timelineStartMs < 0L || clip.timelineStartMs >= exportDurationMs) return null
+    if (clip.playbackSpeed != 1f || clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) return null
+    val visibleDurationMs = minOf(clip.timelineDurationMs, exportDurationMs - clip.timelineStartMs)
+    if (visibleDurationMs <= 0L) return null
+    val sourceEndMs = minOf(clip.sourceEndMs, clip.sourceStartMs + visibleDurationMs)
+    if (sourceEndMs <= clip.sourceStartMs) return null
+    return StudioAudioExportRange(clip.sourceStartMs, sourceEndMs, visibleDurationMs)
+}
+
 /** Split at timeline time while preserving source-time accuracy at non-1x speed. */
 fun splitStudioClip(clip: StudioClip, splitAtTimelineMs: Long): Pair<StudioClip, StudioClip>? {
     if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) return null
