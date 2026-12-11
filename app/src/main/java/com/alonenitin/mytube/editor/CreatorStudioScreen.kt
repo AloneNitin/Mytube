@@ -283,6 +283,15 @@ fun CreatorStudioScreen(
                     if (moved != null) replaceClip(moved, "Moved clip later by one second.")
                 }) { Text("Move →") }
                 OutlinedButton(onClick = {
+                    val duplicated = duplicateStudioClip(working, selectedClip.id)
+                    if (duplicated != null) {
+                        update(duplicated, "Clip duplicated after the original.")
+                        selectedClipId = duplicated.tracks.flatMap { it.clips }.firstOrNull { it.id != selectedClip.id && it.sourceUri == selectedClip.sourceUri && it.timelineStartMs == selectedClip.timelineEndMs }?.id
+                    } else {
+                        notice = "This clip cannot be duplicated on its current track."
+                    }
+                }) { Text("Duplicate") }
+                OutlinedButton(onClick = {
                     val splitAt = selectedClip.timelineStartMs + selectedClip.timelineDurationMs / 2L
                     val split = splitStudioClip(selectedClip, splitAt)
                     if (split == null) {
