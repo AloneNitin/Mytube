@@ -99,6 +99,29 @@ class CreatorStudioProjectTest {
         assertNull(moveStudioClip(clip(), -1L))
     }
 
+    @Test fun duplicateClipInsertsAfterOriginalAndShiftsLaterClips() {
+        val first = clip().copy(id = "first", sourceEndMs = 2_000L)
+        val later = clip().copy(id = "later", timelineStartMs = 2_000L, sourceEndMs = 2_000L)
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(first, later))
+        ))
+        val duplicated = duplicateStudioClip(project, "first") ?: error("Expected duplicate")
+        val clips = duplicated.tracks.single().clips
+        assertEquals(3, clips.size)
+        assertEquals(0L, clips.first { it.id == "first" }.timelineStartMs)
+        assertEquals(2_000L, clips.first { it.id != "first" && it.id != "later" }.timelineStartMs)
+        assertEquals(4_000L, clips.first { it.id == "later" }.timelineStartMs)
+        assertEquals(2_000L, project.tracks.single().clips.first { it.id == "later" }.timelineStartMs)
+    }
+
+    @Test fun duplicateClipRefusesLockedTrackAndUnknownClip() {
+        val locked = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", locked = true, clips = listOf(clip()))
+        ))
+        assertNull(duplicateStudioClip(locked, "clip-1"))
+        assertNull(duplicateStudioClip(locked, "missing"))
+    }
+
     @Test fun rotatesClipAndNormalizesAngle() {
         val rotated = rotateStudioClip(clip().copy(rotationDegrees = 270f), 90f)
         assertNotNull(rotated)
