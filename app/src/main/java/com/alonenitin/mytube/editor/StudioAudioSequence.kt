@@ -52,26 +52,24 @@ internal fun buildStudioAudioSequence(
                 .setRemoveVideo(true)
                 .build()
         }
-        val visibleDurationMs = minOf(clip.timelineDurationMs, videoDurationMs - startMs)
-        if (visibleDurationMs > 0L) {
-            val sourceEndMs = minOf(clip.sourceEndMs, clip.sourceStartMs + visibleDurationMs)
-            val mediaItem = MediaItem.Builder()
-                .setUri(Uri.parse(clip.sourceUri))
-                .setClippingConfiguration(
-                    MediaItem.ClippingConfiguration.Builder()
-                        .setStartPositionMs(clip.sourceStartMs)
-                        .setEndPositionMs(sourceEndMs)
-                        .build()
-                )
-                .build()
-            val gain = if (track.muted || clip.muted) 0f else clip.volume
-            val processors = if (gain == 1f) emptyList() else listOf(createStudioGainProcessor(gain))
-            items += EditedMediaItem.Builder(mediaItem)
-                .setRemoveVideo(true)
-                .setEffects(Effects(processors, emptyList()))
-                .build()
-            cursorMs = startMs + visibleDurationMs
-        }
+        val exportRange = studioAudioExportRange(clip, videoDurationMs)
+            ?: error("Audio clip ${clip.id} has no valid source range inside the export duration.")
+        val mediaItem = MediaItem.Builder()
+            .setUri(Uri.parse(clip.sourceUri))
+            .setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(exportRange.sourceStartMs)
+                    .setEndPositionMs(exportRange.sourceEndMs)
+                    .build()
+            )
+            .build()
+        val gain = if (track.muted || clip.muted) 0f else clip.volume
+        val processors = if (gain == 1f) emptyList() else listOf(createStudioGainProcessor(gain))
+        items += EditedMediaItem.Builder(mediaItem)
+            .setRemoveVideo(true)
+            .setEffects(Effects(processors, emptyList()))
+            .build()
+        cursorMs = startMs + exportRange.timelineDurationMs
     }
     require(items.isNotEmpty()) { "Audio track ${track.name} has no exportable audio." }
     @Suppress("DEPRECATION")
