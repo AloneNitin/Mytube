@@ -114,16 +114,12 @@ object CreatorStudioDraftStore {
         }
     }
 
-    fun load(context: Context, id: String): StudioProject? {
-        val file = fileFor(context, id)
-        val backup = File(file.parentFile, file.name + ".bak")
-        // Recover the last known-good draft if the app was interrupted mid-save.
-        if (!file.exists() && backup.isFile) backup.renameTo(file)
-        if (!file.isFile) return null
-        return DataInputStream(BufferedInputStream(FileInputStream(file))).use { input ->
+    private fun readDraftFile(file: File, expectedId: String): StudioProject =
+        DataInputStream(BufferedInputStream(FileInputStream(file))).use { input ->
             val formatVersion = input.readInt()
             require(formatVersion in 1..FORMAT_VERSION) { "This draft uses an unsupported format." }
             val projectId = input.readUTF()
+            require(projectId == expectedId) { "Draft ID does not match its file name." }
             val title = input.readUTF()
             val ratio = input.readUTF()
             val frameRate = input.readInt()
@@ -161,8 +157,36 @@ object CreatorStudioDraftStore {
                 }
                 StudioTrack(trackId, kind, name, muted, locked, clips)
             }
+            require(input.read() == -1) { "Draft contains unexpected trailing data." }
             StudioProject(projectId, title, ratio, frameRate, tracks, updatedAt).requireValid()
         }
+
+    fun load(context: Context, id: String): StudioProject? {
+        val file = fileFor(context, id)
+        val backup = File(file.parentFile, file.name + ".bak")
+        val primary = runCatching { readDraftFile(file, id) }
+        if (primary.isSuccess) return primary.getOrThrow()
+        if (!backup.isFile) {
+            if (!file.exists()) return null
+            throw primary.exceptionOrNull() ?: IllegalStateException("Draft could not be read.")
+        }
+
+        // A completed backup is more valuable than a corrupt or truncated primary.
+        val recovered = runCatching { readDraftFile(backup, id) }
+        if (recovered.isFailure) {
+            throw primary.exceptionOrNull() ?: recovered.exceptionOrNull()
+                ?: IllegalStateException("Draft and backup could not be read.")
+        }
+        if (file.exists()) {
+            val corrupt = File(file.parentFile, file.name + ".corrupt")
+            if (corrupt.exists()) corrupt.delete()
+            if (!file.renameTo(corrupt)) return recovered.getOrThrow()
+        }
+        if (!backup.renameTo(file)) {
+            val corrupt = File(file.parentFile, file.name + ".corrupt")
+            if (corrupt.exists() && !file.exists()) corrupt.renameTo(file)
+        }
+        return recovered.getOrThrow()
     }
 
     fun list(context: Context): List<DraftInfo> {
@@ -173,7 +197,8 @@ object CreatorStudioDraftStore {
             val id = backup.name.removeSuffix(".kstudio.bak")
             val target = runCatching { fileFor(context, id) }.getOrNull() ?: return@forEach
             if (!target.exists()) backup.renameTo(target)
-            else backup.delete()
+            // Keep the backup when a primary exists: load() validates it and can
+            // restore it if the primary is corrupt or truncated.
         }
         return directory(context).listFiles().orEmpty()
             .filter { it.isFile && it.extension == "kstudio" }
