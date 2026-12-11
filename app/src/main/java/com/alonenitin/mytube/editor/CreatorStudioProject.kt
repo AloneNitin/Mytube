@@ -53,7 +53,14 @@ data class StudioProject(
                 errors += "Clip ${clip.id} is not image media for its photo track."
             }
             if (clip.sourceUri.isBlank()) errors += "Clip ${clip.id} has no media URI."
-            if (clip.timelineStartMs < 0L || clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) errors += "Clip ${clip.id} has invalid timing."
+            if (clip.timelineStartMs < 0L || clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) {
+                errors += "Clip ${clip.id} has invalid timing."
+            } else {
+                val timelineDuration = clip.timelineDurationMs
+                if (timelineDuration <= 0L || clip.timelineStartMs > Long.MAX_VALUE - timelineDuration) {
+                    errors += "Clip ${clip.id} timeline end exceeds the supported time range."
+                }
+            }
             if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) errors += "Clip ${clip.id} has an unsupported playback speed."
             if (!clip.volume.isFinite() || clip.volume !in 0f..2f) errors += "Clip ${clip.id} has invalid volume."
             if (!clip.opacity.isFinite() || clip.opacity !in 0f..1f) errors += "Clip ${clip.id} has invalid opacity."
