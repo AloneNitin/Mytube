@@ -94,10 +94,10 @@ internal object NativeCloudinaryUploader {
                 throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "Cloudinary upload failed (HTTP $status).")
             }
             val secureUrl = json.optString("secure_url")
-            val parsed = URL(secureUrl)
-            require(parsed.protocol == "https" && parsed.host == "res.cloudinary.com") {
+            require(CloudinaryDownloadUrlPolicy.isAllowed(secureUrl)) {
                 "Upload service returned an unexpected media URL."
             }
+            val parsed = URL(secureUrl)
             val thumbnailUrl = if (resource == "video") {
                 val path = parsed.path.orEmpty()
                 val transformed = path.replaceFirst("/video/upload/", "/video/upload/so_0,f_jpg/")
