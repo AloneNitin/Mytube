@@ -168,7 +168,7 @@ private data class NativeKlyroStory(
 private data class NativeKlyroComment(val id: String, val name: String, val text: String, val created: Long)
 private data class NativeFollowRequest(val id: String, val fromUid: String, val name: String, val username: String, val pic: String)
 private data class NativeFollowUser(val uid: String, val name: String, val username: String, val pic: String)
-private data class NativeKlyroNotification(val id: String, val from: String, val fromUid: String, val type: String, val message: String, val created: Long, val read: Boolean)
+internal data class NativeKlyroNotification(val id: String, val from: String, val fromUid: String, val type: String, val message: String, val created: Long, val read: Boolean)
 
 internal fun filterKlyroNotifications(
     notifications: List<NativeKlyroNotification>,
