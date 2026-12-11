@@ -112,15 +112,14 @@ fun setStudioTrackMuted(project: StudioProject, trackId: String, muted: Boolean)
     })
 }
 
-/**
- * Confirms that an export request contains exactly the clips owned by one video track.
- * Prevents callers from exporting stale, substituted, duplicated or partial clip lists.
- */
 /** Current exporters do not composite a clip with partial alpha; reject rather than silently ignore it. */
 fun studioClipsHaveExportableOpacity(clips: List<StudioClip>): Boolean =
     clips.all { it.opacity == 1f }
 
-/** True only when every clip in the supplied export set uses the supported fully-opaque setting. */
+/**
+ * Confirms that an export request contains exactly the clips owned by one video track.
+ * Prevents callers from exporting stale, substituted, duplicated or partial clip lists.
+ */
 fun studioVideoExportClipsMatchTrack(track: StudioTrack, clips: List<StudioClip>): Boolean {
     if (track.kind != StudioTrackKind.VIDEO || clips.isEmpty()) return false
     if (clips.size != track.clips.size || clips.map { it.id }.distinct().size != clips.size) return false
