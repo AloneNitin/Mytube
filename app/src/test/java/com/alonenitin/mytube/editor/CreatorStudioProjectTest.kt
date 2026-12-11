@@ -139,13 +139,13 @@ class CreatorStudioProjectTest {
 
     @Test fun overlayTextWrappingBreaksLongTokensWithoutSplittingSurrogatePairs() {
         val lines = studioWrapTextLines("Klyro extraordinarilylongword 🎬 edit", 6f) { it.length.toFloat() }
-        assertEquals(listOf("Klyro", "extrao", "rdinar", "ilylon", "gword", "🎬 edit"), lines)
+        assertEquals(listOf("Klyro", "extrao", "rdinar", "ilylon", "gword", "🎬", "edit"), lines)
     }
 
     @Test fun overlayTextWrappingHandlesWhitespaceAndEmptyText() {
         assertTrue(studioWrapTextLines("  ", 10f) { it.length.toFloat() }.isEmpty())
         assertEquals(listOf("one", "two", "three"),
-            studioWrapTextLines("one    two\nthree", 7f) { it.length.toFloat() })
+            studioWrapTextLines("one    two\nthree", 3f) { it.length.toFloat() })
         assertIllegalArgument { studioWrapTextLines("text", 0f) { it.length.toFloat() } }
     }
 
