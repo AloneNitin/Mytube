@@ -115,7 +115,7 @@ fun CreatorStudioScreen(
                         uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
                 }
-                val mime = appContext.contentResolver.getType(uri).orEmpty()
+                val mime = runCatching { appContext.contentResolver.getType(uri).orEmpty() }.getOrDefault("")
                 val accepted = when (kind) {
                     StudioTrackKind.VIDEO -> mime.startsWith("video/")
                     StudioTrackKind.AUDIO, StudioTrackKind.VOICEOVER -> mime.startsWith("audio/")
@@ -132,7 +132,7 @@ fun CreatorStudioScreen(
                     } catch (_: Exception) {
                         5_000L
                     } finally {
-                        retriever.release()
+                        runCatching { retriever.release() }
                     }
                 }
                 val safeEndMs = studioSafeTimelineEndMs(cursorMs, durationMs)
