@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import coil.compose.AsyncImage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +44,7 @@ data class KlyroStoryFrame(
     val ownerId: String,
     val ownerName: String,
     val mediaUrl: String,
+    val avatarUrl: String? = null,
     val mediaType: String = "image",
     val caption: String = "",
     val createdAtLabel: String = "",
@@ -120,7 +123,16 @@ fun KlyroStoryViewer(
             ) {
                 Box(Modifier.size(38.dp).background(Color.White.copy(alpha = 0.18f), CircleShape),
                     contentAlignment = Alignment.Center) {
-                    Text(story.ownerName.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                    if (!story.avatarUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = story.avatarUrl,
+                            contentDescription = "${story.ownerName} profile photo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Text(story.ownerName.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
                 Column(Modifier.weight(1f).padding(start = 9.dp)) {
                     Text(story.ownerName, color = Color.White, fontWeight = FontWeight.SemiBold,
