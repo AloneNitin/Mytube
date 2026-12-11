@@ -163,6 +163,16 @@ fun CreatorStudioScreen(
                 }
             }
             update(current.copy(tracks = updatedTracks), "Added ${addedClips.size} item(s) to the $kind track.")
+            if (kind == StudioTrackKind.VIDEO || kind == StudioTrackKind.PHOTO) {
+                selectedClipId = addedClips.first().id
+            } else if (selectedClipId == null || updatedTracks.none { track ->
+                    track.clips.any { it.id == selectedClipId } &&
+                        (track.kind == StudioTrackKind.VIDEO || track.kind == StudioTrackKind.PHOTO)
+                }) {
+                selectedClipId = updatedTracks.firstOrNull {
+                    it.kind == StudioTrackKind.VIDEO || it.kind == StudioTrackKind.PHOTO
+                }?.clips?.firstOrNull()?.id
+            }
         }
     }
     val selectedClip = working.tracks.asSequence().flatMap { it.clips.asSequence() }
