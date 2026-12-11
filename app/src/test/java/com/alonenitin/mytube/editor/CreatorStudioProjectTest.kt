@@ -231,7 +231,7 @@ class CreatorStudioProjectTest {
         val base = clip()
         assertNull(splitStudioClip(base.copy(sourceStartMs = -1L), 2_000L))
         assertNull(splitStudioClip(base.copy(sourceEndMs = 100L), 2_000L))
-        assertNull(splitStudioClip(base.copy(sourceEndMs = 2_050L), 2_000L))
+        assertNull(splitStudioClip(base.copy(sourceEndMs = 2_049L), 2_000L))
     }
 
     @Test fun duplicateClipInsertsAfterOriginalAndShiftsLaterClips() {
