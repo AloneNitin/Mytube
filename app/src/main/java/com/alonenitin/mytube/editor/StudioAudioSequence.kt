@@ -97,23 +97,29 @@ private fun createSilentWav(context: Context, durationMs: Long): File {
     }
     val dataBytes = dataBytesLong.toInt()
     val file = File.createTempFile("klyro_silence_", ".wav", context.cacheDir)
-    RandomAccessFile(file, "rw").use { wav ->
-        wav.writeBytes("RIFF")
-        wav.writeIntLE(36 + dataBytes)
-        wav.writeBytes("WAVE")
-        wav.writeBytes("fmt ")
-        wav.writeIntLE(16)
-        wav.writeShortLE(1)
-        wav.writeShortLE(channels)
-        wav.writeIntLE(sampleRate)
-        wav.writeIntLE(sampleRate * channels * bytesPerSample)
-        wav.writeShortLE(channels * bytesPerSample)
-        wav.writeShortLE(bytesPerSample * 8)
-        wav.writeBytes("data")
-        wav.writeIntLE(dataBytes)
-        wav.setLength(44L + dataBytes)
+    try {
+        RandomAccessFile(file, "rw").use { wav ->
+            wav.writeBytes("RIFF")
+            wav.writeIntLE(36 + dataBytes)
+            wav.writeBytes("WAVE")
+            wav.writeBytes("fmt ")
+            wav.writeIntLE(16)
+            wav.writeShortLE(1)
+            wav.writeShortLE(channels)
+            wav.writeIntLE(sampleRate)
+            wav.writeIntLE(sampleRate * channels * bytesPerSample)
+            wav.writeShortLE(channels * bytesPerSample)
+            wav.writeShortLE(bytesPerSample * 8)
+            wav.writeBytes("data")
+            wav.writeIntLE(dataBytes)
+            wav.setLength(44L + dataBytes)
+        }
+        return file
+    } catch (exception: Exception) {
+        // Do not leave a corrupt partial WAV in the cache if header creation or sizing fails.
+        runCatching { file.delete() }
+        throw exception
     }
-    return file
 }
 
 private fun RandomAccessFile.writeIntLE(value: Int) {
