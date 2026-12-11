@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -80,6 +81,7 @@ fun CreatorStudioScreen(
         mutableStateOf(project.tracks.flatMap { it.clips }.firstOrNull()?.id)
     }
     var notice by remember(project.id) { mutableStateOf("Edits are non-destructive until you export.") }
+    var timelineZoom by remember(project.id) { mutableStateOf(1f) }
     var pendingAddKind by remember(project.id) { mutableStateOf(StudioTrackKind.VIDEO) }
     val appContext = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -295,7 +297,14 @@ fun CreatorStudioScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Timeline", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(formatStudioTime(working.durationMs()), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { timelineZoom = (timelineZoom / 1.25f).coerceAtLeast(0.5f) },
+                    enabled = timelineZoom > 0.5f) { Text("−") }
+                Text("${(timelineZoom * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                TextButton(onClick = { timelineZoom = (timelineZoom * 1.25f).coerceAtMost(4f) },
+                    enabled = timelineZoom < 4f) { Text("+") }
+                Text(formatStudioTime(working.durationMs()), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -330,7 +339,10 @@ fun CreatorStudioScreen(
                     track.clips.sortedBy { it.timelineStartMs }.forEach { clip ->
                         val selected = clip.id == selectedClipId
                         Surface(
-                            modifier = Modifier.clickable { selectedClipId = clip.id },
+                            modifier = Modifier
+                                .width(((clip.timelineDurationMs / 1_000f) * 36f * timelineZoom)
+                                    .coerceIn(88f, 320f).dp)
+                                .clickable { selectedClipId = clip.id },
                             shape = RoundedCornerShape(12.dp),
                             color = if (selected) MaterialTheme.colorScheme.primaryContainer
                                 else MaterialTheme.colorScheme.surfaceVariant,
