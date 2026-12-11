@@ -72,7 +72,9 @@ data class StudioProject(
             if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) errors += "Clip ${clip.id} has an unsupported playback speed."
             if (!clip.volume.isFinite() || clip.volume !in 0f..2f) errors += "Clip ${clip.id} has invalid volume."
             if (!clip.opacity.isFinite() || clip.opacity !in 0f..1f) errors += "Clip ${clip.id} has invalid opacity."
-            if (!clip.rotationDegrees.isFinite()) errors += "Clip ${clip.id} has invalid rotation."
+            if (!clip.rotationDegrees.isFinite() || clip.rotationDegrees !in 0f..360f) {
+                errors += "Clip ${clip.id} rotation must be normalized between 0 and 360 degrees."
+            }
             if (clip.overlayText.length > 2_000) errors += "Clip ${clip.id} overlay text is too long."
             if (!clip.overlayPositionX.isFinite() || clip.overlayPositionX !in -1f..1f ||
                 !clip.overlayPositionY.isFinite() || clip.overlayPositionY !in -1f..1f) {
