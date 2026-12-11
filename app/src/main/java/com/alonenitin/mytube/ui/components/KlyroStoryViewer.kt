@@ -44,12 +44,12 @@ data class KlyroStoryFrame(
     val ownerId: String,
     val ownerName: String,
     val mediaUrl: String,
-    val avatarUrl: String? = null,
     val mediaType: String = "image",
     val caption: String = "",
     val createdAtLabel: String = "",
     val durationMillis: Long = 5_000L,
-    val isSeen: Boolean = false
+    val isSeen: Boolean = false,
+    val avatarUrl: String? = null
 )
 
 /**
