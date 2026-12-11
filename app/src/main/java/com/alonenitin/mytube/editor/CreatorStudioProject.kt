@@ -104,6 +104,62 @@ fun moveStudioClip(clip: StudioClip, newTimelineStartMs: Long): StudioClip? {
     return clip.copy(timelineStartMs = newTimelineStartMs)
 }
 
+/**
+ * Reorders a clip within its own unlocked track. Clips are laid out sequentially from
+ * the earliest existing timeline position, preserving each clip's duration and source.
+ */
+fun rearrangeStudioClip(project: StudioProject, clipId: String, targetIndex: Int): StudioProject? {
+    val track = project.tracks.firstOrNull { candidate -> candidate.clips.any { it.id == clipId } }
+        ?: return null
+    if (track.locked) return null
+    val ordered = track.clips.sortedBy { it.timelineStartMs }.toMutableList()
+    val fromIndex = ordered.indexOfFirst { it.id == clipId }
+    if (fromIndex < 0 || targetIndex !in ordered.indices) return null
+    val moved = ordered.removeAt(fromIndex)
+    ordered.add(targetIndex, moved)
+    var cursor = track.clips.minOfOrNull { it.timelineStartMs } ?: 0L
+    val repositioned = ordered.map { clip ->
+        val updated = clip.copy(timelineStartMs = cursor)
+        if (updated.timelineDurationMs <= 0L || cursor > Long.MAX_VALUE - updated.timelineDurationMs) return null
+        cursor += updated.timelineDurationMs
+        updated
+    }
+    return project.copy(
+        tracks = project.tracks.map { if (it.id == track.id) it.copy(clips = repositioned) else it },
+        updatedAtMs = System.currentTimeMillis()
+    )
+}
+
+/**
+ * Joins two directly adjacent pieces of the same source when their edit properties match.
+ * This is a lossless timeline merge; it never re-encodes media or crosses track boundaries.
+ */
+fun mergeAdjacentStudioClips(project: StudioProject, firstClipId: String, secondClipId: String): StudioProject? {
+    if (firstClipId == secondClipId) return null
+    val track = project.tracks.firstOrNull { candidate ->
+        candidate.clips.any { it.id == firstClipId } && candidate.clips.any { it.id == secondClipId }
+    } ?: return null
+    if (track.locked) return null
+    val first = track.clips.first { it.id == firstClipId }
+    val second = track.clips.first { it.id == secondClipId }
+    val sameEditProperties = first.trackId == second.trackId &&
+        first.sourceUri == second.sourceUri && first.mediaType == second.mediaType &&
+        first.playbackSpeed == second.playbackSpeed && first.volume == second.volume &&
+        first.muted == second.muted && first.opacity == second.opacity &&
+        first.rotationDegrees == second.rotationDegrees
+    if (!sameEditProperties || first.timelineEndMs != second.timelineStartMs ||
+        first.sourceEndMs != second.sourceStartMs) return null
+    val merged = first.copy(sourceEndMs = second.sourceEndMs)
+    return project.copy(
+        tracks = project.tracks.map { current ->
+            if (current.id != track.id) current
+            else current.copy(clips = current.clips.filterNot { it.id == secondClipId }
+                .map { if (it.id == firstClipId) merged else it })
+        },
+        updatedAtMs = System.currentTimeMillis()
+    )
+}
+
 /** Rotate a clip in quarter-turn steps while keeping the stored angle normalized. */
 fun rotateStudioClip(clip: StudioClip, deltaDegrees: Float): StudioClip? {
     if (!clip.rotationDegrees.isFinite() || !deltaDegrees.isFinite()) return null
