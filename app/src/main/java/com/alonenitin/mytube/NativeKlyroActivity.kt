@@ -170,6 +170,15 @@ private data class NativeFollowRequest(val id: String, val fromUid: String, val 
 private data class NativeFollowUser(val uid: String, val name: String, val username: String, val pic: String)
 private data class NativeKlyroNotification(val id: String, val from: String, val fromUid: String, val type: String, val message: String, val created: Long, val read: Boolean)
 
+internal fun filterKlyroNotifications(
+    notifications: List<NativeKlyroNotification>,
+    unreadOnly: Boolean
+): List<NativeKlyroNotification> = notifications
+    .asSequence()
+    .filter { !unreadOnly || !it.read }
+    .sortedByDescending { it.created }
+    .toList()
+
 private data class NativeKlyroPost(
     val id: String,
     val owner: String,
@@ -272,6 +281,7 @@ private fun NativeKlyroRoot(
     var followRequestsMessage by remember { mutableStateOf<String?>(null) }
     var showNotifications by remember { mutableStateOf(false) }
     var notifications by remember { mutableStateOf<List<NativeKlyroNotification>>(emptyList()) }
+    var unreadNotificationsOnly by remember { mutableStateOf(false) }
     var notificationsLoading by remember { mutableStateOf(false) }
     var notificationsMessage by remember { mutableStateOf<String?>(null) }
     var notificationActionId by remember { mutableStateOf<String?>(null) }
@@ -1611,11 +1621,24 @@ private fun NativeKlyroRoot(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (notificationsLoading) CircularProgressIndicator()
                     notificationsMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    if (!notificationsLoading && notifications.isEmpty() && notificationsMessage == null) {
-                        Text("You're all caught up. New activity will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { unreadNotificationsOnly = false }) {
+                            Text(if (!unreadNotificationsOnly) "All • ${notifications.size}" else "All")
+                        }
+                        TextButton(onClick = { unreadNotificationsOnly = true }) {
+                            val unreadCount = notifications.count { !it.read }
+                            Text(if (unreadNotificationsOnly) "Unread • $unreadCount" else "Unread ($unreadCount)")
+                        }
+                    }
+                    val visibleNotifications = filterKlyroNotifications(notifications, unreadNotificationsOnly)
+                    if (!notificationsLoading && visibleNotifications.isEmpty() && notificationsMessage == null) {
+                        Text(
+                            if (unreadNotificationsOnly) "No unread notifications." else "You're all caught up. New activity will appear here.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(notifications, key = { it.id }) { item ->
+                        items(visibleNotifications, key = { it.id }) { item ->
                             Card(
                                 modifier = Modifier.fillMaxWidth().clickable { markNotificationRead(item) },
                                 colors = CardDefaults.cardColors(containerColor = if (item.read) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer)
