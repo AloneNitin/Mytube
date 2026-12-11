@@ -11,6 +11,16 @@ class NativeProfileValidationTest {
         }
     }
 
+    @Test fun acceptsUsernameLengthBoundaries() {
+        assertTrue("three-character minimum", isValidKlyroUsername("abc"))
+        assertTrue("thirty-character maximum", isValidKlyroUsername("a".repeat(30)))
+    }
+
+    @Test fun acceptsInternationalLettersAndDigits() {
+        assertTrue(isValidKlyroUsername("créateur7"))
+        assertTrue(isValidKlyroUsername("用户123"))
+    }
+
     @Test fun rejectsInvalidPublicUsernames() {
         listOf(
             "", "ab", "a".repeat(31), ".creator", "_creator", "creator.",
