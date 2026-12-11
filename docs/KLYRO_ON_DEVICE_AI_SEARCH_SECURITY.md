@@ -10,7 +10,8 @@ Improve search relevance with multilingual semantic embeddings while keeping use
 ## Candidate model
 
 - Base model: `intfloat/multilingual-e5-small`, a multilingual sentence-embedding model (MIT licence; model card reports support for 94 languages).
-- Candidate runtime artifact: QInt8 ONNX conversion of multilingual-e5-small (118 MB), subject to provenance, licence, ABI/runtime, tokenizer, and Android-device validation.
+- Rejected for Android: the original author's 118 MB `model_qint8_avx512_vnni.onnx` is explicitly AVX-512 VNNI optimized and is not the Android ARM64 target.
+- ARM64 evaluation candidate: `deepfile/multilingual-e5-small-onnx-qint8`, file `onnx/model_qint8_arm64.onnx`, immutable revision `acc85de235fa4f10a4024bb0fdf9c66448a6149a`, SHA-256 `dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88`, reported size 118 MB. This is a community export, not yet approved for production; independently validate its provenance, license, ONNX graph and runtime compatibility.
 - E5 input conventions must be followed: query text uses the query prefix; indexed post text uses the passage prefix. Use the model's documented pooling and L2 normalization.
 - Do not bundle model weights in the APK. Model assets are optional, downloaded only after a clear user choice, and stored in app-private no-backup storage.
 - Do not download from a mutable `main` URL. Pin an immutable model revision and exact SHA-256 for every model/tokenizer/config asset before enabling downloads. Reject size mismatches, checksum mismatches, unexpected redirects/hosts, and incomplete files. Load only after all checks pass.
@@ -33,7 +34,7 @@ Improve search relevance with multilingual semantic embeddings while keeping use
 
 1. Keep the current Firestore feed queries and their audience constraints unchanged.
 2. Introduce a small search interface that accepts only the already-loaded visible post list.
-3. Validate model provenance, tokenizer compatibility, ONNX input/output tensor names, mean pooling, normalization, and multilingual query/passage prefixes with golden test vectors.
+3. Validate the ARM64 candidate's provenance and license, then validate tokenizer compatibility, ONNX input/output tensor names, mean pooling, normalization, and multilingual query/passage prefixes with golden test vectors. The candidate model is not yet loaded or approved.
 4. Add an optional model download manager with immutable revision, SHA-256 verification, strict size bounds, HTTPS allowlist, atomic install, cancellation, and delete.
 5. Add on-device ONNX inference on a background dispatcher with bounded thread count, short input limits, memory checks, and a lexical fallback.
 6. Rank only the current visible candidate list. Re-check that candidate IDs are still in the current visible list before displaying results.
