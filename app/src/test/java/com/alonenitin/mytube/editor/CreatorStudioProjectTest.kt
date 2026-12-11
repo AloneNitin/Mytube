@@ -67,6 +67,28 @@ class CreatorStudioProjectTest {
         assertTrue(project.validationErrors().any { it.contains("timeline end exceeds") })
     }
 
+    @Test fun audioExportRangeClipsTheTailToVideoDuration() {
+        val audio = StudioClip(
+            id = "audio", trackId = "music", sourceUri = "content://media/audio/1",
+            mediaType = "audio/mp4", timelineStartMs = 8_000L, sourceStartMs = 2_000L,
+            sourceEndMs = 12_000L
+        )
+        val range = studioAudioExportRange(audio, 10_000L) ?: error("Expected clipped audio range")
+        assertEquals(2_000L, range.sourceStartMs)
+        assertEquals(4_000L, range.sourceEndMs)
+        assertEquals(2_000L, range.timelineDurationMs)
+    }
+
+    @Test fun audioExportRangeRejectsClipsOutsideDurationAndUnsupportedSpeed() {
+        val audio = StudioClip(
+            id = "audio", trackId = "music", sourceUri = "content://media/audio/1",
+            mediaType = "audio/mp4", timelineStartMs = 10_000L, sourceStartMs = 0L,
+            sourceEndMs = 5_000L
+        )
+        assertNull(studioAudioExportRange(audio, 10_000L))
+        assertNull(studioAudioExportRange(audio.copy(timelineStartMs = 0L, playbackSpeed = 2f), 10_000L))
+    }
+
     @Test fun splitsAtTimelinePositionAndMapsSpeedToSourceTime() {
         val split = splitStudioClip(clip(speed = 2f), 2_000L)
         val result = split ?: error("Expected a valid split")
