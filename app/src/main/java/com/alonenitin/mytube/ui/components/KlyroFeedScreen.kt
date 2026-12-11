@@ -43,9 +43,9 @@ import androidx.compose.ui.unit.dp
 data class KlyroStoryItem(
     val id: String,
     val displayName: String,
-    val avatarUrl: String? = null,
     val isOwnStory: Boolean = false,
-    val hasUnseenStory: Boolean = false
+    val hasUnseenStory: Boolean = false,
+    val avatarUrl: String? = null
 )
 
 data class KlyroFeedPost(
@@ -58,7 +58,8 @@ data class KlyroFeedPost(
     val commentCountLabel: String = "",
     val isVerified: Boolean = false,
     val isLiked: Boolean = false,
-    val mediaUrl: String? = null
+    val mediaUrl: String? = null,
+    val authorAvatarUrl: String? = null
 )
 
 /**
@@ -173,7 +174,16 @@ private fun KlyroFeedPostCard(
         ) {
             Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center) {
-                Text(post.authorName.take(1).uppercase(), fontWeight = FontWeight.Bold)
+                if (!post.authorAvatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = post.authorAvatarUrl,
+                        contentDescription = "${post.authorName} profile photo",
+                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text(post.authorName.take(1).uppercase(), fontWeight = FontWeight.Bold)
+                }
             }
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
