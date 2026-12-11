@@ -91,17 +91,7 @@ object StudioPhotoExporter {
                     setShadowLayer(5f, 1f, 2f, 0x99000000.toInt())
                 }
                 val maxLineWidth = output.width * 0.86f
-                val words = clip.overlayText.split(Regex("\\s+")).filter { it.isNotEmpty() }
-                val lines = mutableListOf<String>()
-                var line = ""
-                words.forEach { word ->
-                    val candidate = if (line.isEmpty()) word else "$line $word"
-                    if (line.isNotEmpty() && paint.measureText(candidate) > maxLineWidth) {
-                        lines += line
-                        line = word
-                    } else line = candidate
-                }
-                if (line.isNotEmpty()) lines += line
+                val lines = studioWrapTextLines(clip.overlayText, maxLineWidth, paint::measureText)
                 val lineHeight = paint.fontSpacing
                 val centerX = output.width * (0.5f + clip.overlayPositionX * 0.45f)
                 val centerY = output.height * (0.5f + clip.overlayPositionY * 0.45f)
