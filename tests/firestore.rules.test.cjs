@@ -306,6 +306,40 @@ describe("Klyro Firestore baseline security rules", () => {
     }));
   });
 
+  it("allows a viewer one immutable like edge on a readable Story", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "stories/story_like_test"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "public"
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    const likeRef = doc(bobDb, "stories/story_like_test/reactions/bob");
+    await assertSucceeds(setDoc(likeRef, { viewerUid: "bob", created: Date.now() }));
+    await assertFails(setDoc(likeRef, { viewerUid: "bob", created: Date.now() }));
+    await assertFails(updateDoc(likeRef, { created: Date.now() + 1 }));
+    await assertSucceeds(deleteDoc(likeRef));
+  });
+
+  it("prevents self-likes and forged Story reaction identities", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "stories/story_like_owner"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "public"
+      });
+    });
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(aliceDb, "stories/story_like_owner/reactions/alice"), {
+      viewerUid: "alice", created: Date.now()
+    }));
+    await assertFails(setDoc(doc(bobDb, "stories/story_like_owner/reactions/eve"), {
+      viewerUid: "eve", created: Date.now()
+    }));
+  });
+
   it("rejects negative timestamps and mismatched Story view identities", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "stories/story_view_validation"), {
