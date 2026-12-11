@@ -445,6 +445,18 @@ class CreatorStudioProjectTest {
         assertTrue(errors.contains("overlay scale"))
     }
 
+    @Test fun projectValidationRejectsNonNormalizedClipRotation() {
+        val invalid = clip().copy(rotationDegrees = Float.MAX_VALUE)
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(invalid))
+        ))
+        assertTrue(project.validationErrors().any { it.contains("rotation must be normalized") })
+        assertTrue(project.copy(tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video",
+                clips = listOf(invalid.copy(rotationDegrees = 360f)))
+        )).validationErrors().isEmpty())
+    }
+
     @Test fun rotatesClipAndNormalizesAngle() {
         val rotated = rotateStudioClip(clip().copy(rotationDegrees = 270f), 90f)
         assertNotNull(rotated)
