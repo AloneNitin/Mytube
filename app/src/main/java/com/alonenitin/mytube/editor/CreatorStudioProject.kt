@@ -89,6 +89,17 @@ data class StudioProject(
     fun durationMs(): Long = tracks.flatMap { it.clips }.maxOfOrNull { it.timelineEndMs } ?: 0L
 }
 
+/**
+ * Confirms that an export request contains exactly the clips owned by one video track.
+ * Prevents callers from exporting stale, substituted, duplicated or partial clip lists.
+ */
+fun studioVideoExportClipsMatchTrack(track: StudioTrack, clips: List<StudioClip>): Boolean {
+    if (track.kind != StudioTrackKind.VIDEO || clips.isEmpty()) return false
+    if (clips.size != track.clips.size || clips.map { it.id }.distinct().size != clips.size) return false
+    val ownedById = track.clips.associateBy { it.id }
+    return clips.all { requested -> ownedById[requested.id] == requested }
+}
+
 /** Exact source/timeline range for an audio clip clipped to the export duration. */
 data class StudioAudioExportRange(
     val sourceStartMs: Long,
