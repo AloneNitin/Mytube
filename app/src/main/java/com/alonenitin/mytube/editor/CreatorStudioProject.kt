@@ -218,6 +218,8 @@ fun duplicateStudioClip(project: StudioProject, clipId: String): StudioProject? 
 fun rippleDeleteStudioClip(project: StudioProject, clipId: String): StudioProject? {
     val target = project.tracks.asSequence().flatMap { it.clips.asSequence() }.firstOrNull { it.id == clipId }
         ?: return null
+    val owningTrack = project.tracks.firstOrNull { it.id == target.trackId } ?: return null
+    if (owningTrack.locked) return null
     val gapEnd = target.timelineEndMs
     val gapDuration = target.timelineDurationMs
     val updatedTracks = project.tracks.map { track ->
