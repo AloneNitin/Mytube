@@ -31,6 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 data class KlyroProfilePost(
@@ -91,7 +95,7 @@ fun KlyroProfileScreen(
                 modifier = Modifier.weight(1f).padding(start = 18.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                KlyroProfileCount(profile.postsCount, "Posts", {})
+                KlyroProfileCount(profile.postsCount, "Posts", {}, enabled = false)
                 KlyroProfileCount(profile.followersCount, "Followers", onFollowersClick)
                 KlyroProfileCount(profile.followingCount, "Following", onFollowingClick)
             }
@@ -171,10 +175,24 @@ fun KlyroProfileScreen(
 }
 
 @Composable
-private fun KlyroProfileCount(value: String, label: String, onClick: () -> Unit) {
+private fun KlyroProfileCount(
+    value: String,
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true
+) {
+    val accessibilityModifier = Modifier.semantics(mergeDescendants = true) {
+        contentDescription = "$value $label"
+        if (enabled) role = Role.Button
+    }
+    val interactionModifier = if (enabled) {
+        Modifier.clickable(onClick = onClick)
+    } else {
+        Modifier
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 4.dp)
+        modifier = accessibilityModifier.then(interactionModifier).padding(horizontal = 4.dp)
     ) {
         Text(value, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
         Text(label, style = MaterialTheme.typography.labelSmall,
