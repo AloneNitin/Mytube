@@ -451,14 +451,20 @@ fun CreatorStudioScreen(
             }
             }
             Text("Clip audio", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-            Text("Volume: ${(selectedClip.volume * 100).toInt()}%",
+            var pendingClipGain by remember(selectedClip.id, selectedClip.volume) {
+                mutableStateOf(selectedClip.volume)
+            }
+            Text("Volume: ${(pendingClipGain * 100).toInt()}%",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Slider(
-                value = selectedClip.volume,
-                onValueChange = { gain ->
-                    replaceClip(selectedClip.copy(volume = gain),
-                        "Clip volume set to ${(gain * 100).toInt()}%.")
+                value = pendingClipGain,
+                onValueChange = { gain -> pendingClipGain = gain },
+                onValueChangeFinished = {
+                    if (pendingClipGain != selectedClip.volume) {
+                        replaceClip(selectedClip.copy(volume = pendingClipGain),
+                            "Clip volume set to ${(pendingClipGain * 100).toInt()}%.")
+                    }
                 },
                 valueRange = 0f..2f,
                 steps = 39,
