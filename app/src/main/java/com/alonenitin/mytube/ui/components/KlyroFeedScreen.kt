@@ -80,20 +80,13 @@ fun KlyroFeedScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Row(
+            Text(
+                "klyro",
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("klyro", style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onBackground)
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Text("♡", style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground)
-                    Text("✉", style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground)
-                }
-            }
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
         if (stories.isNotEmpty()) {
             item {
@@ -178,7 +171,6 @@ private fun KlyroFeedPostCard(
                 Text(post.authorHandle, style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text("•••", modifier = Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).aspectRatio((post.mediaAspectRatio.takeIf { it.isFinite() && it > 0f } ?: 1f).coerceIn(0.65f, 1.8f))
