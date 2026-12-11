@@ -18,6 +18,17 @@ class KlyroDmConversationTest {
         assertEquals(1, result[1].unreadCount)
     }
 
+    @Test fun ignoresMessagesThatDoNotInvolveCurrentUser() {
+        val rows = listOf(
+            KlyroDmMessage("1", "alice", "bob", "unrelated", 10L, false),
+            KlyroDmMessage("2", "me", "me", "self", 20L, false),
+            KlyroDmMessage("3", "me", "alice", "valid", 30L, false)
+        )
+        val result = buildKlyroDmConversations(rows, "me")
+        assertEquals(listOf("alice"), result.map { it.peerUid })
+        assertEquals("valid", result.single().latest.text)
+    }
+
     @Test fun emptyInboxReturnsNoConversations() {
         assertEquals(emptyList<KlyroDmConversation>(), buildKlyroDmConversations(emptyList(), "me"))
     }
