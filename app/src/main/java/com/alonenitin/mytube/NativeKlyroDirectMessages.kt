@@ -144,8 +144,8 @@ internal fun NativeKlyroDirectMessagesDialog(
         loading = true
         message = null
         try {
-            val sent = firestore.collection("messages").whereEqualTo("from", uid).whereEqualTo("to", peer).orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(500).get().await()
-            val received = firestore.collection("messages").whereEqualTo("to", uid).whereEqualTo("from", peer).orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(500).get().await()
+            val sent = firestore.collection("messages").whereEqualTo("from", uid).whereEqualTo("to", peer).limit(500).get().await()
+            val received = firestore.collection("messages").whereEqualTo("to", uid).whereEqualTo("from", peer).limit(500).get().await()
             val docs = (sent.documents + received.documents).distinctBy { it.id }.sortedBy {
                 (it.get("created") as? Number)?.toLong() ?: 0L
             }
