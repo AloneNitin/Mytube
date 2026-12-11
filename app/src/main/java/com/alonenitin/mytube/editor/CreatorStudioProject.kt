@@ -136,6 +136,10 @@ fun studioAudioTrackHasExportableClips(track: StudioTrack, exportDurationMs: Lon
     return track.clips.any { it.timelineStartMs >= 0L && it.timelineStartMs < exportDurationMs }
 }
 
+/** Selects only audible audio/voiceover tracks that intersect the export range. */
+fun studioAudioTracksForExport(tracks: List<StudioTrack>, exportDurationMs: Long): List<StudioTrack> =
+    tracks.filter { !it.muted && studioAudioTrackHasExportableClips(it, exportDurationMs) }
+
 /** Exact source/timeline range for an audio clip clipped to the export duration. */
 data class StudioAudioExportRange(
     val sourceStartMs: Long,
