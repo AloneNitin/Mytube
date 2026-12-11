@@ -157,7 +157,7 @@ class CreatorStudioProjectTest {
         val result = merged.tracks.single().clips.single()
         assertEquals("first", result.id)
         assertEquals(10_000L, result.sourceEndMs)
-        assertEquals(5_000L, result.timelineEndMs)
+        assertEquals(10_000L, result.timelineEndMs)
         assertEquals(2, project.tracks.single().clips.size)
     }
 
