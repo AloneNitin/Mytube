@@ -325,17 +325,20 @@ fun CreatorStudioScreen(
                 mediaAddPicker.launch(arrayOf("audio/*"))
             }) { Text("Add voiceover") }
         }
-        val rulerTickCount = (working.durationMs() / 5_000L).toInt().coerceIn(1, 120)
+        val timelineDuration = working.durationMs()
+        val rulerIntervalMs = (((timelineDuration / 120L).coerceAtLeast(5_000L) + 4_999L) / 5_000L) * 5_000L
+        val rulerTickCount = ((timelineDuration + rulerIntervalMs - 1L) / rulerIntervalMs).toInt().coerceIn(1, 120)
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically
         ) {
             (0..rulerTickCount).forEach { tick ->
+                val tickTimeMs = (tick * rulerIntervalMs).coerceAtMost(timelineDuration)
                 Column(
-                    Modifier.width((180f * timelineZoom).dp),
+                    Modifier.width(((rulerIntervalMs / 1_000f) * 36f * timelineZoom).dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text(formatStudioTime(tick * 5_000L),
+                    Text(formatStudioTime(tickTimeMs),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Surface(
@@ -374,8 +377,13 @@ fun CreatorStudioScreen(
                             Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                                 Text(clip.mediaType.uppercase(), fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.labelSmall)
-                                Text(formatStudioTime(clip.timelineDurationMs),
-                                    style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    "${formatStudioTime(clip.timelineStartMs)} – ${formatStudioTime(clip.timelineEndMs)}",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                                Text("Duration ${formatStudioTime(clip.timelineDurationMs)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
