@@ -80,6 +80,29 @@ class CreatorStudioProjectTest {
         ))
     }
 
+    @Test fun audioExportEligibilityIncludesOnlyTracksWithClipsBeforeExportEnd() {
+        val activeAudio = StudioTrack("music", StudioTrackKind.AUDIO, "Music", clips = listOf(
+            StudioClip("a", "music", "content://audio/1", "audio/mp4", 9_000L, 0L, 2_000L)
+        ))
+        val activeVoiceover = activeAudio.copy(
+            id = "voice", kind = StudioTrackKind.VOICEOVER,
+            clips = listOf(activeAudio.clips.single().copy(id = "v", trackId = "voice"))
+        )
+        val startsAtEnd = activeAudio.copy(
+            clips = listOf(activeAudio.clips.single().copy(timelineStartMs = 10_000L))
+        )
+        val startsAfterEnd = activeAudio.copy(
+            clips = listOf(activeAudio.clips.single().copy(timelineStartMs = 12_000L))
+        )
+        val video = activeAudio.copy(kind = StudioTrackKind.VIDEO)
+        assertTrue(studioAudioTrackHasExportableClips(activeAudio, 10_000L))
+        assertTrue(studioAudioTrackHasExportableClips(activeVoiceover, 10_000L))
+        assertTrue(!studioAudioTrackHasExportableClips(startsAtEnd, 10_000L))
+        assertTrue(!studioAudioTrackHasExportableClips(startsAfterEnd, 10_000L))
+        assertTrue(!studioAudioTrackHasExportableClips(video, 10_000L))
+        assertTrue(!studioAudioTrackHasExportableClips(activeAudio, 0L))
+    }
+
     @Test fun audioExportRangeClipsTheTailToVideoDuration() {
         val audio = StudioClip(
             id = "audio", trackId = "music", sourceUri = "content://media/audio/1",
