@@ -489,8 +489,10 @@ fun CreatorStudioScreen(
                     if (next != null) {
                         update(next, "Clip deleted and its track closed the gap.")
                         selectedClipId = next.tracks.flatMap { it.clips }.firstOrNull()?.id
+                    } else {
+                        notice = "Unlock this track before deleting its clips."
                     }
-                }) { Text("Delete") }
+                }, enabled = selectedTrack?.locked == false) { Text("Delete") }
             }
             val orderedTrackClips = selectedTrack?.clips?.sortedBy { it.timelineStartMs }.orEmpty()
             val selectedOrderIndex = orderedTrackClips.indexOfFirst { it.id == selectedClip.id }
