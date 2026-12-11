@@ -189,7 +189,12 @@ fun mergeAdjacentStudioClips(project: StudioProject, firstClipId: String, second
         first.sourceUri == second.sourceUri && first.mediaType == second.mediaType &&
         first.playbackSpeed == second.playbackSpeed && first.volume == second.volume &&
         first.muted == second.muted && first.opacity == second.opacity &&
-        first.rotationDegrees == second.rotationDegrees
+        first.rotationDegrees == second.rotationDegrees &&
+        first.overlayText == second.overlayText &&
+        first.overlayColorArgb == second.overlayColorArgb &&
+        first.overlayPositionX == second.overlayPositionX &&
+        first.overlayPositionY == second.overlayPositionY &&
+        first.overlayScale == second.overlayScale
     if (!sameEditProperties || first.timelineEndMs != second.timelineStartMs ||
         first.sourceEndMs != second.sourceStartMs) return null
     val merged = first.copy(sourceEndMs = second.sourceEndMs)
