@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -1421,14 +1422,24 @@ private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Bool
                 }
                 Column(Modifier.padding(start = 10.dp)) {
                     Text(post.owner, fontWeight = FontWeight.SemiBold)
-                    Text(if (post.type == "short") "Reel" else "Post", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                    val postAge = if (post.created > 0L) {
+                        android.text.format.DateUtils.getRelativeTimeSpanString(
+                            post.created,
+                            System.currentTimeMillis(),
+                            android.text.format.DateUtils.MINUTE_IN_MILLIS
+                        ).toString()
+                    } else {
+                        if (post.type == "short") "Reel" else "Post"
+                    }
+                    Text(postAge, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
                 }
             }
             if (post.mediaKind == "image" && post.imageUrl.isNotBlank()) {
                 AsyncImage(
                     model = post.imageUrl,
                     contentDescription = post.title.ifBlank { "Post image" },
-                    modifier = Modifier.fillMaxWidth().height(320.dp)
+                    modifier = Modifier.fillMaxWidth().height(320.dp),
+                    contentScale = ContentScale.Crop
                 )
             } else if (post.mediaKind == "video" && post.mediaUrl.isNotBlank()) {
                 NativeVideoPlayer(url = post.mediaUrl, thumbnailUrl = post.imageUrl)
@@ -1436,7 +1447,8 @@ private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Bool
                 AsyncImage(
                     model = post.imageUrl,
                     contentDescription = post.title.ifBlank { "Post media thumbnail" },
-                    modifier = Modifier.fillMaxWidth().height(230.dp)
+                    modifier = Modifier.fillMaxWidth().height(230.dp),
+                    contentScale = ContentScale.Crop
                 )
             } else {
                 Box(
