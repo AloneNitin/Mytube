@@ -159,8 +159,8 @@ fun KlyroProfileScreen(
             ) {
                 items(profile.posts, key = { it.id }) { post ->
                     Surface(
-                        modifier = Modifier.fillMaxWidth().aspectRatio(post.aspectRatio.coerceIn(0.65f, 1.5f))
-                            .clickable { onPostClick(post) },
+                        modifier = Modifier.fillMaxWidth().aspectRatio((post.aspectRatio.takeIf { it.isFinite() && it > 0f } ?: 1f).coerceIn(0.65f, 1.5f))
+                            .clickable(role = Role.Button, onClickLabel = "Open ${post.accessibilityLabel}") { onPostClick(post) },
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -186,7 +186,7 @@ private fun KlyroProfileCount(
         if (enabled) role = Role.Button
     }
     val interactionModifier = if (enabled) {
-        Modifier.clickable(onClick = onClick)
+        Modifier.clickable(role = Role.Button, onClick = onClick)
     } else {
         Modifier
     }
