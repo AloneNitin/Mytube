@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -244,6 +245,63 @@ internal fun NativeKlyroDirectMessagesDialog(
     }
 
     LaunchedEffect(uid) { refreshInbox() }
+
+    DisposableEffect(uid, selectedPeer) {
+        val peer = selectedPeer
+        if (peer == null) {
+            onDispose { }
+        } else {
+            var sentRows = emptyList<KlyroDmMessage>()
+            var receivedRows = emptyList<KlyroDmMessage>()
+            fun publishRows() {
+                messages = (sentRows + receivedRows).distinctBy { it.id }.sortedBy { it.created }
+            }
+            fun parseRows(snapshot: com.google.firebase.firestore.QuerySnapshot?): List<KlyroDmMessage> =
+                snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    val from = doc.getString("from") ?: return@mapNotNull null
+                    val to = doc.getString("to") ?: return@mapNotNull null
+                    if (!((from == uid && to == peer) || (from == peer && to == uid))) return@mapNotNull null
+                    KlyroDmMessage(
+                        id = doc.id, from = from, to = to,
+                        text = doc.getString("text").orEmpty(),
+                        created = (doc.get("created") as? Number)?.toLong() ?: 0L,
+                        read = doc.getBoolean("read") ?: false,
+                        reaction = doc.getString("reaction"),
+                        replyTo = doc.get("replyTo") as? Map<String, String>
+                    )
+                }
+            val sentListener = firestore.collection("messages")
+                .whereEqualTo("from", uid)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null) {
+                        sentRows = parseRows(snapshot)
+                        publishRows()
+                    }
+                }
+            val receivedListener = firestore.collection("messages")
+                .whereEqualTo("to", uid)
+                .addSnapshotListener { snapshot, error ->
+                    if (error == null) {
+                        receivedRows = parseRows(snapshot)
+                        publishRows()
+                        snapshot?.documents.orEmpty().filter {
+                            it.getString("from") == peer &&
+                                it.getString("to") == uid &&
+                                it.getBoolean("read") == false
+                        }.forEach { doc ->
+                            doc.reference.update(
+                                mapOf("read" to true, "readAt" to maxOf(System.currentTimeMillis(),
+                                    (doc.get("created") as? Number)?.toLong() ?: 0L))
+                            )
+                        }
+                    }
+                }
+            onDispose {
+                sentListener.remove()
+                receivedListener.remove()
+            }
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
