@@ -112,8 +112,8 @@ internal fun NativeKlyroDirectMessagesDialog(
             }
             conversations = buildKlyroDmConversations(rows, uid)
             val incoming = firestore.collection("dm_requests")
-                .whereEqualTo("to", uid).whereEqualTo("status", "pending").limit(100).get().await()
-            requests = incoming.documents.mapNotNull { doc ->
+                .whereEqualTo("to", uid).limit(100).get().await()
+            requests = incoming.documents.filter { it.getString("status") == "pending" }.mapNotNull { doc ->
                 val from = doc.getString("from") ?: return@mapNotNull null
                 mapOf("id" to doc.id, "from" to from)
             }
@@ -133,11 +133,10 @@ internal fun NativeKlyroDirectMessagesDialog(
         loading = true
         message = null
         try {
-            val sent = firestore.collection("messages").whereEqualTo("from", uid)
-                .whereEqualTo("to", peer).limit(300).get().await()
-            val received = firestore.collection("messages").whereEqualTo("from", peer)
-                .whereEqualTo("to", uid).limit(300).get().await()
-            val docs = (sent.documents + received.documents).distinctBy { it.id }.sortedBy {
+            val sent = firestore.collection("messages").whereEqualTo("from", uid).limit(500).get().await()
+            val received = firestore.collection("messages").whereEqualTo("to", uid).limit(500).get().await()
+            val docs = (sent.documents.filter { it.getString("to") == peer } +
+                received.documents.filter { it.getString("from") == peer }).distinctBy { it.id }.sortedBy {
                 (it.get("created") as? Number)?.toLong() ?: 0L
             }
             messages = docs.mapNotNull { doc ->
@@ -150,7 +149,7 @@ internal fun NativeKlyroDirectMessagesDialog(
                 )
             }
             docs.filter { it.getString("to") == uid && it.getBoolean("read") == false }.forEach { doc ->
-                doc.reference.update(mapOf("read" to true, "readAt" to System.currentTimeMillis()))
+                doc.reference.update(mapOf("read" to true, "readAt" to System.currentTimeMillis())).await()
             }
         } catch (e: Exception) {
             message = e.localizedMessage ?: "Could not open this conversation."
