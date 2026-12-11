@@ -150,6 +150,9 @@ internal fun buildKlyroStoryReplyNotification(
     "created" to createdAt
 )
 
+internal fun buildKlyroStoryReactionPayload(viewerUid: String, createdAt: Long): Map<String, Any> =
+    mapOf("viewerUid" to viewerUid, "created" to createdAt)
+
 private data class NativeKlyroStory(
     val id: String,
     val ownerUid: String,
@@ -1285,7 +1288,7 @@ private fun NativeKlyroRoot(
                                     reaction.delete().await()
                                     false
                                 } else {
-                                    reaction.set(mapOf("viewerUid" to uid, "created" to System.currentTimeMillis())).await()
+                                    reaction.set(buildKlyroStoryReactionPayload(uid, System.currentTimeMillis())).await()
                                     true
                                 }
                             }
