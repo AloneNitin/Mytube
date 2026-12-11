@@ -332,6 +332,7 @@ fun CreatorStudioScreen(
         if (selectedClip != null) {
             val selectedTrack = working.tracks.firstOrNull { it.id == selectedClip.trackId }
             Text("Clip controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (selectedTrack?.kind == StudioTrackKind.VIDEO || selectedTrack?.kind == StudioTrackKind.PHOTO) {
             Text("Text, captions & stickers", style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold)
             OutlinedTextField(
@@ -367,6 +368,7 @@ fun CreatorStudioScreen(
                     replaceClip(selectedClip.copy(overlayScale = (selectedClip.overlayScale + 0.15f).coerceAtMost(3f)),
                         "Overlay text enlarged.")
                 }) { Text("A+") }
+            }
             }
             if (selectedTrack?.kind == StudioTrackKind.VIDEO || selectedTrack?.kind == StudioTrackKind.PHOTO) {
             Text("Speed: ${selectedClip.playbackSpeed}×  •  Volume: ${(selectedClip.volume * 100).toInt()}%",
