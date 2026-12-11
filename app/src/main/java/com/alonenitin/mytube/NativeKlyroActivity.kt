@@ -170,6 +170,47 @@ private data class NativeFollowRequest(val id: String, val fromUid: String, val 
 private data class NativeFollowUser(val uid: String, val name: String, val username: String, val pic: String)
 internal data class NativeKlyroNotification(val id: String, val from: String, val fromUid: String, val type: String, val message: String, val created: Long, val read: Boolean)
 
+/** Builds only the strict text-message shape accepted by the current DM rules. */
+internal fun buildKlyroTextMessagePayload(
+    senderUid: String,
+    recipientUid: String,
+    text: String,
+    createdAt: Long
+): Map<String, Any?> {
+    require(senderUid.isNotBlank() && senderUid.length <= 128)
+    require(recipientUid.isNotBlank() && recipientUid.length <= 128 && recipientUid != senderUid)
+    require(createdAt >= 0L)
+    val body = text.trim()
+    require(body.isNotEmpty() && body.length <= 2_000)
+    return mapOf(
+        "from" to senderUid,
+        "to" to recipientUid,
+        "type" to "text",
+        "text" to body,
+        "created" to createdAt,
+        "read" to false,
+        "reaction" to null,
+        "replyTo" to null
+    )
+}
+
+/** First-contact request document; it must be committed atomically with its first message. */
+internal fun buildKlyroDmRequestPayload(
+    senderUid: String,
+    recipientUid: String,
+    createdAt: Long
+): Map<String, Any> {
+    require(senderUid.isNotBlank() && senderUid.length <= 128)
+    require(recipientUid.isNotBlank() && recipientUid.length <= 128 && recipientUid != senderUid)
+    require(createdAt >= 0L)
+    return mapOf(
+        "from" to senderUid,
+        "to" to recipientUid,
+        "status" to "pending",
+        "created" to createdAt
+    )
+}
+
 internal fun filterKlyroNotifications(
     notifications: List<NativeKlyroNotification>,
     unreadOnly: Boolean
