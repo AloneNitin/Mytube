@@ -100,6 +100,13 @@ fun studioVideoExportClipsMatchTrack(track: StudioTrack, clips: List<StudioClip>
     return clips.all { requested -> ownedById[requested.id] == requested }
 }
 
+/** True only when an audio/voiceover track has at least one clip intersecting the export timeline. */
+fun studioAudioTrackHasExportableClips(track: StudioTrack, exportDurationMs: Long): Boolean {
+    if (exportDurationMs <= 0L) return false
+    if (track.kind != StudioTrackKind.AUDIO && track.kind != StudioTrackKind.VOICEOVER) return false
+    return track.clips.any { it.timelineStartMs >= 0L && it.timelineStartMs < exportDurationMs }
+}
+
 /** Exact source/timeline range for an audio clip clipped to the export duration. */
 data class StudioAudioExportRange(
     val sourceStartMs: Long,
