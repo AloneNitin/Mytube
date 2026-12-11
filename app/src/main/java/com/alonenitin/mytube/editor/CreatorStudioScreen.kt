@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -449,8 +450,21 @@ fun CreatorStudioScreen(
             }
             }
             Text("Clip audio", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text("Volume: ${(selectedClip.volume * 100).toInt()}%",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Slider(
+                value = selectedClip.volume,
+                onValueChange = { gain ->
+                    replaceClip(selectedClip.copy(volume = gain),
+                        "Clip volume set to ${(gain * 100).toInt()}%.")
+                },
+                valueRange = 0f..2f,
+                steps = 39,
+                enabled = selectedTrack?.locked == false
+            )
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0f, 0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f).forEach { gain ->
+                listOf(0f, 0.5f, 1f, 1.5f, 2f).forEach { gain ->
                     val action: () -> Unit = {
                         replaceClip(selectedClip.copy(volume = gain), "Clip volume set to ${(gain * 100).toInt()}%.")
                     }
