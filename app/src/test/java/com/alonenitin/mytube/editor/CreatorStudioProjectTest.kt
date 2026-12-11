@@ -183,6 +183,20 @@ class CreatorStudioProjectTest {
         assertEquals(60_000_002L, longClip.copy(playbackSpeed = 0.5f).timelineDurationMs)
     }
 
+    @Test fun clipEditsRefuseAnAlreadyOverflowingTimelineRange() {
+        val invalid = clip().copy(
+            timelineStartMs = Long.MAX_VALUE - 100L,
+            sourceEndMs = 10_000L
+        )
+        assertNull(splitStudioClip(invalid, Long.MAX_VALUE - 50L))
+        assertNull(trimStudioClip(invalid, 0L, 5_000L))
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(invalid))
+        ))
+        assertNull(duplicateStudioClip(project, invalid.id))
+        assertNull(rippleDeleteStudioClip(project, invalid.id))
+    }
+
     @Test fun safeTimelineEndRejectsInvalidRangesAndOverflow() {
         assertEquals(5_000L, studioSafeTimelineEndMs(2_000L, 3_000L))
         assertNull(studioSafeTimelineEndMs(-1L, 1L))
