@@ -31,12 +31,13 @@ internal object NativeCloudinaryUploader {
         val isVideo = mimeType.startsWith("video/")
         val resource = if (isImage) "image" else "video"
         val maxBytes = if (isImage) MAX_IMAGE_BYTES else MAX_VIDEO_BYTES
+        require(uri.scheme == "content" || uri.scheme == "file") { "Choose media from this device." }
         val size = if (uri.scheme == "file") {
             File(uri.path ?: "").takeIf { it.isFile }?.length() ?: -1L
         } else {
             contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
         }
-        require(size <= 0L || size <= maxBytes) {
+        require(KlyroUploadSizePolicy.isAllowed(size, maxBytes)) {
             "File is too large. Maximum allowed: ${maxBytes / (1024 * 1024)} MB."
         }
 
