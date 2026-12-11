@@ -168,6 +168,7 @@ private data class NativeKlyroStory(
 private data class NativeKlyroComment(val id: String, val name: String, val text: String, val created: Long)
 private data class NativeFollowRequest(val id: String, val fromUid: String, val name: String, val username: String, val pic: String)
 private data class NativeFollowUser(val uid: String, val name: String, val username: String, val pic: String)
+private data class NativeKlyroNotification(val id: String, val from: String, val fromUid: String, val type: String, val message: String, val created: Long, val read: Boolean)
 
 private data class NativeKlyroPost(
     val id: String,
@@ -269,6 +270,11 @@ private fun NativeKlyroRoot(
     var followRequestsLoading by remember { mutableStateOf(false) }
     var followRequestActionId by remember { mutableStateOf<String?>(null) }
     var followRequestsMessage by remember { mutableStateOf<String?>(null) }
+    var showNotifications by remember { mutableStateOf(false) }
+    var notifications by remember { mutableStateOf<List<NativeKlyroNotification>>(emptyList()) }
+    var notificationsLoading by remember { mutableStateOf(false) }
+    var notificationsMessage by remember { mutableStateOf<String?>(null) }
+    var notificationActionId by remember { mutableStateOf<String?>(null) }
     var showRelationshipList by remember { mutableStateOf(false) }
     var relationshipListTitle by remember { mutableStateOf("Followers") }
     var relationshipUsers by remember { mutableStateOf<List<NativeFollowUser>>(emptyList()) }
@@ -766,6 +772,44 @@ private fun NativeKlyroRoot(
         } finally { followRequestsLoading = false }
     }
 
+    fun refreshNotifications() {
+        val uid = auth.currentUser?.uid
+        if (uid == null) { showSignIn = true; return }
+        notificationsLoading = true
+        notificationsMessage = null
+        coroutineScope.launch {
+            try {
+                val snapshot = firestore.collection("notifications").whereEqualTo("to", uid).limit(100).get().await()
+                notifications = snapshot.documents.map { doc ->
+                    NativeKlyroNotification(
+                        id = doc.id,
+                        from = doc.getString("from") ?: "Klyro user",
+                        fromUid = doc.getString("fromUid").orEmpty(),
+                        type = doc.getString("type") ?: "notification",
+                        message = doc.getString("message").orEmpty(),
+                        created = (doc.get("created") as? Number)?.toLong() ?: 0L,
+                        read = doc.getBoolean("read") == true
+                    )
+                }.sortedByDescending { it.created }
+            } catch (exception: Exception) {
+                notificationsMessage = exception.localizedMessage ?: "Could not load notifications."
+            } finally { notificationsLoading = false }
+        }
+    }
+
+    fun markNotificationRead(notification: NativeKlyroNotification) {
+        if (notification.read || notificationActionId != null) return
+        notificationActionId = notification.id
+        coroutineScope.launch {
+            try {
+                firestore.collection("notifications").document(notification.id).update("read", true).await()
+                notifications = notifications.map { if (it.id == notification.id) it.copy(read = true) else it }
+            } catch (exception: Exception) {
+                notificationsMessage = exception.localizedMessage ?: "Could not mark notification as read."
+            } finally { notificationActionId = null }
+        }
+    }
+
     fun openIncomingFollowRequests() {
         if (auth.currentUser == null) { showSignIn = true; return }
         showFollowRequests = true
@@ -805,7 +849,13 @@ private fun NativeKlyroRoot(
                     }
                 },
                 actions = {
-                    if (signedInUid != null) TextButton(onClick = { openIncomingFollowRequests() }) { Text("Requests") }
+                    if (signedInUid != null) {
+                        TextButton(onClick = { showNotifications = true; refreshNotifications() }) {
+                            val unread = notifications.count { !it.read }
+                            Text(if (unread > 0) "Inbox ($unread)" else "Inbox")
+                        }
+                        TextButton(onClick = { openIncomingFollowRequests() }) { Text("Requests") }
+                    }
                     TextButton(onClick = { showSignIn = true }) {
                         Text(if (signedInUid == null) "Sign in" else "Account")
                     }
@@ -1527,6 +1577,49 @@ private fun NativeKlyroRoot(
                 )
             }
         }
+    }
+
+    if (showNotifications) {
+        AlertDialog(
+            onDismissRequest = { showNotifications = false },
+            title = { Text("Notifications") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (notificationsLoading) CircularProgressIndicator()
+                    notificationsMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    if (!notificationsLoading && notifications.isEmpty() && notificationsMessage == null) {
+                        Text("You're all caught up. New activity will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(notifications, key = { it.id }) { item ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth().clickable { markNotificationRead(item) },
+                                colors = CardDefaults.cardColors(containerColor = if (item.read) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Text(item.from, fontWeight = FontWeight.SemiBold)
+                                        if (!item.read) Text("NEW", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Text(when (item.type) {
+                                        "story_reply" -> "replied to your Story"
+                                        "follow_request" -> "sent you a follow request"
+                                        "follow" -> "started following you"
+                                        "like" -> "liked your content"
+                                        "comment" -> "commented on your content"
+                                        else -> item.type.replace('_', ' ')
+                                    }, style = MaterialTheme.typography.bodySmall)
+                                    if (item.message.isNotBlank()) Text(item.message)
+                                    if (item.created > 0L) Text(android.text.format.DateUtils.getRelativeTimeSpanString(item.created, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(), color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { refreshNotifications() }) { Text("Refresh") } },
+            dismissButton = { TextButton(onClick = { showNotifications = false }) { Text("Close") } }
+        )
     }
 
     if (showSignIn) {
