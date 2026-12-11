@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -244,7 +245,7 @@ fun CreatorStudioScreen(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF151922))
         ) {
-            Box(
+            BoxWithConstraints(
                 Modifier.fillMaxWidth().height(250.dp).padding(8.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -291,8 +292,8 @@ fun CreatorStudioScreen(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.Center)
                             .offset(
-                                x = (selectedClip.overlayPositionX * 110f).dp,
-                                y = (selectedClip.overlayPositionY * 110f).dp
+                                x = maxWidth * (selectedClip.overlayPositionX * 0.45f),
+                                y = maxHeight * (selectedClip.overlayPositionY * 0.45f)
                             )
                             .padding(12.dp)
                     )
