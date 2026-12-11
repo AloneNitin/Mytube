@@ -121,6 +121,19 @@ internal fun isKlyroStoryVisibleToViewer(
     followedUids: Set<String>
 ): Boolean = isKlyroPostVisibleToViewer(visibility, ownerUid, viewerUid, followedUids)
 
+/** Returns whether a Story should be included in the current viewer's active tray. */
+internal fun isKlyroStoryEligibleForViewer(
+    visibility: String,
+    ownerUid: String,
+    viewerUid: String?,
+    followedUids: Set<String>,
+    expiresAt: Long,
+    now: Long,
+    archived: Boolean
+): Boolean = !archived &&
+    expiresAt > now &&
+    isKlyroStoryVisibleToViewer(visibility, ownerUid, viewerUid, followedUids)
+
 private data class NativeKlyroStory(
     val id: String,
     val ownerUid: String,
@@ -330,12 +343,13 @@ private fun NativeKlyroRoot(
                         storyQueries.forEach { query ->
                             query.get().await().documents.forEach { doc ->
                                 val visibility = doc.getString("visibility") ?: "public"
-                                if (!isKlyroStoryVisibleToViewer(visibility, creatorUid, viewerUid, followedIds)) {
-                                    return@forEach
-                                }
                                 val expiresAt = (doc.get("expiresAt") as? Number)?.toLong() ?: 0L
                                 val createdAt = (doc.get("created") as? Number)?.toLong() ?: 0L
-                                if (expiresAt > System.currentTimeMillis() && doc.getBoolean("archived") != true) {
+                                val archived = doc.getBoolean("archived") == true
+                                if (isKlyroStoryEligibleForViewer(
+                                        visibility, creatorUid, viewerUid, followedIds,
+                                        expiresAt, System.currentTimeMillis(), archived
+                                    )) {
                                     storyRows.add(NativeKlyroStory(
                                         id = doc.id,
                                         ownerUid = creatorUid,
