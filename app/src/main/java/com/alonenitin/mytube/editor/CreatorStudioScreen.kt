@@ -360,8 +360,23 @@ fun CreatorStudioScreen(
         }
         working.tracks.forEach { track ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(track.name, style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(track.name, modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = {
+                        val next = setStudioTrackLocked(working, track.id, !track.locked)
+                        if (next != null) update(next, if (track.locked) "${track.name} track unlocked." else "${track.name} track locked.")
+                    }) { Text(if (track.locked) "Unlock" else "Lock") }
+                    TextButton(onClick = {
+                        val next = setStudioTrackMuted(working, track.id, !track.muted)
+                        if (next != null) update(next, if (track.muted) "${track.name} track unmuted." else "${track.name} track muted.")
+                    }) { Text(if (track.muted) "Unmute" else "Mute") }
+                }
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(timelineScrollState),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
