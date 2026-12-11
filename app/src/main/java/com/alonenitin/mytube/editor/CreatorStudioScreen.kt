@@ -315,6 +315,19 @@ fun CreatorStudioScreen(
                     }
                 }) { Text("Delete") }
             }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val rotated = rotateStudioClip(selectedClip, -90f)
+                    if (rotated != null) replaceClip(rotated, "Clip rotated 90° left.")
+                }) { Text("Rotate left") }
+                OutlinedButton(onClick = {
+                    val rotated = rotateStudioClip(selectedClip, 90f)
+                    if (rotated != null) replaceClip(rotated, "Clip rotated 90° right.")
+                }) { Text("Rotate right") }
+                OutlinedButton(onClick = {
+                    replaceClip(selectedClip.copy(rotationDegrees = 0f), "Clip rotation reset.")
+                }, enabled = selectedClip.rotationDegrees != 0f) { Text("Reset rotation") }
+            }
         }
         Text("Canvas ratio", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
