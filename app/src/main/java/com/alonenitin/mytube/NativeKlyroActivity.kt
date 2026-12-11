@@ -826,7 +826,7 @@ private fun NativeKlyroRoot(
                 }
                 val changedIds = unread.map { it.id }.toSet()
                 notifications = notifications.map { if (it.id in changedIds) it.copy(read = true) else it }
-                notificationsMessage = if (unread.isEmpty()) "No unread notifications." else "All loaded unread notifications marked as read."
+                notificationsMessage = null
             } catch (exception: Exception) {
                 notificationsMessage = exception.localizedMessage ?: "Could not mark notifications as read."
             } finally { notificationActionId = null }
