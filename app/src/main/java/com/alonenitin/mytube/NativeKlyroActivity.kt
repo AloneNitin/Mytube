@@ -1254,12 +1254,14 @@ private fun NativeKlyroRoot(
                     }
                 },
                 actionMessage = storyActionMessage,
-                onReply = { frame, replyText ->
+                onReply = { frame, replyText, onComplete ->
                     val senderUid = auth.currentUser?.uid
                     if (senderUid == null) {
                         storyActionMessage = "Sign in to reply to a Story."
+                        onComplete(false)
                     } else if (senderUid == frame.ownerId) {
                         storyActionMessage = "You cannot reply to your own Story."
+                        onComplete(false)
                     } else {
                         storyActionMessage = "Sending reply…"
                         coroutineScope.launch {
@@ -1277,8 +1279,9 @@ private fun NativeKlyroRoot(
                             storyActionMessage = if (result.isSuccess) {
                                 "Story reply sent."
                             } else {
-                                "Could not send reply. Check your connection or message permissions."
+                                "Could not send reply. Your text is still here; try again."
                             }
+                            onComplete(result.isSuccess)
                         }
                     }
                 },
