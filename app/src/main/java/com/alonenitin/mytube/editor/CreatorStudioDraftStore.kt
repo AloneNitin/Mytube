@@ -16,6 +16,7 @@ object CreatorStudioDraftStore {
     private const val MAX_CLIPS_PER_TRACK = 2_000
     private const val MAX_STRING_LENGTH = 16_384
     private const val MAX_WRITE_UTF_BYTES = 65_535
+    private const val MAX_DRAFT_FILE_BYTES = 64L * 1024L * 1024L
 
     private fun validateDraftString(value: String, label: String) {
         require(value.length <= MAX_STRING_LENGTH) { "$label is too long to save in this draft." }
@@ -97,6 +98,9 @@ object CreatorStudioDraftStore {
                 }
                 out.flush()
             }
+            require(temporary.length() in 1L..MAX_DRAFT_FILE_BYTES) {
+                "Draft is larger than the supported local storage limit."
+            }
             // Keep the last good draft until the new file is safely in place.
             val backup = File(target.parentFile, target.name + ".bak")
             if (backup.exists() && !backup.delete()) error("Could not clear the previous draft backup.")
@@ -114,8 +118,11 @@ object CreatorStudioDraftStore {
         }
     }
 
-    private fun readDraftFile(file: File, expectedId: String): StudioProject =
-        DataInputStream(BufferedInputStream(FileInputStream(file))).use { input ->
+    private fun readDraftFile(file: File, expectedId: String): StudioProject {
+        require(file.isFile && file.length() in 1L..MAX_DRAFT_FILE_BYTES) {
+            "Draft file is missing, empty, or larger than the supported limit."
+        }
+        return DataInputStream(BufferedInputStream(FileInputStream(file))).use { input ->
             val formatVersion = input.readInt()
             require(formatVersion in 1..FORMAT_VERSION) { "This draft uses an unsupported format." }
             val projectId = input.readUTF()
@@ -158,8 +165,11 @@ object CreatorStudioDraftStore {
                 StudioTrack(trackId, kind, name, muted, locked, clips)
             }
             require(input.read() == -1) { "Draft contains unexpected trailing data." }
-            StudioProject(projectId, title, ratio, frameRate, tracks, updatedAt).requireValid()
+            val project = StudioProject(projectId, title, ratio, frameRate, tracks, updatedAt).requireValid()
+            validateSerializedStrings(project)
+            project
         }
+    }
 
     fun load(context: Context, id: String): StudioProject? {
         val file = fileFor(context, id)
