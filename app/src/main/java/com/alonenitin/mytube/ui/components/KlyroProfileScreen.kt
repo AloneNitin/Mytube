@@ -57,8 +57,8 @@ data class KlyroProfileData(
     val isVerified: Boolean = false,
     val isOwnProfile: Boolean = false,
     val isFollowing: Boolean = false,
-    val avatarUrl: String? = null,
-    val posts: List<KlyroProfilePost> = emptyList()
+    val posts: List<KlyroProfilePost> = emptyList(),
+    val avatarUrl: String? = null
 )
 
 /** Native profile presentation. All profile values and post IDs come from the caller's data source. */
