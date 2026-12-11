@@ -101,8 +101,12 @@ fun studioAudioExportRange(clip: StudioClip, exportDurationMs: Long): StudioAudi
     if (clip.playbackSpeed != 1f || clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) return null
     val visibleDurationMs = minOf(clip.timelineDurationMs, exportDurationMs - clip.timelineStartMs)
     if (visibleDurationMs <= 0L) return null
-    val sourceEndMs = minOf(clip.sourceEndMs, clip.sourceStartMs + visibleDurationMs)
-    if (sourceEndMs <= clip.sourceStartMs) return null
+    // Subtract the already-validated bounds before adding: sourceStartMs + visibleDurationMs
+    // can overflow even when the clip's actual source range is valid.
+    val availableSourceDurationMs = clip.sourceEndMs - clip.sourceStartMs
+    val exportedSourceDurationMs = minOf(availableSourceDurationMs, visibleDurationMs)
+    if (exportedSourceDurationMs <= 0L) return null
+    val sourceEndMs = clip.sourceStartMs + exportedSourceDurationMs
     return StudioAudioExportRange(clip.sourceStartMs, sourceEndMs, visibleDurationMs)
 }
 
