@@ -80,6 +80,19 @@ class CreatorStudioProjectTest {
         ))
     }
 
+    @Test fun audioExportSelectionSkipsMutedAndNonAudioTracks() {
+        val active = StudioTrack("music", StudioTrackKind.AUDIO, "Music", clips = listOf(
+            StudioClip("a", "music", "content://audio/1", "audio/mp4", 0L, 0L, 2_000L)
+        ))
+        val muted = active.copy(id = "muted", muted = true, clips = active.clips.map { it.copy(id = "m", trackId = "muted") })
+        val voice = active.copy(id = "voice", kind = StudioTrackKind.VOICEOVER, clips = active.clips.map { it.copy(id = "v", trackId = "voice") })
+        val photo = active.copy(id = "photo", kind = StudioTrackKind.PHOTO, clips = active.clips.map { it.copy(id = "p", trackId = "photo") })
+        val afterEnd = active.copy(id = "late", clips = active.clips.map { it.copy(id = "late-clip", trackId = "late", timelineStartMs = 5_000L) })
+        assertEquals(listOf("music", "voice"), studioAudioTracksForExport(listOf(active, muted, voice, photo, afterEnd), 3_000L).map { it.id })
+        assertTrue(studioAudioTracksForExport(listOf(muted), 3_000L).isEmpty())
+        assertTrue(studioAudioTracksForExport(listOf(active), 0L).isEmpty())
+    }
+
     @Test fun audioExportEligibilityIncludesOnlyTracksWithClipsBeforeExportEnd() {
         val activeAudio = StudioTrack("music", StudioTrackKind.AUDIO, "Music", clips = listOf(
             StudioClip("a", "music", "content://audio/1", "audio/mp4", 9_000L, 0L, 2_000L)
