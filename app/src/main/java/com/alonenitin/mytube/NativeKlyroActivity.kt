@@ -134,6 +134,25 @@ internal fun isKlyroStoryEligibleForViewer(
     expiresAt > now &&
     isKlyroStoryVisibleToViewer(visibility, ownerUid, viewerUid, followedUids)
 
+internal fun buildKlyroStoryReplyPayload(
+    senderUid: String,
+    recipientUid: String,
+    replyText: String,
+    storyUrl: String,
+    storyMediaType: String,
+    createdAt: Long
+): Map<String, Any?> = mapOf(
+    "from" to senderUid,
+    "to" to recipientUid,
+    "type" to "story_reply",
+    "text" to replyText.trim().take(2_000),
+    "created" to createdAt,
+    "read" to false,
+    "reaction" to null,
+    "replyTo" to null,
+    "share" to mapOf("url" to storyUrl, "type" to storyMediaType)
+)
+
 private data class NativeKlyroStory(
     val id: String,
     val ownerUid: String,
@@ -1236,19 +1255,13 @@ private fun NativeKlyroRoot(
                         coroutineScope.launch {
                             val result = runCatching {
                                 firestore.collection("messages").add(
-                                    mapOf(
-                                        "from" to senderUid,
-                                        "to" to frame.ownerId,
-                                        "type" to "story_reply",
-                                        "text" to replyText.trim().take(2_000),
-                                        "created" to System.currentTimeMillis(),
-                                        "read" to false,
-                                        "reaction" to null,
-                                        "replyTo" to null,
-                                        "share" to mapOf(
-                                            "url" to frame.mediaUrl,
-                                            "type" to frame.mediaType
-                                        )
+                                    buildKlyroStoryReplyPayload(
+                                        senderUid = senderUid,
+                                        recipientUid = frame.ownerId,
+                                        replyText = replyText,
+                                        storyUrl = frame.mediaUrl,
+                                        storyMediaType = frame.mediaType,
+                                        createdAt = System.currentTimeMillis()
                                     )
                                 ).await()
                             }
