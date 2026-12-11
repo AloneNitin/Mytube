@@ -175,13 +175,20 @@ internal fun buildKlyroTextMessagePayload(
     senderUid: String,
     recipientUid: String,
     text: String,
-    createdAt: Long
+    createdAt: Long,
+    replyTo: Map<String, String>? = null
 ): Map<String, Any?> {
     require(senderUid.isNotBlank() && senderUid.length <= 128)
     require(recipientUid.isNotBlank() && recipientUid.length <= 128 && recipientUid != senderUid)
     require(createdAt >= 0L)
     val body = text.trim()
     require(body.isNotEmpty() && body.length <= 2_000)
+    require(replyTo == null || (
+        replyTo.keys == setOf("id", "text", "from") &&
+        replyTo["id"].orEmpty().isNotBlank() && replyTo["id"].orEmpty().length <= 128 &&
+        replyTo["text"].orEmpty().length <= 2_000 &&
+        replyTo["from"].orEmpty().isNotBlank() && replyTo["from"].orEmpty().length <= 128
+    ))
     return mapOf(
         "from" to senderUid,
         "to" to recipientUid,
@@ -190,7 +197,7 @@ internal fun buildKlyroTextMessagePayload(
         "created" to createdAt,
         "read" to false,
         "reaction" to null,
-        "replyTo" to null
+        "replyTo" to replyTo
     )
 }
 
