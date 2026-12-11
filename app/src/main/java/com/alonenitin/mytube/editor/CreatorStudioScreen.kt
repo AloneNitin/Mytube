@@ -255,7 +255,7 @@ fun CreatorStudioScreen(
                         contentDescription = "Selected media preview",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
-                            .graphicsLayer { rotationZ = selectedClip.rotationDegrees }
+                            .graphicsLayer { rotationZ = selectedClip.rotationDegrees; alpha = selectedClip.opacity }
                     )
                 } else if (selectedClip != null && selectedClip.mediaType.startsWith("video")) {
                     val context = LocalContext.current
@@ -279,6 +279,7 @@ fun CreatorStudioScreen(
                         },
                         update = { it.player = previewPlayer },
                         modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
+                            .graphicsLayer { rotationZ = selectedClip.rotationDegrees; alpha = selectedClip.opacity }
                     )
                 } else {
                     Text("Select a clip to preview", color = Color.White,
@@ -473,7 +474,7 @@ fun CreatorStudioScreen(
                 }
             }
             }
-            Text("Visual opacity: ${(selectedClip.opacity * 100).toInt()}%",
+            Text("Preview opacity: ${(selectedClip.opacity * 100).toInt()}% (not included in export yet)",
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             var pendingOpacity by remember(selectedClip.id, selectedClip.opacity) {
                 mutableStateOf(selectedClip.opacity)
