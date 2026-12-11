@@ -450,7 +450,15 @@ class CreatorStudioProjectTest {
         assertNotNull(rotated)
         assertEquals(0f, rotated!!.rotationDegrees)
         assertEquals(270f, rotateStudioClip(clip(), -90f)!!.rotationDegrees)
+        assertEquals(0f, rotateStudioClip(clip().copy(rotationDegrees = Float.MAX_VALUE), Float.MAX_VALUE)!!.rotationDegrees % 360f)
         assertNull(rotateStudioClip(clip().copy(rotationDegrees = Float.NaN), 90f))
+        assertNull(rotateStudioClip(clip(), Float.POSITIVE_INFINITY))
+    }
+
+    @Test fun partialOpacityIsPreviewOnlyAndRejectedByCurrentExporters() {
+        assertTrue(studioClipsHaveExportableOpacity(listOf(clip())))
+        assertTrue(!studioClipsHaveExportableOpacity(listOf(clip(), clip().copy(id = "transparent", opacity = 0.5f))))
+        assertTrue(!studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = Float.NaN))))
     }
 
     @Test fun rippleDeleteClosesGapOnlyOnTheSameTrack() {
