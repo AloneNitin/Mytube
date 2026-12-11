@@ -450,7 +450,9 @@ class CreatorStudioProjectTest {
         assertNotNull(rotated)
         assertEquals(0f, rotated!!.rotationDegrees)
         assertEquals(270f, rotateStudioClip(clip(), -90f)!!.rotationDegrees)
-        assertEquals(0f, rotateStudioClip(clip().copy(rotationDegrees = Float.MAX_VALUE), Float.MAX_VALUE)!!.rotationDegrees % 360f)
+        val hugeRotation = rotateStudioClip(clip().copy(rotationDegrees = Float.MAX_VALUE), Float.MAX_VALUE)!!
+        val expectedHugeRotation = (((Float.MAX_VALUE.toDouble() * 2.0) % 360.0 + 360.0) % 360.0).toFloat()
+        assertEquals(expectedHugeRotation, hugeRotation.rotationDegrees)
         assertNull(rotateStudioClip(clip().copy(rotationDegrees = Float.NaN), 90f))
         assertNull(rotateStudioClip(clip(), Float.POSITIVE_INFINITY))
     }
