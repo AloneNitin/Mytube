@@ -52,7 +52,8 @@ internal data class KlyroDmMessage(
     val text: String,
     val created: Long,
     val read: Boolean,
-    val reaction: String? = null
+    val reaction: String? = null,
+    val replyTo: Map<String, String>? = null
 )
 
 internal data class KlyroDmConversation(
@@ -90,6 +91,8 @@ internal fun NativeKlyroDirectMessagesDialog(
     var selectedPeer by remember { mutableStateOf<String?>(null) }
     var newPeerUid by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf("") }
+    var inboxSearch by remember { mutableStateOf("") }
+    var replyTarget by remember { mutableStateOf<KlyroDmMessage?>(null) }
     var loading by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -109,7 +112,8 @@ internal fun NativeKlyroDirectMessagesDialog(
                     text = doc.getString("text").orEmpty(),
                     created = (doc.get("created") as? Number)?.toLong() ?: 0L,
                     read = doc.getBoolean("read") ?: false,
-                    reaction = doc.getString("reaction")
+                    reaction = doc.getString("reaction"),
+                    replyTo = doc.get("replyTo") as? Map<String, String>
                 )
             }
             conversations = buildKlyroDmConversations(rows, uid)
@@ -148,7 +152,8 @@ internal fun NativeKlyroDirectMessagesDialog(
                     doc.id, from, to, doc.getString("text").orEmpty(),
                     (doc.get("created") as? Number)?.toLong() ?: 0L,
                     doc.getBoolean("read") ?: false,
-                    doc.getString("reaction")
+                    doc.getString("reaction"),
+                    doc.get("replyTo") as? Map<String, String>
                 )
             }
             docs.filter { it.getString("to") == uid && it.getBoolean("read") == false }.forEach { doc ->
@@ -161,8 +166,10 @@ internal fun NativeKlyroDirectMessagesDialog(
         }
     }
 
-    suspend fun toggleHeart(item: KlyroDmMessage) {
-        val next = if (item.reaction == "❤️") null else "❤️"
+    suspend fun setReaction(item: KlyroDmMessage, reaction: String) {
+        val allowed = setOf("❤️", "😂", "😮", "😢", "😡", "👍")
+        if (reaction !in allowed) return
+        val next = if (item.reaction == reaction) null else reaction
         try {
             firestore.collection("messages").document(item.id).update("reaction", next).await()
             messages = messages.map { if (it.id == item.id) it.copy(reaction = next) else it }
@@ -199,12 +206,14 @@ internal fun NativeKlyroDirectMessagesDialog(
                 return
             }
             val now = System.currentTimeMillis()
-            val payload = buildKlyroTextMessagePayload(uid, peer, body, now)
+            val reply = replyTarget?.let { mapOf("id" to it.id, "text" to it.text.take(2000), "from" to it.from) }
+            val payload = buildKlyroTextMessagePayload(uid, peer, body, now, reply)
             val batch = firestore.batch()
             if (canStart) batch.set(ownRef, buildKlyroDmRequestPayload(uid, peer, now))
             batch.set(firestore.collection("messages").document(), payload)
             batch.commit().await()
             draft = ""
+            replyTarget = null
             openConversation(peer)
             refreshInbox()
         } catch (e: Exception) {
@@ -251,6 +260,13 @@ internal fun NativeKlyroDirectMessagesDialog(
                 }
                 if (selectedPeer == null) {
                     OutlinedTextField(
+                        value = inboxSearch,
+                        onValueChange = { inboxSearch = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Search conversations by UID") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
                         value = newPeerUid,
                         onValueChange = { newPeerUid = it.trim() },
                         modifier = Modifier.fillMaxWidth(),
@@ -287,7 +303,7 @@ internal fun NativeKlyroDirectMessagesDialog(
                         Text("No conversations yet. Start a chat using the recipient's UID.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(conversations, key = { it.peerUid }) { conversation ->
+                        items(conversations.filter { it.peerUid.contains(inboxSearch.trim(), ignoreCase = true) }, key = { it.peerUid }) { conversation ->
                             Card(
                                 modifier = Modifier.fillMaxWidth().clickable { scope.launch { openConversation(conversation.peerUid) } },
                                 colors = CardDefaults.cardColors(containerColor = if (conversation.unreadCount > 0) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)
@@ -313,11 +329,15 @@ internal fun NativeKlyroDirectMessagesDialog(
                                     colors = CardDefaults.cardColors(containerColor = if (item.from == uid) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
                                 ) {
                                     Column(Modifier.padding(12.dp)) {
+                                        item.replyTo?.get("text")?.takeIf { it.isNotBlank() }?.let { Text("↪ Reply to: ${it.take(70)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                         Text(item.text)
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            TextButton(onClick = { scope.launch { toggleHeart(item) } }) {
-                                                Text(if (item.reaction == "❤️") "❤️ Liked" else "♡ React")
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            listOf("❤️", "😂", "😮", "😢", "😡", "👍").forEach { emoji ->
+                                                TextButton(onClick = { scope.launch { setReaction(item, emoji) } }) {
+                                                    Text(if (item.reaction == emoji) "$emoji✓" else emoji)
+                                                }
                                             }
+                                            TextButton(onClick = { replyTarget = item }) { Text("Reply") }
                                             Text(
                                                 android.text.format.DateUtils.getRelativeTimeSpanString(item.created, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(),
                                                 style = MaterialTheme.typography.labelSmall,
@@ -327,6 +347,12 @@ internal fun NativeKlyroDirectMessagesDialog(
                                     }
                                 }
                             }
+                        }
+                    }
+                    replyTarget?.let { target ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Replying to: ${target.text.take(70)}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                            TextButton(onClick = { replyTarget = null }) { Text("Cancel") }
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
