@@ -1,0 +1,55 @@
+# Klyro On-device AI Search — Security and Integration Gate
+
+Status: approved for evaluation; model inference is **not yet shipped**.
+Last updated: 2026-12-11.
+
+## Goal
+
+Improve search relevance with multilingual semantic embeddings while keeping user content and queries on the Android device. The first target is the existing native feed search, not a global crawler or a new server-side content index.
+
+## Candidate model
+
+- Base model: `intfloat/multilingual-e5-small`, a multilingual sentence-embedding model (MIT licence; model card reports support for 94 languages).
+- Candidate runtime artifact: QInt8 ONNX conversion of multilingual-e5-small (118 MB), subject to provenance, licence, ABI/runtime, tokenizer, and Android-device validation.
+- E5 input conventions must be followed: query text uses the query prefix; indexed post text uses the passage prefix. Use the model's documented pooling and L2 normalization.
+- Do not bundle model weights in the APK. Model assets are optional, downloaded only after a clear user choice, and stored in app-private no-backup storage.
+- Do not download from a mutable `main` URL. Pin an immutable model revision and exact SHA-256 for every model/tokenizer/config asset before enabling downloads. Reject size mismatches, checksum mismatches, unexpected redirects/hosts, and incomplete files. Load only after all checks pass.
+- No model code, scripts, or executable plugins are downloaded. The ONNX file is treated only as model data and is loaded by a pinned, updated runtime.
+
+## Strict privacy boundary
+
+1. **No remote inference.** Search query text, captions, usernames, profile data, embeddings, and ranking signals must never be sent to a model provider or third-party analytics endpoint.
+2. **No new Firestore index.** Do not upload embeddings or searchable copies of captions to Firestore, Cloudinary, or any external vector database.
+3. **Authorized candidates only.** The search engine accepts only the posts already returned by the existing authenticated Firestore feed queries. Firestore Security Rules remain the authority; client filtering is not a security boundary.
+4. **Audience isolation.** Public content may appear only if the current Firestore read allows it. Followers-only content may be ranked only for the already-authorized viewer. Never reuse a private/follower-only candidate or embedding across accounts or sessions.
+5. **No sensitive collections.** Never index DMs, calls, contact details, private profile fields, authentication tokens, or hidden moderation data.
+6. **Minimal input.** Embed only the post's display title, caption, and public creator display name. Exclude media URLs, owner UIDs, private profile fields, and other identifiers from model input.
+7. **Ephemeral embeddings first.** Keep query and candidate vectors in memory for the active search session. Do not persist them until a separate privacy review, deletion design, and threat assessment are approved.
+8. **Safe fallback.** If the model is missing, fails checksum/runtime validation, runs out of memory, or is too slow, fall back to the existing local text filter. Never fail open to broader Firestore reads.
+9. **No silent background download.** Download only after user opt-in; show exact download size, use Wi-Fi-only default, support cancel, and provide a delete-model control.
+10. **No production policy changes.** Do not change Firestore rules, indexes, Functions, or live data for this feature without explicit approval.
+
+## Android implementation sequence
+
+1. Keep the current Firestore feed queries and their audience constraints unchanged.
+2. Introduce a small search interface that accepts only the already-loaded visible post list.
+3. Validate model provenance, tokenizer compatibility, ONNX input/output tensor names, mean pooling, normalization, and multilingual query/passage prefixes with golden test vectors.
+4. Add an optional model download manager with immutable revision, SHA-256 verification, strict size bounds, HTTPS allowlist, atomic install, cancellation, and delete.
+5. Add on-device ONNX inference on a background dispatcher with bounded thread count, short input limits, memory checks, and a lexical fallback.
+6. Rank only the current visible candidate list. Re-check that candidate IDs are still in the current visible list before displaying results.
+7. Add unit tests for audience isolation, no network inference, checksum rejection, cancellation, empty/malformed vectors, ranking determinism, and fallback.
+8. Test cold start, low-memory devices, battery/thermal behavior, airplane mode, and app upgrade/deletion on real Android devices before enabling by default.
+
+## Release gate
+
+Do not label AI Search as active until:
+- Model and tokenizer assets are pinned and hash-verified.
+- On-device inference passes golden tests on supported Android ABIs.
+- A security review confirms no content/query/vector egress and no cross-account cache reuse.
+- Existing Firestore rules and read paths are unchanged and tests confirm the AI layer cannot add candidates.
+- Performance and storage impact are measured on low- and mid-range Android phones.
+- The user can opt out, cancel download, and delete the model.
+
+## Current truth
+
+The native app currently filters the loaded feed locally by creator name, title, and caption. That is keyword filtering, not semantic AI search. This document is an implementation/security gate, not a claim that model inference is already implemented.
