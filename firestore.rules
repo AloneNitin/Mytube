@@ -559,6 +559,28 @@ service cloud.firestore {
           && request.resource.data.created >= 0;
         allow update, delete: if false;
       }
+
+      // One immutable like edge per authenticated viewer and Story.
+      match /reactions/{viewerUid} {
+        function parentStory() {
+          return get(/databases/$(database)/documents/stories/$(docId)).data;
+        }
+        allow read: if signedIn()
+          && canReadAudience(parentStory())
+          && (request.auth.uid == viewerUid
+            || parentStory().ownerUid == request.auth.uid);
+        allow create: if signedIn()
+          && request.auth.uid == viewerUid
+          && viewerUid != parentStory().ownerUid
+          && canReadAudience(parentStory())
+          && request.resource.data.keys().hasOnly(['viewerUid', 'created'])
+          && request.resource.data.viewerUid == request.auth.uid
+          && request.resource.data.created is number
+          && request.resource.data.created >= 0;
+        allow update: if false;
+        allow delete: if signedIn() && request.auth.uid == viewerUid
+          && canReadAudience(parentStory());
+      }
     }
 
     // Legacy collections are denied until their schemas and access patterns
