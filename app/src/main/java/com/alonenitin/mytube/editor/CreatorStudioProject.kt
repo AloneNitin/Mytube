@@ -9,7 +9,10 @@ data class StudioClip(
     val id: String, val trackId: String, val sourceUri: String, val mediaType: String,
     val timelineStartMs: Long, val sourceStartMs: Long, val sourceEndMs: Long,
     val playbackSpeed: Float = 1f, val volume: Float = 1f, val muted: Boolean = false,
-    val opacity: Float = 1f, val rotationDegrees: Float = 0f
+    val opacity: Float = 1f, val rotationDegrees: Float = 0f,
+    val overlayText: String = "", val overlayColorArgb: Int = -1,
+    val overlayPositionX: Float = 0f, val overlayPositionY: Float = 0.72f,
+    val overlayScale: Float = 1f
 ) {
     val sourceDurationMs: Long get() = sourceEndMs - sourceStartMs
     val timelineDurationMs: Long get() = (sourceDurationMs / playbackSpeed).toLong().coerceAtLeast(1L)
@@ -67,6 +70,14 @@ data class StudioProject(
             if (!clip.volume.isFinite() || clip.volume !in 0f..2f) errors += "Clip ${clip.id} has invalid volume."
             if (!clip.opacity.isFinite() || clip.opacity !in 0f..1f) errors += "Clip ${clip.id} has invalid opacity."
             if (!clip.rotationDegrees.isFinite()) errors += "Clip ${clip.id} has invalid rotation."
+            if (clip.overlayText.length > 2_000) errors += "Clip ${clip.id} overlay text is too long."
+            if (!clip.overlayPositionX.isFinite() || clip.overlayPositionX !in -1f..1f ||
+                !clip.overlayPositionY.isFinite() || clip.overlayPositionY !in -1f..1f) {
+                errors += "Clip ${clip.id} has invalid overlay position."
+            }
+            if (!clip.overlayScale.isFinite() || clip.overlayScale !in 0.25f..3f) {
+                errors += "Clip ${clip.id} has invalid overlay scale."
+            }
         }
         return errors.distinct()
     }
