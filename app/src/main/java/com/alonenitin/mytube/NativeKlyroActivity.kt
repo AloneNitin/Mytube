@@ -1299,7 +1299,13 @@ private fun NativeKlyroRoot(
                                     editedMediaExport = exported
                                     editedMediaExportError = null
                                     mediaMessage = "Edited photo exported. Publish media to upload this edited JPEG."
-                                } else if (videoClips.isNotEmpty() && allClips.size == videoClips.size) {
+                                } else if (videoClips.isNotEmpty() && project.tracks.all {
+                                        it.kind in setOf(
+                                            com.alonenitin.mytube.editor.StudioTrackKind.VIDEO,
+                                            com.alonenitin.mytube.editor.StudioTrackKind.AUDIO,
+                                            com.alonenitin.mytube.editor.StudioTrackKind.VOICEOVER
+                                        )
+                                    }) {
                                     val exported = StudioVideoExporter.export(context, project, videoClips)
                                     editedMediaExport = exported
                                     editedMediaExportError = null
