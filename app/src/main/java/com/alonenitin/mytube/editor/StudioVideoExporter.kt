@@ -73,8 +73,7 @@ object StudioVideoExporter {
 
         val ordered = clips.sortedBy { it.timelineStartMs }
         val audioTracks = project.tracks.filter {
-            (it.kind == StudioTrackKind.AUDIO || it.kind == StudioTrackKind.VOICEOVER) &&
-                it.clips.any { clip -> clip.timelineStartMs < ordered.last().timelineEndMs }
+            studioAudioTrackHasExportableClips(it, ordered.last().timelineEndMs)
         }
         require(ordered.first().timelineStartMs == 0L) {
             "Move the first video clip to the start of the timeline before exporting."
