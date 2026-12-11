@@ -79,6 +79,18 @@ class CreatorStudioProjectTest {
         assertEquals(2_000L, range.timelineDurationMs)
     }
 
+    @Test fun audioExportRangeDoesNotOverflowNearMaximumSourceTimestamp() {
+        val audio = StudioClip(
+            id = "audio", trackId = "music", sourceUri = "content://media/audio/edge",
+            mediaType = "audio/mp4", timelineStartMs = 0L,
+            sourceStartMs = Long.MAX_VALUE - 1_000L, sourceEndMs = Long.MAX_VALUE
+        )
+        val range = studioAudioExportRange(audio, 5_000L) ?: error("Expected a valid bounded range")
+        assertEquals(Long.MAX_VALUE - 1_000L, range.sourceStartMs)
+        assertEquals(Long.MAX_VALUE, range.sourceEndMs)
+        assertEquals(1_000L, range.timelineDurationMs)
+    }
+
     @Test fun audioExportRangeRejectsClipsOutsideDurationAndUnsupportedSpeed() {
         val audio = StudioClip(
             id = "audio", trackId = "music", sourceUri = "content://media/audio/1",
