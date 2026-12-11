@@ -328,6 +328,10 @@ private fun NativeKlyroRoot(
             mediaMessage = "Sign in before uploading."
             return
         }
+        if (!uploadMime.startsWith("image/") && !uploadMime.startsWith("video/")) {
+            mediaMessage = "Choose an image or video file before uploading."
+            return
+        }
         uploadingMedia = true
         mediaUploadProgress = 0f
         mediaMessage = "Uploading media…"
@@ -557,7 +561,7 @@ private fun NativeKlyroRoot(
     fun loadNativeComments(postId: String) {
         commentsLoading = true
         commentMessage = null
-        firestore.collection("comments").whereEqualTo("videoId", postId).get()
+        firestore.collection("comments").whereEqualTo("videoId", postId).limit(100).get()
             .addOnSuccessListener { snapshot ->
                 nativeComments = snapshot.documents.map { doc ->
                     NativeKlyroComment(
