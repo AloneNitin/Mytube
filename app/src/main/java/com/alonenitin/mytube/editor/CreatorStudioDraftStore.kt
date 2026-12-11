@@ -11,7 +11,7 @@ import java.io.FileOutputStream
 
 /** Small versioned, atomic local store for non-destructive Creator Studio projects. */
 object CreatorStudioDraftStore {
-    private const val FORMAT_VERSION = 1
+    private const val FORMAT_VERSION = 2
     private const val MAX_TRACKS = 100
     private const val MAX_CLIPS_PER_TRACK = 2_000
     private const val MAX_STRING_LENGTH = 16_384
@@ -61,6 +61,11 @@ object CreatorStudioDraftStore {
                         out.writeBoolean(clip.muted)
                         out.writeFloat(clip.opacity)
                         out.writeFloat(clip.rotationDegrees)
+                        out.writeUTF(clip.overlayText)
+                        out.writeInt(clip.overlayColorArgb)
+                        out.writeFloat(clip.overlayPositionX)
+                        out.writeFloat(clip.overlayPositionY)
+                        out.writeFloat(clip.overlayScale)
                     }
                 }
                 out.flush()
@@ -89,7 +94,8 @@ object CreatorStudioDraftStore {
         if (!file.exists() && backup.isFile) backup.renameTo(file)
         if (!file.isFile) return null
         return DataInputStream(BufferedInputStream(FileInputStream(file))).use { input ->
-            require(input.readInt() == FORMAT_VERSION) { "This draft uses an unsupported format." }
+            val formatVersion = input.readInt()
+            require(formatVersion in 1..FORMAT_VERSION) { "This draft uses an unsupported format." }
             val projectId = input.readUTF()
             val title = input.readUTF()
             val ratio = input.readUTF()
@@ -118,7 +124,12 @@ object CreatorStudioDraftStore {
                         volume = input.readFloat(),
                         muted = input.readBoolean(),
                         opacity = input.readFloat(),
-                        rotationDegrees = input.readFloat()
+                        rotationDegrees = input.readFloat(),
+                        overlayText = if (formatVersion >= 2) input.readUTF() else "",
+                        overlayColorArgb = if (formatVersion >= 2) input.readInt() else -1,
+                        overlayPositionX = if (formatVersion >= 2) input.readFloat() else 0f,
+                        overlayPositionY = if (formatVersion >= 2) input.readFloat() else 0.72f,
+                        overlayScale = if (formatVersion >= 2) input.readFloat() else 1f
                     )
                 }
                 StudioTrack(trackId, kind, name, muted, locked, clips)
