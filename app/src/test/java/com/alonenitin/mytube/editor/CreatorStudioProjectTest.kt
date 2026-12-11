@@ -137,6 +137,29 @@ class CreatorStudioProjectTest {
         assertNull(studioAudioExportRange(audio.copy(timelineStartMs = 0L, playbackSpeed = 2f), 10_000L))
     }
 
+    @Test fun pcmSilencePayloadIsAlignedToCompleteStereoSampleFrames() {
+        listOf(1L, 17L, 1_001L, 60_000L).forEach { duration ->
+            val bytes = studioPcmSilenceDataBytes(duration)
+            assertTrue(bytes > 0L)
+            assertEquals(0L, bytes % 4L)
+        }
+    }
+
+    @Test fun pcmSilencePayloadRejectsInvalidOrUnrepresentableDurations() {
+        assertIllegalArgument { studioPcmSilenceDataBytes(0L) }
+        assertIllegalArgument { studioPcmSilenceDataBytes(-1L) }
+        assertIllegalArgument { studioPcmSilenceDataBytes(Long.MAX_VALUE) }
+    }
+
+    private inline fun assertIllegalArgument(block: () -> Unit) {
+        try {
+            block()
+            throw AssertionError("Expected IllegalArgumentException")
+        } catch (_: IllegalArgumentException) {
+            // Expected.
+        }
+    }
+
     @Test fun mergeAdjacentClipsRefusesDifferentOverlayAppearance() {
         val first = clip().copy(
             sourceEndMs = 5_000L, overlayText = "Opening title",
