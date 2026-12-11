@@ -53,6 +53,7 @@ object CreatorStudioDraftStore {
         return File(directory(context), "$id.kstudio")
     }
 
+    @Synchronized
     fun save(context: Context, project: StudioProject) {
         project.requireValid()
         validateSerializedStrings(project)
@@ -197,6 +198,7 @@ object CreatorStudioDraftStore {
         }
     }
 
+    @Synchronized
     fun load(context: Context, id: String): StudioProject? {
         val file = fileFor(context, id)
         val backup = File(file.parentFile, file.name + ".bak")
@@ -225,6 +227,7 @@ object CreatorStudioDraftStore {
         return recovered.getOrThrow()
     }
 
+    @Synchronized
     fun list(context: Context): List<DraftInfo> {
         val files = directory(context).listFiles().orEmpty()
         // A process may stop after moving the previous draft to .bak. Recover it
@@ -246,6 +249,7 @@ object CreatorStudioDraftStore {
             .sortedByDescending { it.updatedAtMs }
     }
 
+    @Synchronized
     fun delete(context: Context, id: String): Boolean {
         val file = fileFor(context, id)
         val backup = File(file.parentFile, file.name + ".bak")
