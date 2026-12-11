@@ -67,6 +67,7 @@ fun KlyroStoryViewer(
     onReply: (KlyroStoryFrame, String) -> Unit,
     onLike: (KlyroStoryFrame) -> Unit,
     likedStoryIds: Set<String> = emptySet(),
+    likingStoryIds: Set<String> = emptySet(),
     actionMessage: String? = null,
     mediaContent: @Composable (KlyroStoryFrame) -> Unit,
     modifier: Modifier = Modifier
@@ -173,8 +174,12 @@ fun KlyroStoryViewer(
                         if (story.id in likedStoryIds) "♥" else "♡",
                         color = Color.White,
                         modifier = Modifier.semantics {
-                            contentDescription = if (story.id in likedStoryIds) "Unlike story" else "Like story"
-                        }.clickable(role = Role.Button) { onLike(story) }.padding(12.dp)
+                            contentDescription = when {
+                                story.id in likingStoryIds -> "Updating story reaction"
+                                story.id in likedStoryIds -> "Unlike story"
+                                else -> "Like story"
+                            }
+                        }.clickable(enabled = story.id !in likingStoryIds, role = Role.Button) { onLike(story) }.padding(12.dp)
                     )
                 }
                 Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
