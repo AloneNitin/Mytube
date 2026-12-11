@@ -3,6 +3,9 @@ package com.alonenitin.mytube.editor
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.Matrix
 import android.net.Uri
 import java.io.File
@@ -54,6 +57,37 @@ object StudioPhotoExporter {
                 val scale = min(2160f / cropped.width, 2160f / cropped.height)
                 Bitmap.createScaledBitmap(cropped, (cropped.width * scale).toInt(), (cropped.height * scale).toInt(), true)
             } else cropped
+
+            if (clip.overlayText.isNotBlank()) {
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = clip.overlayColorArgb
+                    textSize = 64f * clip.overlayScale
+                    textAlign = Paint.Align.CENTER
+                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    setShadowLayer(5f, 1f, 2f, 0x99000000.toInt())
+                }
+                val maxLineWidth = output.width * 0.86f
+                val words = clip.overlayText.split(Regex("\\s+")).filter { it.isNotEmpty() }
+                val lines = mutableListOf<String>()
+                var line = ""
+                words.forEach { word ->
+                    val candidate = if (line.isEmpty()) word else "$line $word"
+                    if (line.isNotEmpty() && paint.measureText(candidate) > maxLineWidth) {
+                        lines += line
+                        line = word
+                    } else line = candidate
+                }
+                if (line.isNotEmpty()) lines += line
+                val lineHeight = paint.fontSpacing
+                val centerX = output.width * (0.5f + clip.overlayPositionX * 0.45f)
+                val centerY = output.height * (0.5f + clip.overlayPositionY * 0.45f)
+                var baseline = centerY - (lines.size * lineHeight) / 2f - paint.ascent()
+                val canvas = Canvas(output)
+                lines.forEach { textLine ->
+                    canvas.drawText(textLine, centerX, baseline, paint)
+                    baseline += lineHeight
+                }
+            }
 
             val destination = File(context.cacheDir, "klyro_creator_${project.id}_${clip.id}.jpg")
             FileOutputStream(destination).use { stream ->
