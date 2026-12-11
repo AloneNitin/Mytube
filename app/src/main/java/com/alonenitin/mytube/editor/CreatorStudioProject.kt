@@ -131,6 +131,52 @@ fun studioAudioExportRange(clip: StudioClip, exportDurationMs: Long): StudioAudi
     return StudioAudioExportRange(clip.sourceStartMs, sourceEndMs, visibleDurationMs)
 }
 
+/**
+ * Wraps text to a measured width and breaks unusually long unspaced tokens instead
+ * of allowing URLs or long words to run off the exported canvas.
+ */
+internal fun studioWrapTextLines(
+    text: String,
+    maxLineWidth: Float,
+    measureText: (String) -> Float
+): List<String> {
+    require(maxLineWidth.isFinite() && maxLineWidth > 0f) { "Text line width must be positive." }
+    if (text.isBlank()) return emptyList()
+
+    val chunks = mutableListOf<String>()
+    text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.forEach { word ->
+        var chunk = ""
+        var offset = 0
+        while (offset < word.length) {
+            val codePoint = word.codePointAt(offset)
+            val glyph = String(Character.toChars(codePoint))
+            val candidate = chunk + glyph
+            if (chunk.isNotEmpty() && measureText(candidate) > maxLineWidth) {
+                chunks += chunk
+                chunk = glyph
+            } else {
+                chunk = candidate
+            }
+            offset += Character.charCount(codePoint)
+        }
+        if (chunk.isNotEmpty()) chunks += chunk
+    }
+
+    val lines = mutableListOf<String>()
+    var line = ""
+    chunks.forEach { chunk ->
+        val candidate = if (line.isEmpty()) chunk else "$line $chunk"
+        if (line.isNotEmpty() && measureText(candidate) > maxLineWidth) {
+            lines += line
+            line = chunk
+        } else {
+            line = candidate
+        }
+    }
+    if (line.isNotEmpty()) lines += line
+    return lines
+}
+
 /** Safely computes a clip end without allowing negative durations or Long overflow. */
 fun studioSafeTimelineEndMs(startMs: Long, durationMs: Long): Long? {
     if (startMs < 0L || durationMs <= 0L || startMs > Long.MAX_VALUE - durationMs) return null
