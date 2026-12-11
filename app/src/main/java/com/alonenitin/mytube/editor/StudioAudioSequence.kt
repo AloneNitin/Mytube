@@ -76,22 +76,33 @@ internal fun buildStudioAudioSequence(
     return EditedMediaItemSequence(items)
 }
 
+/**
+ * Computes a PCM WAV payload size aligned to a complete sample frame.
+ * WAV block alignment is channels * bytesPerSample; an unaligned data chunk can
+ * be rejected by media parsers for otherwise valid timeline gaps.
+ */
+internal fun studioPcmSilenceDataBytes(durationMs: Long): Long {
+    require(durationMs > 0L) { "Audio timeline gap must be positive." }
+    val sampleRate = 44_100L
+    val blockAlign = 2L * 2L
+    val rawBytes = try {
+        Math.multiplyExact(Math.multiplyExact(durationMs, sampleRate), blockAlign) / 1_000L
+    } catch (_: ArithmeticException) {
+        throw IllegalArgumentException("Audio timeline gap is too long to represent as a WAV silence segment.")
+    }
+    val alignedBytes = rawBytes - rawBytes % blockAlign
+    require(alignedBytes in blockAlign..(Int.MAX_VALUE.toLong() - 36L)) {
+        "Audio timeline gap is too long to represent as a WAV silence segment."
+    }
+    return alignedBytes
+}
+
 /** Creates a small-header, sparse PCM silence file for an exact timeline gap. */
 private fun createSilentWav(context: Context, durationMs: Long): File {
     val sampleRate = 44_100
     val channels = 2
     val bytesPerSample = 2
-    val dataBytesLong = try {
-        Math.multiplyExact(
-            Math.multiplyExact(
-                Math.multiplyExact(durationMs, sampleRate.toLong()),
-                channels.toLong()
-            ),
-            bytesPerSample.toLong()
-        ) / 1_000L
-    } catch (_: ArithmeticException) {
-        throw IllegalArgumentException("Audio timeline gap is too long to represent as a WAV silence segment.")
-    }
+    val dataBytesLong = studioPcmSilenceDataBytes(durationMs)
     require(dataBytesLong in 1L..(Int.MAX_VALUE.toLong() - 36L)) {
         "Audio timeline gap is too long to represent as a WAV silence segment."
     }
