@@ -107,6 +107,7 @@ fun CreatorStudioScreen(
             val trackId = existingTrack?.id ?: "track_${UUID.randomUUID()}"
             var cursorMs = existingTrack?.clips?.maxOfOrNull { it.timelineEndMs } ?: 0L
             val addedClips = mutableListOf<StudioClip>()
+            var skippedForTimeline = 0
             for (uri in uris) {
                 runCatching {
                     appContext.contentResolver.takePersistableUriPermission(
@@ -133,6 +134,11 @@ fun CreatorStudioScreen(
                         retriever.release()
                     }
                 }
+                val safeEndMs = studioSafeTimelineEndMs(cursorMs, durationMs)
+                if (safeEndMs == null) {
+                    skippedForTimeline++
+                    continue
+                }
                 val clip = StudioClip(
                     id = "clip_${UUID.randomUUID()}",
                     trackId = trackId,
@@ -143,7 +149,7 @@ fun CreatorStudioScreen(
                     sourceEndMs = durationMs
                 )
                 addedClips += clip
-                cursorMs = clip.timelineEndMs
+                cursorMs = safeEndMs
             }
             if (addedClips.isEmpty()) {
                 notice = "No compatible media was selected for the $kind track."
@@ -167,7 +173,8 @@ fun CreatorStudioScreen(
                     if (track.id == trackId) track.copy(clips = track.clips + addedClips) else track
                 }
             }
-            update(current.copy(tracks = updatedTracks), "Added ${addedClips.size} item(s) to the $kind track.")
+            val skippedMessage = if (skippedForTimeline > 0) " Skipped $skippedForTimeline item(s) because the timeline limit was reached." else ""
+            update(current.copy(tracks = updatedTracks), "Added ${addedClips.size} item(s) to the $kind track.$skippedMessage")
             if (kind == StudioTrackKind.VIDEO || kind == StudioTrackKind.PHOTO) {
                 selectedClipId = addedClips.first().id
             } else if (selectedClipId == null || updatedTracks.none { track ->
