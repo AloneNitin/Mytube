@@ -104,6 +104,13 @@ fun moveStudioClip(clip: StudioClip, newTimelineStartMs: Long): StudioClip? {
     return clip.copy(timelineStartMs = newTimelineStartMs)
 }
 
+/** Rotate a clip in quarter-turn steps while keeping the stored angle normalized. */
+fun rotateStudioClip(clip: StudioClip, deltaDegrees: Float): StudioClip? {
+    if (!clip.rotationDegrees.isFinite() || !deltaDegrees.isFinite()) return null
+    val normalized = ((clip.rotationDegrees + deltaDegrees) % 360f + 360f) % 360f
+    return clip.copy(rotationDegrees = normalized)
+}
+
 /**
  * Duplicates a clip directly after itself and shifts later clips on the same track.
  * Refuses locked tracks and overlapping placements rather than silently overwriting media.
