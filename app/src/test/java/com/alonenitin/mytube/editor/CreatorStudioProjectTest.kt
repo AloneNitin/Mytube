@@ -137,6 +137,18 @@ class CreatorStudioProjectTest {
         assertNull(studioAudioExportRange(audio.copy(timelineStartMs = 0L, playbackSpeed = 2f), 10_000L))
     }
 
+    @Test fun overlayTextWrappingBreaksLongTokensWithoutSplittingSurrogatePairs() {
+        val lines = studioWrapTextLines("Klyro extraordinarilylongword 🎬 edit", 6f) { it.length.toFloat() }
+        assertEquals(listOf("Klyro", "extrao", "rdinar", "ilylon", "gword", "🎬 edit"), lines)
+    }
+
+    @Test fun overlayTextWrappingHandlesWhitespaceAndEmptyText() {
+        assertTrue(studioWrapTextLines("  ", 10f) { it.length.toFloat() }.isEmpty())
+        assertEquals(listOf("one", "two", "three"),
+            studioWrapTextLines("one    two\nthree", 7f) { it.length.toFloat() })
+        assertIllegalArgument { studioWrapTextLines("text", 0f) { it.length.toFloat() } }
+    }
+
     @Test fun pcmSilencePayloadIsAlignedToCompleteStereoSampleFrames() {
         listOf(1L, 17L, 1_001L, 60_000L).forEach { duration ->
             val bytes = studioPcmSilenceDataBytes(duration)
