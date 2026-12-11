@@ -92,6 +92,26 @@ data class StudioProject(
     fun durationMs(): Long = tracks.flatMap { it.clips }.maxOfOrNull { it.timelineEndMs } ?: 0L
 }
 
+/** Update track lock state without mutating the original project; unknown tracks are rejected. */
+fun setStudioTrackLocked(project: StudioProject, trackId: String, locked: Boolean): StudioProject? {
+    if (trackId.isBlank()) return null
+    val track = project.tracks.firstOrNull { it.id == trackId } ?: return null
+    if (track.locked == locked) return project
+    return project.copy(tracks = project.tracks.map { candidate ->
+        if (candidate.id == trackId) candidate.copy(locked = locked) else candidate
+    })
+}
+
+/** Update track mute state without mutating the original project; unknown tracks are rejected. */
+fun setStudioTrackMuted(project: StudioProject, trackId: String, muted: Boolean): StudioProject? {
+    if (trackId.isBlank()) return null
+    val track = project.tracks.firstOrNull { it.id == trackId } ?: return null
+    if (track.muted == muted) return project
+    return project.copy(tracks = project.tracks.map { candidate ->
+        if (candidate.id == trackId) candidate.copy(muted = muted) else candidate
+    })
+}
+
 /**
  * Confirms that an export request contains exactly the clips owned by one video track.
  * Prevents callers from exporting stale, substituted, duplicated or partial clip lists.
