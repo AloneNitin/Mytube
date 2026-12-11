@@ -337,6 +337,7 @@ internal fun NativeKlyroDirectMessagesDialog(
                 }
             val sentListener = firestore.collection("messages")
                 .whereEqualTo("from", uid)
+                .whereEqualTo("to", peer)
                 .limit(500)
                 .addSnapshotListener { snapshot, error ->
                     if (error == null) {
@@ -346,6 +347,7 @@ internal fun NativeKlyroDirectMessagesDialog(
                 }
             val receivedListener = firestore.collection("messages")
                 .whereEqualTo("to", uid)
+                .whereEqualTo("from", peer)
                 .limit(500)
                 .addSnapshotListener { snapshot, error ->
                     if (error == null) {
