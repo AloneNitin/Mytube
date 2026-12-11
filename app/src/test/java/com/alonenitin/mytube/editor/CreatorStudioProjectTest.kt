@@ -183,6 +183,39 @@ class CreatorStudioProjectTest {
         assertEquals(60_000_002L, longClip.copy(playbackSpeed = 0.5f).timelineDurationMs)
     }
 
+    @Test fun timelineEndNeverWrapsToANegativeValue() {
+        val overflowing = clip().copy(
+            timelineStartMs = Long.MAX_VALUE - 100L,
+            sourceEndMs = 10_000L
+        )
+        assertEquals(Long.MAX_VALUE, overflowing.timelineEndMs)
+        assertEquals(Long.MAX_VALUE, StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(overflowing))
+        )).durationMs())
+    }
+
+    @Test fun rearrangeRejectsInvalidClipSpeedAndSourceRange() {
+        val invalidSpeed = clip().copy(playbackSpeed = Float.NaN)
+        val invalidSource = clip().copy(id = "bad-source", sourceEndMs = 0L)
+        listOf(invalidSpeed, invalidSource).forEach { invalid ->
+            val project = StudioProject("p", "Edit", tracks = listOf(
+                StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(invalid))
+            ))
+            assertNull(rearrangeStudioClip(project, invalid.id, 0))
+        }
+    }
+
+    @Test fun rippleDeleteRejectsInvalidFollowingClipInsteadOfReturningCorruptProject() {
+        val target = clip().copy(id = "target", sourceEndMs = 1_000L)
+        val invalidLater = clip().copy(
+            id = "later", timelineStartMs = 1_000L, sourceEndMs = 0L
+        )
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(target, invalidLater))
+        ))
+        assertNull(rippleDeleteStudioClip(project, target.id))
+    }
+
     @Test fun clipEditsRefuseAnAlreadyOverflowingTimelineRange() {
         val invalid = clip().copy(
             timelineStartMs = Long.MAX_VALUE - 100L,
