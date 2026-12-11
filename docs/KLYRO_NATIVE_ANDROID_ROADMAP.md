@@ -162,3 +162,13 @@ The Android release target is full Klyro feature parity, not only the current na
 6. Verify native follow-request acceptance and follower/following lists on device; plan a privacy-safe relationship projection before tightening public `follows` reads. Do not enable projection reads until security rules explicitly support them.
 7. Design secure per-user like state before replacing the current device-local liked-post cache; then continue Reels authoring, notifications, DMs, and calling after their data models and access rules are reviewed.
 8. Plan a trusted auth handoff or full native migration so the WebView and native screens do not appear signed out independently.
+
+
+## Security-first on-device AI Search (2026-12-11)
+
+- Approved for evaluation: multilingual-e5-small embeddings with an optional quantized ONNX runtime, subject to provenance, tokenizer, Android ABI, performance, and licence validation.
+- Security/integration requirements are documented in `docs/KLYRO_ON_DEVICE_AI_SEARCH_SECURITY.md`.
+- The model must run locally. Search queries, captions, usernames, embeddings, and ranking signals must not be sent to third-party AI services or uploaded to Firestore/Cloudinary.
+- AI ranking may only reorder the current viewer's already-authorized feed candidates. It must not broaden Firestore reads or mix follower-only content across accounts.
+- Model files must be optional, downloaded only after user opt-in from a pinned immutable revision, and verified with SHA-256 before loading. No model weights are bundled in the APK.
+- Current truth: native search remains local keyword filtering by creator name, title, and caption. Semantic AI inference is **not yet implemented or enabled**. Existing search remains the safe fallback.
