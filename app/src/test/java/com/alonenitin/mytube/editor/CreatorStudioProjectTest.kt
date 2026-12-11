@@ -144,7 +144,7 @@ class CreatorStudioProjectTest {
 
     @Test fun overlayTextWrappingHandlesWhitespaceAndEmptyText() {
         assertTrue(studioWrapTextLines("  ", 10f) { it.length.toFloat() }.isEmpty())
-        assertEquals(listOf("one", "two", "three"),
+        assertEquals(listOf("one", "two", "thr", "ee"),
             studioWrapTextLines("one    two\nthree", 3f) { it.length.toFloat() })
         assertIllegalArgument { studioWrapTextLines("text", 0f) { it.length.toFloat() } }
     }
