@@ -331,6 +331,21 @@ class CreatorStudioProjectTest {
         assertEquals(2, project.tracks.single().clips.size)
     }
 
+    @Test fun mergeRefusesOverflowingOrInvalidClipRanges() {
+        val first = clip().copy(
+            id = "first", timelineStartMs = Long.MAX_VALUE - 5_000L,
+            sourceEndMs = 5_000L
+        )
+        val second = first.copy(
+            id = "second", timelineStartMs = Long.MAX_VALUE,
+            sourceStartMs = 5_000L, sourceEndMs = 10_000L
+        )
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(first, second))
+        ))
+        assertNull(mergeAdjacentStudioClips(project, first.id, second.id))
+    }
+
     @Test fun refusesMergeWhenSourceOrTimelineIsNotAdjacent() {
         val first = clip().copy(id = "first", sourceEndMs = 5_000L)
         val second = clip().copy(id = "second", sourceUri = "content://media/video/2",
