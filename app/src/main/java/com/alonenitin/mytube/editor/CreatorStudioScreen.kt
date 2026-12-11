@@ -23,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
@@ -164,6 +166,21 @@ fun CreatorStudioScreen(
                     Text("Select a clip to preview", color = Color.White,
                         style = MaterialTheme.typography.titleMedium)
                 }
+                if (selectedClip?.overlayText?.isNotBlank() == true) {
+                    Text(
+                        text = selectedClip.overlayText,
+                        color = Color(selectedClip.overlayColorArgb),
+                        fontSize = (24f * selectedClip.overlayScale).sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.align(
+                            when {
+                                selectedClip.overlayPositionY < -0.25f -> Alignment.TopCenter
+                                selectedClip.overlayPositionY > 0.25f -> Alignment.BottomCenter
+                                else -> Alignment.Center
+                            }
+                        ).padding(12.dp)
+                    )
+                }
             }
         }
         Row(
@@ -211,6 +228,42 @@ fun CreatorStudioScreen(
         if (selectedClip != null) {
             val selectedTrack = working.tracks.firstOrNull { it.id == selectedClip.trackId }
             Text("Clip controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Text, captions & stickers", style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold)
+            OutlinedTextField(
+                value = selectedClip.overlayText,
+                onValueChange = { value ->
+                    replaceClip(selectedClip.copy(overlayText = value.take(2_000)),
+                        "Overlay text updated.")
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Caption or sticker text") },
+                placeholder = { Text("Add a title, caption or emoji sticker") },
+                minLines = 1,
+                maxLines = 3
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("White" to -1, "Yellow" to 0xFFFFFF00.toInt(), "Cyan" to 0xFF00E5FF.toInt()).forEach { (name, color) ->
+                    OutlinedButton(onClick = {
+                        replaceClip(selectedClip.copy(overlayColorArgb = color), "Overlay colour changed.")
+                    }) { Text(name) }
+                }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Top" to -0.72f, "Center" to 0f, "Bottom" to 0.72f).forEach { (name, y) ->
+                    OutlinedButton(onClick = {
+                        replaceClip(selectedClip.copy(overlayPositionY = y), "Overlay position changed.")
+                    }) { Text(name) }
+                }
+                OutlinedButton(onClick = {
+                    replaceClip(selectedClip.copy(overlayScale = (selectedClip.overlayScale - 0.15f).coerceAtLeast(0.25f)),
+                        "Overlay text reduced.")
+                }) { Text("A−") }
+                OutlinedButton(onClick = {
+                    replaceClip(selectedClip.copy(overlayScale = (selectedClip.overlayScale + 0.15f).coerceAtMost(3f)),
+                        "Overlay text enlarged.")
+                }) { Text("A+") }
+            }
             Text("Speed: ${selectedClip.playbackSpeed}×  •  Volume: ${(selectedClip.volume * 100).toInt()}%",
                 style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
