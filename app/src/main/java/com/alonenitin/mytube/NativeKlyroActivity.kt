@@ -91,6 +91,25 @@ internal fun isValidKlyroUsername(value: String): Boolean {
         value.all { it.isLetterOrDigit() || it == '_' || it == '.' }
 }
 
+/**
+ * Client-side feed guard for audience metadata. Firestore rules remain the
+ * security boundary; this helper prevents accidentally rendering a row whose
+ * declared audience does not include the current viewer.
+ */
+internal fun isKlyroPostVisibleToViewer(
+    visibility: String,
+    ownerUid: String,
+    viewerUid: String?,
+    followedUids: Set<String>
+): Boolean {
+    if (viewerUid != null && ownerUid == viewerUid) return true
+    return when (visibility) {
+        "public" -> true
+        "followers" -> ownerUid in followedUids
+        else -> false
+    }
+}
+
 private data class NativeKlyroStory(
     val id: String,
     val ownerUid: String,
@@ -254,7 +273,9 @@ private fun NativeKlyroRoot(
                         val snapshot = query.get().await()
                         snapshot.documents.forEach { doc ->
                             val visibility = doc.getString("visibility") ?: "public"
-                            if (creatorUid != viewerUid && visibility == "followers" && creatorUid !in followedIds) return@forEach
+                            if (!isKlyroPostVisibleToViewer(visibility, creatorUid, viewerUid, followedIds)) {
+                                return@forEach
+                            }
                             loaded.add(
                                 NativeKlyroPost(
                                     id = doc.id,
