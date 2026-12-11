@@ -69,12 +69,13 @@ internal object NativeCloudinaryUploader {
                 } else {
                     contentResolver.openInputStream(uri)
                 }
-                inputStream?.use { input ->
+                val totalBytes = inputStream?.use { input ->
                     val buffer = ByteArray(64 * 1024)
                     var total = 0L
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break
+                        if (count == 0) continue
                         total += count
                         require(total <= maxBytes) {
                             "File is too large. Maximum allowed: ${maxBytes / (1024 * 1024)} MB."
@@ -82,7 +83,9 @@ internal object NativeCloudinaryUploader {
                         output.write(buffer, 0, count)
                         onProgress(total, size)
                     }
+                    total
                 } ?: throw IllegalStateException("Could not open the selected file.")
+                require(totalBytes > 0L) { "The selected file is empty. Choose a non-empty image or video." }
                 output.write("\r\n--$boundary--\r\n".toByteArray())
             }
 
