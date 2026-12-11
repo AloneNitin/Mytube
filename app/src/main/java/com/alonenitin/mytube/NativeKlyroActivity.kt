@@ -79,6 +79,17 @@ import com.alonenitin.mytube.editor.StudioPhotoExporter
 import com.alonenitin.mytube.editor.StudioVideoExporter
 import java.io.File
 
+/**
+ * Validates the public handle format used by native profile editing.
+ * Uniqueness must still be enforced by a trusted backend operation.
+ */
+internal fun isValidKlyroUsername(value: String): Boolean {
+    if (value.length !in 3..30 || value.contains("..")) return false
+    return value.first().isLetterOrDigit() &&
+        value.last().isLetterOrDigit() &&
+        value.all { it.isLetterOrDigit() || it == '_' || it == '.' }
+}
+
 private data class NativeKlyroStory(
     val id: String,
     val ownerUid: String,
@@ -831,9 +842,13 @@ private fun NativeKlyroRoot(
                             Text("Private account", style = MaterialTheme.typography.labelLarge)
                             profileMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                             Button(
-                                enabled = !profileSaving && profileName.isNotBlank() && profileUsername.isNotBlank(),
+                                enabled = !profileSaving && profileName.isNotBlank() && isValidKlyroUsername(profileUsername.trim()),
                                 onClick = {
                                     val uid = auth.currentUser?.uid ?: return@Button
+                                    if (!isValidKlyroUsername(profileUsername.trim())) {
+                                        profileMessage = "Username must be 3–30 characters, start and end with a letter or number, and use only letters, numbers, dots or underscores."
+                                        return@Button
+                                    }
                                     profileSaving = true
                                     profileMessage = null
                                     val updates = mapOf<String, Any>(
