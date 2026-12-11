@@ -99,6 +99,14 @@ class CreatorStudioProjectTest {
         assertNull(moveStudioClip(clip(), -1L))
     }
 
+    @Test fun rotatesClipAndNormalizesAngle() {
+        val rotated = rotateStudioClip(clip().copy(rotationDegrees = 270f), 90f)
+        assertNotNull(rotated)
+        assertEquals(0f, rotated!!.rotationDegrees)
+        assertEquals(270f, rotateStudioClip(clip(), -90f)!!.rotationDegrees)
+        assertNull(rotateStudioClip(clip().copy(rotationDegrees = Float.NaN), 90f))
+    }
+
     @Test fun rippleDeleteClosesGapOnlyOnTheSameTrack() {
         val first = clip().copy(id = "first", sourceEndMs = 2_000L)
         val removed = clip().copy(id = "removed", timelineStartMs = 2_000L, sourceStartMs = 2_000L, sourceEndMs = 3_000L)
