@@ -329,6 +329,7 @@ private fun NativeKlyroRoot(
     var followRequestsMessage by remember { mutableStateOf<String?>(null) }
     var showNotifications by remember { mutableStateOf(false) }
     var showDirectMessages by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var notifications by remember { mutableStateOf<List<NativeKlyroNotification>>(emptyList()) }
     var unreadNotificationsOnly by remember { mutableStateOf(false) }
     var notificationsLoading by remember { mutableStateOf(false) }
@@ -933,6 +934,7 @@ private fun NativeKlyroRoot(
                 },
                 actions = {
                     if (signedInUid != null) {
+                        TextButton(onClick = { showSettings = true }) { Text("Settings") }
                         TextButton(onClick = { showDirectMessages = true }) { Text("Messages") }
                         TextButton(onClick = { showNotifications = true; refreshNotifications() }) {
                             val unread = notifications.count { !it.read }
@@ -1668,6 +1670,20 @@ private fun NativeKlyroRoot(
             auth = auth,
             firestore = firestore,
             onDismiss = { showDirectMessages = false }
+        )
+    }
+
+    if (showSettings && auth.currentUser != null) {
+        NativeKlyroSettingsDialog(
+            auth = auth,
+            firestore = firestore,
+            onDismiss = { showSettings = false },
+            onSignedOut = {
+                showSettings = false
+                signedInUid = null
+                showProfile = false
+                loadFeed()
+            }
         )
     }
 
