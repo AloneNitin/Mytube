@@ -30,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -101,7 +104,7 @@ fun KlyroFeedScreen(
                     items(stories, key = { it.id }) { story ->
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable { if (story.isOwnStory) onCreateStoryClick() else onStoryClick(story) }
+                            modifier = Modifier.semantics(mergeDescendants = true) {\n                                contentDescription = if (story.isOwnStory) "Create a story" else "${story.displayName} story${if (story.hasUnseenStory) ", new" else ""}"\n                            }.clickable(role = Role.Button) { if (story.isOwnStory) onCreateStoryClick() else onStoryClick(story) }
                         ) {
                             Box(
                                 modifier = Modifier.size(66.dp).clip(CircleShape).background(
@@ -158,7 +161,7 @@ private fun KlyroFeedPostCard(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().clickable { onAuthorClick(post) }.padding(horizontal = 18.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open ${post.authorName} profile") { onAuthorClick(post) }.padding(horizontal = 18.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
@@ -176,7 +179,7 @@ private fun KlyroFeedPostCard(
             Text("•••", modifier = Modifier.padding(horizontal = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).aspectRatio(post.mediaAspectRatio.coerceIn(0.65f, 1.8f))
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).aspectRatio((post.mediaAspectRatio.takeIf { it.isFinite() && it > 0f } ?: 1f).coerceIn(0.65f, 1.8f))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
@@ -189,11 +192,11 @@ private fun KlyroFeedPostCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text(if (post.isLiked) "♥" else "♡", modifier = Modifier.clickable { onLikeClick(post) },
+            Text(if (post.isLiked) "♥" else "♡", modifier = Modifier.semantics { contentDescription = if (post.isLiked) "Unlike post" else "Like post" }.clickable(role = Role.Button) { onLikeClick(post) },
                 color = if (post.isLiked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
                 style = MaterialTheme.typography.headlineSmall)
-            Text("○", modifier = Modifier.clickable { onCommentClick(post) }, style = MaterialTheme.typography.headlineSmall)
-            Text("↗", modifier = Modifier.clickable { onShareClick(post) }, style = MaterialTheme.typography.headlineSmall)
+            Text("○", modifier = Modifier.semantics { contentDescription = "Comment on post" }.clickable(role = Role.Button) { onCommentClick(post) }, style = MaterialTheme.typography.headlineSmall)
+            Text("↗", modifier = Modifier.semantics { contentDescription = "Share post" }.clickable(role = Role.Button) { onShareClick(post) }, style = MaterialTheme.typography.headlineSmall)
         }
         if (post.likeCountLabel.isNotBlank()) {
             Text(post.likeCountLabel, modifier = Modifier.padding(horizontal = 18.dp),
@@ -205,7 +208,7 @@ private fun KlyroFeedPostCard(
         }
         if (post.commentCountLabel.isNotBlank()) {
             Text(post.commentCountLabel, modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp)
-                .clickable { onCommentClick(post) }, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                .clickable(role = Role.Button) { onCommentClick(post) }, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
         }
     }
