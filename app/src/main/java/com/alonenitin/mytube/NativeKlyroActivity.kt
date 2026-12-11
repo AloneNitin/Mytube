@@ -816,14 +816,17 @@ private fun NativeKlyroRoot(
         notificationActionId = "__all__"
         coroutineScope.launch {
             try {
-                val unread = firestore.collection("notifications")
-                    .whereEqualTo("to", uid).whereEqualTo("read", false).limit(400).get().await()
-                val batch = firestore.batch()
-                unread.documents.forEach { batch.update(it.reference, "read", true) }
-                batch.commit().await()
-                val changedIds = unread.documents.map { it.id }.toSet()
+                val snapshot = firestore.collection("notifications")
+                    .whereEqualTo("to", uid).limit(400).get().await()
+                val unread = snapshot.documents.filter { it.getBoolean("read") != true }
+                if (unread.isNotEmpty()) {
+                    val batch = firestore.batch()
+                    unread.forEach { batch.update(it.reference, "read", true) }
+                    batch.commit().await()
+                }
+                val changedIds = unread.map { it.id }.toSet()
                 notifications = notifications.map { if (it.id in changedIds) it.copy(read = true) else it }
-                notificationsMessage = if (unread.size() == 0) "No unread notifications." else "All loaded unread notifications marked as read."
+                notificationsMessage = if (unread.isEmpty()) "No unread notifications." else "All loaded unread notifications marked as read."
             } catch (exception: Exception) {
                 notificationsMessage = exception.localizedMessage ?: "Could not mark notifications as read."
             } finally { notificationActionId = null }
