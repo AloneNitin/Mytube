@@ -27,6 +27,8 @@ object StudioPhotoExporter {
         } ?: error("Could not read the selected photo.")
 
         var working: Bitmap = decoded
+        var croppedForCleanup: Bitmap? = null
+        var outputForCleanup: Bitmap? = null
         try {
             val rotation = ((clip.rotationDegrees % 360f) + 360f) % 360f
             if (rotation != 0f) {
@@ -53,10 +55,12 @@ object StudioPhotoExporter {
             val left = (working.width - cropWidth) / 2
             val top = (working.height - cropHeight) / 2
             val cropped = Bitmap.createBitmap(working, left, top, cropWidth, cropHeight)
+            croppedForCleanup = cropped
             val output = if (cropped.width > 2160 || cropped.height > 2160) {
                 val scale = min(2160f / cropped.width, 2160f / cropped.height)
                 Bitmap.createScaledBitmap(cropped, (cropped.width * scale).toInt(), (cropped.height * scale).toInt(), true)
             } else cropped
+            outputForCleanup = output
 
             if (clip.overlayText.isNotBlank()) {
                 val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -94,10 +98,10 @@ object StudioPhotoExporter {
                 check(output.compress(Bitmap.CompressFormat.JPEG, 94, stream)) { "Photo export failed." }
                 stream.flush()
             }
-            if (output !== cropped) output.recycle()
-            if (cropped !== working) cropped.recycle()
             return destination
         } finally {
+            outputForCleanup?.let { if (it !== croppedForCleanup && it !== working && it !== decoded) it.recycle() }
+            croppedForCleanup?.let { if (it !== working && it !== decoded) it.recycle() }
             if (working !== decoded) working.recycle()
             decoded.recycle()
         }
