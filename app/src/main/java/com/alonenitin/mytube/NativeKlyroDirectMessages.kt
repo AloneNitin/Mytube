@@ -69,6 +69,8 @@ internal fun buildKlyroDmConversations(
     messages: List<KlyroDmMessage>,
     currentUid: String
 ): List<KlyroDmConversation> = messages
+    .filter { (it.from == currentUid && it.to.isNotBlank() && it.to != currentUid) ||
+        (it.to == currentUid && it.from.isNotBlank() && it.from != currentUid) }
     .groupBy { if (it.from == currentUid) it.to else it.from }
     .map { (peer, rows) ->
         val latest = rows.maxByOrNull { it.created }!!
@@ -105,8 +107,8 @@ internal fun NativeKlyroDirectMessagesDialog(
         loading = true
         message = null
         try {
-            val sent = firestore.collection("messages").whereEqualTo("from", uid).limit(300).get().await()
-            val received = firestore.collection("messages").whereEqualTo("to", uid).limit(300).get().await()
+            val sent = firestore.collection("messages").whereEqualTo("from", uid).orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(300).get().await()
+            val received = firestore.collection("messages").whereEqualTo("to", uid).orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(300).get().await()
             val rows = (sent.documents + received.documents).distinctBy { it.id }.mapNotNull { doc ->
                 val from = doc.getString("from") ?: return@mapNotNull null
                 val to = doc.getString("to") ?: return@mapNotNull null
@@ -121,7 +123,7 @@ internal fun NativeKlyroDirectMessagesDialog(
             }
             conversations = buildKlyroDmConversations(rows, uid)
             val incoming = firestore.collection("dm_requests")
-                .whereEqualTo("to", uid).limit(100).get().await()
+                .whereEqualTo("to", uid).orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(100).get().await()
             requests = incoming.documents.filter { it.getString("status") == "pending" }.mapNotNull { doc ->
                 val from = doc.getString("from") ?: return@mapNotNull null
                 mapOf("id" to doc.id, "from" to from)
@@ -142,10 +144,9 @@ internal fun NativeKlyroDirectMessagesDialog(
         loading = true
         message = null
         try {
-            val sent = firestore.collection("messages").whereEqualTo("from", uid).limit(500).get().await()
-            val received = firestore.collection("messages").whereEqualTo("to", uid).limit(500).get().await()
-            val docs = (sent.documents.filter { it.getString("to") == peer } +
-                received.documents.filter { it.getString("from") == peer }).distinctBy { it.id }.sortedBy {
+            val sent = firestore.collection("messages").whereEqualTo("from", uid).whereEqualTo("to", peer).orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(500).get().await()
+            val received = firestore.collection("messages").whereEqualTo("to", uid).whereEqualTo("from", peer).orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(500).get().await()
+            val docs = (sent.documents + received.documents).distinctBy { it.id }.sortedBy {
                 (it.get("created") as? Number)?.toLong() ?: 0L
             }
             messages = docs.mapNotNull { doc ->
@@ -272,7 +273,7 @@ internal fun NativeKlyroDirectMessagesDialog(
             conversations = buildKlyroDmConversations(sentRows + receivedRows, uid)
         }
         val sentInboxListener = firestore.collection("messages")
-            .whereEqualTo("from", uid).limit(300)
+            .whereEqualTo("from", uid).orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(300)
             .addSnapshotListener { snapshot, error ->
                 if (error == null) {
                     sentRows = parseInbox(snapshot)
@@ -282,7 +283,7 @@ internal fun NativeKlyroDirectMessagesDialog(
                 }
             }
         val receivedInboxListener = firestore.collection("messages")
-            .whereEqualTo("to", uid).limit(300)
+            .whereEqualTo("to", uid).orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(300)
             .addSnapshotListener { snapshot, error ->
                 if (error == null) {
                     receivedRows = parseInbox(snapshot)
@@ -292,7 +293,7 @@ internal fun NativeKlyroDirectMessagesDialog(
                 }
             }
         val requestListener = firestore.collection("dm_requests")
-            .whereEqualTo("to", uid).limit(100)
+            .whereEqualTo("to", uid).orderBy("created", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(100)
             .addSnapshotListener { snapshot, error ->
                 if (error == null) {
                     requests = snapshot?.documents.orEmpty()
