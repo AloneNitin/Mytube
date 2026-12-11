@@ -22,10 +22,25 @@ object StudioPhotoExporter {
         project.requireValid()
         require(clip.mediaType.startsWith("image/")) { "Only still photos can be exported by this exporter." }
         val sourceUri = Uri.parse(clip.sourceUri)
-        val decoded = context.contentResolver.openInputStream(sourceUri)?.use {
-            BitmapFactory.decodeStream(it)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(sourceUri)?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
         } ?: error("Could not read the selected photo.")
+        require(bounds.outWidth > 0 && bounds.outHeight > 0) { "The selected photo has invalid image dimensions." }
+        // Decode at a bounded working size so very large camera photos do not exhaust app memory.
+        val decodeOptions = BitmapFactory.Options().apply {
+            var sample = 1
+            while (max(bounds.outWidth / (sample * 2), bounds.outHeight / (sample * 2)) >= 4320) {
+                sample *= 2
+            }
+            inSampleSize = sample
+        }
+        val decoded = context.contentResolver.openInputStream(sourceUri)?.use {
+            BitmapFactory.decodeStream(it, null, decodeOptions)
+        } ?: error("Could not decode the selected photo.")
 
+        val destination = File(context.cacheDir, "klyro_creator_${project.id}_${clip.id}.jpg")
+        var exportSucceeded = false
         var working: Bitmap = decoded
         var croppedForCleanup: Bitmap? = null
         var outputForCleanup: Bitmap? = null
@@ -93,13 +108,14 @@ object StudioPhotoExporter {
                 }
             }
 
-            val destination = File(context.cacheDir, "klyro_creator_${project.id}_${clip.id}.jpg")
             FileOutputStream(destination).use { stream ->
                 check(output.compress(Bitmap.CompressFormat.JPEG, 94, stream)) { "Photo export failed." }
                 stream.flush()
             }
+            exportSucceeded = true
             return destination
         } finally {
+            if (!exportSucceeded && destination.exists()) destination.delete()
             outputForCleanup?.let { if (it !== croppedForCleanup && it !== working && it !== decoded) it.recycle() }
             croppedForCleanup?.let { if (it !== working && it !== decoded) it.recycle() }
             if (working !== decoded) working.recycle()
