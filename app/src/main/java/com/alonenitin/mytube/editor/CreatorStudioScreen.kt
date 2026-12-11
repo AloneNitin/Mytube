@@ -198,6 +198,11 @@ fun CreatorStudioScreen(
     }
 
     fun replaceClip(updated: StudioClip, message: String) {
+        val owner = working.tracks.firstOrNull { track -> track.clips.any { it.id == updated.id } }
+        if (owner?.locked == true) {
+            notice = "Unlock the ${owner.name} track before editing its clips."
+            return
+        }
         val tracks = working.tracks.map { track ->
             track.copy(clips = track.clips.map { if (it.id == updated.id) updated else it })
         }
@@ -361,7 +366,8 @@ fun CreatorStudioScreen(
                 label = { Text("Caption or sticker text") },
                 placeholder = { Text("Add a title, caption or emoji sticker") },
                 minLines = 1,
-                maxLines = 3
+                maxLines = 3,
+                enabled = selectedTrack?.locked == false
             )
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("White" to -1, "Yellow" to 0xFFFFFF00.toInt(), "Cyan" to 0xFF00E5FF.toInt()).forEach { (name, color) ->
@@ -379,11 +385,11 @@ fun CreatorStudioScreen(
                 OutlinedButton(onClick = {
                     replaceClip(selectedClip.copy(overlayScale = (selectedClip.overlayScale - 0.15f).coerceAtLeast(0.25f)),
                         "Overlay text reduced.")
-                }) { Text("A−") }
+                }, enabled = selectedTrack?.locked == false) { Text("A−") }
                 OutlinedButton(onClick = {
                     replaceClip(selectedClip.copy(overlayScale = (selectedClip.overlayScale + 0.15f).coerceAtMost(3f)),
                         "Overlay text enlarged.")
-                }) { Text("A+") }
+                }, enabled = selectedTrack?.locked == false) { Text("A+") }
             }
             }
             if (selectedTrack?.kind == StudioTrackKind.VIDEO || selectedTrack?.kind == StudioTrackKind.PHOTO) {
@@ -395,9 +401,9 @@ fun CreatorStudioScreen(
                         replaceClip(selectedClip.copy(playbackSpeed = speed), "Playback speed set to ${speed}×.")
                     }
                     if (selectedClip.playbackSpeed == speed) {
-                        Button(onClick = action) { Text("${speed}×") }
+                        Button(onClick = action, enabled = selectedTrack?.locked == false) { Text("${speed}×") }
                     } else {
-                        OutlinedButton(onClick = action) { Text("${speed}×") }
+                        OutlinedButton(onClick = action, enabled = selectedTrack?.locked == false) { Text("${speed}×") }
                     }
                 }
             }
@@ -439,7 +445,7 @@ fun CreatorStudioScreen(
                     )
                     if (trimmed != null) replaceClip(trimmed, "Trimmed 0.25 seconds from the start.")
                     else notice = "This clip is too short to trim further."
-                }) { Text("Trim start −0.25s") }
+                }, enabled = selectedTrack?.locked == false) { Text("Trim start −0.25s") }
                 OutlinedButton(onClick = {
                     val trimmed = trimStudioClip(
                         selectedClip,
@@ -448,17 +454,17 @@ fun CreatorStudioScreen(
                     )
                     if (trimmed != null) replaceClip(trimmed, "Trimmed 0.25 seconds from the end.")
                     else notice = "This clip is too short to trim further."
-                }) { Text("Trim end −0.25s") }
+                }, enabled = selectedTrack?.locked == false) { Text("Trim end −0.25s") }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val moved = moveStudioClip(selectedClip, (selectedClip.timelineStartMs - 1000L).coerceAtLeast(0L))
                     if (moved != null) replaceClip(moved, "Moved clip earlier by up to one second.")
-                }) { Text("← Move") }
+                }, enabled = selectedTrack?.locked == false) { Text("← Move") }
                 OutlinedButton(onClick = {
                     val moved = moveStudioClip(selectedClip, selectedClip.timelineStartMs + 1000L)
                     if (moved != null) replaceClip(moved, "Moved clip later by one second.")
-                }) { Text("Move →") }
+                }, enabled = selectedTrack?.locked == false) { Text("Move →") }
                 OutlinedButton(onClick = {
                     val duplicated = duplicateStudioClip(working, selectedClip.id)
                     if (duplicated != null) {
@@ -467,7 +473,7 @@ fun CreatorStudioScreen(
                     } else {
                         notice = "This clip cannot be duplicated on its current track."
                     }
-                }) { Text("Duplicate") }
+                }, enabled = selectedTrack?.locked == false) { Text("Duplicate") }
                 OutlinedButton(onClick = {
                     val splitAt = selectedClip.timelineStartMs + selectedClip.timelineDurationMs / 2L
                     val split = splitStudioClip(selectedClip, splitAt)
@@ -483,7 +489,7 @@ fun CreatorStudioScreen(
                         update(working.copy(tracks = tracks), "Clip split into two parts.")
                         selectedClipId = split.second.id
                     }
-                }) { Text("Split") }
+                }, enabled = selectedTrack?.locked == false) { Text("Split") }
                 OutlinedButton(onClick = {
                     val next = rippleDeleteStudioClip(working, selectedClip.id)
                     if (next != null) {
@@ -524,14 +530,14 @@ fun CreatorStudioScreen(
                 OutlinedButton(onClick = {
                     val rotated = rotateStudioClip(selectedClip, -90f)
                     if (rotated != null) replaceClip(rotated, "Clip rotated 90° left.")
-                }) { Text("Rotate left") }
+                }, enabled = selectedTrack?.locked == false) { Text("Rotate left") }
                 OutlinedButton(onClick = {
                     val rotated = rotateStudioClip(selectedClip, 90f)
                     if (rotated != null) replaceClip(rotated, "Clip rotated 90° right.")
-                }) { Text("Rotate right") }
+                }, enabled = selectedTrack?.locked == false) { Text("Rotate right") }
                 OutlinedButton(onClick = {
                     replaceClip(selectedClip.copy(rotationDegrees = 0f), "Clip rotation reset.")
-                }, enabled = selectedClip.rotationDegrees != 0f) { Text("Reset rotation") }
+                }, enabled = selectedClip.rotationDegrees != 0f && selectedTrack?.locked == false) { Text("Reset rotation") }
             }
             }
         }
