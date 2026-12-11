@@ -1,5 +1,9 @@
 package com.alonenitin.mytube.editor
 
+import android.content.Intent
+import android.media.MediaMetadataRetriever
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -28,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +52,10 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
 
 /**
  * First interactive native Creator Studio surface.
@@ -69,6 +78,86 @@ fun CreatorStudioScreen(
         mutableStateOf(project.tracks.flatMap { it.clips }.firstOrNull()?.id)
     }
     var notice by remember(project.id) { mutableStateOf("Edits are non-destructive until you export.") }
+    var pendingAddKind by remember(project.id) { mutableStateOf(StudioTrackKind.VIDEO) }
+    val appContext = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val mediaAddPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) scope.launch {
+            val kind = pendingAddKind
+            val current = working
+            val existingTrack = current.tracks.firstOrNull { it.kind == kind }
+            if (existingTrack?.locked == true) {
+                notice = "Unlock the $kind track before adding media."
+                return@launch
+            }
+            val trackId = existingTrack?.id ?: "track_${UUID.randomUUID()}"
+            var cursorMs = existingTrack?.clips?.maxOfOrNull { it.timelineEndMs } ?: 0L
+            val addedClips = mutableListOf<StudioClip>()
+            for (uri in uris) {
+                runCatching {
+                    appContext.contentResolver.takePersistableUriPermission(
+                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+                val mime = appContext.contentResolver.getType(uri).orEmpty()
+                val accepted = when (kind) {
+                    StudioTrackKind.VIDEO -> mime.startsWith("video/")
+                    StudioTrackKind.AUDIO, StudioTrackKind.VOICEOVER -> mime.startsWith("audio/")
+                    StudioTrackKind.PHOTO -> mime.startsWith("image/")
+                    else -> false
+                }
+                if (!accepted) continue
+                val durationMs = if (kind == StudioTrackKind.PHOTO) 5_000L else withContext(Dispatchers.IO) {
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(appContext, uri)
+                        retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                            ?.toLongOrNull()?.coerceAtLeast(1_000L) ?: 5_000L
+                    } catch (_: Exception) {
+                        5_000L
+                    } finally {
+                        retriever.release()
+                    }
+                }
+                val clip = StudioClip(
+                    id = "clip_${UUID.randomUUID()}",
+                    trackId = trackId,
+                    sourceUri = uri.toString(),
+                    mediaType = mime,
+                    timelineStartMs = cursorMs,
+                    sourceStartMs = 0L,
+                    sourceEndMs = durationMs
+                )
+                addedClips += clip
+                cursorMs = clip.timelineEndMs
+            }
+            if (addedClips.isEmpty()) {
+                notice = "No compatible media was selected for the $kind track."
+                return@launch
+            }
+            val updatedTracks = if (existingTrack == null) {
+                current.tracks + StudioTrack(
+                    id = trackId,
+                    kind = kind,
+                    name = when (kind) {
+                        StudioTrackKind.VIDEO -> "Video"
+                        StudioTrackKind.AUDIO -> "Music"
+                        StudioTrackKind.VOICEOVER -> "Voiceover"
+                        StudioTrackKind.PHOTO -> "Photos"
+                        else -> kind.name
+                    },
+                    clips = addedClips
+                )
+            } else {
+                current.tracks.map { track ->
+                    if (track.id == trackId) track.copy(clips = track.clips + addedClips) else track
+                }
+            }
+            update(current.copy(tracks = updatedTracks), "Added ${addedClips.size} item(s) to the $kind track.")
+        }
+    }
     val selectedClip = working.tracks.asSequence().flatMap { it.clips.asSequence() }
         .firstOrNull { it.id == selectedClipId }
     val previewAspectRatio = working.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() }
@@ -190,6 +279,21 @@ fun CreatorStudioScreen(
         ) {
             Text("Timeline", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(formatStudioTime(working.durationMs()), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = {
+                pendingAddKind = StudioTrackKind.VIDEO
+                mediaAddPicker.launch(arrayOf("video/*"))
+            }) { Text("Add video clips") }
+            OutlinedButton(onClick = {
+                pendingAddKind = StudioTrackKind.AUDIO
+                mediaAddPicker.launch(arrayOf("audio/*"))
+            }) { Text("Add music") }
+            OutlinedButton(onClick = {
+                pendingAddKind = StudioTrackKind.VOICEOVER
+                mediaAddPicker.launch(arrayOf("audio/*"))
+            }) { Text("Add voiceover") }
         }
         working.tracks.forEach { track ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
