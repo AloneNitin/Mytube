@@ -42,7 +42,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -151,7 +150,7 @@ internal fun NativeKlyroDirectMessagesDialog(
                 )
             }
             docs.filter { it.getString("to") == uid && it.getBoolean("read") == false }.forEach { doc ->
-                doc.reference.update(mapOf("read" to true, "readAt" to FieldValue.serverTimestamp()))
+                doc.reference.update(mapOf("read" to true, "readAt" to System.currentTimeMillis()))
             }
         } catch (e: Exception) {
             message = e.localizedMessage ?: "Could not open this conversation."
