@@ -166,7 +166,7 @@ The Android release target is full Klyro feature parity, not only the current na
 
 ## Security-first on-device AI Search (2026-12-11)
 
-- Approved for evaluation: multilingual-e5-small embeddings with an optional quantized ONNX runtime, subject to provenance, tokenizer, Android ABI, performance, and licence validation.
+- Evaluation candidate identified: multilingual-e5-small ARM64 QInt8 ONNX export pinned in `docs/KLYRO_ON_DEVICE_AI_SEARCH_SECURITY.md`; not yet integrated or approved. The original author's AVX-512-only QInt8 export was rejected for Android.
 - Security/integration requirements are documented in `docs/KLYRO_ON_DEVICE_AI_SEARCH_SECURITY.md`.
 - The model must run locally. Search queries, captions, usernames, embeddings, and ranking signals must not be sent to third-party AI services or uploaded to Firestore/Cloudinary.
 - AI ranking may only reorder the current viewer's already-authorized feed candidates. It must not broaden Firestore reads or mix follower-only content across accounts.
