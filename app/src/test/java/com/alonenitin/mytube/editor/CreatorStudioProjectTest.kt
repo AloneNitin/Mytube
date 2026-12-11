@@ -122,6 +122,55 @@ class CreatorStudioProjectTest {
         assertNull(duplicateStudioClip(locked, "missing"))
     }
 
+    @Test fun rearrangesClipsAndPreservesTheirDurations() {
+        val first = clip().copy(id = "first", sourceEndMs = 2_000L)
+        val second = clip().copy(id = "second", sourceUri = "content://media/video/2",
+            timelineStartMs = 2_000L, sourceEndMs = 3_000L)
+        val third = clip().copy(id = "third", sourceUri = "content://media/video/3",
+            timelineStartMs = 5_000L, sourceEndMs = 4_000L)
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(first, second, third))
+        ))
+        val reordered = rearrangeStudioClip(project, "third", 0) ?: error("Expected reorder")
+        val clips = reordered.tracks.single().clips.associateBy { it.id }
+        assertEquals(0L, clips.getValue("third").timelineStartMs)
+        assertEquals(4_000L, clips.getValue("first").timelineStartMs)
+        assertEquals(6_000L, clips.getValue("second").timelineStartMs)
+        assertEquals(0L, project.tracks.single().clips.first { it.id == "first" }.timelineStartMs)
+    }
+
+    @Test fun refusesRearrangeOnLockedTrack() {
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", locked = true, clips = listOf(clip()))
+        ))
+        assertNull(rearrangeStudioClip(project, "clip-1", 0))
+    }
+
+    @Test fun mergesAdjacentPiecesOfSameSourceWithoutChangingOriginalProject() {
+        val first = clip().copy(id = "first", sourceEndMs = 5_000L)
+        val second = clip().copy(id = "second", timelineStartMs = 5_000L,
+            sourceStartMs = 5_000L, sourceEndMs = 10_000L)
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(first, second))
+        ))
+        val merged = mergeAdjacentStudioClips(project, "first", "second") ?: error("Expected merge")
+        val result = merged.tracks.single().clips.single()
+        assertEquals("first", result.id)
+        assertEquals(10_000L, result.sourceEndMs)
+        assertEquals(5_000L, result.timelineEndMs)
+        assertEquals(2, project.tracks.single().clips.size)
+    }
+
+    @Test fun refusesMergeWhenSourceOrTimelineIsNotAdjacent() {
+        val first = clip().copy(id = "first", sourceEndMs = 5_000L)
+        val second = clip().copy(id = "second", sourceUri = "content://media/video/2",
+            timelineStartMs = 5_000L, sourceStartMs = 5_000L)
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(first, second))
+        ))
+        assertNull(mergeAdjacentStudioClips(project, "first", "second"))
+    }
+
     @Test fun rotatesClipAndNormalizesAngle() {
         val rotated = rotateStudioClip(clip().copy(rotationDegrees = 270f), 90f)
         assertNotNull(rotated)
