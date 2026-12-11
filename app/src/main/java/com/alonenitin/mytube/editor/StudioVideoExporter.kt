@@ -70,8 +70,8 @@ object StudioVideoExporter {
         require(trackIds.size == 1) { "Sequential export requires all video clips on the same track." }
         val track = project.tracks.singleOrNull { it.id == trackIds.single() }
             ?: error("The video track could not be found.")
-        require(track.kind == StudioTrackKind.VIDEO && track.clips.size == clips.size) {
-            "Export currently supports one video track only."
+        require(studioVideoExportClipsMatchTrack(track, clips)) {
+            "Export requires the exact, complete clip list from one video track. Refresh the project before exporting."
         }
 
         val ordered = clips.sortedBy { it.timelineStartMs }
