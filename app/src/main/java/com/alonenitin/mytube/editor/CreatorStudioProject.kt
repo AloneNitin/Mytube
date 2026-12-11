@@ -116,6 +116,11 @@ fun setStudioTrackMuted(project: StudioProject, trackId: String, muted: Boolean)
  * Confirms that an export request contains exactly the clips owned by one video track.
  * Prevents callers from exporting stale, substituted, duplicated or partial clip lists.
  */
+/** Current exporters do not composite a clip with partial alpha; reject rather than silently ignore it. */
+fun studioClipsHaveExportableOpacity(clips: List<StudioClip>): Boolean =
+    clips.all { it.opacity == 1f }
+
+/** True only when every clip in the supplied export set uses the supported fully-opaque setting. */
 fun studioVideoExportClipsMatchTrack(track: StudioTrack, clips: List<StudioClip>): Boolean {
     if (track.kind != StudioTrackKind.VIDEO || clips.isEmpty()) return false
     if (clips.size != track.clips.size || clips.map { it.id }.distinct().size != clips.size) return false
@@ -310,8 +315,10 @@ fun mergeAdjacentStudioClips(project: StudioProject, firstClipId: String, second
 /** Rotate a clip in quarter-turn steps while keeping the stored angle normalized. */
 fun rotateStudioClip(clip: StudioClip, deltaDegrees: Float): StudioClip? {
     if (!clip.rotationDegrees.isFinite() || !deltaDegrees.isFinite()) return null
-    val normalized = ((clip.rotationDegrees + deltaDegrees) % 360f + 360f) % 360f
-    return clip.copy(rotationDegrees = normalized)
+    // Promote before addition: two finite Float values can overflow when added as Float.
+    val combined = (clip.rotationDegrees.toDouble() + deltaDegrees.toDouble()) % 360.0
+    val normalized = ((combined + 360.0) % 360.0).toFloat()
+    return clip.copy(rotationDegrees = if (normalized == 0f) 0f else normalized)
 }
 
 /**
