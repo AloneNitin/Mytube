@@ -41,4 +41,10 @@ class NativeStoryReplyPayloadTest {
         )
         assertEquals(120, (payload["from"] as String).length)
     }
+
+    @Test fun buildsMinimalStoryReactionRecord() {
+        val payload = buildKlyroStoryReactionPayload("viewer-1", 1234L)
+        assertEquals(mapOf("viewerUid" to "viewer-1", "created" to 1234L), payload)
+        assertEquals(2, payload.size)
+    }
 }
