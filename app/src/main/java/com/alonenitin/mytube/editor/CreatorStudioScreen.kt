@@ -40,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -237,6 +239,7 @@ fun CreatorStudioScreen(
                         contentDescription = "Selected media preview",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
+                            .graphicsLayer { rotationZ = selectedClip.rotationDegrees }
                     )
                 } else if (selectedClip != null && selectedClip.mediaType.startsWith("video")) {
                     val context = LocalContext.current
@@ -271,13 +274,12 @@ fun CreatorStudioScreen(
                         color = Color(selectedClip.overlayColorArgb),
                         fontSize = (24f * selectedClip.overlayScale).sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.align(
-                            when {
-                                selectedClip.overlayPositionY < -0.25f -> Alignment.TopCenter
-                                selectedClip.overlayPositionY > 0.25f -> Alignment.BottomCenter
-                                else -> Alignment.Center
-                            }
-                        ).padding(12.dp)
+                        modifier = Modifier.align(Alignment.Center)
+                            .offset(
+                                x = (selectedClip.overlayPositionX * 110f).dp,
+                                y = (selectedClip.overlayPositionY * 110f).dp
+                            )
+                            .padding(12.dp)
                     )
                 }
             }
