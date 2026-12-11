@@ -50,6 +50,9 @@ object StudioVideoExporter {
     suspend fun export(context: Context, project: StudioProject, clips: List<StudioClip>): File {
         project.requireValid()
         require(clips.isNotEmpty()) { "Add at least one video clip to export." }
+        require(studioClipsHaveExportableOpacity(clips)) {
+            "Video export does not support partial clip opacity yet. Set preview opacity to 100% before exporting."
+        }
         val videoTracks = project.tracks.filter { it.kind == StudioTrackKind.VIDEO }
         val unsupportedTracks = project.tracks.filter {
             it.clips.isNotEmpty() && it.kind !in setOf(
