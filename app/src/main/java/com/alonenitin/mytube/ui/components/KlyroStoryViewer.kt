@@ -163,7 +163,7 @@ fun KlyroStoryViewer(
             ) {
                 OutlinedTextField(
                     value = replyText,
-                    onValueChange = { replyText = it.take(500) },
+                    onValueChange = { replyText = it.take(1_000) },
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("Reply to story…", color = Color.White.copy(alpha = 0.7f)) },
                     singleLine = true,
