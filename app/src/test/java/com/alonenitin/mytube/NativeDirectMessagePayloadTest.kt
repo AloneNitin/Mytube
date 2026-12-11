@@ -49,4 +49,20 @@ class NativeDirectMessagePayloadTest {
             buildKlyroDmRequestPayload("sender", "recipient", -1L)
         }
     }
+    @Test fun includesValidatedReplyReferenceInMessagePayload() {
+        val reply = mapOf("id" to "message-1", "text" to "Original", "from" to "alice")
+        val payload = buildKlyroTextMessagePayload("me", "alice", "Reply", 789L, reply)
+        assertEquals(reply, payload["replyTo"])
+    }
+
+    @Test fun rejectsMalformedReplyReference() {
+        assertThrows(IllegalArgumentException::class.java) {
+            buildKlyroTextMessagePayload("me", "alice", "Reply", 789L, mapOf("id" to "only-id"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            buildKlyroTextMessagePayload("me", "alice", "Reply", 789L,
+                mapOf("id" to "x".repeat(129), "text" to "ok", "from" to "alice"))
+        }
+    }
+
 }
