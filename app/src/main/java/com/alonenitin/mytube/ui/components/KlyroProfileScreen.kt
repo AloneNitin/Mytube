@@ -25,11 +25,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import coil.compose.AsyncImage
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -40,7 +42,8 @@ import androidx.compose.ui.unit.dp
 data class KlyroProfilePost(
     val id: String,
     val accessibilityLabel: String,
-    val aspectRatio: Float = 1f
+    val aspectRatio: Float = 1f,
+    val mediaUrl: String? = null
 )
 
 data class KlyroProfileData(
@@ -54,6 +57,7 @@ data class KlyroProfileData(
     val isVerified: Boolean = false,
     val isOwnProfile: Boolean = false,
     val isFollowing: Boolean = false,
+    val avatarUrl: String? = null,
     val posts: List<KlyroProfilePost> = emptyList()
 )
 
@@ -76,8 +80,6 @@ fun KlyroProfileScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(profile.handle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("•••", style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
@@ -88,8 +90,17 @@ fun KlyroProfileScreen(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                Text(profile.displayName.take(1).uppercase(),
-                    style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                if (!profile.avatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = profile.avatarUrl,
+                        contentDescription = "${profile.displayName} profile photo",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text(profile.displayName.take(1).uppercase(),
+                        style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                }
             }
             Row(
                 modifier = Modifier.weight(1f).padding(start = 18.dp),
@@ -164,8 +175,17 @@ fun KlyroProfileScreen(
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(post.accessibilityLabel, style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                            if (!post.mediaUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = post.mediaUrl,
+                                    contentDescription = post.accessibilityLabel,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Text(post.accessibilityLabel, style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                            }
                         }
                     }
                 }
