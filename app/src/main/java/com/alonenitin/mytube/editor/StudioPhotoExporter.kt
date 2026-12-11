@@ -22,6 +22,9 @@ object StudioPhotoExporter {
     fun export(context: Context, project: StudioProject, clip: StudioClip): File {
         project.requireValid()
         require(clip.mediaType.startsWith("image/")) { "Only still photos can be exported by this exporter." }
+        require(studioClipsHaveExportableOpacity(listOf(clip))) {
+            "Photo export does not support partial clip opacity yet. Set preview opacity to 100% before exporting."
+        }
         val sourceUri = Uri.parse(clip.sourceUri)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(sourceUri)?.use {
