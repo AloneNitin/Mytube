@@ -325,6 +325,26 @@ fun CreatorStudioScreen(
                 mediaAddPicker.launch(arrayOf("audio/*"))
             }) { Text("Add voiceover") }
         }
+        val rulerTickCount = (working.durationMs() / 5_000L).toInt().coerceIn(1, 120)
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            (0..rulerTickCount).forEach { tick ->
+                Column(
+                    Modifier.width((180f * timelineZoom).dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(formatStudioTime(tick * 5_000L),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Surface(
+                        Modifier.fillMaxWidth().height(1.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    ) {}
+                }
+            }
+        }
         working.tracks.forEach { track ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(track.name, style = MaterialTheme.typography.labelMedium,
