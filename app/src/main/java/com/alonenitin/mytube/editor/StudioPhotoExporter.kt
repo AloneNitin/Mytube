@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.Matrix
 import android.net.Uri
+import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.max
@@ -38,6 +39,10 @@ object StudioPhotoExporter {
         val decoded = context.contentResolver.openInputStream(sourceUri)?.use {
             BitmapFactory.decodeStream(it, null, decodeOptions)
         } ?: error("Could not decode the selected photo.")
+        // Respect the camera orientation tag before applying the user's own rotation.
+        val exifRotation = runCatching {
+            context.contentResolver.openInputStream(sourceUri)?.use { ExifInterface(it).rotationDegrees }
+        }.getOrNull() ?: 0
 
         val destination = File(context.cacheDir, "klyro_creator_${project.id}_${clip.id}.jpg")
         var exportSucceeded = false
@@ -45,7 +50,7 @@ object StudioPhotoExporter {
         var croppedForCleanup: Bitmap? = null
         var outputForCleanup: Bitmap? = null
         try {
-            val rotation = ((clip.rotationDegrees % 360f) + 360f) % 360f
+            val rotation = ((exifRotation + clip.rotationDegrees) % 360f + 360f) % 360f
             if (rotation != 0f) {
                 val matrix = Matrix().apply { postRotate(rotation) }
                 val rotated = Bitmap.createBitmap(working, 0, 0, working.width, working.height, matrix, true)
