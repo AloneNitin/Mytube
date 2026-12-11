@@ -121,7 +121,7 @@ object StudioVideoExporter {
                             retriever.setDataSource(context, Uri.parse(clip.sourceUri))
                             retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes"
                         } finally {
-                            retriever.release()
+                            runCatching { retriever.release() }
                         }
                     }.getOrDefault(true)
                 }
