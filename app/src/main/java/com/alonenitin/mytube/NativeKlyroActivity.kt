@@ -1133,6 +1133,7 @@ private fun NativeKlyroRoot(
                 ownerId = item.ownerUid,
                 ownerName = item.owner,
                 mediaUrl = item.url,
+                avatarUrl = item.ownerPic.takeIf { it.isNotBlank() },
                 mediaType = item.type,
                 caption = item.caption,
                 createdAtLabel = ""
@@ -1170,7 +1171,6 @@ private fun NativeKlyroRoot(
                 onReply = { _, _ -> storyActionMessage = "Story replies are not available in the native app yet." },
                 onLike = { storyActionMessage = "Story reactions are not available in the native app yet." },
                 mediaContent = { frame ->
-                    val story = stories.firstOrNull { it.id == frame.id }
                     if (frame.mediaType == "video") NativeVideoPlayer(url = frame.mediaUrl, thumbnailUrl = "")
                     else AsyncImage(model = frame.mediaUrl, contentDescription = "Story by ${frame.ownerName}",
                         modifier = Modifier.fillMaxSize())
