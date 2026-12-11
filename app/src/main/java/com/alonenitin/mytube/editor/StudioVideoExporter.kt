@@ -15,7 +15,6 @@ import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.OverlayEffect
-import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.TextOverlay
 import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.SpeedChangeEffect
@@ -29,6 +28,7 @@ import androidx.media3.transformer.Transformer
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -165,12 +165,14 @@ object StudioVideoExporter {
                     styledText.length,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
-                val overlaySettings = StaticOverlaySettings.Builder()
-                    .setBackgroundFrameAnchor(clip.overlayPositionX, clip.overlayPositionY)
-                    .setScale(clip.overlayScale, clip.overlayScale)
-                    .build()
+                styledText.setSpan(
+                    RelativeSizeSpan(clip.overlayScale),
+                    0,
+                    styledText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
                 videoEffects += OverlayEffect(
-                    listOf(TextOverlay.createStaticTextOverlay(styledText, overlaySettings))
+                    listOf(TextOverlay.createStaticTextOverlay(styledText))
                 )
             }
             EditedMediaItem.Builder(mediaItem)
