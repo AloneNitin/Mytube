@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +57,8 @@ data class KlyroFeedPost(
     val likeCountLabel: String = "",
     val commentCountLabel: String = "",
     val isVerified: Boolean = false,
-    val isLiked: Boolean = false
+    val isLiked: Boolean = false,
+    val mediaUrl: String? = null
 )
 
 /**
@@ -112,8 +115,17 @@ fun KlyroFeedScreen(
                                     .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(if (story.isOwnStory) "+" else story.displayName.take(1).uppercase(),
-                                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                if (!story.isOwnStory && !story.avatarUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = story.avatarUrl,
+                                        contentDescription = "${story.displayName} profile photo",
+                                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Text(if (story.isOwnStory) "+" else story.displayName.take(1).uppercase(),
+                                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                }
                             }
                             Spacer(Modifier.height(5.dp))
                             Text(if (story.isOwnStory) "Your story" else story.displayName,
@@ -177,9 +189,18 @@ private fun KlyroFeedPostCard(
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
-            Text("Post media supplied by Klyro media renderer",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelMedium)
+            if (!post.mediaUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = post.mediaUrl,
+                    contentDescription = "Post by ${post.authorName}",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Text("Post media unavailable",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium)
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
