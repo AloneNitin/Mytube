@@ -110,6 +110,17 @@ internal fun isKlyroPostVisibleToViewer(
     }
 }
 
+/**
+ * Client-side Story audience guard. This is a rendering safeguard only;
+ * Firestore security rules must enforce access to Story documents and media.
+ */
+internal fun isKlyroStoryVisibleToViewer(
+    visibility: String,
+    ownerUid: String,
+    viewerUid: String?,
+    followedUids: Set<String>
+): Boolean = isKlyroPostVisibleToViewer(visibility, ownerUid, viewerUid, followedUids)
+
 private data class NativeKlyroStory(
     val id: String,
     val ownerUid: String,
@@ -318,6 +329,10 @@ private fun NativeKlyroRoot(
                         }
                         storyQueries.forEach { query ->
                             query.get().await().documents.forEach { doc ->
+                                val visibility = doc.getString("visibility") ?: "public"
+                                if (!isKlyroStoryVisibleToViewer(visibility, creatorUid, viewerUid, followedIds)) {
+                                    return@forEach
+                                }
                                 val expiresAt = (doc.get("expiresAt") as? Number)?.toLong() ?: 0L
                                 val createdAt = (doc.get("created") as? Number)?.toLong() ?: 0L
                                 if (expiresAt > System.currentTimeMillis() && doc.getBoolean("archived") != true) {
