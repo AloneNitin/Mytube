@@ -67,6 +67,19 @@ class CreatorStudioProjectTest {
         assertTrue(project.validationErrors().any { it.contains("timeline end exceeds") })
     }
 
+    @Test fun videoExportRequiresExactCompleteUniqueTrackClips() {
+        val first = clip()
+        val second = first.copy(id = "clip-2", timelineStartMs = 10_000L, sourceStartMs = 10_000L, sourceEndMs = 20_000L)
+        val track = StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(first, second))
+        assertTrue(studioVideoExportClipsMatchTrack(track, listOf(first, second)))
+        assertTrue(!studioVideoExportClipsMatchTrack(track, listOf(first)))
+        assertTrue(!studioVideoExportClipsMatchTrack(track, listOf(first, first)))
+        assertTrue(!studioVideoExportClipsMatchTrack(track, listOf(first, second.copy(volume = 0.5f))))
+        assertTrue(!studioVideoExportClipsMatchTrack(
+            track.copy(kind = StudioTrackKind.AUDIO), listOf(first, second)
+        ))
+    }
+
     @Test fun audioExportRangeClipsTheTailToVideoDuration() {
         val audio = StudioClip(
             id = "audio", trackId = "music", sourceUri = "content://media/audio/1",
