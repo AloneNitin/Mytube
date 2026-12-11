@@ -1136,7 +1136,13 @@ private fun NativeKlyroRoot(
                 avatarUrl = item.ownerPic.takeIf { it.isNotBlank() },
                 mediaType = item.type,
                 caption = item.caption,
-                createdAtLabel = ""
+                createdAtLabel = if (item.created > 0L) {
+                    android.text.format.DateUtils.getRelativeTimeSpanString(
+                        item.created,
+                        System.currentTimeMillis(),
+                        android.text.format.DateUtils.MINUTE_IN_MILLIS
+                    ).toString()
+                } else ""
             )
         }
         Dialog(
