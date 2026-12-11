@@ -64,7 +64,7 @@ fun KlyroStoryViewer(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onStorySeen: (KlyroStoryFrame) -> Unit,
-    onReply: (KlyroStoryFrame, String) -> Unit,
+    onReply: (KlyroStoryFrame, String, (Boolean) -> Unit) -> Unit,
     onLike: (KlyroStoryFrame) -> Unit,
     likedStoryIds: Set<String> = emptySet(),
     likingStoryIds: Set<String> = emptySet(),
@@ -77,6 +77,7 @@ fun KlyroStoryViewer(
     val story = stories[index]
     var progress by remember(story.id) { mutableFloatStateOf(0f) }
     var replyText by remember(story.id) { androidx.compose.runtime.mutableStateOf("") }
+    var replySending by remember(story.id) { androidx.compose.runtime.mutableStateOf(false) }
 
     LaunchedEffect(story.id) {
         onStorySeen(story)
@@ -182,14 +183,19 @@ fun KlyroStoryViewer(
                         }.clickable(enabled = story.id !in likingStoryIds, role = Role.Button) { onLike(story) }.padding(12.dp)
                     )
                 }
-                Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
-                    Text("➤", color = Color.White, modifier = Modifier.semantics { contentDescription = "Send story reply" }.clickable(role = Role.Button) {
-                        val message = replyText.trim()
-                        if (message.isNotEmpty()) {
-                            onReply(story, message)
-                            replyText = ""
-                        }
-                    }.padding(12.dp))
+                Surface(shape = CircleShape, color = Color.White.copy(alpha = if (replySending) 0.08f else 0.16f)) {
+                    Text(if (replySending) "…" else "➤", color = Color.White,
+                        modifier = Modifier.semantics { contentDescription = if (replySending) "Sending story reply" else "Send story reply" }
+                            .clickable(enabled = !replySending, role = Role.Button) {
+                                val message = replyText.trim()
+                                if (message.isNotEmpty()) {
+                                    replySending = true
+                                    onReply(story, message) { sent ->
+                                        replySending = false
+                                        if (sent) replyText = ""
+                                    }
+                                }
+                            }.padding(12.dp))
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
