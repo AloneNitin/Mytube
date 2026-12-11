@@ -81,6 +81,13 @@ fun CreatorStudioScreen(
     var pendingAddKind by remember(project.id) { mutableStateOf(StudioTrackKind.VIDEO) }
     val appContext = LocalContext.current
     val scope = rememberCoroutineScope()
+    fun update(next: StudioProject, message: String) {
+        working = next.copy(updatedAtMs = System.currentTimeMillis())
+        history = recordStudioEdit(history, working)
+        onProjectChange(working)
+        notice = message
+    }
+
     val mediaAddPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
@@ -161,13 +168,6 @@ fun CreatorStudioScreen(
     val selectedClip = working.tracks.asSequence().flatMap { it.clips.asSequence() }
         .firstOrNull { it.id == selectedClipId }
     val previewAspectRatio = working.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() }
-
-    fun update(next: StudioProject, message: String) {
-        working = next.copy(updatedAtMs = System.currentTimeMillis())
-        history = recordStudioEdit(history, working)
-        onProjectChange(working)
-        notice = message
-    }
 
     fun undo() {
         val previous = undoStudioEdit(history) ?: return
