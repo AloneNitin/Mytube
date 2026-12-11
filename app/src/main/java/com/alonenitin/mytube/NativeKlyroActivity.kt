@@ -810,6 +810,26 @@ private fun NativeKlyroRoot(
         }
     }
 
+    fun markAllNotificationsRead() {
+        val uid = auth.currentUser?.uid ?: return
+        if (notificationActionId != null || notifications.none { !it.read }) return
+        notificationActionId = "__all__"
+        coroutineScope.launch {
+            try {
+                val unread = firestore.collection("notifications")
+                    .whereEqualTo("to", uid).whereEqualTo("read", false).limit(400).get().await()
+                val batch = firestore.batch()
+                unread.documents.forEach { batch.update(it.reference, "read", true) }
+                batch.commit().await()
+                val changedIds = unread.documents.map { it.id }.toSet()
+                notifications = notifications.map { if (it.id in changedIds) it.copy(read = true) else it }
+                notificationsMessage = if (unread.size() == 0) "No unread notifications." else "All loaded unread notifications marked as read."
+            } catch (exception: Exception) {
+                notificationsMessage = exception.localizedMessage ?: "Could not mark notifications as read."
+            } finally { notificationActionId = null }
+        }
+    }
+
     fun openIncomingFollowRequests() {
         if (auth.currentUser == null) { showSignIn = true; return }
         showFollowRequests = true
@@ -836,6 +856,7 @@ private fun NativeKlyroRoot(
 
     LaunchedEffect(Unit) {
         loadFeed()
+        if (auth.currentUser != null) refreshNotifications()
         savedStudioDrafts = withContext(Dispatchers.IO) { CreatorStudioDraftStore.list(context) }
     }
 
@@ -1617,7 +1638,15 @@ private fun NativeKlyroRoot(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { refreshNotifications() }) { Text("Refresh") } },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(
+                        onClick = { markAllNotificationsRead() },
+                        enabled = notificationActionId == null && notifications.any { !it.read }
+                    ) { Text(if (notificationActionId == "__all__") "Saving…" else "Mark all read") }
+                    TextButton(onClick = { refreshNotifications() }, enabled = !notificationsLoading) { Text("Refresh") }
+                }
+            },
             dismissButton = { TextButton(onClick = { showNotifications = false }) { Text("Close") } }
         )
     }
@@ -1630,6 +1659,7 @@ private fun NativeKlyroRoot(
                 signedInUid = auth.currentUser?.uid
                 showSignIn = false
                 loadFeed()
+                refreshNotifications()
             }
         )
     }
