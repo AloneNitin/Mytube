@@ -51,9 +51,6 @@ object StudioVideoExporter {
         project.requireValid()
         require(clips.isNotEmpty()) { "Add at least one video clip to export." }
         val videoTracks = project.tracks.filter { it.kind == StudioTrackKind.VIDEO }
-        val audioTracks = project.tracks.filter {
-            (it.kind == StudioTrackKind.AUDIO || it.kind == StudioTrackKind.VOICEOVER) && it.clips.isNotEmpty()
-        }
         val unsupportedTracks = project.tracks.filter {
             it.clips.isNotEmpty() && it.kind !in setOf(
                 StudioTrackKind.VIDEO, StudioTrackKind.AUDIO, StudioTrackKind.VOICEOVER
@@ -75,6 +72,10 @@ object StudioVideoExporter {
         }
 
         val ordered = clips.sortedBy { it.timelineStartMs }
+        val audioTracks = project.tracks.filter {
+            (it.kind == StudioTrackKind.AUDIO || it.kind == StudioTrackKind.VOICEOVER) &&
+                it.clips.any { clip -> clip.timelineStartMs < ordered.last().timelineEndMs }
+        }
         require(ordered.first().timelineStartMs == 0L) {
             "Move the first video clip to the start of the timeline before exporting."
         }
