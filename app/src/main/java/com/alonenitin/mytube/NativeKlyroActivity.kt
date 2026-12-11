@@ -134,23 +134,20 @@ internal fun isKlyroStoryEligibleForViewer(
     expiresAt > now &&
     isKlyroStoryVisibleToViewer(visibility, ownerUid, viewerUid, followedUids)
 
-internal fun buildKlyroStoryReplyPayload(
+internal fun buildKlyroStoryReplyNotification(
     senderUid: String,
+    senderName: String,
     recipientUid: String,
     replyText: String,
-    storyUrl: String,
-    storyMediaType: String,
     createdAt: Long
-): Map<String, Any?> = mapOf(
-    "from" to senderUid,
+): Map<String, Any> = mapOf(
     "to" to recipientUid,
+    "from" to senderName.take(120),
+    "fromUid" to senderUid,
     "type" to "story_reply",
-    "text" to replyText.trim().take(2_000),
-    "created" to createdAt,
+    "message" to replyText.trim().take(1_000),
     "read" to false,
-    "reaction" to null,
-    "replyTo" to null,
-    "share" to mapOf("url" to storyUrl, "type" to storyMediaType)
+    "created" to createdAt
 )
 
 private data class NativeKlyroStory(
@@ -1254,13 +1251,12 @@ private fun NativeKlyroRoot(
                         storyActionMessage = "Sending reply…"
                         coroutineScope.launch {
                             val result = runCatching {
-                                firestore.collection("messages").add(
-                                    buildKlyroStoryReplyPayload(
+                                firestore.collection("notifications").add(
+                                    buildKlyroStoryReplyNotification(
                                         senderUid = senderUid,
+                                        senderName = auth.currentUser?.displayName.orEmpty().ifBlank { "Klyro user" },
                                         recipientUid = frame.ownerId,
                                         replyText = replyText,
-                                        storyUrl = frame.mediaUrl,
-                                        storyMediaType = frame.mediaType,
                                         createdAt = System.currentTimeMillis()
                                     )
                                 ).await()
