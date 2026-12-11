@@ -14,6 +14,9 @@ import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.StaticOverlaySettings
+import androidx.media3.effect.TextOverlay
 import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.transformer.Composition
@@ -23,6 +26,9 @@ import androidx.media3.transformer.Effects
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -151,6 +157,22 @@ object StudioVideoExporter {
                 targetAspectRatio,
                 Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
             )
+            if (clip.overlayText.isNotBlank()) {
+                val styledText = SpannableString(clip.overlayText)
+                styledText.setSpan(
+                    ForegroundColorSpan(clip.overlayColorArgb),
+                    0,
+                    styledText.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                val overlaySettings = StaticOverlaySettings.Builder()
+                    .setBackgroundFrameAnchor(clip.overlayPositionX, clip.overlayPositionY)
+                    .setScale(clip.overlayScale, clip.overlayScale)
+                    .build()
+                videoEffects += OverlayEffect(
+                    listOf(TextOverlay.createStaticTextOverlay(styledText, overlaySettings))
+                )
+            }
             EditedMediaItem.Builder(mediaItem)
                 .setEffects(Effects(audioProcessors, videoEffects))
                 .build()
