@@ -455,9 +455,9 @@ fun CreatorStudioScreen(
                         replaceClip(selectedClip.copy(volume = gain), "Clip volume set to ${(gain * 100).toInt()}%.")
                     }
                     if (selectedClip.volume == gain) {
-                        Button(onClick = action) { Text("${(gain * 100).toInt()}%") }
+                        Button(onClick = action, enabled = selectedTrack?.locked == false) { Text("${(gain * 100).toInt()}%") }
                     } else {
-                        OutlinedButton(onClick = action) { Text("${(gain * 100).toInt()}%") }
+                        OutlinedButton(onClick = action, enabled = selectedTrack?.locked == false) { Text("${(gain * 100).toInt()}%") }
                     }
                 }
             }
@@ -465,7 +465,7 @@ fun CreatorStudioScreen(
                 OutlinedButton(onClick = {
                     replaceClip(selectedClip.copy(muted = !selectedClip.muted),
                         if (selectedClip.muted) "Clip audio unmuted." else "Clip audio muted.")
-                }) { Text(if (selectedClip.muted) "Unmute clip" else "Mute clip") }
+                }, enabled = selectedTrack?.locked == false) { Text(if (selectedClip.muted) "Unmute clip" else "Mute clip") }
                 if (selectedTrack != null) {
                     OutlinedButton(onClick = {
                         val tracks = working.tracks.map { track ->
@@ -473,28 +473,36 @@ fun CreatorStudioScreen(
                         }
                         update(working.copy(tracks = tracks),
                             if (selectedTrack.muted) "Track audio unmuted." else "Track audio muted.")
-                    }) { Text(if (selectedTrack.muted) "Unmute track" else "Mute track") }
+                    }, enabled = !selectedTrack.locked) { Text(if (selectedTrack.muted) "Unmute track" else "Mute track") }
                 }
             }
+            Text("Precision trim", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Source ${formatStudioTime(selectedClip.sourceStartMs)} – ${formatStudioTime(selectedClip.sourceEndMs)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
-                    val trimmed = trimStudioClip(
-                        selectedClip,
-                        selectedClip.sourceStartMs + 250L,
-                        selectedClip.sourceEndMs
-                    )
+                    val trimmed = trimStudioClip(selectedClip, selectedClip.sourceStartMs + 50L, selectedClip.sourceEndMs)
+                    if (trimmed != null) replaceClip(trimmed, "Trimmed 0.05 seconds from the start.")
+                    else notice = "This clip is too short to trim further."
+                }, enabled = selectedTrack?.locked == false) { Text("Start −0.05s") }
+                OutlinedButton(onClick = {
+                    val trimmed = trimStudioClip(selectedClip, selectedClip.sourceStartMs + 250L, selectedClip.sourceEndMs)
                     if (trimmed != null) replaceClip(trimmed, "Trimmed 0.25 seconds from the start.")
                     else notice = "This clip is too short to trim further."
-                }, enabled = selectedTrack?.locked == false) { Text("Trim start −0.25s") }
+                }, enabled = selectedTrack?.locked == false) { Text("Start −0.25s") }
                 OutlinedButton(onClick = {
-                    val trimmed = trimStudioClip(
-                        selectedClip,
-                        selectedClip.sourceStartMs,
-                        selectedClip.sourceEndMs - 250L
-                    )
+                    val trimmed = trimStudioClip(selectedClip, selectedClip.sourceStartMs, selectedClip.sourceEndMs - 50L)
+                    if (trimmed != null) replaceClip(trimmed, "Trimmed 0.05 seconds from the end.")
+                    else notice = "This clip is too short to trim further."
+                }, enabled = selectedTrack?.locked == false) { Text("End −0.05s") }
+                OutlinedButton(onClick = {
+                    val trimmed = trimStudioClip(selectedClip, selectedClip.sourceStartMs, selectedClip.sourceEndMs - 250L)
                     if (trimmed != null) replaceClip(trimmed, "Trimmed 0.25 seconds from the end.")
                     else notice = "This clip is too short to trim further."
-                }, enabled = selectedTrack?.locked == false) { Text("Trim end −0.25s") }
+                }, enabled = selectedTrack?.locked == false) { Text("End −0.25s") }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
