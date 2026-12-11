@@ -218,9 +218,14 @@ fun mergeAdjacentStudioClips(project: StudioProject, firstClipId: String, second
         first.overlayPositionX == second.overlayPositionX &&
         first.overlayPositionY == second.overlayPositionY &&
         first.overlayScale == second.overlayScale
-    if (!sameEditProperties || first.timelineEndMs != second.timelineStartMs ||
+    val firstTimelineEnd = studioSafeTimelineEndMs(first.timelineStartMs, first.timelineDurationMs) ?: return null
+    if (studioSafeTimelineEndMs(second.timelineStartMs, second.timelineDurationMs) == null) return null
+    if (first.sourceStartMs < 0L || first.sourceEndMs <= first.sourceStartMs ||
+        second.sourceStartMs < 0L || second.sourceEndMs <= second.sourceStartMs) return null
+    if (!sameEditProperties || firstTimelineEnd != second.timelineStartMs ||
         first.sourceEndMs != second.sourceStartMs) return null
     val merged = first.copy(sourceEndMs = second.sourceEndMs)
+    if (studioSafeTimelineEndMs(merged.timelineStartMs, merged.timelineDurationMs) == null) return null
     return project.copy(
         tracks = project.tracks.map { current ->
             if (current.id != track.id) current
