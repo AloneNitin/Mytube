@@ -327,10 +327,11 @@ fun CreatorStudioScreen(
             }) { Text("Add voiceover") }
         }
         val timelineDuration = working.durationMs()
+        val timelineScrollState = remember(project.id) { androidx.compose.foundation.ScrollState(0) }
         val rulerIntervalMs = (((timelineDuration / 120L).coerceAtLeast(5_000L) + 4_999L) / 5_000L) * 5_000L
         val rulerTickCount = ((timelineDuration + rulerIntervalMs - 1L) / rulerIntervalMs).toInt().coerceIn(1, 120)
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().horizontalScroll(timelineScrollState),
             verticalAlignment = Alignment.CenterVertically
         ) {
             (0..rulerTickCount).forEach { tick ->
@@ -354,7 +355,7 @@ fun CreatorStudioScreen(
                 Text(track.name, style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    Modifier.fillMaxWidth().horizontalScroll(timelineScrollState),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (track.clips.isEmpty()) {
