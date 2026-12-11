@@ -837,11 +837,12 @@ class MainActivity : FragmentActivity() {
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
-        val uris = when {
-            result.resultCode != Activity.RESULT_OK -> null
-            data?.clipData != null -> (0 until data.clipData!!.itemCount).map { data.clipData!!.getItemAt(it).uri }.toTypedArray()
-            data?.data != null -> arrayOf(data.data!!)
-            else -> null
+        val uris = if (result.resultCode != Activity.RESULT_OK) {
+            null
+        } else {
+            data?.clipData?.let { clip ->
+                Array(clip.itemCount) { index -> clip.getItemAt(index).uri }
+            } ?: data?.data?.let { arrayOf(it) }
         }
         // Clear the reference before invoking Chromium's callback so it can
         // never be delivered twice if callback handling triggers re-entrant work.
@@ -854,9 +855,9 @@ class MainActivity : FragmentActivity() {
         if (result.resultCode == Activity.RESULT_OK) {
             val data = result.data
             val selected = mutableListOf<Uri>()
-            if (data?.clipData != null) {
-                for (index in 0 until data.clipData!!.itemCount) selected.add(data.clipData!!.getItemAt(index).uri)
-            } else data?.data?.let { selected.add(it) }
+            data?.clipData?.let { clip ->
+                for (index in 0 until clip.itemCount) selected.add(clip.getItemAt(index).uri)
+            } ?: data?.data?.let { selected.add(it) }
             selected.forEach { uri ->
                 try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
             }
