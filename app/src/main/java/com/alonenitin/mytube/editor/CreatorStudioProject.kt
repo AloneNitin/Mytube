@@ -137,8 +137,9 @@ fun studioSafeTimelineEndMs(startMs: Long, durationMs: Long): Long? {
 /** Split at timeline time while preserving source-time accuracy at non-1x speed. */
 fun splitStudioClip(clip: StudioClip, splitAtTimelineMs: Long): Pair<StudioClip, StudioClip>? {
     if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) return null
-    if (splitAtTimelineMs <= clip.timelineStartMs || splitAtTimelineMs >= clip.timelineEndMs) return null
     if (clip.timelineStartMs < 0L || clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) return null
+    val timelineEnd = studioSafeTimelineEndMs(clip.timelineStartMs, clip.timelineDurationMs) ?: return null
+    if (splitAtTimelineMs <= clip.timelineStartMs || splitAtTimelineMs >= timelineEnd) return null
     val elapsedTimeline = splitAtTimelineMs - clip.timelineStartMs
     val sourceOffset = (elapsedTimeline.toDouble() * clip.playbackSpeed.toDouble()).toLong()
     val sourceDuration = clip.sourceEndMs - clip.sourceStartMs
@@ -153,6 +154,7 @@ fun splitStudioClip(clip: StudioClip, splitAtTimelineMs: Long): Pair<StudioClip,
 fun trimStudioClip(clip: StudioClip, newSourceStartMs: Long, newSourceEndMs: Long): StudioClip? {
     if (clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) return null
     if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) return null
+    if (studioSafeTimelineEndMs(clip.timelineStartMs, clip.timelineDurationMs) == null) return null
     if (newSourceStartMs < 0L || newSourceEndMs <= newSourceStartMs) return null
     if (newSourceStartMs < clip.sourceStartMs || newSourceEndMs > clip.sourceEndMs) return null
     if (newSourceEndMs - newSourceStartMs < 50L) return null
@@ -245,9 +247,9 @@ fun duplicateStudioClip(project: StudioProject, clipId: String): StudioProject? 
         .firstOrNull { it.id == clipId } ?: return null
     val track = project.tracks.firstOrNull { it.id == target.trackId } ?: return null
     if (track.locked) return null
-    val insertAt = target.timelineEndMs
+    val insertAt = studioSafeTimelineEndMs(target.timelineStartMs, target.timelineDurationMs) ?: return null
     val duration = target.timelineDurationMs
-    if (duration <= 0L || insertAt > Long.MAX_VALUE - duration) return null
+    if (studioSafeTimelineEndMs(insertAt, duration) == null) return null
     if (track.clips.any { it.id != target.id && it.timelineStartMs < insertAt && it.timelineEndMs > insertAt }) return null
     val duplicate = target.copy(
         id = UUID.randomUUID().toString(),
@@ -259,8 +261,9 @@ fun duplicateStudioClip(project: StudioProject, clipId: String): StudioProject? 
             when {
                 clip.id == target.id -> listOf(clip, duplicate)
                 clip.timelineStartMs >= insertAt -> {
-                    if (clip.timelineStartMs > Long.MAX_VALUE - duration) return null
-                    listOf(clip.copy(timelineStartMs = clip.timelineStartMs + duration))
+                    val shiftedStart = studioSafeTimelineEndMs(clip.timelineStartMs, duration) ?: return null
+                    if (studioSafeTimelineEndMs(shiftedStart, clip.timelineDurationMs) == null) return null
+                    listOf(clip.copy(timelineStartMs = shiftedStart))
                 }
                 else -> listOf(clip)
             }
@@ -278,7 +281,7 @@ fun rippleDeleteStudioClip(project: StudioProject, clipId: String): StudioProjec
         ?: return null
     val owningTrack = project.tracks.firstOrNull { it.id == target.trackId } ?: return null
     if (owningTrack.locked) return null
-    val gapEnd = target.timelineEndMs
+    val gapEnd = studioSafeTimelineEndMs(target.timelineStartMs, target.timelineDurationMs) ?: return null
     val gapDuration = target.timelineDurationMs
     val updatedTracks = project.tracks.map { track ->
         if (track.id != target.trackId) track
