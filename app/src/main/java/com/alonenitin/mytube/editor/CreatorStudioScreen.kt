@@ -315,6 +315,31 @@ fun CreatorStudioScreen(
                     }
                 }) { Text("Delete") }
             }
+            val orderedTrackClips = selectedTrack?.clips?.sortedBy { it.timelineStartMs }.orEmpty()
+            val selectedOrderIndex = orderedTrackClips.indexOfFirst { it.id == selectedClip.id }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val reordered = rearrangeStudioClip(working, selectedClip.id, selectedOrderIndex - 1)
+                    if (reordered != null) update(reordered, "Clip moved earlier in the track.")
+                    else notice = "This clip is already first or the track is locked."
+                }, enabled = selectedOrderIndex > 0 && selectedTrack?.locked == false) { Text("Order ←") }
+                OutlinedButton(onClick = {
+                    val reordered = rearrangeStudioClip(working, selectedClip.id, selectedOrderIndex + 1)
+                    if (reordered != null) update(reordered, "Clip moved later in the track.")
+                    else notice = "This clip is already last or the track is locked."
+                }, enabled = selectedOrderIndex >= 0 && selectedOrderIndex < orderedTrackClips.lastIndex &&
+                    selectedTrack?.locked == false) { Text("Order →") }
+                val nextClip = orderedTrackClips.getOrNull(selectedOrderIndex + 1)
+                OutlinedButton(onClick = {
+                    val next = nextClip
+                    val merged = next?.let { mergeAdjacentStudioClips(working, selectedClip.id, it.id) }
+                    if (merged != null) {
+                        update(merged, "Adjacent source segments merged without re-encoding.")
+                    } else {
+                        notice = "Merge requires adjacent pieces of the same source with matching edit settings."
+                    }
+                }, enabled = nextClip != null && selectedTrack?.locked == false) { Text("Merge next") }
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val rotated = rotateStudioClip(selectedClip, -90f)
