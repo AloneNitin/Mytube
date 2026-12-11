@@ -8,7 +8,7 @@ import java.net.URI
  */
 internal object CloudinaryDownloadUrlPolicy {
     fun isAllowed(rawUrl: String): Boolean {
-        if (rawUrl.isBlank() || rawUrl.any { it.isISOControl() }) return false
+        if (rawUrl.isBlank() || rawUrl.length > 4_096 || rawUrl.any { it.isISOControl() || it == '\\' }) return false
         return try {
             val uri = URI(rawUrl)
             if (!uri.isAbsolute || uri.scheme != "https" ||
