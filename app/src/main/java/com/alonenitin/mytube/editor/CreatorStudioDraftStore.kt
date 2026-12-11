@@ -15,6 +15,32 @@ object CreatorStudioDraftStore {
     private const val MAX_TRACKS = 100
     private const val MAX_CLIPS_PER_TRACK = 2_000
     private const val MAX_STRING_LENGTH = 16_384
+    private const val MAX_WRITE_UTF_BYTES = 65_535
+
+    private fun validateDraftString(value: String, label: String) {
+        require(value.length <= MAX_STRING_LENGTH) { "$label is too long to save in this draft." }
+        require(value.toByteArray(Charsets.UTF_8).size <= MAX_WRITE_UTF_BYTES) {
+            "$label exceeds the draft storage limit."
+        }
+    }
+
+    private fun validateSerializedStrings(project: StudioProject) {
+        validateDraftString(project.id, "Project ID")
+        validateDraftString(project.title, "Project title")
+        validateDraftString(project.aspectRatio, "Aspect ratio")
+        project.tracks.forEach { track ->
+            validateDraftString(track.id, "Track ID")
+            validateDraftString(track.kind.name, "Track type")
+            validateDraftString(track.name, "Track name")
+            track.clips.forEach { clip ->
+                validateDraftString(clip.id, "Clip ID")
+                validateDraftString(clip.trackId, "Clip track ID")
+                validateDraftString(clip.sourceUri, "Media URI")
+                validateDraftString(clip.mediaType, "Media type")
+                validateDraftString(clip.overlayText, "Overlay text")
+            }
+        }
+    }
 
     data class DraftInfo(val id: String, val title: String, val updatedAtMs: Long)
 
@@ -28,6 +54,7 @@ object CreatorStudioDraftStore {
 
     fun save(context: Context, project: StudioProject) {
         project.requireValid()
+        validateSerializedStrings(project)
         val target = fileFor(context, project.id)
         val temporary = File(target.parentFile, target.name + ".tmp")
         try {
