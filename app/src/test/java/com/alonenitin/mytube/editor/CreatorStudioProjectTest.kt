@@ -56,6 +56,17 @@ class CreatorStudioProjectTest {
         assertTrue(project.validationErrors().isNotEmpty())
     }
 
+    @Test fun rejectsTimelineEndOverflow() {
+        val overflowing = clip().copy(
+            timelineStartMs = Long.MAX_VALUE - 5_000L,
+            sourceEndMs = 10_000L
+        )
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(overflowing))
+        ))
+        assertTrue(project.validationErrors().any { it.contains("timeline end exceeds") })
+    }
+
     @Test fun splitsAtTimelinePositionAndMapsSpeedToSourceTime() {
         val split = splitStudioClip(clip(speed = 2f), 2_000L)
         val result = split ?: error("Expected a valid split")
