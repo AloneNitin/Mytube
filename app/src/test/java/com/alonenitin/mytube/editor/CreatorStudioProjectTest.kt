@@ -171,6 +171,27 @@ class CreatorStudioProjectTest {
         assertNull(mergeAdjacentStudioClips(project, "first", "second"))
     }
 
+    @Test fun validatesCaptionAndStickerOverlayProperties() {
+        val valid = clip().copy(
+            overlayText = "Klyro creator",
+            overlayPositionX = 0.5f,
+            overlayPositionY = -0.5f,
+            overlayScale = 1.5f
+        )
+        val validProject = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(valid))
+        ))
+        assertTrue(validProject.validationErrors().isEmpty())
+
+        val invalid = valid.copy(overlayPositionX = Float.NaN, overlayScale = 4f)
+        val invalidProject = validProject.copy(tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(invalid))
+        ))
+        val errors = invalidProject.validationErrors().joinToString(" ")
+        assertTrue(errors.contains("overlay position"))
+        assertTrue(errors.contains("overlay scale"))
+    }
+
     @Test fun rotatesClipAndNormalizesAngle() {
         val rotated = rotateStudioClip(clip().copy(rotationDegrees = 270f), 90f)
         assertNotNull(rotated)
