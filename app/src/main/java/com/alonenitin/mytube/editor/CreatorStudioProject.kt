@@ -128,6 +128,12 @@ fun studioAudioExportRange(clip: StudioClip, exportDurationMs: Long): StudioAudi
     return StudioAudioExportRange(clip.sourceStartMs, sourceEndMs, visibleDurationMs)
 }
 
+/** Safely computes a clip end without allowing negative durations or Long overflow. */
+fun studioSafeTimelineEndMs(startMs: Long, durationMs: Long): Long? {
+    if (startMs < 0L || durationMs <= 0L || startMs > Long.MAX_VALUE - durationMs) return null
+    return startMs + durationMs
+}
+
 /** Split at timeline time while preserving source-time accuracy at non-1x speed. */
 fun splitStudioClip(clip: StudioClip, splitAtTimelineMs: Long): Pair<StudioClip, StudioClip>? {
     if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) return null
@@ -145,6 +151,8 @@ fun splitStudioClip(clip: StudioClip, splitAtTimelineMs: Long): Pair<StudioClip,
 
 /** Non-destructive trim: source bounds change while the clip keeps its timeline start. */
 fun trimStudioClip(clip: StudioClip, newSourceStartMs: Long, newSourceEndMs: Long): StudioClip? {
+    if (clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs) return null
+    if (!clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) return null
     if (newSourceStartMs < 0L || newSourceEndMs <= newSourceStartMs) return null
     if (newSourceStartMs < clip.sourceStartMs || newSourceEndMs > clip.sourceEndMs) return null
     if (newSourceEndMs - newSourceStartMs < 50L) return null
