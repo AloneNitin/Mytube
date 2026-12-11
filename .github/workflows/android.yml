@@ -1,6 +1,8 @@
 name: MyTube Android Build
 on:
   push:
+    branches: [ main, 'cloud-ai/creator-studio-complete' ]
+  pull_request:
     branches: [ main ]
   workflow_dispatch:
 permissions:
