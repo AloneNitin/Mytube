@@ -1,5 +1,7 @@
 package com.alonenitin.mytube.editor
 
+import java.util.UUID
+
 /** Platform-neutral Creator Studio project model. Media remains referenced by URI. */
 enum class StudioTrackKind { VIDEO, PHOTO, OVERLAY, AUDIO, VOICEOVER, CAPTION, GRAPHIC }
 
@@ -100,6 +102,39 @@ fun trimStudioClip(clip: StudioClip, newSourceStartMs: Long, newSourceEndMs: Lon
 fun moveStudioClip(clip: StudioClip, newTimelineStartMs: Long): StudioClip? {
     if (newTimelineStartMs < 0L) return null
     return clip.copy(timelineStartMs = newTimelineStartMs)
+}
+
+/**
+ * Duplicates a clip directly after itself and shifts later clips on the same track.
+ * Refuses locked tracks and overlapping placements rather than silently overwriting media.
+ */
+fun duplicateStudioClip(project: StudioProject, clipId: String): StudioProject? {
+    val target = project.tracks.asSequence().flatMap { it.clips.asSequence() }
+        .firstOrNull { it.id == clipId } ?: return null
+    val track = project.tracks.firstOrNull { it.id == target.trackId } ?: return null
+    if (track.locked) return null
+    val insertAt = target.timelineEndMs
+    val duration = target.timelineDurationMs
+    if (duration <= 0L || insertAt > Long.MAX_VALUE - duration) return null
+    if (track.clips.any { it.id != target.id && it.timelineStartMs < insertAt && it.timelineEndMs > insertAt }) return null
+    val duplicate = target.copy(
+        id = UUID.randomUUID().toString(),
+        timelineStartMs = insertAt
+    )
+    val updatedTracks = project.tracks.map { current ->
+        if (current.id != track.id) current
+        else current.copy(clips = current.clips.flatMap { clip ->
+            when {
+                clip.id == target.id -> listOf(clip, duplicate)
+                clip.timelineStartMs >= insertAt -> {
+                    if (clip.timelineStartMs > Long.MAX_VALUE - duration) return null
+                    listOf(clip.copy(timelineStartMs = clip.timelineStartMs + duration))
+                }
+                else -> listOf(clip)
+            }
+        })
+    }
+    return project.copy(tracks = updatedTracks, updatedAtMs = System.currentTimeMillis())
 }
 
 /**
