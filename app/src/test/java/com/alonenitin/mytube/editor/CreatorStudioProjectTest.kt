@@ -177,6 +177,21 @@ class CreatorStudioProjectTest {
         }
     }
 
+    @Test fun safeTimelineEndRejectsInvalidRangesAndOverflow() {
+        assertEquals(5_000L, studioSafeTimelineEndMs(2_000L, 3_000L))
+        assertNull(studioSafeTimelineEndMs(-1L, 1L))
+        assertNull(studioSafeTimelineEndMs(1L, 0L))
+        assertNull(studioSafeTimelineEndMs(Long.MAX_VALUE - 2L, 3L))
+        assertEquals(Long.MAX_VALUE, studioSafeTimelineEndMs(Long.MAX_VALUE - 1L, 1L))
+    }
+
+    @Test fun trimRejectsInvalidOriginalSourceRangeAndPlaybackSpeed() {
+        assertNull(trimStudioClip(clip().copy(sourceStartMs = -1L), 0L, 5_000L))
+        assertNull(trimStudioClip(clip().copy(sourceEndMs = 0L), 0L, 5_000L))
+        assertNull(trimStudioClip(clip().copy(playbackSpeed = Float.POSITIVE_INFINITY), 0L, 5_000L))
+        assertEquals(5_000L, trimStudioClip(clip(), 0L, 5_000L)?.sourceEndMs)
+    }
+
     @Test fun splitsAtTimelinePositionAndMapsSpeedToSourceTime() {
         val split = splitStudioClip(clip(speed = 2f), 2_000L)
         val result = split ?: error("Expected a valid split")
