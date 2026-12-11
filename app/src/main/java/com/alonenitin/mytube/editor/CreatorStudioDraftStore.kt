@@ -101,9 +101,35 @@ object CreatorStudioDraftStore {
             require(temporary.length() in 1L..MAX_DRAFT_FILE_BYTES) {
                 "Draft is larger than the supported local storage limit."
             }
-            // Keep the last good draft until the new file is safely in place.
+            // Resolve an interrupted earlier save without discarding the only known-good copy.
             val backup = File(target.parentFile, target.name + ".bak")
-            if (backup.exists() && !backup.delete()) error("Could not clear the previous draft backup.")
+            if (backup.exists()) {
+                if (target.exists()) {
+                    val primaryIsValid = runCatching { readDraftFile(target, project.id) }.isSuccess
+                    if (primaryIsValid) {
+                        if (!backup.delete()) error("Could not clear the previous draft backup.")
+                    } else {
+                        val backupIsValid = runCatching { readDraftFile(backup, project.id) }.isSuccess
+                        if (!backupIsValid) {
+                            error("Both the saved draft and its backup are damaged; neither was overwritten.")
+                        }
+                        val corrupt = File(target.parentFile, target.name + ".corrupt")
+                        if (corrupt.exists() && !corrupt.delete()) {
+                            error("Could not preserve the damaged draft before recovery.")
+                        }
+                        if (!target.renameTo(corrupt)) error("Could not move the damaged draft aside.")
+                        if (!backup.renameTo(target)) {
+                            corrupt.renameTo(target)
+                            error("Could not restore the last good draft backup.")
+                        }
+                    }
+                } else {
+                    val backupIsValid = runCatching { readDraftFile(backup, project.id) }.isSuccess
+                    if (!backupIsValid || !backup.renameTo(target)) {
+                        error("The interrupted draft backup could not be safely restored.")
+                    }
+                }
+            }
             val hadPreviousDraft = target.exists()
             if (hadPreviousDraft && !target.renameTo(backup)) {
                 error("Could not preserve the previous draft before saving.")
