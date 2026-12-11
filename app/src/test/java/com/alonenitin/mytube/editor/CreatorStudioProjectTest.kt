@@ -209,6 +209,31 @@ class CreatorStudioProjectTest {
         assertNull(moveStudioClip(clip(), -1L))
     }
 
+    @Test fun moveRefusesTimelineEndOverflowAndInvalidSpeed() {
+        val nearLimit = clip().copy(sourceEndMs = 1_000L)
+        assertNull(moveStudioClip(nearLimit, Long.MAX_VALUE - 999L))
+        assertNull(moveStudioClip(nearLimit.copy(playbackSpeed = Float.NaN), 1_000L))
+        assertEquals(1_000L, moveStudioClip(nearLimit, 1_000L)?.timelineStartMs)
+    }
+
+    @Test fun splitMapsLargeTimelineOffsetsWithoutFloatPrecisionLoss() {
+        val large = StudioClip(
+            id = "large", trackId = "video-1", sourceUri = "content://media/video/large",
+            mediaType = "video/mp4", timelineStartMs = 0L, sourceStartMs = 0L,
+            sourceEndMs = 30_000_000L, playbackSpeed = 1f
+        )
+        val split = splitStudioClip(large, 20_000_000L) ?: error("Expected safe large split")
+        assertEquals(20_000_000L, split.first.sourceEndMs)
+        assertEquals(20_000_000L, split.second.sourceStartMs)
+    }
+
+    @Test fun splitRejectsInvalidSourceRangesAndTinySourceRemainders() {
+        val base = clip()
+        assertNull(splitStudioClip(base.copy(sourceStartMs = -1L), 2_000L))
+        assertNull(splitStudioClip(base.copy(sourceEndMs = 100L), 2_000L))
+        assertNull(splitStudioClip(base.copy(sourceEndMs = 2_050L), 2_000L))
+    }
+
     @Test fun duplicateClipInsertsAfterOriginalAndShiftsLaterClips() {
         val first = clip().copy(id = "first", sourceEndMs = 2_000L)
         val later = clip().copy(id = "later", timelineStartMs = 2_000L, sourceEndMs = 2_000L)
