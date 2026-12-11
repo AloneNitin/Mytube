@@ -214,6 +214,7 @@ private fun NativeKlyroRoot(
     var storyLoadError by remember { mutableStateOf<String?>(null) }
     var storyViewerIndex by remember { mutableStateOf<Int?>(null) }
     var storyActionMessage by remember { mutableStateOf<String?>(null) }
+    var likedStoryIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var showSignIn by remember { mutableStateOf(false) }
@@ -1222,6 +1223,7 @@ private fun NativeKlyroRoot(
             KlyroStoryViewer(
                 stories = frames,
                 initialIndex = startIndex.coerceIn(frames.indices),
+                likedStoryIds = likedStoryIds,
                 onClose = { storyViewerIndex = null; storyActionMessage = null },
                 onPrevious = { storyActionMessage = null; storyViewerIndex = ((storyViewerIndex ?: 0) - 1).coerceAtLeast(0) },
                 onNext = {
@@ -1231,16 +1233,22 @@ private fun NativeKlyroRoot(
                 },
                 onStorySeen = { frame ->
                     val uid = auth.currentUser?.uid
-                    if (uid != null && uid != frame.ownerId) {
+                    if (uid != null) {
                         coroutineScope.launch {
                             runCatching {
-                                val receipt = firestore.collection("stories").document(frame.id)
-                                    .collection("views").document(uid)
-                                if (!receipt.get().await().exists()) {
-                                    receipt.set(mapOf("viewerUid" to uid, "created" to System.currentTimeMillis())).await()
+                                val storyRef = firestore.collection("stories").document(frame.id)
+                                if (uid != frame.ownerId) {
+                                    val receipt = storyRef.collection("views").document(uid)
+                                    if (!receipt.get().await().exists()) {
+                                        receipt.set(mapOf("viewerUid" to uid, "created" to System.currentTimeMillis())).await()
+                                    }
                                 }
+                                val reactionExists = storyRef.collection("reactions").document(uid).get().await().exists()
+                                likedStoryIds = if (reactionExists) likedStoryIds + frame.id else likedStoryIds - frame.id
                             }
                         }
+                    } else {
+                        likedStoryIds = likedStoryIds - frame.id
                     }
                 },
                 actionMessage = storyActionMessage,
@@ -1294,8 +1302,14 @@ private fun NativeKlyroRoot(
                             }
                             storyActionMessage = when {
                                 result.isFailure -> "Could not update Story reaction. Check permissions or connection."
-                                result.getOrNull() == true -> "Story liked."
-                                else -> "Story like removed."
+                                result.getOrNull() == true -> {
+                                    likedStoryIds = likedStoryIds + frame.id
+                                    "Story liked."
+                                }
+                                else -> {
+                                    likedStoryIds = likedStoryIds - frame.id
+                                    "Story like removed."
+                                }
                             }
                         }
                     }
