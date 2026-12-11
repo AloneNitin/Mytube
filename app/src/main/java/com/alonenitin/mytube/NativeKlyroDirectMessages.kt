@@ -251,6 +251,65 @@ internal fun NativeKlyroDirectMessagesDialog(
 
     LaunchedEffect(uid) { refreshInbox() }
 
+    // Keep the inbox and request badge synchronized while this dialog is open.
+    DisposableEffect(uid) {
+        var sentRows = emptyList<KlyroDmMessage>()
+        var receivedRows = emptyList<KlyroDmMessage>()
+        fun parseInbox(snapshot: com.google.firebase.firestore.QuerySnapshot?): List<KlyroDmMessage> =
+            snapshot?.documents.orEmpty().mapNotNull { doc ->
+                val from = doc.getString("from") ?: return@mapNotNull null
+                val to = doc.getString("to") ?: return@mapNotNull null
+                KlyroDmMessage(
+                    id = doc.id, from = from, to = to,
+                    text = doc.getString("text").orEmpty(),
+                    created = (doc.get("created") as? Number)?.toLong() ?: 0L,
+                    read = doc.getBoolean("read") ?: false,
+                    reaction = doc.getString("reaction"),
+                    replyTo = doc.get("replyTo") as? Map<String, String>
+                )
+            }
+        fun publishInbox() {
+            conversations = buildKlyroDmConversations(sentRows + receivedRows, uid)
+        }
+        val sentInboxListener = firestore.collection("messages")
+            .whereEqualTo("from", uid).limit(300)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) {
+                    sentRows = parseInbox(snapshot)
+                    publishInbox()
+                } else {
+                    message = error.localizedMessage ?: "Inbox updates are unavailable."
+                }
+            }
+        val receivedInboxListener = firestore.collection("messages")
+            .whereEqualTo("to", uid).limit(300)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) {
+                    receivedRows = parseInbox(snapshot)
+                    publishInbox()
+                } else {
+                    message = error.localizedMessage ?: "Inbox updates are unavailable."
+                }
+            }
+        val requestListener = firestore.collection("dm_requests")
+            .whereEqualTo("to", uid).limit(100)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null) {
+                    requests = snapshot?.documents.orEmpty()
+                        .filter { it.getString("status") == "pending" }
+                        .mapNotNull { doc ->
+                            val from = doc.getString("from") ?: return@mapNotNull null
+                            mapOf("id" to doc.id, "from" to from)
+                        }
+                }
+            }
+        onDispose {
+            sentInboxListener.remove()
+            receivedInboxListener.remove()
+            requestListener.remove()
+        }
+    }
+
     DisposableEffect(uid, selectedPeer) {
         val peer = selectedPeer
         if (peer == null) {
