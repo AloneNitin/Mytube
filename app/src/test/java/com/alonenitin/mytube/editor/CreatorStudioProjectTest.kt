@@ -114,6 +114,46 @@ class CreatorStudioProjectTest {
         assertNull(studioAudioExportRange(audio.copy(timelineStartMs = 0L, playbackSpeed = 2f), 10_000L))
     }
 
+    @Test fun mergeAdjacentClipsRefusesDifferentOverlayAppearance() {
+        val first = clip().copy(
+            sourceEndMs = 5_000L, overlayText = "Opening title",
+            overlayColorArgb = 0xFFFF0000.toInt(), overlayPositionY = -0.5f
+        )
+        val second = first.copy(
+            id = "clip-2", timelineStartMs = 5_000L,
+            sourceStartMs = 5_000L, sourceEndMs = 10_000L,
+            overlayText = "Closing title"
+        )
+        val project = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(first, second))
+        ))
+        assertNull(mergeAdjacentStudioClips(project, first.id, second.id))
+        assertNotNull(mergeAdjacentStudioClips(
+            project.copy(tracks = listOf(project.tracks.first().copy(clips = listOf(first, second.copy(overlayText = first.overlayText))))),
+            first.id, second.id
+        ))
+    }
+
+    @Test fun mergeAdjacentClipsRefusesDifferentOverlayColorPositionAndScale() {
+        val first = clip().copy(sourceEndMs = 5_000L, overlayText = "Title")
+        val baseSecond = first.copy(
+            id = "clip-2", timelineStartMs = 5_000L,
+            sourceStartMs = 5_000L, sourceEndMs = 10_000L
+        )
+        val variants = listOf(
+            baseSecond.copy(overlayColorArgb = 0xFF00FF00.toInt()),
+            baseSecond.copy(overlayPositionX = 0.5f),
+            baseSecond.copy(overlayPositionY = -0.5f),
+            baseSecond.copy(overlayScale = 1.5f)
+        )
+        variants.forEach { second ->
+            val project = StudioProject("p", "Edit", tracks = listOf(
+                StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(first, second))
+            ))
+            assertNull(mergeAdjacentStudioClips(project, first.id, second.id))
+        }
+    }
+
     @Test fun splitsAtTimelinePositionAndMapsSpeedToSourceTime() {
         val split = splitStudioClip(clip(speed = 2f), 2_000L)
         val result = split ?: error("Expected a valid split")
