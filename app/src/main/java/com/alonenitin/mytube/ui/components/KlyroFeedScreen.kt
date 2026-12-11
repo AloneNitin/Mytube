@@ -104,7 +104,9 @@ fun KlyroFeedScreen(
                     items(stories, key = { it.id }) { story ->
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.semantics(mergeDescendants = true) {\n                                contentDescription = if (story.isOwnStory) "Create a story" else "${story.displayName} story${if (story.hasUnseenStory) ", new" else ""}"\n                            }.clickable(role = Role.Button) { if (story.isOwnStory) onCreateStoryClick() else onStoryClick(story) }
+                            modifier = Modifier.semantics(mergeDescendants = true) {
+                                contentDescription = if (story.isOwnStory) "Create a story" else "${story.displayName} story${if (story.hasUnseenStory) ", new" else ""}"
+                            }.clickable(role = Role.Button) { if (story.isOwnStory) onCreateStoryClick() else onStoryClick(story) }
                         ) {
                             Box(
                                 modifier = Modifier.size(66.dp).clip(CircleShape).background(
