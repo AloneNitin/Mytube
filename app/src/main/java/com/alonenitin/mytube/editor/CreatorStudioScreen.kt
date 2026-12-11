@@ -297,6 +297,10 @@ fun CreatorStudioScreen(
                 mediaAddPicker.launch(arrayOf("video/*"))
             }) { Text("Add video clips") }
             OutlinedButton(onClick = {
+                pendingAddKind = StudioTrackKind.PHOTO
+                mediaAddPicker.launch(arrayOf("image/*"))
+            }) { Text("Add photos") }
+            OutlinedButton(onClick = {
                 pendingAddKind = StudioTrackKind.AUDIO
                 mediaAddPicker.launch(arrayOf("audio/*"))
             }) { Text("Add music") }
