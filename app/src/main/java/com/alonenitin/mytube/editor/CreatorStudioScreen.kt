@@ -368,6 +368,7 @@ fun CreatorStudioScreen(
                         "Overlay text enlarged.")
                 }) { Text("A+") }
             }
+            if (selectedTrack?.kind == StudioTrackKind.VIDEO || selectedTrack?.kind == StudioTrackKind.PHOTO) {
             Text("Speed: ${selectedClip.playbackSpeed}×  •  Volume: ${(selectedClip.volume * 100).toInt()}%",
                 style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -381,6 +382,7 @@ fun CreatorStudioScreen(
                         OutlinedButton(onClick = action) { Text("${speed}×") }
                     }
                 }
+            }
             }
             Text("Clip audio", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -497,6 +499,7 @@ fun CreatorStudioScreen(
                     }
                 }, enabled = nextClip != null && selectedTrack?.locked == false) { Text("Merge next") }
             }
+            if (selectedTrack?.kind == StudioTrackKind.VIDEO || selectedTrack?.kind == StudioTrackKind.PHOTO) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val rotated = rotateStudioClip(selectedClip, -90f)
@@ -509,6 +512,7 @@ fun CreatorStudioScreen(
                 OutlinedButton(onClick = {
                     replaceClip(selectedClip.copy(rotationDegrees = 0f), "Clip rotation reset.")
                 }, enabled = selectedClip.rotationDegrees != 0f) { Text("Reset rotation") }
+            }
             }
         }
         Text("Canvas ratio", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
