@@ -2,53 +2,43 @@ package com.alonenitin.mytube
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NativeStoryReplyPayloadTest {
-    @Test fun buildsLegacyCompatibleStoryReplyMessage() {
-        val payload = buildKlyroStoryReplyPayload(
+    @Test fun buildsNotificationUsingExistingInboxSchema() {
+        val payload = buildKlyroStoryReplyNotification(
             senderUid = "viewer-1",
+            senderName = "Viewer",
             recipientUid = "creator-1",
             replyText = "  Great Story!  ",
-            storyUrl = "https://res.cloudinary.com/demo/image/upload/story.jpg",
-            storyMediaType = "image",
             createdAt = 1234L
         )
-
-        assertEquals("viewer-1", payload["from"])
+        assertEquals("viewer-1", payload["fromUid"])
+        assertEquals("Viewer", payload["from"])
         assertEquals("creator-1", payload["to"])
         assertEquals("story_reply", payload["type"])
-        assertEquals("Great Story!", payload["text"])
-        assertEquals(1234L, payload["created"])
+        assertEquals("Great Story!", payload["message"])
         assertEquals(false, payload["read"])
-        assertNull(payload["reaction"])
-        assertNull(payload["replyTo"])
-        @Suppress("UNCHECKED_CAST")
-        val share = payload["share"] as Map<String, String>
-        assertEquals("https://res.cloudinary.com/demo/image/upload/story.jpg", share["url"])
-        assertEquals("image", share["type"])
+        assertEquals(1234L, payload["created"])
+        assertEquals(7, payload.size)
     }
 
-    @Test fun trimsAndBoundsStoryReplyTextToTwoThousandCharacters() {
-        val payload = buildKlyroStoryReplyPayload(
-            "viewer-1", "creator-1", "  " + "x".repeat(2_010) + "  ",
-            "https://example.com/story.mp4", "video", 55L
+    @Test fun trimsAndBoundsNotificationTextToOneThousandCharacters() {
+        val payload = buildKlyroStoryReplyNotification(
+            "viewer-1", "Viewer", "creator-1", "  " + "x".repeat(1_010) + "  ", 55L
         )
-        val text = payload["text"] as String
-        assertEquals(2_000, text.length)
-        assertTrue(text.all { it == 'x' })
-        assertFalse(text.startsWith(" "))
-        assertFalse(text.endsWith(" "))
+        val message = payload["message"] as String
+        assertEquals(1_000, message.length)
+        assertTrue(message.all { it == 'x' })
+        assertFalse(message.startsWith(" "))
+        assertFalse(message.endsWith(" "))
     }
 
-    @Test fun preservesStoryMediaTypeInShareSnapshot() {
-        val payload = buildKlyroStoryReplyPayload(
-            "viewer-1", "creator-1", "Nice", "https://example.com/story.mp4", "video", 99L
+    @Test fun boundsSenderDisplayName() {
+        val payload = buildKlyroStoryReplyNotification(
+            "viewer-1", "N".repeat(140), "creator-1", "Nice", 99L
         )
-        @Suppress("UNCHECKED_CAST")
-        val share = payload["share"] as Map<String, String>
-        assertEquals("video", share["type"])
+        assertEquals(120, (payload["from"] as String).length)
     }
 }
