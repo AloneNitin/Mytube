@@ -66,6 +66,7 @@ fun KlyroStoryViewer(
     onStorySeen: (KlyroStoryFrame) -> Unit,
     onReply: (KlyroStoryFrame, String) -> Unit,
     onLike: (KlyroStoryFrame) -> Unit,
+    likedStoryIds: Set<String> = emptySet(),
     actionMessage: String? = null,
     mediaContent: @Composable (KlyroStoryFrame) -> Unit,
     modifier: Modifier = Modifier
@@ -167,8 +168,14 @@ fun KlyroStoryViewer(
                     shape = RoundedCornerShape(24.dp),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
                 )
-                Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
-                    Text("♥", color = Color.White, modifier = Modifier.semantics { contentDescription = "Like story" }.clickable(role = Role.Button) { onLike(story) }.padding(12.dp))
+                Surface(shape = CircleShape, color = if (story.id in likedStoryIds) Color(0xFFB3265B).copy(alpha = 0.9f) else Color.White.copy(alpha = 0.16f)) {
+                    Text(
+                        if (story.id in likedStoryIds) "♥" else "♡",
+                        color = Color.White,
+                        modifier = Modifier.semantics {
+                            contentDescription = if (story.id in likedStoryIds) "Unlike story" else "Like story"
+                        }.clickable(role = Role.Button) { onLike(story) }.padding(12.dp)
+                    )
                 }
                 Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
                     Text("➤", color = Color.White, modifier = Modifier.semantics { contentDescription = "Send story reply" }.clickable(role = Role.Button) {
