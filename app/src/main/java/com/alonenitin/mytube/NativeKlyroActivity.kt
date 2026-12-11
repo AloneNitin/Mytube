@@ -148,6 +148,7 @@ private fun NativeKlyroRoot(
 ) {
     var posts by remember { mutableStateOf<List<NativeKlyroPost>>(emptyList()) }
     var stories by remember { mutableStateOf<List<NativeKlyroStory>>(emptyList()) }
+    var storyLoadError by remember { mutableStateOf<String?>(null) }
     var storyViewerIndex by remember { mutableStateOf<Int?>(null) }
     var storyActionMessage by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -314,8 +315,10 @@ private fun NativeKlyroRoot(
                         }
                     }
                     stories = storyRows.distinctBy { it.id }.sortedBy { it.created }
-                } catch (_: Exception) {
+                    storyLoadError = null
+                } catch (exception: Exception) {
                     stories = emptyList()
+                    storyLoadError = exception.localizedMessage ?: "Stories could not be loaded. Check your connection and retry."
                 }
             } catch (exception: Exception) {
                 error = exception.localizedMessage ?: "Could not load your feed."
@@ -782,6 +785,26 @@ private fun NativeKlyroRoot(
                     label = { Text("Search posts and creators") },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
                 )
+            }
+            if (!showProfile && storyLoadError != null) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            storyLoadError ?: "Stories could not be loaded.",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(onClick = { loadFeed() }) { Text("Retry") }
+                    }
+                }
             }
             if (!showProfile && stories.isNotEmpty()) {
                 val storyOwners = stories.distinctBy { it.ownerUid }
