@@ -215,6 +215,7 @@ private fun NativeKlyroRoot(
     var storyViewerIndex by remember { mutableStateOf<Int?>(null) }
     var storyActionMessage by remember { mutableStateOf<String?>(null) }
     var likedStoryIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var likingStoryIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var showSignIn by remember { mutableStateOf(false) }
@@ -1224,6 +1225,7 @@ private fun NativeKlyroRoot(
                 stories = frames,
                 initialIndex = startIndex.coerceIn(frames.indices),
                 likedStoryIds = likedStoryIds,
+                likingStoryIds = likingStoryIds,
                 onClose = { storyViewerIndex = null; storyActionMessage = null },
                 onPrevious = { storyActionMessage = null; storyViewerIndex = ((storyViewerIndex ?: 0) - 1).coerceAtLeast(0) },
                 onNext = {
@@ -1286,7 +1288,10 @@ private fun NativeKlyroRoot(
                         storyActionMessage = "Sign in to like a Story."
                     } else if (uid == frame.ownerId) {
                         storyActionMessage = "You cannot like your own Story."
+                    } else if (frame.id in likingStoryIds) {
+                        // Ignore repeated taps while this Story reaction write is in flight.
                     } else {
+                        likingStoryIds = likingStoryIds + frame.id
                         storyActionMessage = "Updating reaction…"
                         coroutineScope.launch {
                             val reaction = firestore.collection("stories").document(frame.id)
@@ -1311,6 +1316,7 @@ private fun NativeKlyroRoot(
                                     "Story like removed."
                                 }
                             }
+                            likingStoryIds = likingStoryIds - frame.id
                         }
                     }
                 },
