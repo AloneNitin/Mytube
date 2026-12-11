@@ -15,8 +15,11 @@ data class StudioClip(
     val overlayScale: Float = 1f
 ) {
     val sourceDurationMs: Long get() = sourceEndMs - sourceStartMs
-    val timelineDurationMs: Long get() = (sourceDurationMs.toDouble() / playbackSpeed.toDouble()).toLong().coerceAtLeast(1L)
-    val timelineEndMs: Long get() = timelineStartMs + timelineDurationMs
+    val timelineDurationMs: Long get() =
+        (sourceDurationMs.toDouble() / playbackSpeed.toDouble()).toLong().coerceAtLeast(1L)
+    /** Saturates invalid/overflowing ends so callers never observe a wrapped negative timestamp. */
+    val timelineEndMs: Long get() =
+        studioSafeTimelineEndMs(timelineStartMs, timelineDurationMs) ?: Long.MAX_VALUE
 }
 
 data class StudioTrack(
@@ -183,11 +186,13 @@ fun rearrangeStudioClip(project: StudioProject, clipId: String, targetIndex: Int
     if (fromIndex < 0 || targetIndex !in ordered.indices) return null
     val moved = ordered.removeAt(fromIndex)
     ordered.add(targetIndex, moved)
+    if (ordered.any { it.sourceStartMs < 0L || it.sourceEndMs <= it.sourceStartMs ||
+            !it.playbackSpeed.isFinite() || it.playbackSpeed !in 0.25f..4f }) return null
     var cursor = track.clips.minOfOrNull { it.timelineStartMs } ?: 0L
     val repositioned = ordered.map { clip ->
         val updated = clip.copy(timelineStartMs = cursor)
-        if (updated.timelineDurationMs <= 0L || cursor > Long.MAX_VALUE - updated.timelineDurationMs) return null
-        cursor += updated.timelineDurationMs
+        val next = studioSafeTimelineEndMs(cursor, updated.timelineDurationMs) ?: return null
+        cursor = next
         updated
     }
     return project.copy(
@@ -252,6 +257,8 @@ fun duplicateStudioClip(project: StudioProject, clipId: String): StudioProject? 
         .firstOrNull { it.id == clipId } ?: return null
     val track = project.tracks.firstOrNull { it.id == target.trackId } ?: return null
     if (track.locked) return null
+    if (target.sourceStartMs < 0L || target.sourceEndMs <= target.sourceStartMs ||
+        !target.playbackSpeed.isFinite() || target.playbackSpeed !in 0.25f..4f) return null
     val insertAt = studioSafeTimelineEndMs(target.timelineStartMs, target.timelineDurationMs) ?: return null
     val duration = target.timelineDurationMs
     if (studioSafeTimelineEndMs(insertAt, duration) == null) return null
@@ -286,13 +293,20 @@ fun rippleDeleteStudioClip(project: StudioProject, clipId: String): StudioProjec
         ?: return null
     val owningTrack = project.tracks.firstOrNull { it.id == target.trackId } ?: return null
     if (owningTrack.locked) return null
+    if (target.sourceStartMs < 0L || target.sourceEndMs <= target.sourceStartMs ||
+        !target.playbackSpeed.isFinite() || target.playbackSpeed !in 0.25f..4f) return null
     val gapEnd = studioSafeTimelineEndMs(target.timelineStartMs, target.timelineDurationMs) ?: return null
     val gapDuration = target.timelineDurationMs
     val updatedTracks = project.tracks.map { track ->
         if (track.id != target.trackId) track
         else track.copy(clips = track.clips.filterNot { it.id == clipId }.map { clip ->
-            if (clip.timelineStartMs >= gapEnd) clip.copy(timelineStartMs = clip.timelineStartMs - gapDuration)
-            else clip
+            if (clip.timelineStartMs >= gapEnd) {
+                if (clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs ||
+                    !clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) return null
+                val shifted = clip.copy(timelineStartMs = clip.timelineStartMs - gapDuration)
+                if (studioSafeTimelineEndMs(shifted.timelineStartMs, shifted.timelineDurationMs) == null) return null
+                shifted
+            } else clip
         })
     }
     return project.copy(tracks = updatedTracks, updatedAtMs = System.currentTimeMillis())
