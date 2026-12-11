@@ -217,6 +217,14 @@ class CreatorStudioProjectTest {
         assertEquals(3_000L, music.single().timelineStartMs)
     }
 
+    @Test fun rippleDeleteRefusesLockedTracksAndUnknownClips() {
+        val locked = StudioProject("p", "Edit", tracks = listOf(
+            StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", locked = true, clips = listOf(clip()))
+        ))
+        assertNull(rippleDeleteStudioClip(locked, "clip-1"))
+        assertNull(rippleDeleteStudioClip(locked, "missing"))
+    }
+
     @Test fun editHistorySupportsUndoRedoAndClearsRedoAfterNewEdit() {
         val original = StudioProject("p", "Original")
         val edited = original.copy(title = "Edited")
