@@ -1269,7 +1269,34 @@ private fun NativeKlyroRoot(
                         }
                     }
                 },
-                onLike = { storyActionMessage = "Story reactions are not available in the native app yet." },
+                onLike = { frame ->
+                    val uid = auth.currentUser?.uid
+                    if (uid == null) {
+                        storyActionMessage = "Sign in to like a Story."
+                    } else if (uid == frame.ownerId) {
+                        storyActionMessage = "You cannot like your own Story."
+                    } else {
+                        storyActionMessage = "Updating reaction…"
+                        coroutineScope.launch {
+                            val reaction = firestore.collection("stories").document(frame.id)
+                                .collection("reactions").document(uid)
+                            val result = runCatching {
+                                if (reaction.get().await().exists()) {
+                                    reaction.delete().await()
+                                    false
+                                } else {
+                                    reaction.set(mapOf("viewerUid" to uid, "created" to System.currentTimeMillis())).await()
+                                    true
+                                }
+                            }
+                            storyActionMessage = when {
+                                result.isFailure -> "Could not update Story reaction. Check permissions or connection."
+                                result.getOrNull() == true -> "Story liked."
+                                else -> "Story like removed."
+                            }
+                        }
+                    }
+                },
                 mediaContent = { frame ->
                     if (frame.mediaType == "video") NativeVideoPlayer(url = frame.mediaUrl, thumbnailUrl = "")
                     else AsyncImage(model = frame.mediaUrl, contentDescription = "Story by ${frame.ownerName}",
