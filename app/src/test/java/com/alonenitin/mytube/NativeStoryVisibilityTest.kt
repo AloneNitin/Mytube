@@ -34,4 +34,14 @@ class NativeStoryVisibilityTest {
         assertTrue(isKlyroStoryEligibleForViewer("followers", "creator", "viewer", setOf("creator"), 101L, 100L, false))
         assertFalse(isKlyroStoryEligibleForViewer("followers", "creator", "viewer", emptySet(), 101L, 100L, false))
     }
+
+    @Test fun storyExpiringAtCurrentInstantIsAlreadyExpired() {
+        assertFalse(isKlyroStoryEligibleForViewer("public", "creator", "viewer", emptySet(), 100L, 100L, false))
+    }
+
+    @Test fun ownerCanSeeOwnActivePrivateStoryButNotArchivedOrExpiredStory() {
+        assertTrue(isKlyroStoryEligibleForViewer("private", "creator", "creator", emptySet(), 101L, 100L, false))
+        assertFalse(isKlyroStoryEligibleForViewer("private", "creator", "creator", emptySet(), 100L, 100L, false))
+        assertFalse(isKlyroStoryEligibleForViewer("private", "creator", "creator", emptySet(), 101L, 100L, true))
+    }
 }
