@@ -1225,7 +1225,41 @@ private fun NativeKlyroRoot(
                     }
                 },
                 actionMessage = storyActionMessage,
-                onReply = { _, _ -> storyActionMessage = "Story replies are not available in the native app yet." },
+                onReply = { frame, replyText ->
+                    val senderUid = auth.currentUser?.uid
+                    if (senderUid == null) {
+                        storyActionMessage = "Sign in to reply to a Story."
+                    } else if (senderUid == frame.ownerId) {
+                        storyActionMessage = "You cannot reply to your own Story."
+                    } else {
+                        storyActionMessage = "Sending reply…"
+                        coroutineScope.launch {
+                            val result = runCatching {
+                                firestore.collection("messages").add(
+                                    mapOf(
+                                        "from" to senderUid,
+                                        "to" to frame.ownerId,
+                                        "type" to "story_reply",
+                                        "text" to replyText.trim().take(2_000),
+                                        "created" to System.currentTimeMillis(),
+                                        "read" to false,
+                                        "reaction" to null,
+                                        "replyTo" to null,
+                                        "share" to mapOf(
+                                            "url" to frame.mediaUrl,
+                                            "type" to frame.mediaType
+                                        )
+                                    )
+                                ).await()
+                            }
+                            storyActionMessage = if (result.isSuccess) {
+                                "Story reply sent."
+                            } else {
+                                "Could not send reply. Check your connection or message permissions."
+                            }
+                        }
+                    }
+                },
                 onLike = { storyActionMessage = "Story reactions are not available in the native app yet." },
                 mediaContent = { frame ->
                     if (frame.mediaType == "video") NativeVideoPlayer(url = frame.mediaUrl, thumbnailUrl = "")
