@@ -29,7 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role\nimport androidx.compose.ui.semantics.contentDescription\nimport androidx.compose.ui.semantics.semantics\nimport androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -88,8 +88,8 @@ fun KlyroStoryViewer(
 
         // Navigation zones remain behind controls so reply and close actions stay interactive.
         Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index > 0) { onPrevious() })
-            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index < stories.lastIndex) { onNext() })
+            Box(Modifier.weight(1f).fillMaxSize().semantics { contentDescription = "Previous story" }.clickable(enabled = index > 0, role = Role.Button) { onPrevious() })
+            Box(Modifier.weight(1f).fillMaxSize().semantics { contentDescription = "Next story" }.clickable(enabled = index < stories.lastIndex, role = Role.Button) { onNext() })
         }
 
         Column(
@@ -153,10 +153,10 @@ fun KlyroStoryViewer(
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
                 )
                 Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
-                    Text("♥", color = Color.White, modifier = Modifier.clickable { onLike(story) }.padding(12.dp))
+                    Text("♥", color = Color.White, modifier = Modifier.semantics { contentDescription = "Like story" }.clickable(role = Role.Button) { onLike(story) }.padding(12.dp))
                 }
                 Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
-                    Text("➤", color = Color.White, modifier = Modifier.clickable {
+                    Text("➤", color = Color.White, modifier = Modifier.semantics { contentDescription = "Send story reply" }.clickable(role = Role.Button) {
                         val message = replyText.trim()
                         if (message.isNotEmpty()) {
                             onReply(story, message)
