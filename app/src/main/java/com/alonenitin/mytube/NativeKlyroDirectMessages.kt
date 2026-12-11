@@ -160,7 +160,10 @@ internal fun NativeKlyroDirectMessagesDialog(
                 )
             }
             docs.filter { it.getString("to") == uid && it.getBoolean("read") == false }.forEach { doc ->
-                doc.reference.update(mapOf("read" to true, "readAt" to System.currentTimeMillis())).await()
+                doc.reference.update(mapOf(
+                    "read" to true,
+                    "readAt" to maxOf(System.currentTimeMillis(), (doc.get("created") as? Number)?.toLong() ?: 0L)
+                )).await()
             }
         } catch (e: Exception) {
             message = e.localizedMessage ?: "Could not open this conversation."
@@ -274,6 +277,7 @@ internal fun NativeKlyroDirectMessagesDialog(
                 }
             val sentListener = firestore.collection("messages")
                 .whereEqualTo("from", uid)
+                .limit(500)
                 .addSnapshotListener { snapshot, error ->
                     if (error == null) {
                         sentRows = parseRows(snapshot)
@@ -282,6 +286,7 @@ internal fun NativeKlyroDirectMessagesDialog(
                 }
             val receivedListener = firestore.collection("messages")
                 .whereEqualTo("to", uid)
+                .limit(500)
                 .addSnapshotListener { snapshot, error ->
                     if (error == null) {
                         receivedRows = parseRows(snapshot)
