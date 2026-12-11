@@ -118,6 +118,31 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("allows a signed-in viewer to send a bounded Story reply notification", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(
+      addDoc(collection(db, "notifications"), {
+        to: "bob", from: "Alice", fromUid: "alice",
+        type: "story_reply", message: "Great Story!",
+        read: false, created: Date.now()
+      })
+    );
+  });
+
+  it("rejects Story reply notifications with post references or oversized text", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    const base = {
+      to: "bob", from: "Alice", fromUid: "alice",
+      type: "story_reply", read: false, created: Date.now()
+    };
+    await assertFails(addDoc(collection(db, "notifications"), {
+      ...base, message: "x".repeat(1001)
+    }));
+    await assertFails(addDoc(collection(db, "notifications"), {
+      ...base, message: "Reply", postId: "story-1"
+    }));
+  });
+
   it("rejects malformed notification identities and negative timestamps", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     const base = {
