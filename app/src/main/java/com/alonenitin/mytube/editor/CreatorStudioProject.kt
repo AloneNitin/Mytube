@@ -15,7 +15,7 @@ data class StudioClip(
     val overlayScale: Float = 1f
 ) {
     val sourceDurationMs: Long get() = sourceEndMs - sourceStartMs
-    val timelineDurationMs: Long get() = (sourceDurationMs / playbackSpeed).toLong().coerceAtLeast(1L)
+    val timelineDurationMs: Long get() = (sourceDurationMs.toDouble() / playbackSpeed.toDouble()).toLong().coerceAtLeast(1L)
     val timelineEndMs: Long get() = timelineStartMs + timelineDurationMs
 }
 
