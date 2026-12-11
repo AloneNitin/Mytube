@@ -473,6 +473,37 @@ fun CreatorStudioScreen(
                 }
             }
             }
+            Text("Visual opacity: ${(selectedClip.opacity * 100).toInt()}%",
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            var pendingOpacity by remember(selectedClip.id, selectedClip.opacity) {
+                mutableStateOf(selectedClip.opacity)
+            }
+            Slider(
+                value = pendingOpacity,
+                onValueChange = { value -> pendingOpacity = value },
+                onValueChangeFinished = {
+                    if (pendingOpacity != selectedClip.opacity) {
+                        replaceClip(selectedClip.copy(opacity = pendingOpacity),
+                            "Clip opacity set to ${(pendingOpacity * 100).toInt()}%.")
+                    }
+                },
+                valueRange = 0f..1f,
+                steps = 19,
+                enabled = selectedTrack?.locked == false
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { opacity ->
+                    val action: () -> Unit = {
+                        replaceClip(selectedClip.copy(opacity = opacity),
+                            "Clip opacity set to ${(opacity * 100).toInt()}%.")
+                    }
+                    if (selectedClip.opacity == opacity) {
+                        Button(onClick = action, enabled = selectedTrack?.locked == false) { Text("${(opacity * 100).toInt()}%") }
+                    } else {
+                        OutlinedButton(onClick = action, enabled = selectedTrack?.locked == false) { Text("${(opacity * 100).toInt()}%") }
+                    }
+                }
+            }
             Text("Clip audio", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             var pendingClipGain by remember(selectedClip.id, selectedClip.volume) {
                 mutableStateOf(selectedClip.volume)
