@@ -75,8 +75,14 @@ object CreatorStudioDraftStore {
 
     data class DraftInfo(val id: String, val title: String, val updatedAtMs: Long)
 
-    private fun directory(context: Context): File =
-        File(context.filesDir, "creator_studio_drafts").apply { if (!exists()) mkdirs() }
+    private fun directory(context: Context): File {
+        val directory = File(context.filesDir, "creator_studio_drafts")
+        if (!directory.exists() && !directory.mkdirs()) {
+            error("Could not create the Creator Studio draft directory.")
+        }
+        require(directory.isDirectory) { "Creator Studio draft storage is not a directory." }
+        return directory
+    }
 
     private fun fileFor(context: Context, id: String): File {
         require(id.matches(Regex("[A-Za-z0-9_-]{1,120}"))) { "Invalid draft ID." }
@@ -284,7 +290,8 @@ object CreatorStudioDraftStore {
         val file = fileFor(context, id)
         val backup = File(file.parentFile, file.name + ".bak")
         val temporary = File(file.parentFile, file.name + ".tmp")
-        val results = listOf(file, backup, temporary).map { candidate ->
+        val corrupt = File(file.parentFile, file.name + ".corrupt")
+        val results = listOf(file, backup, temporary, corrupt).map { candidate ->
             !candidate.exists() || candidate.delete()
         }
         return results.all { it }
