@@ -8,6 +8,8 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.FilterOutputStream
+import java.io.OutputStream
 
 /** Small versioned, atomic local store for non-destructive Creator Studio projects. */
 object CreatorStudioDraftStore {
@@ -17,6 +19,34 @@ object CreatorStudioDraftStore {
     private const val MAX_STRING_LENGTH = 16_384
     private const val MAX_WRITE_UTF_BYTES = 65_535
     private const val MAX_DRAFT_FILE_BYTES = 64L * 1024L * 1024L
+
+    /** Stops oversized drafts while serializing, rather than after consuming disk space. */
+    private class LimitedOutputStream(
+        output: OutputStream,
+        private val limitBytes: Long
+    ) : FilterOutputStream(output) {
+        private var writtenBytes = 0L
+
+        private fun reserve(byteCount: Int) {
+            require(byteCount >= 0 && byteCount.toLong() <= limitBytes - writtenBytes) {
+                "Draft is larger than the supported local storage limit."
+            }
+            writtenBytes += byteCount.toLong()
+        }
+
+        override fun write(value: Int) {
+            reserve(1)
+            out.write(value)
+        }
+
+        override fun write(buffer: ByteArray, offset: Int, length: Int) {
+            require(offset >= 0 && length >= 0 && offset <= buffer.size - length) {
+                "Invalid draft write range."
+            }
+            reserve(length)
+            out.write(buffer, offset, length)
+        }
+    }
 
     private fun validateDraftString(value: String, label: String) {
         require(value.length <= MAX_STRING_LENGTH) { "$label is too long to save in this draft." }
@@ -60,7 +90,7 @@ object CreatorStudioDraftStore {
         val target = fileFor(context, project.id)
         val temporary = File(target.parentFile, target.name + ".tmp")
         try {
-            DataOutputStream(BufferedOutputStream(FileOutputStream(temporary))).use { out ->
+            DataOutputStream(BufferedOutputStream(LimitedOutputStream(FileOutputStream(temporary), MAX_DRAFT_FILE_BYTES))).use { out ->
                 out.writeInt(FORMAT_VERSION)
                 out.writeUTF(project.id)
                 out.writeUTF(project.title)
