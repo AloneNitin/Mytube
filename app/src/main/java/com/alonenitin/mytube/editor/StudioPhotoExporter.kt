@@ -34,7 +34,8 @@ object StudioPhotoExporter {
         // Decode at a bounded working size so very large camera photos do not exhaust app memory.
         val decodeOptions = BitmapFactory.Options().apply {
             var sample = 1
-            while (max(bounds.outWidth / (sample * 2), bounds.outHeight / (sample * 2)) >= 4320) {
+            while (sample <= Int.MAX_VALUE / 2 &&
+                max(bounds.outWidth / (sample * 2), bounds.outHeight / (sample * 2)) >= 4320) {
                 sample *= 2
             }
             inSampleSize = sample
@@ -47,7 +48,10 @@ object StudioPhotoExporter {
             context.contentResolver.openInputStream(sourceUri)?.use { ExifInterface(it).rotationDegrees }
         }.getOrNull() ?: 0
 
-        val destination = File(context.cacheDir, "klyro_creator_${project.id}_${clip.id}.jpg")
+        // Project and clip IDs are user-controlled; use a unique cache file instead of
+        // embedding them in a path, preventing separators or traversal-like IDs from
+        // influencing the output location and avoiding collisions between exports.
+        val destination = File.createTempFile("klyro_creator_", ".jpg", context.cacheDir)
         var exportSucceeded = false
         var working: Bitmap = decoded
         var croppedForCleanup: Bitmap? = null
