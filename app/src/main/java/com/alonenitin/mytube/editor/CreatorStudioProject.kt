@@ -187,9 +187,13 @@ fun studioVideoOverlaysHaveExportablePosition(clips: List<StudioClip>): Boolean 
 /** Maps preview offsets (45% of frame per position unit) to Media3's NDC anchor. */
 fun studioOverlayPositionToNdc(position: Float): Float = -position * 0.9f
 
-/** Current exporters do not composite a clip with partial alpha; reject rather than silently ignore it. */
+/**
+ * Returns true when every clip opacity is finite and inside the supported alpha range.
+ * Video composition applies partial alpha through StudioVideoCompositorSettings; this
+ * helper validates values rather than incorrectly requiring fully opaque clips.
+ */
 fun studioClipsHaveExportableOpacity(clips: List<StudioClip>): Boolean =
-    clips.all { it.opacity == 1f }
+    clips.all { it.opacity.isFinite() && it.opacity in 0f..1f }
 
 /**
  * Confirms that an export request contains exactly the clips owned by one video track.
