@@ -481,3 +481,45 @@ fun studioVisualLayersAt(
             .thenBy { it.clip.timelineStartMs }
             .thenBy { it.clip.id })
 }
+
+
+/** A constant-visibility interval for a future frame compositor. Empty layers mean transparent output. */
+data class StudioVisualCompositionSegment(
+    val startMs: Long,
+    val endMs: Long,
+    val layers: List<StudioVisualLayer>
+) {
+    init {
+        require(startMs >= 0L && endMs > startMs) {
+            "Composition segment must have a positive, non-negative timeline range."
+        }
+    }
+}
+
+/**
+ * Partitions the visual timeline at every visible clip boundary. Empty intervals are
+ * retained deliberately: a compositor must clear/hide all visual inputs there rather
+ * than leaking a previous frame or showing Media3's opaque gap placeholder.
+ */
+fun studioVisualCompositionSegments(project: StudioProject): List<StudioVisualCompositionSegment> {
+    val visibleClips = studioVisualLayersForComposition(project).filter { layer ->
+        val clip = layer.clip
+        clip.opacity.isFinite() && clip.opacity > 0f &&
+            studioSafeTimelineEndMs(clip.timelineStartMs, clip.timelineDurationMs) != null
+    }
+    if (visibleClips.isEmpty()) return emptyList()
+
+    val boundaries = visibleClips.flatMap { layer ->
+        val clip = layer.clip
+        listOf(clip.timelineStartMs, clip.timelineEndMs)
+    }.distinct().sorted()
+
+    return boundaries.zipWithNext().mapNotNull { (startMs, endMs) ->
+        if (endMs <= startMs) return@mapNotNull null
+        StudioVisualCompositionSegment(
+            startMs = startMs,
+            endMs = endMs,
+            layers = studioVisualLayersAt(project, startMs)
+        )
+    }
+}
