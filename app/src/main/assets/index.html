@@ -6132,7 +6132,7 @@ window.captureKlyroPhoto=async function(){
  const seconds=Number(document.getElementById('klyroCameraTimer')?.value||0),button=document.querySelector('#cameraStudio button[onclick="captureKlyroPhoto()"]');
  if(seconds>0){let left=seconds;if(button)button.textContent='📸 '+left;await new Promise(resolve=>{const timer=setInterval(()=>{left--;if(button)button.textContent='📸 '+Math.max(0,left);if(left<=0){clearInterval(timer);resolve();}},1000);});if(button)button.textContent='📸 Take photo';}
  const canvas=document.createElement('canvas'),sourceW=video.videoWidth||1280,sourceH=video.videoHeight||720,ratio=window.klyroCameraRatio||'full';const outputSize=klyroCameraOutputSize(sourceW,sourceH,ratio),targetW=outputSize.width,targetH=outputSize.height;canvas.width=targetW;canvas.height=targetH;const ctx=canvas.getContext('2d');ctx.filter=STUDIO_FILTERS[studioFilter]||'none';const sx=(sourceW-targetW)/2,sy=(sourceH-targetH)/2;ctx.drawImage(video,sx,sy,targetW,targetH,0,0,targetW,targetH);
- canvas.toBlob(blob=>{if(!blob)return toast('Photo capture failed');const file=new File([blob],'klyro-camera-'+Date.now()+'.jpg',{type:'image/jpeg'}),dt=new DataTransfer();dt.items.add(file);const input=document.getElementById('vFile');input.files=dt.files;window.previewVideo(input);closeCameraStudio();document.getElementById('fileUpload').classList.add('open');const type=document.getElementById('vType');if(type)type.value=window.klyroCameraMode==='reel'?'short':'post';toast('Photo captured — ready to edit and publish');},'image/jpeg',.94);
+ canvas.toBlob(blob=>{if(!blob)return toast('Photo capture failed');const file=new File([blob],'klyro-camera-'+Date.now()+'.jpg',{type:'image/jpeg'});window.handoffKlyroCameraMedia(file,'image');},'image/jpeg',.94);
 };
 window.setKlyroCameraZoom=function(value){const track=studioStream?.getVideoTracks?.()[0];if(!track)return;const caps=track.getCapabilities?.();if(!caps||!caps.zoom)return;const zoom=Math.max(caps.zoom.min,Math.min(caps.zoom.max,Number(value)||1));track.applyConstraints({advanced:[{zoom}]}).catch(()=>{});};
 window.toggleKlyroTorch=function(){const track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.();if(!track||!caps?.torch)return toast('Flash is not supported by this camera');const button=document.getElementById('klyroTorchButton'),on=button?.dataset.on!=='1';track.applyConstraints({advanced:[{torch:on}]}).then(()=>{if(button){button.dataset.on=on?'1':'0';button.textContent=on?'⚡ Flash on':'⚡ Flash';}}).catch(()=>toast('Could not change flash setting'));};
@@ -6175,9 +6175,8 @@ window.toggleCameraRecord=async function(){
    canvasStream.getTracks().forEach(t=>t.stop());
    if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;
    const blob=new Blob(studioChunks,{type:studioRecorder.mimeType||'video/webm'});
-   const file=new File([blob],'mytube-camera-'+Date.now()+'.webm',{type:blob.type});
-   const dt=new DataTransfer();dt.items.add(file);const input=document.getElementById('vFile');input.files=dt.files;previewVideo(input);
-   closeCameraStudio();document.getElementById('fileUpload').classList.add('open');const type=document.getElementById('vType');if(type)type.value=window.klyroCameraMode==='reel'?'short':'video';toast('Recording ready — add title and upload');
+   const file=new File([blob],'klyro-camera-'+Date.now()+'.webm',{type:blob.type});
+   window.handoffKlyroCameraMedia(file,'video');
   };
   studioRecorder.start(500);studioRecordStarted=Date.now();btn.style.background='#fff';
   document.getElementById('cameraRecordTimer').style.display='block';
@@ -7142,6 +7141,24 @@ window.klyroHandleAndroidBack = function () {
 </script>
 <script id="klyro-professional-studio-logic">
 window.klyroCameraMode='photo';
+window.handoffKlyroCameraMedia=function(file,kind){
+ if(!file||!file.size)return toast('Captured media is empty.');
+ const dt=new DataTransfer();dt.items.add(file);
+ closeCameraStudio();
+ if(window.klyroCameraMode==='story'){
+  const input=document.getElementById('sFile');if(!input)return toast('Story uploader is unavailable.');
+  input.files=dt.files;window.previewStoryMedia(input);
+  document.getElementById('storyUpload')?.classList.add('open');
+  toast('Camera capture ready — review and publish your Story.');
+  return;
+ }
+ const input=document.getElementById('vFile');if(!input)return toast('Creator Studio uploader is unavailable.');
+ input.files=dt.files;window.previewVideo(input);
+ const type=document.getElementById('vType');
+ if(type)type.value=window.klyroCameraMode==='reel'?'short':kind==='image'?'post':'video';
+ document.getElementById('fileUpload')?.classList.add('open');
+ toast(kind==='image'?'Photo captured — ready to edit and publish.':'Recording ready — add title and publish.');
+};
 function klyroCameraOutputSize(sourceW,sourceH,ratio){
  const aspect=ratio==='9:16'?9/16:ratio==='4:5'?4/5:ratio==='1:1'?1:null;
  if(!aspect)return {width:sourceW,height:sourceH};
@@ -7152,11 +7169,19 @@ function klyroCameraOutputSize(sourceW,sourceH,ratio){
 }
 
 window.setKlyroCameraMode=function(mode){
+ if(studioRecorder&&studioRecorder.state==='recording')return toast('Stop recording before changing camera mode.');
  window.klyroCameraMode=mode==='story'?'story':mode==='reel'?'reel':'photo';
  const label=document.getElementById('klyroCameraModeLabel'),hint=document.getElementById('klyroCameraCaptureHint'),type=document.getElementById('vType');
  if(label)label.textContent=window.klyroCameraMode.toUpperCase();
- if(hint)hint.textContent=window.klyroCameraMode==='photo'?'Capture a photo':window.klyroCameraMode==='story'?'Record a Story':'Record a Reel';
+ if(hint)hint.textContent=window.klyroCameraMode==='photo'?'Take a photo or record a video':window.klyroCameraMode==='story'?'Capture or record a 24-hour Story':'Capture or record a Reel';
  if(type)type.value=window.klyroCameraMode==='reel'?'short':'post';
+ document.querySelectorAll('#cameraStudio .klyro-camera-stage-actions button[onclick^="setKlyroCameraMode"]').forEach(button=>{
+  const active=button.getAttribute('onclick').includes("'"+window.klyroCameraMode+"'");
+  button.setAttribute('aria-pressed',String(active));
+  button.classList.toggle('active',active);
+ });
+ const capture=document.getElementById('klyroCapturePhotoButton');
+ if(capture)capture.textContent=window.klyroCameraMode==='story'?'📸 Story photo':window.klyroCameraMode==='reel'?'📸 Reel cover':'📸 Take photo';
 };
 window.toggleKlyroCameraGrid=function(){
  const grid=document.getElementById('klyroCameraGrid'),button=document.getElementById('klyroCameraGridButton');
@@ -8709,5 +8734,9 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
  #cameraStudio>div:last-child>div:last-child{position:static!important;margin:0!important}
 }
 </style>
-</body>
+<style id="klyro-camera-mode-state-style">
+#cameraStudio .klyro-camera-stage-actions button[aria-pressed="true"]{background:#fff!important;color:#101827!important;border-color:#fff!important;box-shadow:0 4px 14px rgba(0,0,0,.22)!important}
+#cameraStudio #cameraRecordButton[aria-label="Stop recording"]{background:#fff!important;border-radius:17px!important;transform:scale(.82)}
+#cameraStudio #cameraRecordButton:disabled,#cameraStudio #klyroCapturePhotoButton:disabled{opacity:.55;cursor:wait}
+</style></body>
 </html>
