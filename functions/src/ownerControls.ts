@@ -139,8 +139,13 @@ export const getKlyroOwnerOverview = onCall(async (request) => {
       last7Days: recentVideoGrowth.data().count,
       previous7Days: previousVideoGrowth.data().count,
       last30Days: monthVideoGrowth.data().count,
-      last7DaysViews: recentVideoGrowth.data().views ?? 0,
-      last7DaysLikes: recentVideoGrowth.data().likes ?? 0
+      // These are lifetime counters on videos published in the last 7 days,
+      // not views/likes generated only during that 7-day window.
+      lifetimeViewsOnLast7DaysVideos: recentVideoGrowth.data().views ?? 0,
+      lifetimeLikesOnLast7DaysVideos: recentVideoGrowth.data().likes ?? 0,
+      changePercent: previousVideoGrowth.data().count > 0
+        ? ((recentVideoGrowth.data().count - previousVideoGrowth.data().count) * 100) / previousVideoGrowth.data().count
+        : null
     }
   };
 });
