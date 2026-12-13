@@ -115,7 +115,8 @@ private fun KlyroOwnerDashboard() {
                     flags = flags.mapValues { (key, fallback) -> remoteFlags[key] as? Boolean ?: fallback }
                 }
                 val announcements = data?.get("recentAnnouncements") as? List<*>
-                val reports = data?.get("openReportCountSample")
+                val reportsTotal = data?.get("openReportCountTotal")
+                val reportsSample = data?.get("openReportCountSample")
                 val counts = data?.get("contentCounts") as? Map<*, *>
                 val users = counts?.get("users") ?: "—"
                 val videos = counts?.get("videos") ?: "—"
@@ -127,7 +128,7 @@ private fun KlyroOwnerDashboard() {
                 val views7 = growth?.get("lifetimeViewsOnLast7DaysVideos") ?: "—"
                 val likes7 = growth?.get("lifetimeLikesOnLast7DaysVideos") ?: "—"
                 val trend = growth?.get("changePercent")?.let { "$it%" } ?: "No prior-week baseline"
-                overview = "Registered profiles: $users\nVideos: $videos\nComments: $comments\nVideos published (7 days): $last7\nPrevious 7 days: $previous7\nPublishing change vs previous week: $trend\nVideos published (30 days): $last30\nLifetime views on videos published in last 7 days: $views7\nLifetime likes on videos published in last 7 days: $likes7\nOpen reports (sample, max 100): ${reports ?: 0}\nRecent announcements: ${announcements?.size ?: 0}"
+                overview = "Registered profiles: $users\nVideos: $videos\nComments: $comments\nVideos published (7 days): $last7\nPrevious 7 days: $previous7\nPublishing change vs previous week: $trend\nVideos published (30 days): $last30\nLifetime views on videos published in last 7 days: $views7\nLifetime likes on videos published in last 7 days: $likes7\nOpen reports total: ${reportsTotal ?: 0}\nOpen reports loaded in sample (max 100): ${reportsSample ?: 0}\nRecent announcements: ${announcements?.size ?: 0}"
             } catch (e: Exception) {
                 message = e.localizedMessage ?: "Could not load owner overview."
             } finally {
