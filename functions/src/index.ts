@@ -148,14 +148,15 @@ export const claimKlyroUsername = onCall(async (request) => {
       ? profile.get("username").trim().normalize("NFKC").toLowerCase()
       : "";
     let previousClaim = null;
+    let releasePreviousClaim = false;
     if (previous && previous !== username) {
       previousClaim = db.doc(`username_claims/${encodeURIComponent(previous)}`);
       const previousSnapshot = await tx.get(previousClaim);
-      if (previousSnapshot.exists && previousSnapshot.get("uid") === uid) {
-        tx.delete(previousClaim);
-      }
+      releasePreviousClaim = previousSnapshot.exists && previousSnapshot.get("uid") === uid;
     }
 
+    // Complete every transaction read before scheduling any writes.
+    if (releasePreviousClaim && previousClaim) tx.delete(previousClaim);
     tx.set(claimRef, {
       uid,
       username,
