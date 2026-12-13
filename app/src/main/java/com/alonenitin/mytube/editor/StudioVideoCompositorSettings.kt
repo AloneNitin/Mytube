@@ -41,19 +41,13 @@ class StudioVideoCompositorSettings(
             return StaticOverlaySettings.Builder().setAlphaScale(0f).build()
         }
         val timeMs = presentationTimeUs / 1_000L
+        val track = project.tracks.firstOrNull { it.id == trackId }
+        if (track == null || track.muted) {
+            return StaticOverlaySettings.Builder().setAlphaScale(0f).build()
+        }
         val activeClip = studioVisualLayersAt(project, timeMs)
             .lastOrNull { it.trackId == trackId }?.clip
         val alpha = activeClip?.opacity?.coerceIn(0f, 1f) ?: 0f
         return StaticOverlaySettings.Builder().setAlphaScale(alpha).build()
-    }
-
-    private companion object {
-        val VISUAL_TRACK_KINDS = setOf(
-            StudioTrackKind.VIDEO,
-            StudioTrackKind.PHOTO,
-            StudioTrackKind.OVERLAY,
-            StudioTrackKind.GRAPHIC,
-            StudioTrackKind.CAPTION
-        )
     }
 }
