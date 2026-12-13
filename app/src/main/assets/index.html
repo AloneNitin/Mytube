@@ -3391,6 +3391,14 @@ function normalizeKlyroCreated(value){
     }catch(e){}
     return 0;
 }
+function formatKlyroDate(value,fallback){
+    const ms=normalizeKlyroCreated(value);
+    if(!ms)return fallback||'Recently';
+    const date=new Date(ms);
+    if(!Number.isFinite(date.getTime()))return fallback||'Recently';
+    try{return new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short',year:date.getFullYear()===new Date().getFullYear()?undefined:'numeric'}).format(date);}
+    catch(e){return date.toLocaleDateString();}
+}
 let _fbVids=[];
 async function loadVideos(){
     document.getElementById('postsContainer').innerHTML='<p style="text-align:center;padding:20px">Loading...</p>';
@@ -3606,10 +3614,10 @@ window.downloadKlyroMedia=(id)=>{const v=allVideos.find(item=>item.id===id);if(!
 function renderFeed(vidsToRender){
     let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||v.type==='post'||!v.type)).filter(canViewerSeeVideo);
     if(!vidsToRender&&currentFeedTab==='foryou')vids=rankKlyroForYouFeed(vids);
-    else if(!vidsToRender&&currentFeedTab==='latest')vids=vids.slice().sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
+    else if(!vidsToRender&&currentFeedTab==='latest')vids=vids.slice().sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created));
     if(vids.length===0)html='<div class="feed-empty"><div class="feed-empty-icon">✨</div><b>Your next favourite creator is waiting</b><p>Explore topics, watch videos and follow creators to personalise your feed.</p></div>';
     vids.forEach(v=>{
-        let timeAgo=v.created?new Date(v.created).toLocaleDateString():'Recently';
+        let timeAgo=formatKlyroDate(v.created,'Recently');
         let th=getThumb(v);
         let idJs=escAttrJs(v.id||'');let oJs=escAttrJs(v.owner||'');
         let picH=esc(v.ownerPic||''),thH=esc(th||''),urlH=esc(v.url||''),oH=esc(v.owner||'User'),timeH=esc(timeAgo);
@@ -4616,7 +4624,7 @@ window.openStoryArchive=async()=>{
         const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived===true).sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
         window.storyArchiveItems=items;
         if(!items.length){list.innerHTML='<p style="grid-column:1/-1;text-align:center;padding:40px;color:#777">No archived stories yet. Open one of your stories and tap 📦 to archive it.</p>';return;}
-        list.innerHTML=items.map((st,i)=>{const u=esc(st.url||'');const date=st.created?new Date(st.created).toLocaleDateString():'Saved';const media=st.type==='video'?'<video src="'+u+'" muted playsinline preload="none" style="width:100%;height:150px;object-fit:cover;background:#111"></video>':'<img src="'+u+'" alt="Archived story" loading="lazy" style="width:100%;height:150px;object-fit:cover;background:#ddd">';return `<div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e5e7eb);border-radius:14px;overflow:hidden"><div style="position:relative">${media}<span style="position:absolute;top:8px;right:8px;padding:4px 7px;border-radius:20px;background:#0009;color:#fff;font-size:11px">${st.type==='video'?'VIDEO':'PHOTO'}</span></div><div style="padding:10px"><small style="color:var(--muted,#777)">${esc(date)}</small>${st.caption?`<p style="font-size:12px;margin:6px 0;line-height:1.4">${esc(st.caption)}</p>`:''}<div style="display:flex;gap:6px;margin-top:7px"><button type="button" onclick="viewArchivedStory(${i})" style="flex:1;background:#eef2ff;color:#4338ca;border-radius:8px;padding:8px">View</button><button type="button" onclick="restoreArchivedStory(${i})" style="flex:1;background:#ecfdf5;color:#047857;border-radius:8px;padding:8px">Restore</button></div></div></div>`;}).join('');
+        list.innerHTML=items.map((st,i)=>{const u=esc(st.url||'');const date=formatKlyroDate(st.created,'Saved');const media=st.type==='video'?'<video src="'+u+'" muted playsinline preload="none" style="width:100%;height:150px;object-fit:cover;background:#111"></video>':'<img src="'+u+'" alt="Archived story" loading="lazy" style="width:100%;height:150px;object-fit:cover;background:#ddd">';return `<div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e5e7eb);border-radius:14px;overflow:hidden"><div style="position:relative">${media}<span style="position:absolute;top:8px;right:8px;padding:4px 7px;border-radius:20px;background:#0009;color:#fff;font-size:11px">${st.type==='video'?'VIDEO':'PHOTO'}</span></div><div style="padding:10px"><small style="color:var(--muted,#777)">${esc(date)}</small>${st.caption?`<p style="font-size:12px;margin:6px 0;line-height:1.4">${esc(st.caption)}</p>`:''}<div style="display:flex;gap:6px;margin-top:7px"><button type="button" onclick="viewArchivedStory(${i})" style="flex:1;background:#eef2ff;color:#4338ca;border-radius:8px;padding:8px">View</button><button type="button" onclick="restoreArchivedStory(${i})" style="flex:1;background:#ecfdf5;color:#047857;border-radius:8px;padding:8px">Restore</button></div></div></div>`;}).join('');
     }catch(e){list.innerHTML='<p style="grid-column:1/-1;color:#b91c1c">Could not load archive: '+esc(e.message)+'</p>';}
 };
 window.closeStoryArchive=()=>{document.getElementById('storyArchivePanel').style.display='none';};
