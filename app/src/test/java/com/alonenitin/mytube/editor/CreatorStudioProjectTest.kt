@@ -749,4 +749,36 @@ class CreatorStudioProjectTest {
         assertNull(setStudioTrackMuted(project, "", true))
     }
 
+    @Test fun photoTrackCompositionAllowsOrderedImagesAndTimelineGaps() {
+        val first = StudioClip(
+            "photo-1", "photos", "content://media/photo/1", "image/jpeg",
+            1_000L, 0L, 3_000L
+        )
+        val second = first.copy(
+            id = "photo-2", sourceUri = "content://media/photo/2",
+            timelineStartMs = 5_000L
+        )
+        val track = StudioTrack("photos", StudioTrackKind.PHOTO, "Photos", clips = listOf(second, first))
+        assertTrue(studioPhotoTrackCanBeComposed(track, 10_000L))
+    }
+
+    @Test fun photoTrackCompositionRejectsOverlapsWrongMediaAndOutOfRangeClips() {
+        val first = StudioClip(
+            "photo-1", "photos", "content://media/photo/1", "image/jpeg",
+            1_000L, 0L, 3_000L
+        )
+        val overlapping = first.copy(id = "photo-2", timelineStartMs = 3_000L)
+        val track = StudioTrack("photos", StudioTrackKind.PHOTO, "Photos", clips = listOf(first, overlapping))
+        assertTrue(!studioPhotoTrackCanBeComposed(track, 10_000L))
+        assertTrue(!studioPhotoTrackCanBeComposed(
+            track.copy(clips = listOf(first.copy(mediaType = "video/mp4"))), 10_000L
+        ))
+        assertTrue(!studioPhotoTrackCanBeComposed(
+            track.copy(clips = listOf(first.copy(timelineStartMs = 9_000L))), 10_000L
+        ))
+        assertTrue(!studioPhotoTrackCanBeComposed(
+            track.copy(kind = StudioTrackKind.OVERLAY), 10_000L
+        ))
+    }
+
 }
