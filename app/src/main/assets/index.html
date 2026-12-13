@@ -4489,7 +4489,14 @@ window.previewStoryMedia=(input)=>{
         };
     }
 };
-window.clearStoryMediaPreview=()=>{const img=document.getElementById('sPreviewImg'),video=document.getElementById('sPreviewVid'),box=document.getElementById('sPreviewBox');if(img){img.removeAttribute('src');img.style.display='none';}if(video){video.pause();video.removeAttribute('src');video.load();video.style.display='none';}if(box)box.style.display='none';if(window.storyPreviewObjectUrl){URL.revokeObjectURL(window.storyPreviewObjectUrl);window.storyPreviewObjectUrl='';}};
+window.clearStoryMediaPreview=()=>{
+    window.__klyroStoryPreviewToken=(window.__klyroStoryPreviewToken||0)+1;
+    const img=document.getElementById('sPreviewImg'),video=document.getElementById('sPreviewVid'),box=document.getElementById('sPreviewBox');
+    if(img){img.onload=null;img.onerror=null;img.removeAttribute('src');img.style.display='none';}
+    if(video){video.onloadedmetadata=null;video.onerror=null;video.pause();video.removeAttribute('src');video.load();video.style.display='none';}
+    if(box)box.style.display='none';
+    if(window.storyPreviewObjectUrl){URL.revokeObjectURL(window.storyPreviewObjectUrl);window.storyPreviewObjectUrl='';}
+};
 window.closeStoryUpload=()=>{clearStoryMediaPreview();document.getElementById('storyUpload').classList.remove('open');};
 window.uploadStory=async()=>{
     if(!currentUser)return toast("Login karo!");
