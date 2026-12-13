@@ -275,8 +275,14 @@ fun CreatorStudioScreen(
         }
         val nextSourceDuration = (nextDuration.toDouble() * clip.playbackSpeed.toDouble())
             .toLong().coerceAtLeast(1L)
-        replaceClip(
-            clip.copy(sourceEndMs = clip.sourceStartMs + nextSourceDuration),
+        val updatedClip = clip.copy(sourceEndMs = clip.sourceStartMs + nextSourceDuration)
+        val updatedTracks = working.tracks.map { currentTrack ->
+            currentTrack.copy(clips = currentTrack.clips.map { currentClip ->
+                if (currentClip.id == updatedClip.id) updatedClip else currentClip
+            })
+        }
+        update(
+            working.copy(tracks = updatedTracks),
             "Layer duration set to ${formatStudioTime(nextDuration)}."
         )
     }
