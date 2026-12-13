@@ -11,6 +11,18 @@ function requireOwner(request: { auth?: { uid: string; token: Record<string, unk
   return caller.uid;
 }
 
+
+/** Report handling is the only operational capability granted to moderators. */
+function requireReportStaff(request: { auth?: { uid: string; token: Record<string, unknown> } | null }): { uid: string; role: "owner" | "moderator" } {
+  const caller = request.auth;
+  if (!caller) throw new HttpsError("unauthenticated", "Sign in first.");
+  const role = caller.token.klyroRole;
+  if (role !== "owner" && role !== "moderator") {
+    throw new HttpsError("permission-denied", "Only the owner or an assigned moderator can handle reports.");
+  }
+  return { uid: caller.uid, role };
+}
+
 const FLAG_KEYS = new Set([
   "maintenanceMode",
   "registrationEnabled",
@@ -162,7 +174,7 @@ export const setKlyroUserModeration = onCall(async (request) => {
 
 /** Returns a bounded metadata-only moderation queue for the verified owner. */
 export const getKlyroOwnerReportQueue = onCall(async (request) => {
-  requireOwner(request);
+  requireReportStaff(request);
   const db = getFirestore();
   const snapshot = await db.collection("reports")
     .where("status", "==", "open")
@@ -183,7 +195,7 @@ export const getKlyroOwnerReportQueue = onCall(async (request) => {
 
 /** Owner-only report decision. Client writes remain denied; every decision is audited. */
 export const reviewKlyroReport = onCall(async (request) => {
-  const actorUid = requireOwner(request);
+  const { uid: actorUid, role: actorRole } = requireReportStaff(request);
   const reportId = request.data?.reportId;
   const decision = request.data?.decision;
   if (typeof reportId !== "string" || reportId.trim().length < 1 || reportId.length > 160) {
@@ -210,6 +222,7 @@ export const reviewKlyroReport = onCall(async (request) => {
     // Keep the moderation decision and its audit record atomic.
     tx.create(auditRef, {
       actorUid,
+      role: actorRole,
       reportId,
       action: "report_" + decision,
       createdAt: FieldValue.serverTimestamp()
