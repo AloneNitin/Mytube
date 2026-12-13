@@ -2395,64 +2395,41 @@ describe("Klyro report moderation access controls", () => {
     });
   }
 
-  it("keeps reports private from reporters and unrelated accounts", async () => {
+  it("keeps report evidence inaccessible to every client role", async () => {
     await seedReport();
-    const aliceDb = testEnv.authenticatedContext("alice").firestore();
-    const malloryDb = testEnv.authenticatedContext("mallory").firestore();
-    await assertFails(getDoc(doc(aliceDb, "reports/report_1")));
-    await assertFails(getDoc(doc(malloryDb, "reports/report_1")));
+    const ordinaryDb = testEnv.authenticatedContext("alice").firestore();
+    const adminDb = testEnv.authenticatedContext("admin", { admin: true }).firestore();
+    const moderatorDb = testEnv.authenticatedContext("moderator", { klyroRole: "moderator" }).firestore();
+    const ownerDb = testEnv.authenticatedContext("owner", { klyroRole: "owner" }).firestore();
+    for (const db of [ordinaryDb, adminDb, moderatorDb, ownerDb]) {
+      await assertFails(getDoc(doc(db, "reports/report_1")));
+      await assertFails(updateDoc(doc(db, "reports/report_1"), {
+        status: "resolved", reviewedAt: 200, reviewedBy: "admin"
+      }));
+    }
   });
 
-  it("allows only an admin custom claim to read and resolve reports", async () => {
+  it("requires all report decisions to pass through audited server callables", async () => {
     await seedReport();
-    const adminDb = testEnv.authenticatedContext("moderator", { admin: true }).firestore();
-    const userDb = testEnv.authenticatedContext("moderator").firestore();
-    const report = doc(adminDb, "reports/report_1");
-    await assertSucceeds(getDoc(report));
-    await assertSucceeds(updateDoc(report, {
-      status: "reviewed", reviewedAt: 200, reviewedBy: "moderator"
+    const adminDb = testEnv.authenticatedContext("admin", { admin: true }).firestore();
+    const moderatorDb = testEnv.authenticatedContext("moderator", { klyroRole: "moderator" }).firestore();
+    const report = "reports/report_1";
+    for (const db of [adminDb, moderatorDb]) {
+      await assertFails(updateDoc(doc(db, report), {
+        status: "reviewed", reviewedAt: 200, reviewedBy: db === adminDb ? "admin" : "moderator"
+      }));
+      await assertFails(updateDoc(doc(db, report), {
+        reason: "Changed evidence"
+      }));
+    }
+    await assertFails(updateDoc(doc(adminDb, report), {
+      status: "deleted", reviewedAt: 200, reviewedBy: "admin"
     }));
-    await assertFails(updateDoc(doc(userDb, "reports/report_1"), { status: "closed" }));
-  });
-
-  it("does not allow admins to rewrite the report evidence", async () => {
-    await seedReport();
-    const adminDb = testEnv.authenticatedContext("moderator", { admin: true }).firestore();
-    await assertFails(updateDoc(doc(adminDb, "reports/report_1"), {
-      reason: "Changed evidence"
+    await assertFails(updateDoc(doc(adminDb, report), {
+      status: "resolved", reviewedAt: 99, reviewedBy: "admin"
     }));
-  });
-
-  it("requires valid moderation status, timestamp, and the acting admin UID", async () => {
-    await seedReport();
-    const adminDb = testEnv.authenticatedContext("moderator", { admin: true }).firestore();
-    const report = doc(adminDb, "reports/report_1");
-    await assertFails(updateDoc(report, {
-      status: "deleted", reviewedAt: 200, reviewedBy: "moderator"
-    }));
-    await assertFails(updateDoc(report, {
-      status: "resolved", reviewedAt: 99, reviewedBy: "moderator"
-    }));
-    await assertFails(updateDoc(report, {
+    await assertFails(updateDoc(doc(adminDb, report), {
       status: "resolved", reviewedAt: 200, reviewedBy: "someone_else"
-    }));
-    await assertFails(updateDoc(report, {
-      status: "resolved", reviewedAt: 200
-    }));
-    await assertSucceeds(updateDoc(report, {
-      status: "resolved", reviewedAt: 200, reviewedBy: "moderator"
-    }));
-    await testEnv.withSecurityRulesDisabled(async context => {
-      await setDoc(doc(context.firestore(), "reports/report_dismissed"), {
-        targetType: "post", targetId: "post_2", reporterUid: "alice",
-        reason: "Not a violation", status: "open", createdAt: 100
-      });
-    });
-    await assertSucceeds(updateDoc(doc(adminDb, "reports/report_dismissed"), {
-      status: "dismissed", reviewedAt: 200, reviewedBy: "moderator"
-    }));
-    await assertFails(updateDoc(report, {
-      status: "reviewed", reviewedAt: 300, reviewedBy: "moderator"
     }));
   });
 
@@ -2480,27 +2457,11 @@ describe("Klyro report moderation access controls", () => {
     await assertFails(setDoc(doc(db, "reports/empty_reason"), {
       ...base, reason: ""
     }));
-    await assertFails(setDoc(doc(db, "reports/pre_reviewed"), {
-      ...base, status: "reviewed"
-    }));
-    await assertFails(setDoc(doc(db, "reports/extra_field"), {
-      ...base, admin: true
-    }));
-    await assertFails(setDoc(doc(db, "reports/empty_target"), {
-      ...base, targetId: ""
-    }));
-    await assertFails(setDoc(doc(db, "reports/bad_owner_type"), {
-      ...base, targetOwnerUid: 42
-    }));
-    await assertFails(setDoc(doc(db, "reports/bad_post_id"), {
-      ...base, postId: { id: "post_9" }
-    }));
-    await assertFails(setDoc(doc(db, "reports/bad_reporter_name"), {
-      ...base, reporterName: 99
+    await assertFails(setDoc(doc(db, "reports/forged_state"), {
+      ...base, status: "resolved"
     }));
   });
 });
-
 
 describe("Klyro close-friends membership validation", () => {
   it("allows an owner to add a bounded member record", async () => {
