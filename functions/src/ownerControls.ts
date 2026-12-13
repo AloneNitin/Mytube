@@ -127,7 +127,13 @@ export const getKlyroOwnerOverview = onCall(async (request) => {
  * This never reads or exposes passwords, private messages, or call content.
  */
 export const setKlyroUserModeration = onCall(async (request) => {
-  const actorUid = requireOwner(request);
+  const caller = request.auth;
+  if (!caller) throw new HttpsError("unauthenticated", "Sign in first.");
+  const actorRole = caller.token.klyroRole;
+  if (actorRole !== "owner" && actorRole !== "admin") {
+    throw new HttpsError("permission-denied", "Only the owner or an assigned admin can moderate accounts.");
+  }
+  const actorUid = caller.uid;
   const targetUid = request.data?.uid;
   const action = request.data?.action;
   if (typeof targetUid !== "string" || targetUid.trim().length < 1 || targetUid.length > 128) {
@@ -135,6 +141,10 @@ export const setKlyroUserModeration = onCall(async (request) => {
   }
   if (!["suspend", "restore", "verify", "unverify"].includes(action)) {
     throw new HttpsError("invalid-argument", "Unsupported moderation action.");
+  }
+  // Admins may only suspend or restore accounts. Verification remains Owner-only.
+  if (actorRole === "admin" && action !== "suspend" && action !== "restore") {
+    throw new HttpsError("permission-denied", "Only the platform owner can change verification status.");
   }
   if (targetUid === actorUid) {
     throw new HttpsError("failed-precondition", "The owner account cannot moderate itself.");
@@ -163,6 +173,7 @@ export const setKlyroUserModeration = onCall(async (request) => {
   await db.collection("owner_audit_logs").add({
     actorUid,
     targetUid,
+    role: actorRole,
     action: "user_" + action,
     changedField: field,
     value,
