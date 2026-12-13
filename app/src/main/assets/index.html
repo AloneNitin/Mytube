@@ -6742,7 +6742,7 @@ window.toggleCameraRecord=async function(){
   catch(optionsError){studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);}
   const recorder=studioRecorder;
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)studioChunks.push(e.data);};
-  recorder.onerror=e=>{console.error('Klyro recording error:',e);toast('Recording error. Please try again.');};
+  recorder.onerror=e=>{console.error('Klyro recording error:',e);toast('Recording error. Saving any captured video…');try{if(recorder.state!=='inactive')recorder.stop();}catch(stopError){console.error('Klyro recorder recovery failed:',stopError);}};
   recorder.onstop=()=>{
    cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);studioTimer=null;
    if(timer){timer.style.display='none';timer.textContent='● REC 00:00';}
@@ -6763,9 +6763,11 @@ window.toggleCameraRecord=async function(){
   if(btn){btn.disabled=false;btn.style.background='#fff';btn.setAttribute('aria-label','Stop recording');btn.setAttribute('aria-pressed','true');btn.title='Stop recording';}
   if(hint)hint.textContent='Recording video — tap the red stop control when finished';
   if(timer){timer.style.display='block';timer.textContent='● REC 00:00';timer.setAttribute('aria-label','Recording time 0 minutes 0 seconds');}
+  const maxRecordSeconds=600;
   studioTimer=setInterval(()=>{
-   const sec=Math.floor((Date.now()-studioRecordStarted)/1000),label='● REC '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
-   if(timer){timer.textContent=label;timer.setAttribute('aria-label','Recording time '+Math.floor(sec/60)+' minutes '+(sec%60)+' seconds');}
+   const sec=Math.floor((Date.now()-studioRecordStarted)/1000),remaining=Math.max(0,maxRecordSeconds-sec),label='● REC '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+   if(timer){timer.textContent=label;timer.setAttribute('aria-label','Recording time '+Math.floor(sec/60)+' minutes '+(sec%60)+' seconds; maximum 10 minutes');}
+   if(sec>=maxRecordSeconds&&recorder.state==='recording'){clearInterval(studioTimer);studioTimer=null;if(hint)hint.textContent='10-minute recording limit reached — saving video…';try{recorder.stop();}catch(stopError){console.error('Klyro maximum duration stop failed:',stopError);}}
   },250);
  }catch(e){
   if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
@@ -7741,21 +7743,19 @@ window.klyroHandleAndroidBack = function () {
 window.klyroCameraMode='photo';
 window.handoffKlyroCameraMedia=function(file,kind){
  if(!file||!file.size)return toast('Captured media is empty.');
- const dt=new DataTransfer();dt.items.add(file);
- closeCameraStudio();
- if(window.klyroCameraMode==='story'){
-  const input=document.getElementById('sFile');if(!input)return toast('Story uploader is unavailable.');
-  input.files=dt.files;window.previewStoryMedia(input);
-  document.getElementById('storyUpload')?.classList.add('open');
-  toast('Camera capture ready — review and publish your Story.');
-  return;
- }
- const input=document.getElementById('vFile');if(!input)return toast('Creator Studio uploader is unavailable.');
- input.files=dt.files;window.previewVideo(input);
- const type=document.getElementById('vType');
- if(type)type.value=window.klyroCameraMode==='reel'?'short':kind==='image'?'post':'video';
- document.getElementById('fileUpload')?.classList.add('open');
- toast(kind==='image'?'Photo captured — ready to edit and publish.':'Recording ready — add title and publish.');
+ const mime=String(file.type||'').toLowerCase();
+ if(kind==='image'&&!mime.startsWith('image/'))return toast('Captured photo format is not supported.');
+ if(kind!=='image'&&!mime.startsWith('video/'))return toast('Captured video format is not supported.');
+ const isStory=window.klyroCameraMode==='story';
+ const input=document.getElementById(isStory?'sFile':'vFile');
+ if(!input)return toast(isStory?'Story uploader is unavailable.':'Creator Studio uploader is unavailable.');
+ try{
+  const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;
+  if(isStory){window.previewStoryMedia(input);document.getElementById('storyUpload')?.classList.add('open');}
+  else{window.previewVideo(input);const type=document.getElementById('vType');if(type)type.value=window.klyroCameraMode==='reel'?'short':kind==='image'?'post':'video';document.getElementById('fileUpload')?.classList.add('open');}
+  closeCameraStudio();
+  toast(isStory?'Camera capture ready — review and publish your Story.':kind==='image'?'Photo captured — ready to edit and publish.':'Recording ready — add title and publish.');
+ }catch(error){console.error('Klyro camera media handoff failed:',error);toast('Could not open the editor. Your captured media is still available to retry.');}
 };
 function klyroCameraOutputSize(sourceW,sourceH,ratio){
  const aspect=ratio==='9:16'?9/16:ratio==='4:5'?4/5:ratio==='1:1'?1:null;
