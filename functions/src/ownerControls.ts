@@ -1,4 +1,4 @@
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { AggregateField, FieldValue, getFirestore } from "firebase-admin/firestore";
 import { canHandleReports, canModerateAccounts, canUseSupportTools } from "./staffAccess.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 
@@ -103,13 +103,22 @@ export const publishKlyroAnnouncement = onCall(async (request) => {
 export const getKlyroOwnerOverview = onCall(async (request) => {
   requireOwner(request);
   const db = getFirestore();
-  const [config, announcements, reports, usersCount, videosCount, commentsCount] = await Promise.all([
+  const now = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const videos = db.collection("videos");
+  const [config, announcements, reports, usersCount, videosCount, commentsCount, recentVideoGrowth, previousVideoGrowth, monthVideoGrowth] = await Promise.all([
     db.doc("platform_config/public").get(),
     db.collection("announcements").orderBy("createdAt", "desc").limit(10).get(),
     db.collection("reports").where("status", "==", "open").limit(100).get(),
     db.collection("users").count().get(),
-    db.collection("videos").count().get(),
-    db.collection("comments").count().get()
+    videos.count().get(),
+    db.collection("comments").count().get(),
+    videos.where("created", ">=", now - 7 * dayMs)
+      .aggregate({ count: AggregateField.count(), views: AggregateField.sum("views"), likes: AggregateField.sum("likes") }).get(),
+    videos.where("created", ">=", now - 14 * dayMs).where("created", "<", now - 7 * dayMs)
+      .aggregate({ count: AggregateField.count() }).get(),
+    videos.where("created", ">=", now - 30 * dayMs)
+      .aggregate({ count: AggregateField.count() }).get()
   ]);
   return {
     flags: config.exists ? config.data() : {},
@@ -125,6 +134,13 @@ export const getKlyroOwnerOverview = onCall(async (request) => {
       users: usersCount.data().count,
       videos: videosCount.data().count,
       comments: commentsCount.data().count
+    },
+    videoGrowth: {
+      last7Days: recentVideoGrowth.data().count,
+      previous7Days: previousVideoGrowth.data().count,
+      last30Days: monthVideoGrowth.data().count,
+      last7DaysViews: recentVideoGrowth.data().views ?? 0,
+      last7DaysLikes: recentVideoGrowth.data().likes ?? 0
     }
   };
 });
