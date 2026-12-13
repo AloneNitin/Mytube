@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,6 +63,9 @@ private fun KlyroOwnerDashboard() {
         "creatorSubscriptionsEnabled" to false
     )) }
     var overview by remember { mutableStateOf("Overview not loaded yet.") }
+    var confirmationTitle by remember { mutableStateOf("") }
+    var confirmationMessage by remember { mutableStateOf("") }
+    var confirmationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     fun loadReportQueue() {
         scope.launch {
@@ -111,6 +115,24 @@ private fun KlyroOwnerDashboard() {
         } finally {
             checking = false
         }
+    }
+
+    if (confirmationAction != null) {
+        AlertDialog(
+            onDismissRequest = { confirmationAction = null },
+            title = { Text(confirmationTitle) },
+            text = { Text(confirmationMessage) },
+            confirmButton = {
+                Button(onClick = {
+                    val action = confirmationAction
+                    confirmationAction = null
+                    action?.invoke()
+                }, enabled = !busy) { Text("Confirm change") }
+            },
+            dismissButton = {
+                Button(onClick = { confirmationAction = null }, enabled = !busy) { Text("Cancel") }
+            }
+        )
     }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Klyro Owner") }) }) { padding ->
@@ -224,24 +246,36 @@ private fun KlyroOwnerDashboard() {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Staff access management", style = MaterialTheme.typography.titleMedium)
                         Text("Assign only trusted staff. Use the exact Firebase Auth UID and verify the person before granting access.")
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("admin", "moderator", "support", "user").forEach { role ->
-                                Button(onClick = { staffRole = role }, enabled = staffRole != role && !busy) { Text(role) }
+                        listOf("admin", "moderator", "support", "user").chunked(2).forEach { roleRow ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                roleRow.forEach { role ->
+                                    Button(
+                                        onClick = { staffRole = role },
+                                        enabled = staffRole != role && !busy,
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text(role) }
+                                }
                             }
                         }
                         Button(onClick = {
-                            scope.launch {
-                                busy = true
-                                message = null
-                                try {
-                                    functions.getHttpsCallable("setKlyroStaffRole")
-                                        .call(mapOf("uid" to targetUid, "role" to staffRole)).await()
-                                    message = if (staffRole == "user") "Staff access removed." else "Staff role assigned: " + staffRole
-                                } catch (e: Exception) {
-                                    message = e.localizedMessage ?: "Could not update staff role."
-                                } finally { busy = false }
+                            val uidToChange = targetUid.trim()
+                            val roleToAssign = staffRole
+                            confirmationTitle = if (roleToAssign == "user") "Remove staff access?" else "Assign $roleToAssign role?"
+                            confirmationMessage = "Target UID: $uidToChange\nThis permission change will be recorded in the owner audit log. Continue only if you verified this account."
+                            confirmationAction = {
+                                scope.launch {
+                                    busy = true
+                                    message = null
+                                    try {
+                                        functions.getHttpsCallable("setKlyroStaffRole")
+                                            .call(mapOf("uid" to uidToChange, "role" to roleToAssign)).await()
+                                        message = if (roleToAssign == "user") "Staff access removed." else "Staff role assigned: $roleToAssign"
+                                    } catch (e: Exception) {
+                                        message = e.localizedMessage ?: "Could not update staff role."
+                                    } finally { busy = false }
+                                }
                             }
-                        }, enabled = !busy && targetUid.length in 1..128) {
+                        }, enabled = !busy && targetUid.trim().length in 1..128) {
                             Text(if (staffRole == "user") "Remove staff access" else "Assign selected role")
                         }
                     }
