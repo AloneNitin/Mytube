@@ -4792,7 +4792,17 @@ window.resetKlyroFeedInterests=()=>{
     try{localStorage.removeItem('klyro_feed_prefs_'+(currentUser?.uid||'guest'));}catch(e){return toast('Could not reset feed interests.');}
     klyroFeedPrefsCache={uid:currentUser?.uid||'guest',values:{}};renderKlyroInterestControls();if(currentFeedTab==='foryou')renderFeed();toast('Feed interests reset.');
 };
-window.openSettings=()=>{if(!currentUser)return toast("Login karo!");document.getElementById('settingsSheet').classList.add('open');};
+window.openSettings=()=>{
+ if(!currentUser)return toast("Login karo!");
+ const sheet=document.getElementById('settingsSheet');
+ const theme=document.getElementById('appThemeSetting');
+ const language=document.getElementById('appLanguage');
+ const chat=document.getElementById('chatThemeSetting');
+ try{if(theme)theme.value=localStorage.getItem('klyro_app_theme')||'light';}catch(e){if(theme)theme.value='light';}
+ try{if(language)language.value=localStorage.getItem('mytube_app_language')||'en';}catch(e){if(language)language.value='en';}
+ try{if(chat)chat.value=localStorage.getItem('klyro_chat_theme_'+(peer||'default'))||'default';}catch(e){if(chat)chat.value='default';}
+ sheet.classList.add('open');
+};
 window.closeSettings=()=>document.getElementById('settingsSheet').classList.remove('open');
 window.openCreatorInsightsFromSettings=()=>{if(!currentUser)return toast('Please sign in');const host=document.getElementById('creatorInsightsSettings');if(host&&host.querySelector('#creatorInsightsPanel')){host.scrollIntoView({behavior:'smooth',block:'center'});return;}renderCreatorInsights(currentUser.uid);const panel=document.getElementById('creatorInsightsPanel');if(panel){const target=document.getElementById('creatorInsightsSettings');if(target)target.appendChild(panel);panel.scrollIntoView({behavior:'smooth',block:'center'});}};
 const MT_LANG='mytube_app_language';const MT_DICT={hi:{'Your account':'आपका अकाउंट','Edit profile':'प्रोफ़ाइल संपादित करें','Invite friends and earn':'दोस्तों को आमंत्रित करें और कमाएँ','Coins and rewards':'कॉइन और पुरस्कार','Saved':'सेव किए गए','Watch later':'बाद में देखें','Trending':'ट्रेंडिंग','Status maker':'स्टेटस मेकर','Blocked accounts':'ब्लॉक किए गए अकाउंट','App preferences':'ऐप प्राथमिकताएँ','App language':'ऐप की भाषा','Account actions':'अकाउंट विकल्प','Log out':'लॉग आउट','Delete account':'अकाउंट हटाएँ','Settings and activity':'सेटिंग्स और गतिविधि','For You':'आपके लिए','Following':'फ़ॉलो कर रहे हैं'},pa:{'Your account':'ਤੁਹਾਡਾ ਖਾਤਾ','Edit profile':'ਪ੍ਰੋਫ਼ਾਈਲ ਸੋਧੋ','Invite friends and earn':'ਦੋਸਤਾਂ ਨੂੰ ਸੱਦਾ ਦਿਓ ਅਤੇ ਕਮਾਓ','Coins and rewards':'ਸਿੱਕੇ ਅਤੇ ਇਨਾਮ','Saved':'ਸੇਵ ਕੀਤੇ','Watch later':'ਬਾਅਦ ਵਿੱਚ ਦੇਖੋ','Trending':'ਟ੍ਰੈਂਡਿੰਗ','Status maker':'ਸਟੇਟਸ ਮੇਕਰ','Blocked accounts':'ਬਲੌਕ ਕੀਤੇ ਖਾਤੇ','App preferences':'ਐਪ ਤਰਜੀਹਾਂ','App language':'ਐਪ ਦੀ ਭਾਸ਼ਾ','Account actions':'ਖਾਤਾ ਕਾਰਵਾਈਆਂ','Log out':'ਲੌਗ ਆਉਟ','Delete account':'ਖਾਤਾ ਮਿਟਾਓ','Settings and activity':'ਸੈਟਿੰਗਾਂ ਅਤੇ ਸਰਗਰਮੀ','For You':'ਤੁਹਾਡੇ ਲਈ','Following':'ਫਾਲੋ ਕਰ ਰਹੇ ਹੋ'}};function applyMTLang(c){let d=MT_DICT[c]||{};document.documentElement.lang=c;document.querySelectorAll('#settingsSheet .settings-section-title,#settingsSheet .settings-label').forEach(e=>{let k=e.dataset.mtOriginal||e.textContent.trim();e.dataset.mtOriginal=k;e.textContent=d[k]||k;});['tabForYou','tabFollowing'].forEach(id=>{let e=document.getElementById(id),k=id==='tabForYou'?'For You':'Following';if(e)e.textContent=d[k]||k;});let h=document.querySelector('#settingsSheet .sheet-header');if(h)h.childNodes[0].textContent=(d['Settings and activity']||'Settings and activity')+' ';let sel=document.getElementById('appLanguage');if(sel&&sel.value!==c)sel.value=c;}const klyroUiOriginalText=new Map(),klyroUiOriginalAttrs=new WeakMap();
@@ -4827,10 +4837,28 @@ function translateKlyroInterface(target){
     const poll=()=>{const pending=Object.values(klyroPendingTranslations).filter(x=>x.uiNodes).length;if(!pending){if(note)note.textContent=window.klyroInterfaceTranslationErrors?'Some labels could not be translated. Check the connection and retry.':'Interface translation finished on this device.';return;}setTimeout(poll,350);};
     setTimeout(poll,350);
 }
-window.setAppLanguage=c=>{try{localStorage.setItem(MT_LANG,c)}catch(e){}translateKlyroInterface(c);applyMTLang(c);if(typeof toast==='function')toast('Language preference saved');};
+window.setAppLanguage=c=>{
+ const picker=document.getElementById('appLanguage');
+ if(picker&&[...picker.options].some(option=>option.value===c))picker.value=c;
+ try{localStorage.setItem(MT_LANG,c);}catch(e){}
+ translateKlyroInterface(c);applyMTLang(c);
+ if(typeof toast==='function')toast('Language preference saved');
+};
 window.refreshKlyroLanguage=()=>{let c='en';try{c=localStorage.getItem(MT_LANG)||'en'}catch(e){}if(c!=='en')translateKlyroInterface(c);};
 (()=>{const install=()=>{if(!document.body||window.klyroLanguageObserver||!window.MutationObserver)return;let timer=0;window.klyroLanguageObserver=new MutationObserver(records=>{if(!records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1||n.nodeType===3)))return;clearTimeout(timer);timer=setTimeout(()=>window.refreshKlyroLanguage(),450);});window.klyroLanguageObserver.observe(document.body,{childList:true,subtree:true});};if(document.body)install();else document.addEventListener('DOMContentLoaded',install,{once:true});})();(()=>{let c='en';try{c=localStorage.getItem(MT_LANG)||'en'}catch(e){}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>applyMTLang(c));else applyMTLang(c)})();
-window.doLogout=async()=>{if(confirm('Logout?')){closeSettings();await signOut(auth);}};
+window.doLogout=async()=>{
+ if(!currentUser)return toast('You are already signed out.');
+ if(!confirm('Log out of Klyro on this device?'))return;
+ const button=document.querySelector('#settingsSheet .logout-setting');
+ if(button){button.style.pointerEvents='none';button.setAttribute('aria-busy','true');}
+ try{
+  await signOut(auth);
+  closeSettings();
+ }catch(error){
+  toast('Could not log out. Please check your connection and try again.');
+  if(button){button.style.pointerEvents='';button.removeAttribute('aria-busy');}
+ }
+};
 window.deleteAccount=async()=>{
     if(!currentUser)return;
     if(!confirm('SACCHI? Account delete ho jayega.'))return;
