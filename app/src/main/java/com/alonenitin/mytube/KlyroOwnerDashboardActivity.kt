@@ -51,6 +51,7 @@ private fun KlyroOwnerDashboard() {
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
     var targetUid by remember { mutableStateOf("") }
+    var reportItems by remember { mutableStateOf(listOf<Map<*, *>>()) }
     var audience by remember { mutableStateOf("all") }
     var flags by remember { mutableStateOf(mapOf(
         "maintenanceMode" to false,
@@ -61,6 +62,20 @@ private fun KlyroOwnerDashboard() {
     )) }
     var overview by remember { mutableStateOf("Overview not loaded yet.") }
 
+    fun loadReportQueue() {
+        scope.launch {
+            busy = true
+            message = null
+            try {
+                val result = functions.getHttpsCallable("getKlyroOwnerReportQueue").call().await()
+                val data = result.data as? Map<*, *>
+                reportItems = (data?.get("reports") as? List<*>)?.mapNotNull { it as? Map<*, *> } ?: emptyList()
+                message = "Loaded " + reportItems.size + " open reports (maximum 50)."
+            } catch (e: Exception) {
+                message = e.localizedMessage ?: "Could not load reports."
+            } finally { busy = false }
+        }
+    }
     fun loadOverview() {
         scope.launch {
             busy = true
@@ -199,6 +214,40 @@ private fun KlyroOwnerDashboard() {
                                 },
                                 enabled = !busy && targetUid.length in 1..128
                             ) { Text(label) }
+                        }
+                    }
+                }
+            }
+            if (authorized) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Reports moderation", style = MaterialTheme.typography.titleMedium)
+                        Text("Metadata and user-submitted reason only. Review decisions are server-authorized and audited.")
+                        Button(onClick = { loadReportQueue() }, enabled = !busy) { Text("Load open reports") }
+                        if (reportItems.isEmpty()) Text("No reports loaded.")
+                        reportItems.forEach { report ->
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text("${report["targetType"] ?: "content"} • ${report["targetId"] ?: ""}")
+                                    Text("Reason: ${report["reason"] ?: "Not provided"}")
+                                    Text("Reporter UID: ${report["reporterUid"] ?: "Unknown"}", style = MaterialTheme.typography.bodySmall)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        listOf("resolved" to "Resolve", "dismissed" to "Dismiss").forEach { (decision, label) ->
+                                            Button(onClick = {
+                                                scope.launch {
+                                                    busy = true
+                                                    try {
+                                                        functions.getHttpsCallable("reviewKlyroReport").call(mapOf("reportId" to report["id"], "decision" to decision)).await()
+                                                        reportItems = reportItems.filterNot { it["id"] == report["id"] }
+                                                        message = "Report " + label.lowercase() + "d and audited."
+                                                    } catch (e: Exception) { message = e.localizedMessage ?: "Could not update report." }
+                                                    finally { busy = false }
+                                                }
+                                            }, enabled = !busy) { Text(label) }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
