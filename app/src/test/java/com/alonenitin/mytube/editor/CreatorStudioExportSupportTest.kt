@@ -85,4 +85,43 @@ class CreatorStudioExportSupportTest {
         assertFalse(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = -0.01f))))
         assertFalse(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = 1.01f))))
     }
+
+    @Test fun resolvesFadeInTransitionAlphaAtTimelineBoundaries() {
+        val fade = clip().copy(transitionType = StudioTransitionType.FADE_IN, transitionDurationMs = 1_000L)
+        assertTrue(studioClipTransitionAlphaAt(fade, 0L) == 0f)
+        assertTrue(kotlin.math.abs(studioClipTransitionAlphaAt(fade, 500L) - 0.5f) < 0.001f)
+        assertTrue(studioClipTransitionAlphaAt(fade, 1_000L) == 1f)
+    }
+
+    @Test fun resolvesFadeOutAndCombinedTransitionAlpha() {
+        val fadeOut = clip().copy(transitionType = StudioTransitionType.FADE_OUT, transitionDurationMs = 1_000L)
+        assertTrue(studioClipTransitionAlphaAt(fadeOut, 4_000L) == 1f)
+        assertTrue(kotlin.math.abs(studioClipTransitionAlphaAt(fadeOut, 4_500L) - 0.5f) < 0.001f)
+        assertTrue(studioClipTransitionAlphaAt(fadeOut, 4_999L) < 0.01f)
+        val both = fadeOut.copy(transitionType = StudioTransitionType.FADE_IN_OUT, transitionDurationMs = 1_000L)
+        assertTrue(studioClipTransitionAlphaAt(both, 0L) == 0f)
+        assertTrue(studioClipTransitionAlphaAt(both, 2_500L) == 1f)
+        assertTrue(studioClipTransitionAlphaAt(both, 4_500L) in 0.49f..0.51f)
+    }
+
+    @Test fun appliesTransitionAlphaToVideoCompositorTrackOpacity() {
+        val fade = clip().copy(transitionType = StudioTransitionType.FADE_IN, transitionDurationMs = 1_000L, opacity = 0.8f)
+        val project = StudioProject(id = "project-1", title = "Fade test", tracks = listOf(videoTrack(fade)))
+        assertTrue(studioVisualTrackAlphaAt(project, "video-1", 0L) == 0f)
+        assertTrue(kotlin.math.abs(studioVisualTrackAlphaAt(project, "video-1", 500L) - 0.4f) < 0.001f)
+        assertTrue(kotlin.math.abs(studioVisualTrackAlphaAt(project, "video-1", 1_000L) - 0.8f) < 0.001f)
+    }
+
+    @Test fun rejectsInvalidFadeTransitionDurations() {
+        val invalidNone = clip().copy(transitionDurationMs = 500L)
+        val invalidFade = clip().copy(transitionType = StudioTransitionType.FADE_IN, transitionDurationMs = 2_001L)
+        val invalidCombined = clip().copy(transitionType = StudioTransitionType.FADE_IN_OUT, transitionDurationMs = 2_501L)
+        assertTrue(StudioProject("p1", "test", tracks = listOf(videoTrack(invalidNone))).validationErrors()
+            .any { it.contains("transition duration") })
+        assertTrue(StudioProject("p2", "test", tracks = listOf(videoTrack(invalidFade))).validationErrors()
+            .any { it.contains("transition duration") })
+        assertTrue(StudioProject("p3", "test", tracks = listOf(videoTrack(invalidCombined))).validationErrors()
+            .any { it.contains("transition duration") })
+    }
+
 }
