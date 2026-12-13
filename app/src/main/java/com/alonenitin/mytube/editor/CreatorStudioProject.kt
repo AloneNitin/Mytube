@@ -507,6 +507,24 @@ fun studioVisualLayersAt(
 }
 
 
+/**
+ * Returns the opacity for one visual sequence at a timeline instant.
+ * This pure resolver is shared by the Media3 adapter and JVM unit tests.
+ */
+fun studioVisualTrackAlphaAt(
+    project: StudioProject,
+    trackId: String,
+    timelineTimeMs: Long
+): Float {
+    if (trackId.isBlank() || timelineTimeMs < 0L) return 0f
+    val track = project.tracks.firstOrNull { it.id == trackId } ?: return 0f
+    if (track.muted) return 0f
+    return studioVisualLayersAt(project, timelineTimeMs)
+        .lastOrNull { it.trackId == trackId }
+        ?.clip?.opacity
+        ?.coerceIn(0f, 1f) ?: 0f
+}
+
 /** A constant-visibility interval for a future frame compositor. Empty layers mean transparent output. */
 data class StudioVisualCompositionSegment(
     val startMs: Long,
