@@ -31,6 +31,7 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import java.io.File
+import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +95,10 @@ object StudioVideoExporter {
 
         val safeId = (project.id + "_" + ordered.joinToString("_") { it.id })
             .replace(Regex("[^A-Za-z0-9_-]"), "_").take(120)
-        val output = File(context.cacheDir, "klyro_creator_$safeId.mp4")
+        // Each export owns a unique cache target. A stable project/clip-only filename lets
+        // two rapid exports race: the second can delete or overwrite the first export's file.
+        val exportToken = UUID.randomUUID().toString().replace("-", "")
+        val output = File(context.cacheDir, "klyro_creator_${safeId}_${exportToken}.mp4")
         if (output.exists()) check(output.delete()) { "Could not replace the previous export." }
 
         val targetAspectRatio = project.aspectRatio.split(":").let { parts ->
