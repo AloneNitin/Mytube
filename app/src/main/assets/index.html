@@ -1204,6 +1204,38 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 #notifSheet #notifList:empty::after{content:"You're all caught up";display:grid;place-items:center;min-height:160px;color:var(--muted,#7b8494);font-size:14px}
 #notifSheet #notifList>*{border-radius:14px}
 @media(max-width:380px){#coinPage{padding-left:12px!important;padding-right:12px!important}#coinPage>div:nth-child(3){grid-template-columns:1fr!important}}
+/* Notification activity cards: compact, readable and profile-led */
+#notifSheet{height:100dvh!important;max-height:100dvh!important;width:100%!important;max-width:760px!important;margin:0 auto!important;top:0!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;background:var(--bg,#f7f8fb)!important}
+#notifSheet .sheet-header{position:sticky;top:0;z-index:4;min-height:64px;padding:14px 58px!important;background:var(--surface,#fff)!important;border-bottom:1px solid var(--klyro-line,#e7eaf0)!important;font-size:19px!important;letter-spacing:-.35px}
+#notifSheet .sheet-close{top:12px!important;right:14px!important;width:40px!important;height:40px!important;border-radius:50%!important}
+#notifSheet #notifList{display:flex;flex-direction:column;gap:8px;max-width:680px;margin:0 auto;padding:14px 14px calc(30px + env(safe-area-inset-bottom))!important}
+#notifSheet #notifList .klyro-notif-item{position:relative;display:flex;align-items:center;gap:12px;min-height:82px;padding:13px 14px;border:1px solid var(--klyro-line,#e6eaf1);border-radius:17px;background:var(--surface,#fff);color:var(--text,#202638);text-align:left;transition:background .18s,border-color .18s}
+#notifSheet #notifList .klyro-notif-item.is-unread{background:var(--klyro-surface-2,#f0f5ff);border-color:rgba(59,130,246,.22)}
+.klyro-notif-avatar-wrap{position:relative;flex:0 0 48px;width:48px;height:48px}
+.klyro-notif-avatar,.klyro-notif-avatar-fallback{display:grid;width:48px;height:48px;border-radius:50%;object-fit:cover;background:linear-gradient(135deg,#e6edff,#d9f3f5);color:#34518b;font-size:18px;font-weight:850;place-items:center}
+.klyro-notif-type-icon{position:absolute;right:-4px;bottom:-3px;display:grid;place-items:center;width:21px;height:21px;border:2px solid var(--surface,#fff);border-radius:50%;background:#2878e8;color:#fff;font-size:11px;font-weight:900}
+.klyro-notif-type-icon.type-like{background:#ed4267}.klyro-notif-type-icon.type-comment,.klyro-notif-type-icon.type-reply{background:#8b5cf6}.klyro-notif-type-icon.type-follow,.klyro-notif-type-icon.type-follow_request{background:#16a36a}.klyro-notif-type-icon.type-message{background:#1688b8}
+.klyro-notif-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+.klyro-notif-message{font-size:13px;line-height:1.4;color:var(--text,#202638);overflow-wrap:anywhere}
+.klyro-notif-message b{font-weight:850}
+.klyro-notif-copy time{font-size:11px;color:var(--muted,#7b8497)}
+.klyro-notif-view{font-size:11px;font-weight:800;color:var(--klyro-primary,#2878e8)}
+.klyro-notif-post-preview{flex:0 0 46px;width:46px;height:46px;display:grid;place-items:center;border-radius:10px;background:var(--klyro-surface-2,#eef2f8);color:var(--muted,#7b8497);font-size:10px;font-weight:800}
+.klyro-notif-unread-dot{position:absolute;right:12px;top:16px;width:8px;height:8px;border-radius:50%;background:#2878e8}
+.klyro-notif-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:72px 24px;text-align:center;color:var(--muted,#7b8497)}
+.klyro-notif-empty>span{display:grid;place-items:center;width:66px;height:66px;border-radius:22px;background:var(--klyro-surface-2,#edf2fb);color:var(--klyro-primary,#2878e8);font-size:30px}
+.klyro-notif-empty b{color:var(--text,#202638);font-size:16px}
+.klyro-notif-empty small{max-width:270px;font-size:13px;line-height:1.5}
+.klyro-notif-empty button{margin-top:8px;padding:10px 18px;border:0;border-radius:12px;background:var(--klyro-primary,#2878e8);color:white;font-weight:800}
+body.dark #notifSheet{background:#0e1522!important}
+body.dark #notifSheet .sheet-header{background:#141e2d!important}
+body.dark #notifSheet #notifList .klyro-notif-item{background:#172335;border-color:#2b3b52;color:#f1f4fa}
+body.dark #notifSheet #notifList .klyro-notif-item.is-unread{background:#1a2a42;border-color:#365b8e}
+body.dark .klyro-notif-message,body.dark .klyro-notif-empty b{color:#f1f4fa}
+body.dark .klyro-notif-type-icon{border-color:#172335}
+@media(min-width:761px){#notifSheet{left:50%!important;transform:translateX(-50%)!important;border-left:1px solid var(--klyro-line,#e6eaf1);border-right:1px solid var(--klyro-line,#e6eaf1)}}
+@media(max-width:380px){#notifSheet #notifList{padding-left:10px!important;padding-right:10px!important}#notifSheet #notifList .klyro-notif-item{gap:10px;padding:11px 10px}.klyro-notif-post-preview{display:none}}
+
 @media(prefers-reduced-motion:reduce){#notifSheet{transition:none!important}}
 
 </style>
@@ -2727,17 +2759,63 @@ window.renderKlyroPoll=function(v,id){if(!v.poll||!Array.isArray(v.poll.options)
 document.addEventListener("input",e=>{if(e.target?.id==="klyroTweetText"){const c=document.getElementById("klyroTweetCount");if(c)c.textContent=e.target.value.length+"/280";}});
 async function loadNotifications(){
     if(!currentUser)return;
+    const el=document.getElementById('notifList');
+    if(el)el.innerHTML='<p style="text-align:center;color:#888;padding:28px">Loading activity…</p>';
     try{
-        let s=await getDocs(query(collection(db,"notifications"),where("to","==",currentUser.uid)));
-        let list=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.created-a.created).slice(0,30);
-        let unread=list.filter(n=>!n.read).length;
-        let bell=document.querySelector('button[onclick="openNotifications()"]');
-        if(bell){let old=bell.querySelector('.notif-badge');if(old)old.remove();if(unread>0){let b=document.createElement('span');b.className='notif-badge';b.innerText=unread;bell.appendChild(b);}}
-        let el=document.getElementById('notifList');if(!el)return;
-        if(list.length===0){el.innerHTML='<p style="text-align:center;color:#888;padding:20px">No notifications yet</p>';return;}
-        el.innerHTML=list.map(n=>{let fromH=esc(n.from||'');let text=n.type==='following_post'?`<b>${fromH}</b> shared a new ${n.postType==='text'?'text post':n.postType==='reel'?'Reel':'post or video'}`:n.type==='like'?`<b>${fromH}</b> liked your video`:n.type==='follow'?`<b>${fromH}</b> started following you`:n.type==='reply'?`<b>${fromH}</b> replied to your comment`:n.type==='comment'?`<b>${fromH}</b> commented on your video`:n.type==='mention'?`<b>${fromH}</b> mentioned you in a post`:`<b>${fromH}</b> sent you a message`;let bg=n.read?'transparent':'#fff8e1';let actorUid=escAttrJs(n.fromUid||'');let action=n.postId?` onclick="openKlyroNotificationPost('${escAttrJs(n.postId)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openKlyroNotificationPost('${escAttrJs(n.postId)}')}" role="button" tabindex="0" aria-label="Open post shared by ${escAttrJs(n.from||'a followed creator')}"`:actorUid?` onclick="openKlyroNotificationActor('${actorUid}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openKlyroNotificationActor('${actorUid}')}" role="button" tabindex="0" aria-label="Open profile of ${escAttrJs(n.from||'notification sender')}"`:'';return`<div${action} style="padding:12px;border-bottom:1px solid #eee;background:${bg};font-size:14px;${n.postId?'cursor:pointer':''}">${text}${n.postId?'<div style="font-size:11px;color:#168cff;font-weight:700;margin-top:5px">View post →</div>':''}<br><small style="color:#888">${new Date(n.created).toLocaleString()}</small></div>`;}).join('');
-        for(let n of list){if(!n.read)updateDoc(doc(db,"notifications",n.id),{read:true}).catch(()=>{});}
-    }catch(e){}
+        const snapshot=await getDocs(query(collection(db,"notifications"),where("to","==",currentUser.uid)));
+        const list=snapshot.docs.map(d=>({id:d.id,...d.data()}))
+          .sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0)).slice(0,30);
+        const unread=list.filter(n=>!n.read).length;
+        const bell=document.querySelector('button[onclick="openNotifications()"]');
+        if(bell){const old=bell.querySelector('.notif-badge');if(old)old.remove();if(unread>0){const badge=document.createElement('span');badge.className='notif-badge';badge.innerText=unread>99?'99+':String(unread);bell.appendChild(badge);}}
+        if(!el)return;
+        if(!list.length){el.innerHTML='<div class="klyro-notif-empty"><span>✦</span><b>You’re all caught up</b><small>When people interact with your posts, you’ll see it here.</small></div>';return;}
+        const actorIds=[...new Set(list.map(n=>String(n.fromUid||'')).filter(Boolean))];
+        const missing=actorIds.filter(uid=>!allUsers.some(u=>String(u.uid)===uid));
+        await Promise.all(missing.map(async uid=>{
+          try{const profile=await getDoc(doc(db,'public_profiles',uid));if(profile.exists())allUsers.push({uid,...profile.data()});}catch(error){console.warn('Notification profile lookup failed',error);}
+        }));
+        const actorMap=new Map(allUsers.map(u=>[String(u.uid),u]));
+        const labels={
+          following_post:'shared a new post',
+          like:'liked your video',
+          follow:'started following you',
+          follow_request:'requested to follow you',
+          reply:'replied to your comment',
+          comment:'commented on your video',
+          mention:'mentioned you in a post',
+          message:'sent you a message'
+        };
+        el.innerHTML=list.map(n=>{
+          const actor=actorMap.get(String(n.fromUid||''))||{};
+          const name=String(n.from||actor.name||actor.username||'Klyro user');
+          const safeName=esc(name);
+          const rawPic=String(actor.pic||actor.photoURL||'');
+          const pic=/^https:\/\//i.test(rawPic)?escAttrJs(rawPic):'';
+          const initial=esc(name.trim().charAt(0).toUpperCase()||'K');
+          const avatar=pic
+            ? '<img class="klyro-notif-avatar" src="'+pic+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="klyro-notif-avatar-fallback" style="display:none">'+initial+'</span>'
+            : '<span class="klyro-notif-avatar-fallback">'+initial+'</span>';
+          const type=String(n.type||'activity');
+          const icon=type==='like'?'♥':type==='comment'||type==='reply'?'▤':type==='follow'||type==='follow_request'?'＋':type==='mention'?'@':type==='message'?'✉':type==='following_post'?'▣':'•';
+          const actorUid=escAttrJs(n.fromUid||'');
+          const postId=escAttrJs(n.postId||'');
+          const action=n.postId
+            ? ' onclick="openKlyroNotificationPost(\''+postId+'\')" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openKlyroNotificationPost(\''+postId+'\')}"'
+            : actorUid
+              ? ' onclick="openKlyroNotificationActor(\''+actorUid+'\')" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openKlyroNotificationActor(\''+actorUid+'\')}"'
+              : '';
+          const created=Number(n.created)||0;
+          const time=created?new Date(created).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+          const verb=labels[type]||'sent you an update';
+          return '<article class="klyro-notif-item'+(n.read?'':' is-unread')+'"'+action+'><div class="klyro-notif-avatar-wrap">'+avatar+'<span class="klyro-notif-type-icon type-'+escAttrJs(type)+'">'+icon+'</span></div><div class="klyro-notif-copy"><div class="klyro-notif-message"><b>'+safeName+'</b> '+verb+'</div><time>'+esc(time)+'</time>'+(n.postId?'<span class="klyro-notif-view">View post <span aria-hidden="true">→</span></span>':'')+'</div>'+(n.postId?'<span class="klyro-notif-post-preview">Post</span>':'')+(!n.read?'<span class="klyro-notif-unread-dot" aria-label="Unread"></span>':'')+'</article>';
+        }).join('');
+        for(const n of list){if(!n.read){updateDoc(doc(db,"notifications",n.id),{read:true}).catch(error=>console.warn('Could not mark notification read',error));}}
+        list.forEach(n=>n.read=true);
+    }catch(e){
+        console.error('Could not load notifications',e);
+        if(el)el.innerHTML='<div class="klyro-notif-empty"><span>!</span><b>Couldn’t load activity</b><small>Check your connection and try again.</small><button type="button" onclick="loadNotifications()">Try again</button></div>';
+    }
 }
 window.openKlyroNotificationActor=async(uid)=>{
  if(!uid)return;
