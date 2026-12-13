@@ -1097,7 +1097,8 @@ private fun NativeKlyroRoot(
                             ) {
                                 if (ownerStory.ownerPic.isNotBlank()) {
                                     AsyncImage(model = ownerStory.ownerPic, contentDescription = "${ownerStory.owner} story",
-                                        modifier = Modifier.fillMaxSize().clip(CircleShape))
+                                        modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                        contentScale = ContentScale.Crop)
                                 } else {
                                     Text(ownerStory.owner.take(1).uppercase(), fontWeight = FontWeight.Bold)
                                 }
@@ -1674,7 +1675,7 @@ private fun NativeKlyroRoot(
                     LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(incomingFollowRequests, key = { it.id }) { request ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                if (request.pic.isNotBlank()) AsyncImage(model = request.pic, contentDescription = "Requester profile photo", modifier = Modifier.size(42.dp).clip(CircleShape))
+                                if (request.pic.isNotBlank()) AsyncImage(model = request.pic, contentDescription = "Requester profile photo", modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                                 else Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFFECEFF1)), contentAlignment = Alignment.Center) { Text(request.name.take(1).uppercase()) }
                                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                                     Text(request.name, fontWeight = FontWeight.SemiBold)
@@ -1975,7 +1976,8 @@ private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Bool
                     AsyncImage(
                         model = post.ownerPic,
                         contentDescription = "Creator profile photo",
-                        modifier = Modifier.size(40.dp).clip(CircleShape)
+                        modifier = Modifier.size(40.dp).clip(CircleShape),
+                        contentScale = ContentScale.Crop
                     )
                 } else {
                     Box(
