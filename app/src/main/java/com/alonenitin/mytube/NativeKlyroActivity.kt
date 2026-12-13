@@ -240,7 +240,8 @@ private data class NativeKlyroPost(
     val mediaKind: String,
     val type: String,
     val likes: Long,
-    val created: Long
+    val created: Long,
+    val views: Long = 0L
 )
 
 class NativeKlyroActivity : ComponentActivity() {
@@ -404,7 +405,8 @@ private fun NativeKlyroRoot(
                                     mediaKind = doc.getString("mediaKind") ?: "",
                                     type = doc.getString("type") ?: "post",
                                     likes = (doc.get("likes") as? Number)?.toLong() ?: 0L,
-                                    created = (doc.get("created") as? Number)?.toLong() ?: 0L
+                                    created = (doc.get("created") as? Number)?.toLong() ?: 0L,
+                                    views = (doc.get("views") as? Number)?.toLong() ?: 0L
                                 )
                             )
                         }
@@ -1070,6 +1072,47 @@ private fun NativeKlyroRoot(
                                     Text(profileName.ifBlank { "Your profile" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                     Text("@${profileUsername}", color = Color.Gray)
                                     Text(if (profilePrivate) "Private account" else "Public account", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                            val myRecentPosts = posts.filter { it.ownerUid == signedInUid }
+                            val recordedViews = myRecentPosts.sumOf { it.views.coerceAtLeast(0L) }
+                            val recordedLikes = myRecentPosts.sumOf { it.likes.coerceAtLeast(0L) }
+                            val recentLikeRate = KlyroAiFeatures.creatorInsights(
+                                impressions = recordedViews,
+                                likes = recordedLikes,
+                                comments = 0L
+                            )
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text("Creator insights · recent loaded posts", fontWeight = FontWeight.SemiBold)
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                        Column {
+                                            Text("Posts", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                            Text(myRecentPosts.size.toString(), fontWeight = FontWeight.Bold)
+                                        }
+                                        Column {
+                                            Text("Recorded views", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                            Text(recordedViews.toString(), fontWeight = FontWeight.Bold)
+                                        }
+                                        Column {
+                                            Text("Likes", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                            Text(recordedLikes.toString(), fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                    Text(
+                                        if (recordedViews > 0L) "Like-to-view rate: %.1f%%".format(java.util.Locale.ROOT, recentLikeRate.likeRate)
+                                        else "Like-to-view rate will appear when views are recorded.",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Text(
+                                        "Based only on your recent posts already loaded here; comments and reach are not included.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.Gray
+                                    )
                                 }
                             }
                             OutlinedTextField(value = profileName, onValueChange = { profileName = it.take(120) }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
