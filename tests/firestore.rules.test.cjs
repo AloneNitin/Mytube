@@ -2666,9 +2666,8 @@ describe("Klyro private-account audience hardening", () => {
   it("does not expose a public-labelled video from a private account to non-followers", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore();
-      await setDoc(doc(db, "users/aliceDoc"), {
-        uid: "alice", name: "Alice", isPrivate: true,
-        coins: 1, isAdmin: false, isBlocked: false, verified: false
+      await setDoc(doc(db, "public_profiles/alice"), {
+        uid: "alice", name: "Alice", isPrivate: true
       });
       await setDoc(doc(db, "videos/privateOwnerPublicLabel"), {
         ownerUid: "alice", visibility: "public", title: "Private creator post",
@@ -2690,9 +2689,8 @@ describe("Klyro private-account audience hardening", () => {
   it("requires both Close Friends membership and follower approval for a private account story", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore();
-      await setDoc(doc(db, "users/aliceDoc"), {
-        uid: "alice", name: "Alice", isPrivate: true,
-        coins: 1, isAdmin: false, isBlocked: false, verified: false
+      await setDoc(doc(db, "public_profiles/alice"), {
+        uid: "alice", name: "Alice", isPrivate: true
       });
       await setDoc(doc(db, "stories/privateCloseFriends"), {
         ownerUid: "alice", visibility: "closeFriends", owner: "Alice",
