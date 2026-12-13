@@ -158,3 +158,62 @@ export const setKlyroUserModeration = onCall(async (request) => {
   });
   return { uid: targetUid, action, [field]: value };
 });
+
+
+/** Returns a bounded metadata-only moderation queue for the verified owner. */
+export const getKlyroOwnerReportQueue = onCall(async (request) => {
+  requireOwner(request);
+  const db = getFirestore();
+  const snapshot = await db.collection("reports")
+    .where("status", "==", "open")
+    .orderBy("createdAt", "asc")
+    .limit(50)
+    .get();
+  return {
+    reports: snapshot.docs.map((doc) => ({
+      id: doc.id,
+      targetType: doc.get("targetType"),
+      targetId: doc.get("targetId"),
+      targetOwnerUid: doc.get("targetOwnerUid") ?? null,
+      postId: doc.get("postId") ?? null,
+      reason: doc.get("reason"),
+      reporterUid: doc.get("reporterUid"),
+      createdAt: typeof doc.get("createdAt") === "number" ? doc.get("createdAt") : null
+    }))
+  };
+});
+
+/** Owner-only report decision. Client writes remain denied; every decision is audited. */
+export const reviewKlyroReport = onCall(async (request) => {
+  const actorUid = requireOwner(request);
+  const reportId = request.data?.reportId;
+  const decision = request.data?.decision;
+  if (typeof reportId !== "string" || reportId.trim().length < 1 || reportId.length > 160) {
+    throw new HttpsError("invalid-argument", "A valid report ID is required.");
+  }
+  if (!["reviewed", "resolved", "dismissed"].includes(decision)) {
+    throw new HttpsError("invalid-argument", "Decision must be reviewed, resolved, or dismissed.");
+  }
+
+  const db = getFirestore();
+  const ref = db.doc(`reports/${reportId}`);
+  await db.runTransaction(async (tx) => {
+    const report = await tx.get(ref);
+    if (!report.exists) throw new HttpsError("not-found", "Report not found.");
+    if (report.get("status") !== "open") {
+      throw new HttpsError("failed-precondition", "This report has already been reviewed.");
+    }
+    tx.update(ref, {
+      status: decision,
+      reviewedAt: FieldValue.serverTimestamp(),
+      reviewedBy: actorUid
+    });
+  });
+  await db.collection("owner_audit_logs").add({
+    actorUid,
+    reportId,
+    action: "report_" + decision,
+    createdAt: FieldValue.serverTimestamp()
+  });
+  return { reportId, status: decision };
+});
