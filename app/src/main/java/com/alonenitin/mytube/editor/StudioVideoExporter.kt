@@ -1,6 +1,8 @@
 package com.alonenitin.mytube.editor
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
@@ -31,6 +33,7 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -45,22 +48,52 @@ import kotlinx.coroutines.withContext
  * Text overlays support preview-matched positioning; transitions, visual track composition and video-track gaps remain unsupported.
  */
 
+/** Creates a tiny black still used to preserve empty timeline ranges in photo sequences. */
+private fun createStudioBlackGapImage(context: Context, durationMs: Long, temporaryFiles: MutableList<File>): EditedMediaItem {
+    require(durationMs > 0L) { "Photo timeline gap must be positive." }
+    val file = File.createTempFile("klyro_photo_gap_", ".png", context.cacheDir)
+    try {
+        val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.BLACK)
+            FileOutputStream(file).use { output ->
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                    "Could not create a black photo-track gap."
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        temporaryFiles += file
+        val mediaItem = MediaItem.Builder()
+            .setUri(Uri.fromFile(file))
+            .setImageDurationMs(durationMs)
+            .build()
+        return EditedMediaItem.Builder(mediaItem).setFrameRate(30).build()
+    } catch (exception: Exception) {
+        runCatching { file.delete() }
+        throw exception
+    }
+}
+
 /** Builds one synchronized video-only sequence for a photo track, preserving timeline gaps. */
 @OptIn(UnstableApi::class)
 private fun buildStudioPhotoSequence(
+    context: Context,
     track: StudioTrack,
     exportDurationMs: Long,
     project: StudioProject,
-    targetAspectRatio: Float
+    targetAspectRatio: Float,
+    temporaryFiles: MutableList<File>
 ): EditedMediaItemSequence {
     require(studioPhotoTrackCanBeComposed(track, exportDurationMs)) {
         "Photo track is outside the export range or contains overlapping clips."
     }
-    val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
+    val items = mutableListOf<EditedMediaItem>()
     var cursorMs = 0L
     track.clips.sortedBy { it.timelineStartMs }.forEach { clip ->
         if (clip.timelineStartMs > cursorMs) {
-            builder.addGap((clip.timelineStartMs - cursorMs) * 1_000L)
+            items += createStudioBlackGapImage(context, clip.timelineStartMs - cursorMs, temporaryFiles)
         }
         val mediaItem = MediaItem.Builder()
             .setUri(Uri.parse(clip.sourceUri))
@@ -97,18 +130,17 @@ private fun buildStudioPhotoSequence(
                 listOf(TextOverlay.createStaticTextOverlay(styledText, overlaySettings))
             )
         }
-        builder.addItem(
-            EditedMediaItem.Builder(mediaItem)
-                .setFrameRate(project.frameRate)
-                .setEffects(Effects(emptyList(), effects))
-                .build()
-        )
+        items += EditedMediaItem.Builder(mediaItem)
+            .setFrameRate(project.frameRate)
+            .setEffects(Effects(emptyList(), effects))
+            .build()
         cursorMs = clip.timelineEndMs
     }
     if (cursorMs < exportDurationMs) {
-        builder.addGap((exportDurationMs - cursorMs) * 1_000L)
+        items += createStudioBlackGapImage(context, exportDurationMs - cursorMs, temporaryFiles)
     }
-    return builder.build()
+    @Suppress("DEPRECATION")
+    return EditedMediaItemSequence(items)
 }
 
 @OptIn(UnstableApi::class)
@@ -290,7 +322,7 @@ object StudioVideoExporter {
             }
         }
         val visualSequences = listOf(sequence) + photoTracks.map { photoTrack ->
-            buildStudioPhotoSequence(photoTrack, ordered.last().timelineEndMs, project, targetAspectRatio)
+            buildStudioPhotoSequence(context, photoTrack, ordered.last().timelineEndMs, project, targetAspectRatio, temporaryAudioFiles)
         }
         val composition = try {
             Composition.Builder(visualSequences + audioSequences)
