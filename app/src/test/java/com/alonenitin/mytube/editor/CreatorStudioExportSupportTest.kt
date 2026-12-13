@@ -42,16 +42,18 @@ class CreatorStudioExportSupportTest {
         assertTrue(studioVideoOverlaysHaveExportablePosition(listOf(clip(x = 0.5f, y = -0.5f))))
     }
 
-    @Test fun allowsOnlyFullyOpaqueClipsUntilVisualCompositingIsSupported() {
+    @Test fun allowsFiniteOpacityAcrossTheSupportedAlphaRange() {
         assertTrue(studioClipsHaveExportableOpacity(emptyList()))
         assertTrue(studioClipsHaveExportableOpacity(listOf(clip())))
-        assertFalse(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = 0.5f))))
-        assertFalse(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = 0f))))
+        assertTrue(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = 0.5f))))
+        assertTrue(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = 0f))))
+        assertTrue(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = 1f))))
     }
 
-    @Test fun rejectsExportWhenAnyClipUsesPreviewOnlyPartialOpacity() {
-        val first = clip().copy(id = "clip-1", opacity = 1f)
-        val second = clip().copy(id = "clip-2", opacity = 0.75f)
-        assertFalse(studioClipsHaveExportableOpacity(listOf(first, second)))
+    @Test fun rejectsNonFiniteOrOutOfRangeClipOpacity() {
+        assertFalse(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = Float.NaN))))
+        assertFalse(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = Float.POSITIVE_INFINITY))))
+        assertFalse(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = -0.01f))))
+        assertFalse(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = 1.01f))))
     }
 }
