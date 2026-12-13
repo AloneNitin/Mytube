@@ -6696,32 +6696,61 @@ function drawStudioFrame(){
  studioDrawFrame=requestAnimationFrame(drawStudioFrame);
 }
 window.toggleCameraRecord=async function(){
- const btn=document.getElementById('cameraRecordButton');
- if(studioRecorder&&studioRecorder.state==='recording'){studioRecorder.stop();return;}
- if(!studioStream)return toast('Camera is not ready');
+ const btn=document.getElementById('cameraRecordButton'),timer=document.getElementById('cameraRecordTimer'),hint=document.getElementById('klyroCameraCaptureHint');
+ if(studioRecorder&&studioRecorder.state==='recording'){
+  try{btn.disabled=true;btn.setAttribute('aria-label','Stopping recording');btn.title='Stopping recording';studioRecorder.stop();}
+  catch(e){btn.disabled=false;toast('Could not stop recording. Try again.');console.error(e);}
+  return;
+ }
+ if(studioRecorder&&studioRecorder.state==='starting')return;
+ if(!studioStream||!document.getElementById('studioVideo')?.isConnected)return toast('Camera is not ready');
+ if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream)return toast('Video recording is not supported on this device');
+ let canvasStream=null;
  try{
   const v=document.getElementById('studioVideo');studioCanvas=document.createElement('canvas');
-  const sourceW=v.videoWidth||1280,sourceH=v.videoHeight||720,ratio=window.klyroCameraRatio||'full';const outputSize=klyroCameraOutputSize(sourceW,sourceH,ratio),targetW=outputSize.width,targetH=outputSize.height;studioCanvas.width=targetW;studioCanvas.height=targetH;drawStudioFrame();
-  const canvasStream=studioCanvas.captureStream(30);
-  try{studioAudioStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});studioAudioStream.getAudioTracks().forEach(t=>canvasStream.addTrack(t));}
-  catch(audioError){studioAudioStream=null;toast('Microphone unavailable — recording video without sound');}
+  const sourceW=v.videoWidth||1280,sourceH=v.videoHeight||720,ratio=window.klyroCameraRatio||'full',outputSize=klyroCameraOutputSize(sourceW,sourceH,ratio);
+  studioCanvas.width=outputSize.width;studioCanvas.height=outputSize.height;drawStudioFrame();
+  canvasStream=studioCanvas.captureStream(30);
+  try{
+   studioAudioStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+   studioAudioStream.getAudioTracks().forEach(t=>canvasStream.addTrack(t));
+  }catch(audioError){studioAudioStream=null;toast('Microphone unavailable — recording without sound');}
+  if(!studioStream||!document.getElementById('studioVideo')?.isConnected){canvasStream.getTracks().forEach(t=>t.stop());if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;cancelAnimationFrame(studioDrawFrame);return;}
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
   studioChunks=[];studioCancelled=false;studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);
-  studioRecorder.ondataavailable=e=>{if(e.data&&e.data.size)studioChunks.push(e.data);};
-  studioRecorder.onstop=()=>{
-   cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);
-   document.getElementById('cameraRecordTimer').style.display='none';btn.style.background='#e11d48';btn.setAttribute('aria-label','Start video recording');btn.title='Start video recording';
-   if(studioCancelled){canvasStream.getTracks().forEach(t=>t.stop());if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;return;}
-   canvasStream.getTracks().forEach(t=>t.stop());
+  const recorder=studioRecorder;
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)studioChunks.push(e.data);};
+  recorder.onerror=e=>{console.error('Klyro recording error:',e);toast('Recording error. Please try again.');};
+  recorder.onstop=()=>{
+   cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);studioTimer=null;
+   if(timer){timer.style.display='none';timer.textContent='● REC 00:00';}
+   if(btn){btn.disabled=false;btn.style.background='#f43f5e';btn.setAttribute('aria-label','Start video recording');btn.setAttribute('aria-pressed','false');btn.title='Start video recording';}
+   if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
    if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;
-   const blob=new Blob(studioChunks,{type:studioRecorder.mimeType||'video/webm'});
+   studioRecorder=null;
+   if(studioCancelled){studioCancelled=false;studioChunks=[];if(hint)hint.textContent='Recording cancelled';return;}
+   const blob=new Blob(studioChunks,{type:recorder.mimeType||'video/webm'});studioChunks=[];
+   if(!blob.size){if(hint)hint.textContent='No video was captured. Try again.';toast('No video was captured');return;}
+   if(hint)hint.textContent='Video captured — opening editor…';
    const file=new File([blob],'klyro-camera-'+Date.now()+'.webm',{type:blob.type});
    window.handoffKlyroCameraMedia(file,'video');
   };
-  studioRecorder.start(500);studioRecordStarted=Date.now();btn.style.background='#fff';btn.setAttribute('aria-label','Stop recording');btn.title='Stop recording';
-  document.getElementById('cameraRecordTimer').style.display='block';
-  studioTimer=setInterval(()=>{let sec=Math.floor((Date.now()-studioRecordStarted)/1000);document.getElementById('cameraRecordTimer').innerText='● REC '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');},500);
- }catch(e){if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;cancelAnimationFrame(studioDrawFrame);toast('Recording not supported on this device');console.error(e);}
+  recorder.start(500);studioRecordStarted=Date.now();
+  if(btn){btn.disabled=false;btn.style.background='#fff';btn.setAttribute('aria-label','Stop recording');btn.setAttribute('aria-pressed','true');btn.title='Stop recording';}
+  if(hint)hint.textContent='Recording video — tap the red stop control when finished';
+  if(timer){timer.style.display='block';timer.textContent='● REC 00:00';timer.setAttribute('aria-label','Recording time 0 minutes 0 seconds');}
+  studioTimer=setInterval(()=>{
+   const sec=Math.floor((Date.now()-studioRecordStarted)/1000),label='● REC '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+   if(timer){timer.textContent=label;timer.setAttribute('aria-label','Recording time '+Math.floor(sec/60)+' minutes '+(sec%60)+' seconds');}
+  },250);
+ }catch(e){
+  if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
+  if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;
+  cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);studioTimer=null;studioRecorder=null;
+  if(btn){btn.disabled=false;btn.style.background='#f43f5e';btn.setAttribute('aria-label','Start video recording');btn.setAttribute('aria-pressed','false');btn.title='Start video recording';}
+  if(timer)timer.style.display='none';if(hint)hint.textContent='Recording could not start. Check camera and microphone permissions.';
+  toast('Recording could not start on this device');console.error(e);
+ }
 };
 const businessImageUpload=async(file)=>{
  if(!file)return "";
