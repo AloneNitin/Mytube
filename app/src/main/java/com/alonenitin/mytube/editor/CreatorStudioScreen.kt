@@ -250,6 +250,37 @@ fun CreatorStudioScreen(
         notice = "Edit restored."
     }
 
+    fun resizeTimedVisualClip(deltaMs: Long) {
+        val clip = selectedClip ?: return
+        val track = selectedTrack ?: return
+        if (track.kind !in setOf(StudioTrackKind.OVERLAY, StudioTrackKind.CAPTION, StudioTrackKind.GRAPHIC)) return
+        if (track.locked) {
+            notice = "Unlock the ${track.name} track before changing layer duration."
+            return
+        }
+        val nextStart = track.clips.asSequence()
+            .filter { it.id != clip.id && it.timelineStartMs >= clip.timelineEndMs }
+            .minOfOrNull { it.timelineStartMs }
+        val baseEnd = working.tracks.firstOrNull { it.kind == StudioTrackKind.VIDEO }
+            ?.clips?.maxOfOrNull { it.timelineEndMs }
+            ?: working.tracks.firstOrNull { it.kind == StudioTrackKind.PHOTO }
+                ?.clips?.maxOfOrNull { it.timelineEndMs }
+            ?: clip.timelineEndMs
+        val availableEnd = minOf(nextStart ?: baseEnd, baseEnd)
+        val maxDuration = (availableEnd - clip.timelineStartMs).coerceAtLeast(500L)
+        val nextDuration = (clip.timelineDurationMs + deltaMs).coerceIn(500L, maxDuration)
+        if (nextDuration == clip.timelineDurationMs) {
+            notice = "Layer duration cannot change beyond the adjacent clip or base video."
+            return
+        }
+        val nextSourceDuration = (nextDuration.toDouble() * clip.playbackSpeed.toDouble())
+            .toLong().coerceAtLeast(1L)
+        replaceClip(
+            clip.copy(sourceEndMs = clip.sourceStartMs + nextSourceDuration),
+            "Layer duration set to ${formatStudioTime(nextDuration)}."
+        )
+    }
+
     fun replaceClip(updated: StudioClip, message: String) {
         val owner = working.tracks.firstOrNull { track -> track.clips.any { it.id == updated.id } }
         if (owner?.locked == true) {
