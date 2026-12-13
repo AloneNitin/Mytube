@@ -2,9 +2,11 @@ package com.alonenitin.mytube.editor
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -190,6 +192,77 @@ private fun renderStudioTextClip(
     }
 }
 
+/** Renders a graphic into a transparent full-canvas image so position, scale and opacity
+ * match the editor preview instead of exporting the source image as a centered full-frame layer.
+ */
+private fun renderStudioGraphicClip(
+    context: Context,
+    clip: StudioClip,
+    project: StudioProject,
+    temporaryFiles: MutableList<File>
+): EditedMediaItem {
+    val ratio = project.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() }
+    val width = if (ratio >= 1f) 1920 else (1080f * ratio).toInt().coerceAtLeast(480)
+    val height = if (ratio >= 1f) (1920f / ratio).toInt().coerceAtLeast(480) else 1920
+    val uri = Uri.parse(clip.sourceUri)
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        ?: error("Could not open the selected graphic.")
+    require(options.outWidth > 0 && options.outHeight > 0) { "Selected graphic is not a valid image." }
+    var sampleSize = 1
+    while (options.outWidth / sampleSize > 2048 || options.outHeight / sampleSize > 2048) {
+        sampleSize *= 2
+    }
+    val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    val source = context.contentResolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, decodeOptions)
+    } ?: error("Could not decode the selected graphic.")
+    val file = File.createTempFile("klyro_graphic_layer_", ".png", context.cacheDir)
+    try {
+        val canvasBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            canvasBitmap.eraseColor(Color.TRANSPARENT)
+            val canvas = Canvas(canvasBitmap)
+            val maxGraphicWidth = width * 0.42f * clip.overlayScale.coerceIn(0.25f, 3f)
+            val maxGraphicHeight = height * 0.42f * clip.overlayScale.coerceIn(0.25f, 3f)
+            val fit = minOf(maxGraphicWidth / source.width, maxGraphicHeight / source.height)
+            val drawWidth = source.width * fit
+            val drawHeight = source.height * fit
+            val centerX = width * (0.5f + studioOverlayPositionToNdc(clip.overlayPositionX) * 0.5f)
+            val centerY = height * (0.5f - studioOverlayPositionToNdc(clip.overlayPositionY) * 0.5f)
+            val destination = RectF(
+                centerX - drawWidth / 2f, centerY - drawHeight / 2f,
+                centerX + drawWidth / 2f, centerY + drawHeight / 2f
+            )
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                alpha = (255 * clip.opacity.coerceIn(0f, 1f)).toInt()
+            }
+            canvas.drawBitmap(source, null, destination, paint)
+            FileOutputStream(file).use { output ->
+                check(canvasBitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                    "Could not render the graphic overlay."
+                }
+            }
+        } finally {
+            canvasBitmap.recycle()
+        }
+        temporaryFiles += file
+        val mediaItem = MediaItem.Builder().setUri(Uri.fromFile(file))
+            .setImageDurationMs(clip.timelineDurationMs).build()
+        return EditedMediaItem.Builder(mediaItem)
+            .setFrameRate(project.frameRate)
+            .setEffects(Effects(emptyList(), listOf(
+                Presentation.createForAspectRatio(ratio, Presentation.LAYOUT_SCALE_TO_FIT)
+            )))
+            .build()
+    } catch (exception: Exception) {
+        runCatching { file.delete() }
+        throw exception
+    } finally {
+        source.recycle()
+    }
+}
+
 /** Builds a synchronized overlay/caption/graphic sequence with transparent timeline gaps. */
 private fun buildStudioTimedVisualSequence(
     context: Context,
@@ -210,21 +283,7 @@ private fun buildStudioTimedVisualSequence(
             )
         }
         if (track.kind == StudioTrackKind.GRAPHIC) {
-            val mediaItem = MediaItem.Builder().setUri(Uri.parse(clip.sourceUri))
-                .setImageDurationMs(clip.timelineDurationMs).build()
-            val effects = listOf<Effect>(
-                ScaleAndRotateTransformation.Builder()
-                    .setScale(clip.overlayScale.coerceIn(0.25f, 3f), clip.overlayScale.coerceIn(0.25f, 3f))
-                    .build(),
-                Presentation.createForAspectRatio(
-                    project.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() },
-                    Presentation.LAYOUT_SCALE_TO_FIT
-                )
-            )
-            items += EditedMediaItem.Builder(mediaItem)
-                .setFrameRate(project.frameRate)
-                .setEffects(Effects(emptyList(), effects))
-                .build()
+            items += renderStudioGraphicClip(context, clip, project, temporaryFiles)
         } else {
             items += renderStudioTextClip(context, clip, project, temporaryFiles)
         }
