@@ -4062,15 +4062,26 @@ async function recordStoryView(story){
         heart._hideTimer=setTimeout(()=>{heart.style.opacity='0';heart.style.transform='translate(-50%,-50%) scale(.72)';},650);
     };
     const likeStoryFromDoubleTap=async()=>{
+        if(storyReactionBusy)return;
         const g=storyGroups[currentGroupIdx],st=g&&g.stories[currentStoryIdx];
-        if(!currentUser||!st||!st.id||st.ownerUid===currentUser.uid)return;
-        if(st.viewerLiked===true)return;
+        if(!currentUser||!st||!st.id||st.ownerUid===currentUser.uid||st.viewerLiked===true)return;
         const btn=document.getElementById('svReactionButton');
+        const token=window.__klyroStoryRenderToken,storyId=st.id;
+        storyReactionBusy=true;
+        if(btn)btn.disabled=true;
         try{
-            await setDoc(doc(db,'stories',st.id,'reactions',currentUser.uid),{viewerUid:currentUser.uid,created:Date.now()});
+            await setDoc(doc(db,'stories',storyId,'reactions',currentUser.uid),{viewerUid:currentUser.uid,created:Date.now()});
             st.viewerLiked=true;
-            if(btn){btn.textContent='♥';btn.style.color='#ff5573';btn.setAttribute('aria-pressed','true');btn.setAttribute('aria-label','Unlike this Story');}
-        }catch(error){console.warn('Double-tap Story like failed',error);toast('Story like save nahi hoya.');}
+            if(token===window.__klyroStoryRenderToken&&btn&&document.getElementById('svReactionButton')===btn){
+                btn.textContent='♥';btn.style.color='#ff5573';btn.setAttribute('aria-pressed','true');btn.setAttribute('aria-label','Unlike this Story');
+            }
+        }catch(error){
+            console.warn('Double-tap Story like failed',error);
+            if(token===window.__klyroStoryRenderToken)toast('Story like save nahi hoya.');
+        }finally{
+            storyReactionBusy=false;
+            if(token===window.__klyroStoryRenderToken&&btn?.isConnected)btn.disabled=false;
+        }
     };
     viewer.addEventListener('click',e=>{
         if(suppressNextClick){
@@ -4198,28 +4209,27 @@ window.toggleCurrentStoryReaction=async()=>{
     const g=storyGroups[currentGroupIdx],st=g&&g.stories[currentStoryIdx];
     const btn=document.getElementById('svReactionButton');
     if(!st||!st.id||st.ownerUid===currentUser.uid||!btn)return;
-    const next=st.viewerLiked!==true;
+    const token=window.__klyroStoryRenderToken,storyId=st.id,next=st.viewerLiked!==true;
     storyReactionBusy=true;
     btn.disabled=true;
     try{
-        const reactionRef=doc(db,'stories',st.id,'reactions',currentUser.uid);
-        if(next){
-            await setDoc(reactionRef,{viewerUid:currentUser.uid,created:Date.now()});
-        }else{
-            await deleteDoc(reactionRef);
-        }
+        const reactionRef=doc(db,'stories',storyId,'reactions',currentUser.uid);
+        if(next)await setDoc(reactionRef,{viewerUid:currentUser.uid,created:Date.now()});
+        else await deleteDoc(reactionRef);
         st.viewerLiked=next;
-        btn.textContent=next?'♥':'♡';
-        btn.style.color=next?'#ff5573':'#fff';
-        btn.setAttribute('aria-pressed',next?'true':'false');
-        btn.setAttribute('aria-label',next?'Unlike this Story':'Like this Story');
-        toast(next?'Story liked ❤️':'Story like removed');
+        if(token===window.__klyroStoryRenderToken&&document.getElementById('svReactionButton')===btn){
+            btn.textContent=next?'♥':'♡';
+            btn.style.color=next?'#ff5573':'#fff';
+            btn.setAttribute('aria-pressed',next?'true':'false');
+            btn.setAttribute('aria-label',next?'Unlike this Story':'Like this Story');
+            toast(next?'Story liked ❤️':'Story like removed');
+        }
     }catch(error){
-        toast('Story like save nahi hoya. Dubara try karo.');
+        if(token===window.__klyroStoryRenderToken)toast('Story like save nahi hoya. Dubara try karo.');
         console.warn('Story reaction update failed',error);
     }finally{
         storyReactionBusy=false;
-        if(btn.isConnected)btn.disabled=false;
+        if(token===window.__klyroStoryRenderToken&&btn.isConnected)btn.disabled=false;
     }
 };
 
