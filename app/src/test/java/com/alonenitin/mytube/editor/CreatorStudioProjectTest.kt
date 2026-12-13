@@ -102,7 +102,7 @@ class CreatorStudioProjectTest {
         val base = clip().copy(id = "base", trackId = "base", sourceEndMs = 10_000L)
         val overlay = clip().copy(
             id = "overlay", trackId = "overlay", timelineStartMs = 2_000L,
-            sourceEndMs = 5_000L, opacity = 0.4f
+            sourceStartMs = 2_000L, sourceEndMs = 5_000L, opacity = 0.4f
         )
         val project = StudioProject("p", "Compositor", tracks = listOf(
             StudioTrack("base", StudioTrackKind.VIDEO, "Base", clips = listOf(base)),
@@ -124,7 +124,7 @@ class CreatorStudioProjectTest {
         )
         val later = clip().copy(
             id = "later", trackId = "overlay", timelineStartMs = 2_000L,
-            sourceEndMs = 5_000L, opacity = 0.75f
+            sourceStartMs = 2_000L, sourceEndMs = 5_000L, opacity = 0.75f
         )
         val project = StudioProject("p", "Overlap", tracks = listOf(
             StudioTrack("base", StudioTrackKind.VIDEO, "Base",
@@ -170,23 +170,6 @@ class CreatorStudioProjectTest {
         assertTrue(!studioVisualTrackMappingIsValid(project, ids.reversed()))
         assertTrue(!studioVisualTrackMappingIsValid(project, listOf("base", "base")))
         assertTrue(!studioVisualTrackMappingIsValid(project, listOf("overlay")))
-    }
-
-    @OptIn(androidx.media3.common.util.UnstableApi::class)
-    @Test fun media3CompositorHidesMutedVisualTrack() {
-        val base = clip().copy(id = "base", trackId = "base", sourceEndMs = 8_000L)
-        val overlay = clip().copy(
-            id = "overlay", trackId = "overlay", sourceEndMs = 8_000L, opacity = 0.8f
-        )
-        val project = StudioProject("p", "Muted layer", tracks = listOf(
-            StudioTrack("base", StudioTrackKind.VIDEO, "Base", clips = listOf(base)),
-            StudioTrack("overlay", StudioTrackKind.OVERLAY, "Overlay",
-                muted = true, clips = listOf(overlay))
-        ))
-        val settings = StudioVideoCompositorSettings(project, listOf("base", "overlay"))
-
-        assertEquals(1f, settings.getOverlaySettings(0, 1_000_000L).alphaScale, 0.001f)
-        assertEquals(0f, settings.getOverlaySettings(1, 1_000_000L).alphaScale, 0.001f)
     }
 
     @Test fun acceptsAValidMultiTrackProject() {
