@@ -1433,6 +1433,23 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 #mainFeed:focus{outline:none}
 @media(prefers-reduced-motion:reduce){#klyroSkipLink{transition:none}}
 </style>
+<style id="klyro-story-create-polish">
+#storyUpload .klyro-story-intro{display:grid;gap:5px;margin:0 0 16px;padding:16px;border:1px solid var(--klyro-line,#e5e7eb);border-radius:16px;background:linear-gradient(135deg,rgba(121,104,245,.11),rgba(72,215,196,.08));color:var(--klyro-text,#171923)}
+#storyUpload .klyro-story-intro span{font-size:9px;letter-spacing:1.6px;font-weight:900;color:#8b7cf6}
+#storyUpload .klyro-story-intro b{font-size:20px;letter-spacing:-.5px}
+#storyUpload .klyro-story-intro small{font-size:12px;line-height:1.5;color:var(--klyro-muted,#73798a)}
+#storyUpload .klyro-story-picker{display:grid;justify-items:center;gap:6px;padding:25px 14px;margin:0 0 13px;border:1.5px dashed #9588f4;border-radius:16px;background:rgba(121,104,245,.055);color:var(--klyro-text,#171923);cursor:pointer;text-align:center}
+#storyUpload .klyro-story-picker-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:rgba(121,104,245,.15);color:#8877f5;font-size:27px;font-weight:500}
+#storyUpload .klyro-story-picker b{font-size:13px;font-weight:850}
+#storyUpload .klyro-story-picker small{font-size:11px;color:var(--klyro-muted,#73798a)}
+#storyUpload .klyro-story-field-label{display:block;margin:0 0 6px;font-size:12px;font-weight:850;color:var(--klyro-text,#171923)}
+#storyUpload .klyro-story-select,#storyUpload .klyro-story-caption{box-sizing:border-box;width:100%;margin:0 0 12px;padding:12px;border:1px solid var(--klyro-line,#dedfe5);border-radius:12px;background:var(--klyro-surface,#fff);color:var(--klyro-text,#171923);font:inherit;font-size:13px}
+#storyUpload .klyro-story-caption{resize:vertical;min-height:78px}
+#storyUpload .klyro-story-status{margin:0 0 10px;padding:10px 12px;border:1px solid var(--klyro-line,#dfe3eb);border-radius:11px;background:var(--klyro-surface,#f7f8fb);color:var(--klyro-muted,#606779);font-size:11px;line-height:1.5}
+#storyUpload .klyro-story-status.is-error{border-color:#f0b6bd;background:rgba(225,65,85,.07);color:#bd3448}
+#storyUpload #storyUploadBtn:disabled{opacity:.72;cursor:wait}
+@media(prefers-reduced-motion:no-preference){#storyUpload .klyro-story-picker{transition:border-color .18s,background .18s,transform .18s}#storyUpload .klyro-story-picker:active{transform:scale(.99)}}
+</style>
 </head>
 <body>
 
@@ -2020,15 +2037,15 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 </div>
 
 <div id="storyUpload" class="sheet">
-    <div class="sheet-header">Add Story <span class="sheet-close" onclick="closeStoryUpload()">✕</span></div>
-    <div class="sheet-content">
-        <label style="display:block;padding:20px;background:#fafafa;border:2px dashed #dbdbdb;border-radius:8px;text-align:center;margin-bottom:10px;cursor:pointer">
-            📸 Select Image/Video <input type="file" id="sFile" accept="image/*,video/*" onchange="previewStoryMedia(this)" hidden aria-label="S File">
-        </label>
-        <div id="sPreviewBox" style="display:none;margin:0 0 10px;padding:10px;border-radius:12px;background:var(--surface,#f3f4f6)"><img id="sPreviewImg" alt="Story preview" style="display:none;width:100%;max-height:320px;object-fit:contain;border-radius:9px"><video id="sPreviewVid" controls playsinline style="display:none;width:100%;max-height:320px;border-radius:9px"></video><div id="sPreviewMeta" style="font-size:12px;color:var(--muted,#667085);margin-top:7px"></div></div>
-        <label for="storyAudience" style="display:block;font-weight:700;margin:0 0 6px">Story audience</label><select id="storyAudience" style="width:100%;padding:10px;margin:0 0 10px;border:1px solid #dbdbdb;border-radius:10px"><option value="public">Everyone (account privacy applies)</option><option value="followers">Followers only</option><option value="closeFriends">Close Friends only</option></select>
-        <textarea id="sCaption" rows="2" maxlength="300" placeholder="Add a story caption…" style="width:100%;padding:11px;margin:0 0 10px;border:1px solid #dbdbdb;border-radius:12px;resize:vertical" aria-label="S Caption"></textarea>
-        <button type="button" class="auth-btn" onclick="uploadStory()">Upload Story</button>
+    <div class="sheet-header">Create Story <span class="sheet-close" onclick="closeStoryUpload()">✕</span></div>
+    <div class="sheet-content klyro-story-create">
+        <div class="klyro-story-intro"><span>YOUR MOMENT · 24 HOURS</span><b>Share a Story</b><small>Choose a photo or video, preview it, set who can see it, then publish.</small></div>
+        <label class="klyro-story-picker" for="sFile"><span class="klyro-story-picker-icon">＋</span><b>Choose photo or video</b><small>Image or video · Up to 100 MB</small><input type="file" id="sFile" accept="image/*,video/*" onchange="previewStoryMedia(this)" hidden aria-label="Story photo or video"></label>
+        <div id="sPreviewBox" style="display:none;margin:0 0 12px;padding:10px;border-radius:14px;background:var(--surface,#f3f4f6)"><img id="sPreviewImg" alt="Story preview" style="display:none;width:100%;max-height:420px;object-fit:contain;border-radius:10px"><video id="sPreviewVid" controls playsinline style="display:none;width:100%;max-height:420px;border-radius:10px"></video><div id="sPreviewMeta" style="font-size:12px;color:var(--muted,#667085);margin-top:7px"></div></div>
+        <label for="storyAudience" class="klyro-story-field-label">Who can see your Story?</label><select id="storyAudience" class="klyro-story-select"><option value="public">Everyone (account privacy applies)</option><option value="followers">Followers only</option><option value="closeFriends">💚 Close Friends only</option></select>
+        <textarea id="sCaption" rows="3" maxlength="300" placeholder="Add a caption… (optional)" class="klyro-story-caption" aria-label="Story caption"></textarea>
+        <div id="storyUploadStatus" role="status" aria-live="polite" class="klyro-story-status" hidden></div>
+        <button type="button" class="auth-btn" id="storyUploadBtn" onclick="uploadStory()">Share Story</button>
         <div id="storyUploadProgressWrap" style="display:none;margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted,#667085);margin-bottom:6px"><span id="storyUploadProgressLabel">Uploading Story…</span><b id="storyUploadProgressPct">0%</b></div><div style="height:7px;background:#e5e7eb;border-radius:99px;overflow:hidden"><div id="storyUploadProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#06b6d4,#8b5cf6);transition:width .18s"></div></div></div>
     </div>
 </div>
@@ -4206,34 +4223,67 @@ window.closeStoryUpload=()=>{clearStoryMediaPreview();document.getElementById('s
 window.uploadStory=async()=>{
     if(!currentUser)return toast("Login karo!");
     const input=document.getElementById('sFile');
-    let f=input?.files?.[0];
-    if(!f)return toast("File select karo!");
+    const f=input?.files?.[0];
+    if(!f)return toast("Choose a photo or video first.");
     const mime=String(f.type||'').toLowerCase();
     if(!mime.startsWith('image/')&&!mime.startsWith('video/'))return toast('Choose a valid image or video file.');
     if(f.size<=0)return toast('The selected file is empty.');
     if(f.size>100*1024*1024)return toast('Story file must be 100 MB or smaller.');
-    const audience=document.getElementById('storyAudience')?.value||'public';
-    let closeFriendsUids=[];
-    if(audience==='closeFriends'){
-        if(!currentUserDocId)return toast('Your account is still loading. Try again.');
-        try{const ownSnap=await getDoc(doc(db,'users',currentUserDocId));closeFriendsUids=ownSnap.exists()&&Array.isArray(ownSnap.data().closeFriendsUids)?ownSnap.data().closeFriendsUids:[];}catch(e){return toast('Could not load your Close Friends list. Try again.');}
-        if(!closeFriendsUids.length)return toast('Add people to Close Friends before sharing to this audience.');
-        try{await Promise.all([...new Set(closeFriendsUids)].filter(uid=>uid&&uid!==currentUser.uid).map(uid=>setDoc(doc(db,'close_friends',currentUser.uid,'members',uid),{uid,created:Date.now()})));}catch(e){return toast('Could not prepare your private audience list. Save Close Friends again and retry.');}
+    const btn=document.getElementById('storyUploadBtn');
+    if(btn?.disabled)return;
+    if(btn){btn.disabled=true;btn.innerText='Preparing Story…';}
+    const status=document.getElementById('storyUploadStatus');
+    const setStatus=(message,isError=false)=>{if(status){status.hidden=!message;status.textContent=message;status.classList.toggle('is-error',!!isError);}};
+    const pendingKey='klyro_pending_story_'+currentUser.uid;
+    const fingerprint=[f.name,f.size,f.lastModified,f.type].join('|');
+    let pending={};
+    try{pending=JSON.parse(localStorage.getItem(pendingKey)||'{}')||{};}catch(e){}
+    if(pending.fingerprint!==fingerprint||!/^[A-Za-z0-9_-]{16,80}$/.test(String(pending.id||''))){
+        pending={id:(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)),fingerprint};
+        try{localStorage.setItem(pendingKey,JSON.stringify(pending));}catch(e){}
     }
-    let btn=document.querySelector('#storyUpload .auth-btn');
-    btn.innerText='Uploading...';btn.disabled=true;
+    const storyRef=doc(db,'stories',pending.id);
     try{
+        const prior=await getDoc(storyRef);
+        if(prior.exists()&&prior.data()?.ownerUid===currentUser.uid){
+            localStorage.removeItem(pendingKey);
+            window.finishKlyroUploadNotification?.(true,'Your Story is live');
+            toast('This Story was already published. No duplicate was created.');
+            input.value='';if(document.getElementById('sCaption'))document.getElementById('sCaption').value='';
+            closeStoryUpload();loadStories();return;
+        }
+        const audience=document.getElementById('storyAudience')?.value||'public';
+        if(audience==='closeFriends'){
+            if(!currentUserDocId)throw new Error('Your account is still loading. Try again.');
+            const ownSnap=await getDoc(doc(db,'users',currentUserDocId));
+            const closeFriendsUids=ownSnap.exists()&&Array.isArray(ownSnap.data().closeFriendsUids)?ownSnap.data().closeFriendsUids:[];
+            if(!closeFriendsUids.length)throw new Error('Add people to Close Friends before sharing to this audience.');
+            await Promise.all([...new Set(closeFriendsUids)].filter(uid=>uid&&uid!==currentUser.uid).map(uid=>setDoc(doc(db,'close_friends',currentUser.uid,'members',uid),{uid,created:Date.now()})));
+        }
+        btn.innerText='Uploading Story…';
+        setStatus('Keep this screen open while your Story uploads.');
         setUploadProgress('story','Uploading Story…',0);
-        let d=await uploadToCloudinary(f,'auto',pct=>setUploadProgress('story','Uploading Story…',pct));
-        let type=f.type.startsWith('video')?'video':'image';
-        const created=Date.now();const visibility=audience==='closeFriends'?'closeFriends':(audience==='followers'||isPrivateAccount===true?'followers':'public');await addDoc(collection(db,"stories"),{url:d.secure_url,type:type,caption:(document.getElementById('sCaption')?.value||'').trim().slice(0,300),owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created,expiresAt:created+24*60*60*1000,visibility});
+        const d=await uploadToCloudinary(f,'auto',pct=>setUploadProgress('story','Uploading Story…',pct));
+        const type=mime.startsWith('video/')?'video':'image';
+        const created=Date.now();
+        const visibility=audience==='closeFriends'?'closeFriends':(audience==='followers'||isPrivateAccount===true?'followers':'public');
+        await setDoc(storyRef,{url:d.secure_url,type,caption:(document.getElementById('sCaption')?.value||'').trim().slice(0,300),owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,created,expiresAt:created+24*60*60*1000,visibility});
+        localStorage.removeItem(pendingKey);
         window.finishKlyroUploadNotification?.(true,'Your Story is live');
         toast("Story upload ho gayi! 📸");
-        closeStoryUpload();
-        document.getElementById('sFile').value='';clearStoryMediaPreview();if(document.getElementById('sCaption'))document.getElementById('sCaption').value='';
-        loadStories();
-    }catch(e){window.finishKlyroUploadNotification?.(false,'');toast("Error: "+e.message);}
-    btn.innerText='Upload Story';btn.disabled=false;resetUploadProgress('story');
+        input.value='';if(document.getElementById('sCaption'))document.getElementById('sCaption').value='';
+        closeStoryUpload();loadStories();
+    }catch(e){
+        window.finishKlyroUploadNotification?.(false,'');
+        const message=String(e?.message||'Network or publish error');
+        setStatus('Upload failed: '+message+'. Your selected media and caption are kept. Tap Retry Story to try again.',true);
+        if(btn)btn.innerText='Retry Story';
+        toast('Story upload nahi hoi. Media selected hai — Retry Story dabao.');
+        console.warn('Story upload failed; retry token retained',e);
+    }finally{
+        if(btn){btn.disabled=false;if(btn.innerText==='Preparing Story…'||btn.innerText==='Uploading Story…')btn.innerText='Share Story';}
+        resetUploadProgress('story');
+    }
 };
 
 // ===== PROFILE EDIT / SETTINGS / LOGOUT / DELETE (Part 3 se chhoot gaye the) =====
