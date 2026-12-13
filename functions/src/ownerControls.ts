@@ -1,7 +1,6 @@
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 
-const db = getFirestore();
 
 function requireOwner(request: { auth?: { uid: string; token: Record<string, unknown> } | null }): string {
   const caller = request.auth;
@@ -23,6 +22,7 @@ const FLAG_KEYS = new Set([
 /** Owner-only, allowlisted public platform switches. */
 export const setKlyroPlatformFlags = onCall(async (request) => {
   const actorUid = requireOwner(request);
+  const db = getFirestore();
   const supplied = request.data?.flags;
   if (!supplied || typeof supplied !== "object" || Array.isArray(supplied)) {
     throw new HttpsError("invalid-argument", "Provide a flags object.");
@@ -88,6 +88,7 @@ export const publishKlyroAnnouncement = onCall(async (request) => {
 /** Returns only operational metadata; never private messages or account secrets. */
 export const getKlyroOwnerOverview = onCall(async (request) => {
   requireOwner(request);
+  const db = getFirestore();
   const [config, announcements, reports] = await Promise.all([
     db.doc("platform_config/public").get(),
     db.collection("announcements").orderBy("createdAt", "desc").limit(10).get(),
