@@ -27,6 +27,29 @@ data class StudioTrack(
     val muted: Boolean = false, val locked: Boolean = false, val clips: List<StudioClip> = emptyList()
 )
 
+/** A visual clip paired with its stable project track order for compositing. */
+data class StudioVisualLayer(
+    val trackId: String,
+    val trackKind: StudioTrackKind,
+    val layerOrder: Int,
+    val clip: StudioClip
+)
+
+/**
+ * Returns visual clips in deterministic back-to-front track order, then timeline order.
+ * This is a pure timeline description; it does not imply that the current MP4 exporter
+ * can composite these layers yet.
+ */
+fun studioVisualLayersForComposition(project: StudioProject): List<StudioVisualLayer> =
+    project.tracks.mapIndexedNotNull { index, track ->
+        if (track.kind !in setOf(
+                StudioTrackKind.VIDEO, StudioTrackKind.PHOTO,
+                StudioTrackKind.OVERLAY, StudioTrackKind.GRAPHIC, StudioTrackKind.CAPTION
+            )) return@mapIndexedNotNull null
+        track.clips.sortedWith(compareBy<StudioClip> { it.timelineStartMs }.thenBy { it.id })
+            .map { clip -> StudioVisualLayer(track.id, track.kind, index, clip) }
+    }.flatten()
+
 data class StudioProject(
     val id: String, val title: String, val aspectRatio: String = "9:16",
     val frameRate: Int = 30, val tracks: List<StudioTrack> = emptyList(),
