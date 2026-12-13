@@ -52,9 +52,7 @@ object StudioVideoExporter {
     suspend fun export(context: Context, project: StudioProject, clips: List<StudioClip>): File {
         project.requireValid()
         require(clips.isNotEmpty()) { "Add at least one video clip to export." }
-        require(studioClipsHaveExportableOpacity(clips)) {
-            "Video export does not support partial clip opacity yet. Set preview opacity to 100% before exporting."
-        }
+        // The compositor resolves per-clip opacity at export presentation timestamps.
         require(studioVideoOverlaysHaveExportablePosition(clips)) {
             "Video export received an invalid text position. Reset the overlay position before exporting."
         }
@@ -210,7 +208,9 @@ object StudioVideoExporter {
             throw exception
         }
         val composition = try {
-            Composition.Builder(listOf(sequence) + audioSequences).build()
+            Composition.Builder(listOf(sequence) + audioSequences)
+                .setVideoCompositorSettings(StudioVideoCompositorSettings(project, listOf(track.id)))
+                .build()
         } catch (exception: Exception) {
             cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
             throw exception
