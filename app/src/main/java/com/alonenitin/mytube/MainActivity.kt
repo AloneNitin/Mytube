@@ -160,9 +160,9 @@ class MainActivity : FragmentActivity() {
         val requestId = payload.optString("requestId")
         if (!requestId.matches(Regex("[0-9]{1,12}"))) return
         val title = payload.optString("title", "Share with")
-            .filter { it >= ' ' && it != '\\u007f' }.take(80).ifBlank { "Share with" }
+            .filter { it >= ' ' }.take(80).ifBlank { "Share with" }
         val text = payload.optString("text")
-            .filter { it >= ' ' && it != '\\u007f' }.take(1000)
+            .filter { it >= ' ' }.take(1000)
         val rawUrl = payload.optString("url").take(2048)
         val safeUrl = try {
             Uri.parse(rawUrl).takeIf { it.scheme == "https" && !it.host.isNullOrBlank() }
