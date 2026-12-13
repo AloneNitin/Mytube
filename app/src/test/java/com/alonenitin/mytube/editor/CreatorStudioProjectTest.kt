@@ -13,6 +13,31 @@ class CreatorStudioProjectTest {
         sourceEndMs = 10_000L, playbackSpeed = speed
     )
 
+    @Test fun visualCompositionLayersPreserveTrackOrderAndTimelineOrder() {
+        val baseLater = clip().copy(id = "base-later", timelineStartMs = 5_000L)
+        val baseEarlier = clip().copy(id = "base-earlier", timelineStartMs = 0L)
+        val overlay = clip().copy(
+            id = "overlay-1", trackId = "overlay-track", timelineStartMs = 2_000L,
+            opacity = 0.5f
+        )
+        val music = StudioTrack(
+            "music", StudioTrackKind.AUDIO, "Music",
+            clips = listOf(clip().copy(id = "audio", trackId = "music"))
+        )
+        val project = StudioProject("p", "Layers", tracks = listOf(
+            StudioTrack("base", StudioTrackKind.VIDEO, "Base", clips = listOf(baseLater, baseEarlier)),
+            music,
+            StudioTrack("overlay-track", StudioTrackKind.OVERLAY, "Overlay", clips = listOf(overlay))
+        ))
+
+        val layers = studioVisualLayersForComposition(project)
+
+        assertEquals(listOf("base-earlier", "base-later", "overlay-1"), layers.map { it.clip.id })
+        assertEquals(listOf(0, 0, 2), layers.map { it.layerOrder })
+        assertEquals(listOf("base", "base", "overlay-track"), layers.map { it.trackId })
+        assertEquals(StudioTrackKind.OVERLAY, layers.last().trackKind)
+    }
+
     @Test fun acceptsAValidMultiTrackProject() {
         val video = StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(clip()))
         val music = StudioTrack("music-1", StudioTrackKind.AUDIO, "Music")
