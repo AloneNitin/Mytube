@@ -42,7 +42,7 @@ class CreatorStudioProjectTest {
         val base = clip().copy(sourceEndMs = 5_000L)
         val overlay = clip().copy(
             id = "overlay", trackId = "overlay-track",
-            timelineStartMs = 2_000L, sourceEndMs = 5_000L, opacity = 0.5f
+            timelineStartMs = 2_000L, sourceEndMs = 3_000L, opacity = 0.5f
         )
         val invisible = clip().copy(
             id = "invisible", trackId = "overlay-track",
@@ -98,8 +98,7 @@ class CreatorStudioProjectTest {
         assertTrue(studioVisualCompositionSegments(project).isEmpty())
     }
 
-    @OptIn(androidx.media3.common.util.UnstableApi::class)
-    @Test fun media3CompositorUsesTimelineOpacityAndClearsTrackGaps() {
+    @Test fun visualTrackAlphaUsesTimelineOpacityAndClearsTrackGaps() {
         val base = clip().copy(id = "base", trackId = "base", sourceEndMs = 10_000L)
         val overlay = clip().copy(
             id = "overlay", trackId = "overlay", timelineStartMs = 2_000L,
@@ -109,20 +108,16 @@ class CreatorStudioProjectTest {
             StudioTrack("base", StudioTrackKind.VIDEO, "Base", clips = listOf(base)),
             StudioTrack("overlay", StudioTrackKind.OVERLAY, "Overlay", clips = listOf(overlay))
         ))
-        val settings = StudioVideoCompositorSettings(project, listOf("base", "overlay"))
 
-        fun alpha(inputId: Int, timeUs: Long) =
-            settings.getOverlaySettings(inputId, timeUs).alphaScale
-
-        assertEquals(1f, alpha(0, 0L), 0.001f)
-        assertEquals(0f, alpha(1, 0L), 0.001f)
-        assertEquals(0.4f, alpha(1, 2_500_000L), 0.001f)
-        assertEquals(0f, alpha(1, 5_000_000L), 0.001f)
-        assertEquals(0f, alpha(99, 2_500_000L), 0.001f)
+        assertEquals(1f, studioVisualTrackAlphaAt(project, "base", 0L), 0.001f)
+        assertEquals(0f, studioVisualTrackAlphaAt(project, "overlay", 0L), 0.001f)
+        assertEquals(0.4f, studioVisualTrackAlphaAt(project, "overlay", 2_500L), 0.001f)
+        assertEquals(0f, studioVisualTrackAlphaAt(project, "overlay", 5_000L), 0.001f)
+        assertEquals(0f, studioVisualTrackAlphaAt(project, "missing", 2_500L), 0.001f)
+        assertEquals(0f, studioVisualTrackAlphaAt(project, "overlay", -1L), 0.001f)
     }
 
-    @OptIn(androidx.media3.common.util.UnstableApi::class)
-    @Test fun media3CompositorSelectsTopmostOverlappingClipOnTrack() {
+    @Test fun visualTrackAlphaSelectsTopmostOverlappingClipOnTrack() {
         val earlier = clip().copy(
             id = "earlier", trackId = "overlay", timelineStartMs = 0L,
             sourceEndMs = 8_000L, opacity = 0.25f
@@ -137,12 +132,24 @@ class CreatorStudioProjectTest {
             StudioTrack("overlay", StudioTrackKind.OVERLAY, "Overlay",
                 clips = listOf(earlier, later))
         ))
-        val settings = StudioVideoCompositorSettings(project, listOf("base", "overlay"))
 
-        assertEquals(0.75f,
-            settings.getOverlaySettings(1, 3_000_000L).alphaScale, 0.001f)
-        assertEquals(0.25f,
-            settings.getOverlaySettings(1, 6_000_000L).alphaScale, 0.001f)
+        assertEquals(0.75f, studioVisualTrackAlphaAt(project, "overlay", 3_000L), 0.001f)
+        assertEquals(0.25f, studioVisualTrackAlphaAt(project, "overlay", 6_000L), 0.001f)
+    }
+
+    @Test fun visualTrackAlphaHidesMutedVisualTrack() {
+        val base = clip().copy(id = "base", trackId = "base", sourceEndMs = 8_000L)
+        val overlay = clip().copy(
+            id = "overlay", trackId = "overlay", sourceEndMs = 8_000L, opacity = 0.8f
+        )
+        val project = StudioProject("p", "Muted layer", tracks = listOf(
+            StudioTrack("base", StudioTrackKind.VIDEO, "Base", clips = listOf(base)),
+            StudioTrack("overlay", StudioTrackKind.OVERLAY, "Overlay",
+                muted = true, clips = listOf(overlay))
+        ))
+
+        assertEquals(1f, studioVisualTrackAlphaAt(project, "base", 1_000L), 0.001f)
+        assertEquals(0f, studioVisualTrackAlphaAt(project, "overlay", 1_000L), 0.001f)
     }
 
     @Test fun visualTrackSequenceMappingIsStableAndRejectsWrongOrder() {
