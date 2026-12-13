@@ -1482,6 +1482,39 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 </style>
 
 <style id="klyro-story-gesture-states">#storyViewer.sv-paused #svProgressBars>div>div{animation-play-state:paused!important}#storyViewer.sv-paused #storyViewerContent{filter:brightness(.92)}#storyViewer.sv-paused:after{content:"Ⅱ";position:absolute;z-index:35;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:23px;pointer-events:none;backdrop-filter:blur(8px)}#storyViewer{touch-action:pan-y}</style>
+<style id="klyro-camera-mobile-controls">
+#cameraStudio{height:100dvh;min-height:0;overflow:hidden}
+#cameraStudio .klyro-camera-topbar{flex:0 0 auto;min-height:58px;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
+#cameraStudio .klyro-camera-stage{flex:1 1 auto;min-height:150px;min-height:0}
+#cameraStudio .klyro-camera-stage-actions{top:12px;right:10px;gap:7px;max-width:104px}
+#cameraStudio .klyro-camera-stage-actions button{min-height:38px;padding:8px 10px;border-radius:13px;font-size:12px;touch-action:manipulation}
+#cameraStudio>div:last-child{flex:0 0 auto;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px calc(12px + env(safe-area-inset-bottom))!important}
+#cameraStudio .camera-filter-choice{flex:0 0 auto;min-height:42px;padding:9px 14px!important;scroll-snap-align:start}
+#cameraStudio>div:last-child>div:first-child{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding:2px 1px 12px;scrollbar-width:none}
+#cameraStudio>div:last-child>div:first-child::-webkit-scrollbar{display:none}
+#cameraStudio .klyro-camera-settings-row{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px}
+#cameraStudio .klyro-camera-settings-row select{min-height:42px;font-size:13px}
+#cameraStudio .klyro-camera-settings-row input[type=range]{min-height:34px;touch-action:pan-x}
+#cameraStudio>div:last-child>div:nth-child(3){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important;align-items:center;margin:2px 0 10px!important}
+#cameraStudio .klyro-camera-photo-quick,#cameraStudio #klyroTorchButton{min-height:42px;border-radius:12px!important;font-size:12px;touch-action:manipulation}
+#cameraStudio #klyroCameraZoom{width:100%;min-width:0;accent-color:#78aaff}
+#cameraStudio #klyroCameraTimer{min-height:38px;min-width:0;font-size:13px}
+#cameraStudio>div:last-child>div:nth-child(4){display:grid!important;grid-template-columns:64px minmax(120px,1fr) 64px;gap:10px!important;align-items:center}
+#cameraStudio #klyroCapturePhotoButton{min-height:54px;border-radius:15px!important;font-size:13px;white-space:nowrap}
+#cameraStudio #cameraRecordButton{width:62px!important;height:62px!important;justify-self:center}
+#cameraStudio #klyroCameraCaptureHint{grid-column:1/-1;max-width:none!important;text-align:center;font-size:11px}
+#cameraStudio button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-height:700px){
+ #cameraStudio>div:last-child{max-height:50dvh;padding-top:7px!important}
+ #cameraStudio .camera-filter-choice{min-height:36px;padding:6px 11px!important}
+ #cameraStudio #cameraRecordButton{width:54px!important;height:54px!important}
+ #cameraStudio #klyroCapturePhotoButton{min-height:48px}
+}
+@media(min-width:700px){
+ #cameraStudio>div:last-child{width:min(100%,620px);align-self:center;max-height:42dvh}
+ #cameraStudio .klyro-camera-stage-actions{right:max(18px,calc((100vw - 720px)/2))}
+}
+</style>
 </head>
 <body>
 
@@ -6558,24 +6591,29 @@ window.startCameraStudio=async function(){
 };
 window.closeCameraStudio=function(){
  if(studioRecorder&&studioRecorder.state!=='inactive'){studioCancelled=true;studioRecorder.stop();}
- cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);
+ cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);if(klyroPhotoCountdown){clearInterval(klyroPhotoCountdown);klyroPhotoCountdown=null;}klyroPhotoBusy=false;
  if(studioStream)studioStream.getTracks().forEach(t=>t.stop());
  if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;
  studioStream=null;studioRecorder=null;document.getElementById('cameraStudio').style.display='none';
 };
+let klyroPhotoCountdown=null,klyroPhotoBusy=false;
 window.captureKlyroPhoto=async function(){
- const video=document.getElementById('studioVideo');if(!studioStream||!video||video.readyState<2)return toast('Camera is not ready');
- const seconds=Number(document.getElementById('klyroCameraTimer')?.value||0),button=document.querySelector('#cameraStudio button[onclick="captureKlyroPhoto()"]');
- if(seconds>0){let left=seconds;if(button)button.textContent='📸 '+left;await new Promise(resolve=>{const timer=setInterval(()=>{left--;if(button)button.textContent='📸 '+Math.max(0,left);if(left<=0){clearInterval(timer);resolve();}},1000);});if(button)button.textContent='📸 Take photo';}
+ const video=document.getElementById('studioVideo');if(klyroPhotoBusy)return;
+ if(!studioStream||!video||video.readyState<2)return toast('Camera is not ready');
+ const seconds=Number(document.getElementById('klyroCameraTimer')?.value||0),button=document.getElementById('klyroCapturePhotoButton');
+ klyroPhotoBusy=true;if(button)button.disabled=true;
+ if(seconds>0){let left=seconds;if(button)button.textContent='📸 '+left;await new Promise(resolve=>{klyroPhotoCountdown=setInterval(()=>{left--;if(button)button.textContent='📸 '+Math.max(0,left);if(left<=0){clearInterval(klyroPhotoCountdown);klyroPhotoCountdown=null;resolve();}},1000);});if(button)button.textContent='📸 Take photo';}
+ if(!studioStream||!video.isConnected){klyroPhotoBusy=false;if(button)button.disabled=false;return;}
+
  const canvas=document.createElement('canvas'),sourceW=video.videoWidth||1280,sourceH=video.videoHeight||720,ratio=window.klyroCameraRatio||'full';const outputSize=klyroCameraOutputSize(sourceW,sourceH,ratio),targetW=outputSize.width,targetH=outputSize.height;canvas.width=targetW;canvas.height=targetH;const ctx=canvas.getContext('2d');ctx.filter=STUDIO_FILTERS[studioFilter]||'none';const sx=(sourceW-targetW)/2,sy=(sourceH-targetH)/2;ctx.drawImage(video,sx,sy,targetW,targetH,0,0,targetW,targetH);
- canvas.toBlob(blob=>{if(!blob)return toast('Photo capture failed');const file=new File([blob],'klyro-camera-'+Date.now()+'.jpg',{type:'image/jpeg'});window.handoffKlyroCameraMedia(file,'image');},'image/jpeg',.94);
+ canvas.toBlob(blob=>{klyroPhotoBusy=false;if(button)button.disabled=false;if(!blob)return toast('Photo capture failed');const file=new File([blob],'klyro-camera-'+Date.now()+'.jpg',{type:'image/jpeg'});window.handoffKlyroCameraMedia(file,'image');},'image/jpeg',.94);
 };
 window.setKlyroCameraZoom=function(value){const track=studioStream?.getVideoTracks?.()[0];if(!track)return;const caps=track.getCapabilities?.();if(!caps||!caps.zoom)return;const zoom=Math.max(caps.zoom.min,Math.min(caps.zoom.max,Number(value)||1));track.applyConstraints({advanced:[{zoom}]}).catch(()=>{});};
 window.toggleKlyroTorch=function(){const track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.();if(!track||!caps?.torch)return toast('Flash is not supported by this camera');const button=document.getElementById('klyroTorchButton'),on=button?.dataset.on!=='1';track.applyConstraints({advanced:[{torch:on}]}).then(()=>{if(button){button.dataset.on=on?'1':'0';button.textContent=on?'⚡ Flash on':'⚡ Flash';}}).catch(()=>toast('Could not change flash setting'));};
 window.changeCameraFilter=function(name,button){
- studioFilter=name;const v=document.getElementById('studioVideo');v.style.filter=STUDIO_FILTERS[name]||'none';
- document.querySelectorAll('.camera-filter-choice').forEach(x=>x.style.background='#333');
- if(button)button.style.background='#d62976';
+ if(!Object.prototype.hasOwnProperty.call(STUDIO_FILTERS,name))name='none';
+ studioFilter=name;const v=document.getElementById('studioVideo');if(v)v.style.filter=STUDIO_FILTERS[name];
+ document.querySelectorAll('#cameraStudio .camera-filter-choice').forEach(x=>{const active=x===button;x.setAttribute('aria-pressed',active?'true':'false');});
 };
 window.flipCamera=async function(){
  const wasRecording=studioRecorder&&studioRecorder.state==='recording';
@@ -6849,7 +6887,7 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
    <label>Exposure <input id="klyroCameraExposure" type="range" min="-2" max="2" step=".1" value="0" oninput="setKlyroCameraExposure(this.value)" aria-label="Klyro Camera Exposure"></label>
   </div>
   <div style="display:flex;gap:9px;align-items:center;justify-content:center;flex-wrap:wrap;margin:4px 0 12px">
-   <button type="button" onclick="captureKlyroPhoto()" id="klyroCapturePhotoButton" style="padding:9px 12px;border-radius:12px;background:#26334b;color:#fff">📸 Take photo</button>
+   <button type="button" onclick="captureKlyroPhoto()" class="klyro-camera-photo-quick" style="padding:9px 12px;border-radius:12px;background:#26334b;color:#fff">📸 Take photo</button>
    <button type="button" onclick="toggleKlyroTorch()" id="klyroTorchButton" style="padding:9px 12px;border-radius:12px;background:#26334b;color:#fff">⚡ Flash</button>
    <label style="font-size:11px;color:#dce5f5;display:flex;align-items:center;gap:6px">Zoom <input id="klyroCameraZoom" type="range" min="1" max="4" step=".1" value="1" oninput="setKlyroCameraZoom(this.value)" style="width:92px" aria-label="Klyro Camera Zoom"></label>
    <label style="font-size:11px;color:#dce5f5;display:flex;align-items:center;gap:6px">Timer <select id="klyroCameraTimer" style="padding:7px;border-radius:8px;background:#26334b;color:white" aria-label="Klyro Camera Timer"><option value="0">Off</option><option value="3">3 sec</option><option value="10">10 sec</option></select></label>
