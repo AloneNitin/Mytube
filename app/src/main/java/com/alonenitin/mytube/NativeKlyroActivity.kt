@@ -279,6 +279,7 @@ private fun NativeKlyroRoot(
     var error by remember { mutableStateOf<String?>(null) }
     var showSignIn by remember { mutableStateOf(false) }
     var reelsOnly by remember { mutableStateOf(false) }
+    var smartFeedEnabled by remember { mutableStateOf(true) }
     var feedSearch by remember { mutableStateOf("") }
     var postDraft by remember { mutableStateOf("") }
     var publishing by remember { mutableStateOf(false) }
@@ -359,6 +360,7 @@ private fun NativeKlyroRoot(
                     firestore.collection("follows").whereEqualTo("follower", viewerUid).get().await()
                         .documents.mapNotNull { it.getString("following") }.toSet()
                 } else emptySet()
+                followingUids = followedIds
                 creatorIds.addAll(followedIds)
                 if (viewerUid != null) creatorIds.add(viewerUid)
 
@@ -980,6 +982,9 @@ private fun NativeKlyroRoot(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (!showProfile) TextButton(onClick = { loadFeed() }) { Text("Refresh") }
+                if (!showProfile && !reelsOnly) TextButton(onClick = { smartFeedEnabled = !smartFeedEnabled }) {
+                    Text(if (smartFeedEnabled) "For You" else "Latest")
+                }
                 Text(
                     text = if (showProfile) "Your profile" else if (signedInUid == null) "Discover public posts" else "Following + public posts",
                     style = MaterialTheme.typography.labelLarge,
@@ -1334,9 +1339,32 @@ private fun NativeKlyroRoot(
                 }
                 else -> {
                     val term = feedSearch.trim().lowercase()
-                    val visible = posts.filter { post ->
+                    val filteredPosts = posts.filter { post ->
                         (if (reelsOnly) post.type == "short" else post.type != "short") &&
                             (term.isBlank() || post.owner.lowercase().contains(term) || post.title.lowercase().contains(term) || post.caption.lowercase().contains(term))
+                    }
+                    // Rank only posts already fetched and authorized by the existing audience checks.
+                    // Latest remains available as a deterministic chronological fallback.
+                    val visible = if (smartFeedEnabled && !reelsOnly && term.isBlank()) {
+                        val now = System.currentTimeMillis()
+                        filteredPosts.sortedWith(
+                            compareByDescending<NativeKlyroPost> { post ->
+                                KlyroAiFeatures.feedScore(
+                                    KlyroAiFeatures.FeedSignals(
+                                        postId = post.id,
+                                        authorUid = post.ownerUid,
+                                        likes = post.likes.coerceIn(0L, 1_000_000L).toInt(),
+                                        viewerFollowsAuthor = post.ownerUid in followingUids,
+                                        viewerLiked = post.id in likedPostIds,
+                                        ageHours = if (post.created > 0L) {
+                                            ((now - post.created).coerceAtLeast(0L) / 3_600_000.0)
+                                        } else 24.0
+                                    )
+                                )
+                            }.thenBy { it.id }
+                        )
+                    } else {
+                        filteredPosts.sortedByDescending { it.created }
                     }
                     if (visible.isEmpty()) {
                         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
