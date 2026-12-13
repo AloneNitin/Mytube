@@ -121,6 +121,30 @@ class CreatorStudioProjectTest {
         assertEquals(0f, alpha(99, 2_500_000L), 0.001f)
     }
 
+    @OptIn(androidx.media3.common.util.UnstableApi::class)
+    @Test fun media3CompositorSelectsTopmostOverlappingClipOnTrack() {
+        val earlier = clip().copy(
+            id = "earlier", trackId = "overlay", timelineStartMs = 0L,
+            sourceEndMs = 8_000L, opacity = 0.25f
+        )
+        val later = clip().copy(
+            id = "later", trackId = "overlay", timelineStartMs = 2_000L,
+            sourceEndMs = 5_000L, opacity = 0.75f
+        )
+        val project = StudioProject("p", "Overlap", tracks = listOf(
+            StudioTrack("base", StudioTrackKind.VIDEO, "Base",
+                clips = listOf(clip().copy(sourceEndMs = 8_000L))),
+            StudioTrack("overlay", StudioTrackKind.OVERLAY, "Overlay",
+                clips = listOf(earlier, later))
+        ))
+        val settings = StudioVideoCompositorSettings(project, listOf("base", "overlay"))
+
+        assertEquals(0.75f,
+            settings.getOverlaySettings(1, 3_000_000L).alphaScale, 0.001f)
+        assertEquals(0.25f,
+            settings.getOverlaySettings(1, 6_000_000L).alphaScale, 0.001f)
+    }
+
     @Test fun acceptsAValidMultiTrackProject() {
         val video = StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(clip()))
         val music = StudioTrack("music-1", StudioTrackKind.AUDIO, "Music")
