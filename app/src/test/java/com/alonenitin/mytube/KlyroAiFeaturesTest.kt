@@ -46,4 +46,13 @@ class KlyroAiFeaturesTest {
         assertEquals(listOf("#klyro", "#creator"), KlyroAiFeatures.suggestHashtags("Klyro creator Klyro", 5))
         assertTrue(KlyroAiFeatures.suggestHashtags("one two", 0).isEmpty())
     }
+
+    @Test fun captionIdeasAreEditableBoundedAndGoalAware() {
+        val education = KlyroAiFeatures.suggestCaptionIdeas("Solar energy", "students", "education")
+        assertEquals(3, education.size)
+        assertTrue(education.all { it.contains("Solar energy") })
+        assertTrue(education.first().contains("useful fact"))
+        assertTrue(KlyroAiFeatures.suggestCaptionIdeas("   ").isEmpty())
+        assertTrue(KlyroAiFeatures.suggestCaptionIdeas("A".repeat(200), goal = "unknown").all { it.length < 200 })
+    }
 }
