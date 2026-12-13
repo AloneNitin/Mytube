@@ -1264,6 +1264,28 @@ private fun NativeKlyroRoot(
                             minLines = 2,
                             maxLines = 5
                         )
+                        TextButton(
+                            onClick = {
+                                val existingTags = Regex("#[\\p{L}\\p{N}_]+")
+                                    .findAll(mediaCaption.lowercase())
+                                    .map { it.value }
+                                    .toSet()
+                                val suggestions = KlyroAiFeatures.suggestHashtags(mediaCaption)
+                                    .filterNot { it.lowercase() in existingTags }
+                                if (suggestions.isNotEmpty()) {
+                                    mediaCaption = (mediaCaption.trimEnd() + " " + suggestions.joinToString(" "))
+                                        .trim().take(5000)
+                                }
+                            },
+                            enabled = mediaCaption.isNotBlank() && mediaCaption.length < 5000
+                        ) { Text("Suggest hashtags") }
+                        if (mediaCaption.isNotBlank() && KlyroAiFeatures.inspectContent(mediaCaption).suspicious) {
+                            Text(
+                                "Please review this caption for possible spam signals before publishing.",
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
                         OutlinedTextField(
                             value = postDraft,
                             onValueChange = { postDraft = it.take(200) },
