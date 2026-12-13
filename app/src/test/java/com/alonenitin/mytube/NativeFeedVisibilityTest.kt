@@ -5,6 +5,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NativeFeedVisibilityTest {
+    @Test fun legacyPublicProfilesCanUseTheirUidDocumentKeyWhenUidFieldIsMissing() {
+        assertTrue(resolveKlyroPublicProfileUid("creator-uid", null) == "creator-uid")
+        assertTrue(resolveKlyroPublicProfileUid("creator-uid", "") == "creator-uid")
+    }
+
+    @Test fun publicProfileUidMustMatchItsDocumentKey() {
+        assertTrue(resolveKlyroPublicProfileUid("creator-uid", "creator-uid") == "creator-uid")
+        assertTrue(resolveKlyroPublicProfileUid("creator-uid", "another-user") == null)
+        assertTrue(resolveKlyroPublicProfileUid("", null) == null)
+    }
+
     @Test fun publicPostsAreVisibleToSignedOutAndSignedInViewers() {
         assertTrue(isKlyroPostVisibleToViewer("public", "creator", null, emptySet()))
         assertTrue(isKlyroPostVisibleToViewer("public", "creator", "viewer", emptySet()))
