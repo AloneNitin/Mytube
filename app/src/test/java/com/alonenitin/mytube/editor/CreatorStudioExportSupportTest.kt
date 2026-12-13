@@ -27,9 +27,15 @@ class CreatorStudioExportSupportTest {
         assertTrue(studioVideoOverlaysHaveExportablePosition(listOf(clip("Klyro"))))
     }
 
-    @Test fun rejectsCustomOverlayPositionInsteadOfSilentlyMisplacingText() {
-        assertFalse(studioVideoOverlaysHaveExportablePosition(listOf(clip("Klyro", y = 0f))))
-        assertFalse(studioVideoOverlaysHaveExportablePosition(listOf(clip("Klyro", x = 0.5f))))
+    @Test fun allowsCustomOverlayPositionsWithinNormalizedFrameBounds() {
+        assertTrue(studioVideoOverlaysHaveExportablePosition(listOf(clip("Klyro", y = 0f))))
+        assertTrue(studioVideoOverlaysHaveExportablePosition(listOf(clip("Klyro", x = 0.5f))))
+        assertTrue(studioVideoOverlaysHaveExportablePosition(listOf(clip("Klyro", x = -1f, y = 1f))))
+    }
+
+    @Test fun rejectsNonFiniteOrOutOfRangeOverlayPositions() {
+        assertFalse(studioVideoOverlaysHaveExportablePosition(listOf(clip("Klyro", x = Float.NaN))))
+        assertFalse(studioVideoOverlaysHaveExportablePosition(listOf(clip("Klyro", y = 1.01f))))
     }
 
     @Test fun ignoresPositionForClipsWithoutOverlayText() {
