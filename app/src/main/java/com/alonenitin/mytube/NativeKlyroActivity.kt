@@ -934,9 +934,11 @@ private fun NativeKlyroRoot(
     }
 
     DisposableEffect(auth) {
+        var authStateInitialized = false
         val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             val nextUid = firebaseAuth.currentUser?.uid
-            if (signedInUid != nextUid) {
+            if (!authStateInitialized || signedInUid != nextUid) {
+                authStateInitialized = true
                 signedInUid = nextUid
                 showProfile = false
                 if (nextUid == null) {
