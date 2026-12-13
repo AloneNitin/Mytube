@@ -54,6 +54,7 @@ private fun KlyroOwnerDashboard() {
     var targetUid by remember { mutableStateOf("") }
     var staffRole by remember { mutableStateOf("moderator") }
     var reportItems by remember { mutableStateOf(listOf<Map<*, *>>()) }
+    var auditItems by remember { mutableStateOf(listOf<Map<*, *>>()) }
     var audience by remember { mutableStateOf("all") }
     var flags by remember { mutableStateOf(mapOf(
         "maintenanceMode" to false,
@@ -81,6 +82,21 @@ private fun KlyroOwnerDashboard() {
             } finally { busy = false }
         }
     }
+    fun loadAuditHistory() {
+        scope.launch {
+            busy = true
+            message = null
+            try {
+                val result = functions.getHttpsCallable("getKlyroOwnerAuditHistory").call().await()
+                val data = result.data as? Map<*, *>
+                auditItems = (data?.get("entries") as? List<*>)?.mapNotNull { it as? Map<*, *> } ?: emptyList()
+                message = "Loaded " + auditItems.size + " recent audit events."
+            } catch (e: Exception) {
+                message = e.localizedMessage ?: "Could not load audit history."
+            } finally { busy = false }
+        }
+    }
+
     fun loadOverview() {
         scope.launch {
             busy = true
@@ -277,6 +293,23 @@ private fun KlyroOwnerDashboard() {
                             }
                         }, enabled = !busy && targetUid.trim().length in 1..128) {
                             Text(if (staffRole == "user") "Remove staff access" else "Assign selected role")
+                        }
+                    }
+                }
+            }
+            if (authorized) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Owner audit history", style = MaterialTheme.typography.titleMedium)
+                        Text("Latest 40 administrative events. Sensitive message and private account content are never included.")
+                        Button(onClick = { loadAuditHistory() }, enabled = !busy) { Text("Refresh audit history") }
+                        if (auditItems.isEmpty()) Text("No audit events loaded.")
+                        auditItems.forEach { entry ->
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(entry["action"]?.toString() ?: "unknown", style = MaterialTheme.typography.bodyMedium)
+                                Text("Actor: " + (entry["actorUid"] ?: "unknown") + " • Target: " + (entry["targetUid"] ?: "—"), style = MaterialTheme.typography.bodySmall)
+                                Text("Event ID: " + (entry["id"] ?: ""), style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
                 }
