@@ -164,6 +164,7 @@ private fun KlyroOwnerDashboard() {
                     }
                 }
             }
+            if (authorized) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("User moderation", style = MaterialTheme.typography.titleMedium)
@@ -201,6 +202,7 @@ private fun KlyroOwnerDashboard() {
                         }
                     }
                 }
+            }
             Spacer(Modifier.height(12.dp))
             Button(onClick = { (auth.signOut()); message = "Signed out."; authorized = false }, enabled = authorized) {
                 Text("Sign out")
