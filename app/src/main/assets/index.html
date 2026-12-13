@@ -2995,7 +2995,7 @@ async function loadNotifications(markRead=false){
     try{
         const snapshot=await getDocs(query(collection(db,"notifications"),where("to","==",currentUser.uid)));
         const list=snapshot.docs.map(d=>({id:d.id,...d.data()}))
-          .sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0)).slice(0,30);
+          .sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created)).slice(0,30);
         const unread=list.filter(n=>!n.read).length;
         const bell=document.querySelector('button[onclick="openNotifications()"]');
         if(bell){const old=bell.querySelector('.notif-badge');if(old)old.remove();if(unread>0){const badge=document.createElement('span');badge.className='notif-badge';badge.innerText=unread>99?'99+':String(unread);bell.appendChild(badge);}}
@@ -3296,7 +3296,7 @@ function mapBotVideo(v){
     return {id:String(v.id||v._id||u),title:v.title||v.caption||'Video',url:normalizeVideoUrl(u),
         thumb:v.thumb||v.thumbnail||v.thumbnailUrl||v.poster||v.image||'',
         type:v.type||'video',owner:v.owner||'Telegram User',ownerUid:v.ownerUid||'',ownerPic:v.ownerPic||'https://i.pravatar.cc/100',
-        likes:v.likes||0,views:v.views||0,created:v.created||Date.now(),fromBot:true};
+        likes:v.likes||0,views:v.views||0,created:normalizeKlyroCreated(v.created??v.createdAt??v.created_at??v.timestamp)||Date.now(),fromBot:true};
 }
 async function fetchBotVideos(){
     for(const p of ['/videos','/api/videos']){
@@ -3317,7 +3317,7 @@ function mergeVideos(fb,bot){
         if(seenId.has(v.id)||seenUrl.has(v.url))return;
         seenId.add(v.id);seenUrl.add(v.url);out.push(v);
     });
-    out.sort((a,b)=>{let aB=a.boostUntil&&a.boostUntil>Date.now(),bB=b.boostUntil&&b.boostUntil>Date.now();if(aB&&!bB)return-1;if(!aB&&bB)return 1;return (b.created||0)-(a.created||0);});
+    out.sort((a,b)=>{let aB=a.boostUntil&&a.boostUntil>Date.now(),bB=b.boostUntil&&b.boostUntil>Date.now();if(aB&&!bB)return-1;if(!aB&&bB)return 1;return normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created);});
     return out;
 }
 let klyroOfflineMode=false;
@@ -3374,6 +3374,23 @@ function restoreKlyroUploadDraft(){
     }catch(e){}
 }
 window.clearKlyroUploadDraft=()=>{try{localStorage.removeItem(klyroScopedKey(KLYRO_UPLOAD_DRAFT_KEY));}catch(e){}};
+// Convert legacy Firestore Timestamp, Date, ISO string and epoch values to milliseconds.
+function normalizeKlyroCreated(value){
+    if(value==null)return 0;
+    try{
+        if(typeof value==='number'&&Number.isFinite(value))return value>0&&value<1e12?Math.round(value*1000):value;
+        if(typeof value==='string'){
+            const numeric=Number(value);
+            if(value.trim()!==''&&Number.isFinite(numeric))return normalizeKlyroCreated(numeric);
+            const parsed=Date.parse(value);return Number.isFinite(parsed)?parsed:0;
+        }
+        if(value instanceof Date){const ms=value.getTime();return Number.isFinite(ms)?ms:0;}
+        if(typeof value.toMillis==='function'){const ms=value.toMillis();return Number.isFinite(ms)?ms:0;}
+        if(typeof value.seconds==='number')return Math.round(value.seconds*1000+(Number(value.nanoseconds)||0)/1e6);
+        if(typeof value._seconds==='number')return Math.round(value._seconds*1000+(Number(value._nanoseconds)||0)/1e6);
+    }catch(e){}
+    return 0;
+}
 let _fbVids=[];
 async function loadVideos(){
     document.getElementById('postsContainer').innerHTML='<p style="text-align:center;padding:20px">Loading...</p>';
@@ -3411,7 +3428,7 @@ async function loadVideos(){
             const url=raw.url||raw.videoUrl||raw.video_url||raw.mediaUrl||raw.src||raw.file_url||'';
             const thumb=raw.thumb||raw.thumbnail||raw.thumbnailUrl||raw.poster||raw.image||'';
             const mediaKind=raw.mediaKind||(raw.type==='image'||raw.type==='photo'?'image':(raw.type==='text'?'text':'video'));
-            byId.set(d.id,{id:d.id,...raw,url,thumb,mediaKind});
+            byId.set(d.id,{id:d.id,...raw,url,thumb,mediaKind,created:normalizeKlyroCreated(raw.created??raw.createdAt??raw.created_at??raw.timestamp)});
         }));
         _fbVids=[...byId.values()].filter(v=>v.mediaKind==='text'||!!v.url)
             .sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0)).slice(0,30);
