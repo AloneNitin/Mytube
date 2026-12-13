@@ -1,0 +1,107 @@
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
+
+const db = getFirestore();
+
+function requireOwner(request: { auth?: { uid: string; token: Record<string, unknown> } | null }): string {
+  const caller = request.auth;
+  if (!caller) throw new HttpsError("unauthenticated", "Sign in first.");
+  if (caller.token.klyroRole !== "owner") {
+    throw new HttpsError("permission-denied", "Only the verified platform owner can use this control.");
+  }
+  return caller.uid;
+}
+
+const FLAG_KEYS = new Set([
+  "maintenanceMode",
+  "registrationEnabled",
+  "storiesEnabled",
+  "reelsEnabled",
+  "creatorSubscriptionsEnabled"
+]);
+
+/** Owner-only, allowlisted public platform switches. */
+export const setKlyroPlatformFlags = onCall(async (request) => {
+  const actorUid = requireOwner(request);
+  const supplied = request.data?.flags;
+  if (!supplied || typeof supplied !== "object" || Array.isArray(supplied)) {
+    throw new HttpsError("invalid-argument", "Provide a flags object.");
+  }
+  const entries = Object.entries(supplied as Record<string, unknown>);
+  if (entries.length < 1 || entries.length > FLAG_KEYS.size ||
+      entries.some(([key, value]) => !FLAG_KEYS.has(key) || typeof value !== "boolean")) {
+    throw new HttpsError("invalid-argument", "Only supported boolean platform flags may be changed.");
+  }
+
+  const flags = Object.fromEntries(entries) as Record<string, boolean>;
+  await db.doc("platform_config/public").set({
+    ...flags,
+    updatedAt: FieldValue.serverTimestamp(),
+    updatedBy: actorUid
+  }, { merge: true });
+
+  await db.collection("owner_audit_logs").add({
+    actorUid,
+    action: "platform_flags_updated",
+    changedFlags: flags,
+    createdAt: FieldValue.serverTimestamp()
+  });
+  return { updated: Object.keys(flags) };
+});
+
+/** Creates a bounded announcement; publication is explicit and audited. */
+export const publishKlyroAnnouncement = onCall(async (request) => {
+  const actorUid = requireOwner(request);
+  const title = typeof request.data?.title === "string" ? request.data.title.trim() : "";
+  const body = typeof request.data?.body === "string" ? request.data.body.trim() : "";
+  const audience = request.data?.audience;
+
+  if (title.length < 3 || title.length > 80) {
+    throw new HttpsError("invalid-argument", "Announcement title must be 3–80 characters.");
+  }
+  if (body.length < 3 || body.length > 600) {
+    throw new HttpsError("invalid-argument", "Announcement message must be 3–600 characters.");
+  }
+  if (audience !== "all" && audience !== "creators") {
+    throw new HttpsError("invalid-argument", "Audience must be all or creators.");
+  }
+
+  const ref = db.collection("announcements").doc();
+  await ref.create({
+    title,
+    body,
+    audience,
+    published: true,
+    createdBy: actorUid,
+    createdAt: FieldValue.serverTimestamp()
+  });
+  await db.collection("owner_audit_logs").add({
+    actorUid,
+    action: "announcement_published",
+    announcementId: ref.id,
+    audience,
+    createdAt: FieldValue.serverTimestamp()
+  });
+  return { announcementId: ref.id };
+});
+
+/** Returns only operational metadata; never private messages or account secrets. */
+export const getKlyroOwnerOverview = onCall(async (request) => {
+  requireOwner(request);
+  const [config, announcements, reports] = await Promise.all([
+    db.doc("platform_config/public").get(),
+    db.collection("announcements").orderBy("createdAt", "desc").limit(10).get(),
+    db.collection("reports").where("status", "==", "open").limit(100).get()
+  ]);
+  return {
+    flags: config.exists ? config.data() : {},
+    recentAnnouncements: announcements.docs.map((doc) => ({
+      id: doc.id,
+      title: doc.get("title"),
+      audience: doc.get("audience"),
+      published: doc.get("published"),
+      createdAt: doc.get("createdAt")?.toMillis?.() ?? null
+    })),
+    openReportCountSample: reports.size
+  };
+});
