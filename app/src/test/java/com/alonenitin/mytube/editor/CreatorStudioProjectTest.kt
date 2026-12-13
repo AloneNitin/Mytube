@@ -172,6 +172,49 @@ class CreatorStudioProjectTest {
         assertTrue(!studioVisualTrackMappingIsValid(project, listOf("overlay")))
     }
 
+    @Test fun timedOverlayAndCaptionTracksRequireRenderableNonOverlappingText() {
+        val first = clip().copy(
+            id = "text-1", trackId = "captions", timelineStartMs = 1_000L,
+            sourceEndMs = 2_000L, overlayText = "Hello"
+        )
+        val second = clip().copy(
+            id = "text-2", trackId = "captions", timelineStartMs = 3_000L,
+            sourceEndMs = 4_000L, overlayText = "World"
+        )
+        val captions = StudioTrack("captions", StudioTrackKind.CAPTION, "Captions",
+            clips = listOf(second, first))
+        assertTrue(studioTimedVisualTrackCanBeComposed(captions, 10_000L))
+        assertTrue(!studioTimedVisualTrackCanBeComposed(
+            captions.copy(clips = listOf(first, second.copy(timelineStartMs = 2_000L))),
+            10_000L
+        ))
+        assertTrue(!studioTimedVisualTrackCanBeComposed(
+            captions.copy(clips = listOf(first.copy(overlayText = "  "))), 10_000L
+        ))
+        assertTrue(!studioTimedVisualTrackCanBeComposed(captions, 3_500L))
+        assertTrue(!studioTimedVisualTrackCanBeComposed(captions, 0L))
+    }
+
+    @Test fun timedGraphicTracksAcceptOnlyImageClipsWithinExportRange() {
+        val graphic = clip().copy(
+            id = "graphic-1", trackId = "graphics", mediaType = "image/png",
+            sourceUri = "content://media/image/1", timelineStartMs = 500L,
+            sourceEndMs = 2_000L
+        )
+        val track = StudioTrack("graphics", StudioTrackKind.GRAPHIC, "Graphics",
+            clips = listOf(graphic))
+        assertTrue(studioTimedVisualTrackCanBeComposed(track, 5_000L))
+        assertTrue(!studioTimedVisualTrackCanBeComposed(
+            track.copy(clips = listOf(graphic.copy(mediaType = "video/mp4"))), 5_000L
+        ))
+        assertTrue(!studioTimedVisualTrackCanBeComposed(
+            track.copy(clips = listOf(graphic.copy(opacity = Float.NaN))), 5_000L
+        ))
+        assertTrue(!studioTimedVisualTrackCanBeComposed(
+            track.copy(clips = listOf(graphic.copy(timelineStartMs = 4_000L))), 5_000L
+        ))
+    }
+
     @Test fun acceptsAValidMultiTrackProject() {
         val video = StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(clip()))
         val music = StudioTrack("music-1", StudioTrackKind.AUDIO, "Music")
