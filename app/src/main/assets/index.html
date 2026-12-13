@@ -1173,6 +1173,41 @@ body.dark #msgPage #replyBar,body.dark #msgPage #dmChatSearchBar{background:#171
  #msgPage .msg-input-bar .msg-emoji-btn{width:33px;height:36px}
 }
 
+
+/* KLYRO SETTINGS — full-screen account centre */
+#settingsSheet{height:100dvh;height:100vh;max-height:none;left:0;right:0;bottom:-110%;border-radius:0;background:#f5f7fb;z-index:3200;transition:bottom .28s cubic-bezier(.2,.75,.25,1);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#settingsSheet.open{bottom:0}
+#settingsSheet .sheet-header{height:62px;min-height:62px;display:flex;align-items:center;justify-content:center;padding:12px 56px;background:#fff;border-bottom:1px solid #e9edf3;font-size:18px;font-weight:800;letter-spacing:-.35px;color:#172033}
+#settingsSheet .sheet-close{right:14px;top:12px;width:36px;height:36px;border-radius:12px;background:#f2f5fa;display:grid;place-items:center;color:#34445b;font-size:19px}
+#settingsSheet .sheet-content.insta-settings{padding:12px 14px 34px;overflow-y:auto;overscroll-behavior:contain;background:#f5f7fb}
+#settingsSheet .settings-section-title{max-width:760px;margin:18px auto 7px;padding:0 5px;color:#778397;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+#settingsSheet .settings-row{max-width:760px;min-height:54px;margin:0 auto;padding:11px 14px;gap:12px;background:#fff;border-bottom:1px solid #f0f2f6;color:#202b3b;font-size:14px;transition:background .15s}
+#settingsSheet .settings-row:first-of-type{border-radius:14px 14px 0 0}
+#settingsSheet .settings-row:has(+.settings-section-title){border-radius:0 0 14px 14px;border-bottom:0}
+#settingsSheet .settings-row:active{background:#f2f6ff}
+#settingsSheet .settings-row .ico{width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:#f2f6fc;font-size:16px;flex-shrink:0}
+#settingsSheet .settings-label{flex:1;min-width:0;font-weight:650}
+#settingsSheet .settings-chevron{font-size:22px;color:#a3adbb;line-height:1}
+#settingsSheet .settings-row select{max-width:145px;min-width:100px;background:#f7f9fc;color:#27364b;border:1px solid #e7ecf3!important;border-radius:10px;padding:8px 26px 8px 10px!important;font:600 12px inherit}
+#settingsSheet .settings-row.language-setting select{max-width:160px}
+#settingsSheet .settings-row.logout-setting{margin-top:4px;border-radius:14px 14px 0 0;color:#d04444}
+#settingsSheet .settings-row.logout-setting .ico{background:#fff0f0}
+#settingsSheet .settings-row.danger-setting{border-radius:0 0 14px 14px;color:#c93434;border-bottom:0}
+#settingsSheet .settings-row.danger-setting .ico{background:#fff0f0}
+#settingsSheet #klyroDataSaverPanel,#settingsSheet #klyroInterestControls{max-width:730px;margin:8px auto 12px!important;background:#fff!important;border:1px solid #e9edf3!important;border-radius:14px!important;padding:15px!important}
+#settingsSheet .language-note{max-width:740px;margin:8px auto 4px;padding:0 4px;color:#8590a1;font-size:11px;line-height:1.5}
+@media(min-width:760px){#settingsSheet{left:50%;right:auto;width:min(100%,820px);transform:translateX(-50%);box-shadow:0 0 40px rgba(20,35,60,.16);border-left:1px solid #e8edf4;border-right:1px solid #e8edf4}}
+body.dark #settingsSheet{background:#0e1118}
+body.dark #settingsSheet .sheet-header{background:#151a24;border-color:#293140;color:#edf2fa}
+body.dark #settingsSheet .sheet-close{background:#222b39;color:#e8eef8}
+body.dark #settingsSheet .sheet-content.insta-settings{background:#0e1118}
+body.dark #settingsSheet .settings-section-title{color:#8794a8}
+body.dark #settingsSheet .settings-row{background:#171e2a!important;border-color:#293140!important;color:#edf2fa!important}
+body.dark #settingsSheet .settings-row .ico{background:#222b39}
+body.dark #settingsSheet .settings-row select{background:#202735;color:#f4f7fb;border-color:#303b4c!important}
+body.dark #settingsSheet #klyroDataSaverPanel,body.dark #settingsSheet #klyroInterestControls{background:#171e2a!important;border-color:#303b4c!important}
+body.dark #settingsSheet .language-note{color:#8c99ad}
+
 </style>
 <style id="klyro-professional-studio-styles">
 #cameraStudio{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);height:100dvh;overflow:hidden}
