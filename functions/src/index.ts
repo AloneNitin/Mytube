@@ -2,6 +2,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onDocumentCreated, onDocumentDeleted } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 initializeApp();
 const db = getFirestore();
@@ -104,4 +105,67 @@ export const projectFollowDeleted = onDocumentDeleted("follows/{edgeId}", async 
       tx.delete(followingRef);
     }
   });
+});
+
+
+/**
+ * Atomically reserves a normalized username and updates the UID-keyed public
+ * profile. This callable is groundwork only until the Android profile editor
+ * is switched to call it; do not deploy independently of that client rollout.
+ */
+export const claimKlyroUsername = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in to choose a username.");
+
+  const supplied = request.data?.username;
+  if (typeof supplied !== "string") {
+    throw new HttpsError("invalid-argument", "A username is required.");
+  }
+  const username = supplied.trim().normalize("NFKC").toLowerCase();
+  const valid = username.length >= 3 && username.length <= 30 &&
+    !username.includes("..") &&
+    /^[\\p{L}\\p{N}][\\p{L}\\p{N}._]*[\\p{L}\\p{N}]$/u.test(username);
+  if (!valid) {
+    throw new HttpsError(
+      "invalid-argument",
+      "Username must be 3–30 characters, start and end with a letter or number, and use letters, numbers, dots or underscores."
+    );
+  }
+
+  const profileRef = db.doc(`public_profiles/${uid}`);
+  const claimRef = db.doc(`username_claims/${encodeURIComponent(username)}`);
+  await db.runTransaction(async (tx) => {
+    const profile = await tx.get(profileRef);
+    const claim = await tx.get(claimRef);
+    if (!profile.exists || profile.get("uid") !== uid) {
+      throw new HttpsError("failed-precondition", "Your public profile is not ready for username changes.");
+    }
+    if (claim.exists && claim.get("uid") !== uid) {
+      throw new HttpsError("already-exists", "That username is already taken.");
+    }
+
+    const previous = typeof profile.get("username") === "string"
+      ? profile.get("username").trim().normalize("NFKC").toLowerCase()
+      : "";
+    let previousClaim = null;
+    if (previous && previous !== username) {
+      previousClaim = db.doc(`username_claims/${encodeURIComponent(previous)}`);
+      const previousSnapshot = await tx.get(previousClaim);
+      if (previousSnapshot.exists && previousSnapshot.get("uid") === uid) {
+        tx.delete(previousClaim);
+      }
+    }
+
+    tx.set(claimRef, {
+      uid,
+      username,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    tx.update(profileRef, {
+      username,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+  });
+
+  return { username };
 });
