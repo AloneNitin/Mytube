@@ -1,6 +1,6 @@
 package com.alonenitin.mytube.editor
 
-import android.util.Size
+import androidx.media3.common.util.Size
 import androidx.media3.common.OverlaySettings
 import androidx.media3.common.VideoCompositorSettings
 import androidx.media3.common.util.UnstableApi
