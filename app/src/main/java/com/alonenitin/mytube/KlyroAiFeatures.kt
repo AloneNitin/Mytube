@@ -94,6 +94,43 @@ internal object KlyroAiFeatures {
         return CreatorInsights(engagement, likeRate, commentRate, summary)
     }
 
+    /**
+     * Offline creator-writing aid. Produces editable prompts, not auto-published copy.
+     * Inputs are user-provided and remain on-device; callers must never auto-submit.
+     */
+    fun suggestCaptionIdeas(topic: String, audience: String = "", goal: String = "engagement"): List<String> {
+        val safeTopic = topic.trim().replace(Regex("\\s+"), " ").take(120)
+        if (safeTopic.isBlank()) return emptyList()
+        val safeAudience = audience.trim().replace(Regex("\\s+"), " ").take(80)
+        val audiencePhrase = if (safeAudience.isBlank()) "your audience" else safeAudience
+        val safeGoal = goal.lowercase(Locale.ROOT).takeIf {
+            it in setOf("engagement", "education", "community", "storytelling")
+        } ?: "engagement"
+        val prompts = when (safeGoal) {
+            "education" -> listOf(
+                "One thing to know about $safeTopic: [add your useful fact].",
+                "Here is a simple way to understand $safeTopic. What would you like explained next?",
+                "Save this if you want to revisit this $safeTopic tip."
+            )
+            "community" -> listOf(
+                "Let's talk about $safeTopic. What has your experience been?",
+                "Share your perspective on $safeTopic with $audiencePhrase.",
+                "Tag someone who would enjoy this conversation about $safeTopic."
+            )
+            "storytelling" -> listOf(
+                "The moment that changed how I see $safeTopic: [tell your real story].",
+                "A small story about $safeTopic, and what I learned from it.",
+                "What happened next taught me something about $safeTopic."
+            )
+            else -> listOf(
+                "What's your take on $safeTopic?",
+                "Which part of $safeTopic should I cover next?",
+                "Send this to someone interested in $safeTopic."
+            )
+        }
+        return prompts
+    }
+
     /** Offline writing aid: extracts safe, compact hashtag suggestions from user text. */
     fun suggestHashtags(caption: String, limit: Int = 8): List<String> {
         val safeLimit = limit.coerceIn(0, 12)
