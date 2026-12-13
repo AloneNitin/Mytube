@@ -353,7 +353,7 @@ fun CreatorStudioScreen(
                         contentDescription = "Selected media preview",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
-                            .graphicsLayer { rotationZ = previewClip.rotationDegrees; alpha = previewClip.opacity }
+                            .graphicsLayer { rotationZ = previewClip.rotationDegrees; alpha = previewClip.opacity * studioClipTransitionAlphaAt(previewClip, playheadMs) }
                     )
                 } else if (previewClip != null && previewClip.mediaType.startsWith("video")) {
                     val context = LocalContext.current
@@ -403,7 +403,7 @@ fun CreatorStudioScreen(
                                     y = maxHeight * (graphic.overlayPositionY * 0.45f)
                                 )
                                 .graphicsLayer {
-                                    alpha = graphic.opacity
+                                    alpha = graphic.opacity * studioClipTransitionAlphaAt(graphic, playheadMs)
                                     scaleX = graphic.overlayScale.coerceIn(0.25f, 3f)
                                     scaleY = graphic.overlayScale.coerceIn(0.25f, 3f)
                                 }
@@ -414,7 +414,7 @@ fun CreatorStudioScreen(
                     Text(
                         text = textLayer.overlayText,
                         color = Color(textLayer.overlayColorArgb).copy(
-                            alpha = Color(textLayer.overlayColorArgb).alpha * textLayer.opacity.coerceIn(0f, 1f)
+                            alpha = Color(textLayer.overlayColorArgb).alpha * textLayer.opacity.coerceIn(0f, 1f) * studioClipTransitionAlphaAt(textLayer, playheadMs)
                         ),
                         fontSize = (24f * textLayer.overlayScale).sp,
                         fontWeight = FontWeight.Bold,
@@ -659,6 +659,53 @@ fun CreatorStudioScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (selectedTrack?.kind == StudioTrackKind.VIDEO || selectedTrack?.kind == StudioTrackKind.PHOTO) {
+            Text("Clip transition", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    StudioTransitionType.NONE to "None",
+                    StudioTransitionType.FADE_IN to "Fade in",
+                    StudioTransitionType.FADE_OUT to "Fade out",
+                    StudioTransitionType.FADE_IN_OUT to "Fade in + out"
+                ).forEach { (type, label) ->
+                    val action: () -> Unit = {
+                        val nextDuration = if (type == StudioTransitionType.NONE) 0L
+                            else selectedClip.transitionDurationMs.takeIf { it >= 100L } ?: 500L
+                        replaceClip(selectedClip.copy(transitionType = type, transitionDurationMs = nextDuration),
+                            if (type == StudioTransitionType.NONE) "Clip transition removed." else "$label transition applied.")
+                    }
+                    if (selectedClip.transitionType == type) {
+                        Button(onClick = action, enabled = selectedTrack?.locked == false) { Text(label) }
+                    } else {
+                        OutlinedButton(onClick = action, enabled = selectedTrack?.locked == false) { Text(label) }
+                    }
+                }
+            }
+            if (selectedClip.transitionType != StudioTransitionType.NONE) {
+                val maxTransitionDuration = if (selectedClip.transitionType == StudioTransitionType.FADE_IN_OUT)
+                    selectedClip.timelineDurationMs / 2L else selectedClip.timelineDurationMs
+                Text("Transition duration: ${formatStudioTime(selectedClip.transitionDurationMs)}",
+                    style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(500L, 1_000L, 1_500L, 2_000L).filter { it <= maxTransitionDuration }.forEach { duration ->
+                        val action: () -> Unit = {
+                            replaceClip(selectedClip.copy(transitionDurationMs = duration),
+                                "Transition duration set to ${formatStudioTime(duration)}.")
+                        }
+                        if (selectedClip.transitionDurationMs == duration) {
+                            Button(onClick = action, enabled = selectedTrack?.locked == false) {
+                                Text(formatStudioTime(duration))
+                            }
+                        } else {
+                            OutlinedButton(onClick = action, enabled = selectedTrack?.locked == false) {
+                                Text(formatStudioTime(duration))
+                            }
+                        }
+                    }
+                }
+            }
+            Text("Fade transitions are applied in preview and export.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Speed: ${selectedClip.playbackSpeed}×  •  Volume: ${(selectedClip.volume * 100).toInt()}%",
                 style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
