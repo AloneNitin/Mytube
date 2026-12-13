@@ -1602,7 +1602,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
             <button type="button" aria-label="Notifications" title="Notifications" onclick="openNotifications()" style="position:relative"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bell"/></svg></button>
             
             
-            <img src="https://i.pravatar.cc/100" id="headerPic" alt="" style="display:none">
+            <img src=KLYRO_DEFAULT_AVATAR id="headerPic" alt="" style="display:none">
             <button type="button" id="authBtn" onclick="toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
         </div>
     </div>
@@ -1658,7 +1658,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
         <h3 style="margin-bottom:10px">🔥 Shorts</h3>
         <div id="shortsFeedContainer" style="display:flex;gap:10px;overflow-x:auto"></div>
     </div>
-    <section id="klyroTweetComposer" style="margin:12px;padding:14px;border:1px solid var(--border,#e5e7eb);border-radius:18px;background:var(--card,#fff)"><div style="display:flex;gap:10px;align-items:flex-start"><img id="tweetComposerPic" src="https://i.pravatar.cc/100" style="width:42px;height:42px;border-radius:50%;object-fit:cover" alt="Profile photo"><div style="flex:1;min-width:0"><textarea id="klyroTweetText" maxlength="280" aria-label="Write a text post" placeholder="What’s happening? Share a thought…" style="width:100%;min-height:76px;border:0;outline:0;resize:vertical;background:transparent;color:var(--text,#182230);font-size:16px;padding:8px 0"></textarea><div style="margin:8px 0"><button type="button" onclick="toggleKlyroPollComposer()" style="padding:7px 10px;border:1px solid #dbe4f3;border-radius:18px;color:#5264cf;font-size:12px;font-weight:750">▤ Create a poll</button><div id="klyroPollComposer" hidden style="margin-top:8px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;background:var(--surface,#f8fafc)"><input id="klyroPollQuestion" maxlength="100" placeholder="Poll question" aria-label="Poll question" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:7px"><input id="klyroPollOption1" maxlength="55" placeholder="Option 1" aria-label="Poll option 1" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><input id="klyroPollOption2" maxlength="55" placeholder="Option 2" aria-label="Poll option 2" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><input id="klyroPollOption3" maxlength="55" placeholder="Option 3 (optional)" aria-label="Poll option 3" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><button type="button" onclick="publishKlyroPoll()" style="padding:9px 14px;background:#536dfe;color:white;border-radius:10px">Publish poll</button></div></div><div style="display:flex;justify-content:space-between;align-items:center"><small id="klyroTweetCount" style="color:var(--muted,#667085)">0/280</small><button type="button" onclick="publishKlyroTweet()" style="border:0;border-radius:22px;background:linear-gradient(110deg,#168cff,#7657ee);color:#fff;font-weight:800;padding:10px 19px">Post</button></div></div></div></section>
+    <section id="klyroTweetComposer" style="margin:12px;padding:14px;border:1px solid var(--border,#e5e7eb);border-radius:18px;background:var(--card,#fff)"><div style="display:flex;gap:10px;align-items:flex-start"><img id="tweetComposerPic" src=KLYRO_DEFAULT_AVATAR style="width:42px;height:42px;border-radius:50%;object-fit:cover" alt="Profile photo"><div style="flex:1;min-width:0"><textarea id="klyroTweetText" maxlength="280" aria-label="Write a text post" placeholder="What’s happening? Share a thought…" style="width:100%;min-height:76px;border:0;outline:0;resize:vertical;background:transparent;color:var(--text,#182230);font-size:16px;padding:8px 0"></textarea><div style="margin:8px 0"><button type="button" onclick="toggleKlyroPollComposer()" style="padding:7px 10px;border:1px solid #dbe4f3;border-radius:18px;color:#5264cf;font-size:12px;font-weight:750">▤ Create a poll</button><div id="klyroPollComposer" hidden style="margin-top:8px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;background:var(--surface,#f8fafc)"><input id="klyroPollQuestion" maxlength="100" placeholder="Poll question" aria-label="Poll question" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:7px"><input id="klyroPollOption1" maxlength="55" placeholder="Option 1" aria-label="Poll option 1" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><input id="klyroPollOption2" maxlength="55" placeholder="Option 2" aria-label="Poll option 2" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><input id="klyroPollOption3" maxlength="55" placeholder="Option 3 (optional)" aria-label="Poll option 3" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><button type="button" onclick="publishKlyroPoll()" style="padding:9px 14px;background:#536dfe;color:white;border-radius:10px">Publish poll</button></div></div><div style="display:flex;justify-content:space-between;align-items:center"><small id="klyroTweetCount" style="color:var(--muted,#667085)">0/280</small><button type="button" onclick="publishKlyroTweet()" style="border:0;border-radius:22px;background:linear-gradient(110deg,#168cff,#7657ee);color:#fff;font-weight:800;padding:10px 19px">Post</button></div></div></div></section>
     <div id="postsContainer"></div>
 </div>
 
@@ -1667,7 +1667,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <button type="button" class="nav-item" aria-label="Reels" onclick="openShortsPlayer(0)"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-reels"/></svg></button>
     <button type="button" class="nav-item nav-add" aria-label="Create a post or story" onclick="showUploadChoice()"><svg fill="none" stroke="currentColor" stroke-width="2"><use href="#i-plus"/></svg></button>
     <button type="button" class="nav-item" aria-label="Messages" style="position:relative" onclick="openMessagesPage()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-msg"/></svg><span id="navMsgBadge" class="notif-badge hidden">0</span></button>
-    <button type="button" class="nav-item" aria-label="Your profile" onclick="openMyProfile()"><img id="navPic" src="https://i.pravatar.cc/100" style="display:none" alt="Profile photo"><svg id="navDefaultIcon" class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-user"/></svg></button>
+    <button type="button" class="nav-item" aria-label="Your profile" onclick="openMyProfile()"><img id="navPic" src=KLYRO_DEFAULT_AVATAR style="display:none" alt="Profile photo"><svg id="navDefaultIcon" class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-user"/></svg></button>
 </nav>
 
 <div id="profilePage" class="hidden" style="position:fixed;inset:0;z-index:150;overflow-y:auto;background:#fff;padding-bottom:60px">
@@ -1681,7 +1681,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     </div>
     <div class="profile-info-insta">
         <div class="profile-top-row">
-            <div class="profile-pic-wrap"><img id="pPic" src="https://i.pravatar.cc/150" alt="Profile photo"></div>
+            <div class="profile-pic-wrap"><img id="pPic" src=KLYRO_DEFAULT_AVATAR alt="Profile photo"></div>
             <div class="profile-stats-inline">
                 <div><b id="pVideosCount">0</b><small>Videos</small></div>
                 <button type="button" aria-label="View followers" onclick="openRelationshipList('followers')"><b id="pFollowers">0</b><small>Followers</small></button>
@@ -1933,7 +1933,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
   <div id="msgChatView" style="position:absolute;inset:0;display:none;flex-direction:column;background:#fff;z-index:10">
     <div class="msg-chat-header">
       <button type="button" onclick="__dm.back()" aria-label="Go back"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
-      <img id="msgChatPic" class="chat-avatar" src="https://i.pravatar.cc/100" onclick="__dm.openPeerProfile()" style="cursor:pointer" alt="Chat participant profile photo">
+      <img id="msgChatPic" class="chat-avatar" src=KLYRO_DEFAULT_AVATAR onclick="__dm.openPeerProfile()" style="cursor:pointer" alt="Chat participant profile photo">
       <div class="chat-info" onclick="__dm.openPeerProfile()" style="cursor:pointer"><b id="msgChatWith">Chat</b><small id="msgChatStatus"></small></div>
       <div class="call-actions">
         <button type="button" onclick="__dm.toggleCurrentChatLock()" title="Lock or unlock this chat">🔒</button><button type="button" onclick="__dm.toggleChatSearch()" title="Search messages">⌕</button>
@@ -1978,7 +1978,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
   <video id="localVid" autoplay muted playsinline style="position:absolute;top:70px;right:14px;width:100px;height:140px;object-fit:cover;border-radius:12px;display:none;z-index:6;background:#000;transform:scaleX(-1)"></video>
 <div class="call-top" onclick="event.stopPropagation()"><div style="width:36px"></div><div class="call-type-label" id="callTypeLabel">AUDIO CALL</div><button type="button" onclick="event.stopPropagation();toggleFullscreen()" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.2);color:#fff;border:none;font-size:16px">⛶</button></div>
   <div class="call-body">
-    <div class="call-avatar-wrap" id="callAvatarWrap"><div class="call-ripple" id="callRipple1"></div><div class="call-ripple delay" id="callRipple2"></div><img id="callAvatar" class="call-avatar" src="https://i.pravatar.cc/200" alt="Call participant profile photo"></div>
+    <div class="call-avatar-wrap" id="callAvatarWrap"><div class="call-ripple" id="callRipple1"></div><div class="call-ripple delay" id="callRipple2"></div><img id="callAvatar" class="call-avatar" src=KLYRO_DEFAULT_AVATAR alt="Call participant profile photo"></div>
     <div class="call-name" id="callName">User</div>
     <div class="call-status" id="callStatus">Calling...</div>
     <div class="call-timer" id="callTimer" style="display:none"></div>
@@ -2210,7 +2210,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
         </div>
     </div>
     <div class="sp-bottom">
-        <div class="sp-owner-row"><img id="spOwnerPic" src="https://i.pravatar.cc/100" alt="Profile photo"><b id="spOwner">User</b></div>
+        <div class="sp-owner-row"><img id="spOwnerPic" src=KLYRO_DEFAULT_AVATAR alt="Profile photo"><b id="spOwner">User</b></div>
         <p id="spTitle">Title</p>
         <div class="sp-audio">🎵 Creator audio - <span id="spOwnerAudio">User</span></div><audio id="spMusicAudio" controls preload="none" aria-label="Creator audio track" style="display:none;width:100%;height:32px;margin-top:6px"></audio>
     </div>
@@ -2224,7 +2224,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     </div>
     <div class="vv-video"><video id="vvVideo" controls playsinline autoplay></video></div>
     <div class="vv-info">
-        <div class="vv-owner"><img id="vvOwnerPic" src="https://i.pravatar.cc/100" alt="Profile photo"><b id="vvOwner">Owner</b></div>
+        <div class="vv-owner"><img id="vvOwnerPic" src=KLYRO_DEFAULT_AVATAR alt="Profile photo"><b id="vvOwner">Owner</b></div>
         <div class="vv-actions">
             <button type="button" onclick="likeViewerVideo()" id="vvLikeBtn" aria-label="Like"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-heart"/></svg></button>
             <button type="button" onclick="openViewerComments()" aria-label="Open comments"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-comment"/></svg></button>
@@ -2309,7 +2309,7 @@ function escAttrJs(s){return String(s??'').replace(/&/g,'&amp;').replace(/\\/g,'
 
 let pollVoteCache={};
 let isPrivateAccount=false;
-let currentUser=null,currentUserDocId=null,currentName="User",currentPic="https://i.pravatar.cc/100",currentUsername="",currentBio="",isAdmin=false,allVideos=[],allUsers=[],coins=0,storyTimer=null,dmUnsubscribe=null,chatUnsubscribe=null,notifUnsubscribe=null;
+let currentUser=null,currentUserDocId=null,currentName="User",currentPic="",currentUsername="",currentBio="",isAdmin=false,allVideos=[],allUsers=[],coins=0,storyTimer=null,dmUnsubscribe=null,chatUnsubscribe=null,notifUnsubscribe=null;
 let likedIds=JSON.parse(localStorage.getItem('liked')||'[]');
 let viewedIds=JSON.parse(localStorage.getItem('viewed')||'{}');
 let bookmarkIds=JSON.parse(localStorage.getItem('mytube_bookmarks')||'[]');
@@ -2707,7 +2707,7 @@ function renderHiddenCreators(){
     if(!hiddenCreatorUids.length){el.innerHTML='<div class="feed-empty"><div class="feed-empty-icon">✨</div><b>No hidden creators</b><p>Creators you hide from the feed will appear here.</p></div>';return;}
     el.innerHTML=hiddenCreatorUids.map(uid=>{
         const u=allUsers.find(x=>x.uid===uid),name=esc(u?.name||'Unknown creator'),username=esc(u?.username||'');
-        const pic=esc(u?.pic||'https://i.pravatar.cc/100');
+        const pic=esc(u?.pic||KLYRO_DEFAULT_AVATAR);
         return '<div class="saved-card"><img src="'+pic+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover"><div class="saved-info"><b>'+name+'</b><small>@'+username+'</small><small>Hidden on this device</small></div><div class="saved-actions"><button type="button" class="saved-btn" onclick="unhideCreator(\''+escAttrJs(uid)+'\')">Unhide</button></div></div>';
     }).join('');
 }
@@ -2801,7 +2801,7 @@ window.doSignup=async()=>{
     if(p.length<6)return toast("Password 6+ characters da hona chahida!");
     try{
         const c=await createUserWithEmailAndPassword(auth,e,p);
-        let pic='https://i.pravatar.cc/150?u='+encodeURIComponent(e);
+        let pic=KLYRO_DEFAULT_AVATAR;
         await updateProfile(c.user,{displayName:n,photoURL:pic});
         await addDoc(collection(db,"users"),{uid:c.user.uid,name:n,username:u,pic,email:e,bio:"Creator",isBlocked:false,verified:false,isAdmin:false,coins:1,created:Date.now()});
         await setDoc(doc(db,"public_profiles",c.user.uid),{uid:c.user.uid,name:n,username:u,pic,bio:"Creator",isPrivate:false,updatedAt:Date.now()});
@@ -2833,7 +2833,7 @@ window.renderSuggested = () => {
     if(sugg.length === 0) { wrap.style.display = 'none'; return; }
     wrap.style.display = 'block';
     list.innerHTML = sugg.map(u => {
-        let nJs=escAttrJs(u.name||''),picH=esc(u.pic||'https://i.pravatar.cc/100'),nH=esc(u.name||''),uJs=escAttrJs(u.uid||'');
+        let nJs=escAttrJs(u.name||''),picH=esc(u.pic||KLYRO_DEFAULT_AVATAR),nH=esc(u.name||''),uJs=escAttrJs(u.uid||'');
         return `<div style="display:flex; flex-direction:column; align-items:center; min-width:72px;">
             <img src="${picH}" style="width:60px; height:60px; border-radius:50%; object-fit:cover; cursor:pointer; border:2px solid #efefef;" onclick="openProfile('${nJs}')" alt="Profile photo">
             <span style="font-size:11px; margin-top:4px; font-weight:600; width:72px; overflow:hidden; text-overflow:ellipsis; text-align:center;">${nH}</span>
@@ -3127,7 +3127,7 @@ onAuthStateChanged(auth,async(u)=>{
     loadHiddenCreatorsForUser(u);
     if(u){
         currentName=u.displayName||(u.email?u.email.split('@')[0]:(u.phoneNumber||'Klyro Creator'));
-        currentPic=u.photoURL||"https://i.pravatar.cc/100";
+        currentPic=u.photoURL||KLYRO_DEFAULT_AVATAR;
         isAdmin=false;
         try { const tokenInfo=await u.getIdTokenResult(); isAdmin=tokenInfo.claims.admin===true; } catch(e) { console.warn("Could not load admin claim",e); }
         const tweetPic=document.getElementById('tweetComposerPic');if(tweetPic)tweetPic.src=currentPic;
@@ -3207,7 +3207,7 @@ await loadUsers();await loadMyFollowing();await migrateOwnLegacyVisibility();awa
         notifUnsubscribe=onSnapshot(query(collection(db,"notifications"),where("to","==",u.uid)),()=>loadNotifications());
     }else{
         try{window.klyroLockPrivateVault?.();window.klyroLockHiddenChats?.();window.KlyroNative?.postMessage(JSON.stringify({version:1,action:"vault.screenProtection",enabled:false}));}catch(e){console.warn("Private surface cleanup deferred",e);}
-        currentUser=null;currentUserDocId=null;currentPic="https://i.pravatar.cc/100";
+        currentUser=null;currentUserDocId=null;currentPic=KLYRO_DEFAULT_AVATAR;
         document.getElementById('tweetComposerPic').src=currentPic;
         document.getElementById('headerPic').style.display='none';document.getElementById('authBtn').style.display='block';document.getElementById('navPic').style.display='none';
         document.getElementById('navDefaultIcon').style.display='block';
@@ -3295,7 +3295,7 @@ function mapBotVideo(v){
     u=u.replace(/^http:\/\//i,'https://');
     return {id:String(v.id||v._id||u),title:v.title||v.caption||'Video',url:normalizeVideoUrl(u),
         thumb:v.thumb||v.thumbnail||v.thumbnailUrl||v.poster||v.image||'',
-        type:v.type||'video',owner:v.owner||'Telegram User',ownerUid:v.ownerUid||'',ownerPic:v.ownerPic||'https://i.pravatar.cc/100',
+        type:v.type||'video',owner:v.owner||'Telegram User',ownerUid:v.ownerUid||'',ownerPic:v.ownerPic||KLYRO_DEFAULT_AVATAR,
         likes:v.likes||0,views:v.views||0,created:normalizeKlyroCreated(v.created??v.createdAt??v.created_at??v.timestamp)||Date.now(),fromBot:true};
 }
 async function fetchBotVideos(){
@@ -3700,10 +3700,10 @@ window.handleSearch=(q)=>{
     let fV=allVideos.filter(v=>canViewerSeeVideo(v)).filter(v=>{let t=((v.title||'')+' '+(v.caption||'')+' '+(v.hashtags||'')+' '+(v.category||'')+' '+(v.musicName||'')+' '+(v.owner||'')).toLowerCase();let o=((v.owner||'')+'').toLowerCase();if(isTag)return t.includes('#'+tagClean)||t.includes(tagClean);return t.includes(q)||o.includes(q);});
     let fU=isTag?[]:allUsers.filter(u=>!blockedUids.includes(u.uid||'')&&!hiddenCreatorUids.includes(u.uid||'')&&(((u.name||'')+'').toLowerCase().includes(q)||((u.username||'')+'').toLowerCase().includes(q)));
     let html='';
-    if(fU.length>0){html+='<h3 style="padding:10px">Users</h3>';fU.forEach(u=>{let nJs=escAttrJs(u.name||'');let picH=esc(u.pic||'https://i.pravatar.cc/100'),nH=esc(u.name||''),unH=esc(u.username||'');html+=`<div class="msg-user" onclick="openProfile('${nJs}')"><img src="${picH}" loading="lazy" alt="Profile photo"><div><b>${nH}</b><br><small>@${unH}</small></div></div>`;});}
+    if(fU.length>0){html+='<h3 style="padding:10px">Users</h3>';fU.forEach(u=>{let nJs=escAttrJs(u.name||'');let picH=esc(u.pic||KLYRO_DEFAULT_AVATAR),nH=esc(u.name||''),unH=esc(u.username||'');html+=`<div class="msg-user" onclick="openProfile('${nJs}')"><img src="${picH}" loading="lazy" alt="Profile photo"><div><b>${nH}</b><br><small>@${unH}</small></div></div>`;});}
     html+=`<h3 style="padding:10px">${isTag?'#'+esc(tagClean):'Videos'}</h3>`;
     if(fV.length===0)html+='<p style="padding:10px;text-align:center;color:#666">Koi video nahi mili.</p>';
-    fV.forEach(v=>{let th=getThumb(v);let idJs=escAttrJs(v.id||'');let oJs=escAttrJs(v.owner||'');let picH=esc(v.ownerPic||'https://i.pravatar.cc/100'),thH=esc(th||''),urlH=esc(v.url||''),oH=esc(v.owner||'');let verified=allUsers.find(u=>u.uid===videoOwnerUid(v))?.verified===true;html+=`<div class="post" data-pid="${esc(v.id||'')}"><div class="post-header"><img src="${picH}" onclick="openProfile('${oJs}')" alt="Profile photo"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b></div></div><div class="post-video-wrap"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" controls playsinline data-vid="${idJs}"></video></div><div class="post-actions">${postActionsHTML(v)}</div><div class="post-likes">${esc(v.likes||0)} likes</div><div class="post-caption"><b>${oH}</b> ${renderCaption(v.title)}</div></div>`;});
+    fV.forEach(v=>{let th=getThumb(v);let idJs=escAttrJs(v.id||'');let oJs=escAttrJs(v.owner||'');let picH=esc(v.ownerPic||KLYRO_DEFAULT_AVATAR),thH=esc(th||''),urlH=esc(v.url||''),oH=esc(v.owner||'');let verified=allUsers.find(u=>u.uid===videoOwnerUid(v))?.verified===true;html+=`<div class="post" data-pid="${esc(v.id||'')}"><div class="post-header"><img src="${picH}" onclick="openProfile('${oJs}')" alt="Profile photo"><div class="post-header-info" onclick="openProfile('${oJs}')"><b>${oH} ${verified?'<span class="verTick">✔</span>':''}</b></div></div><div class="post-video-wrap"><video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" controls playsinline data-vid="${idJs}"></video></div><div class="post-actions">${postActionsHTML(v)}</div><div class="post-likes">${esc(v.likes||0)} likes</div><div class="post-caption"><b>${oH}</b> ${renderCaption(v.title)}</div></div>`;});
     document.getElementById('postsContainer').innerHTML=html;
 };
 
@@ -3828,7 +3828,7 @@ function showProfileData(name,pic,bio,username,isMe,uid){
       if(user.publicEmail){const a=document.createElement('a');a.href='mailto:'+user.publicEmail;a.textContent='Email';a.style.cssText='padding:6px 10px;border:1px solid #e5e7eb;border-radius:18px;color:#2563eb;text-decoration:none';links.appendChild(a);}
       if(user.publicPhone){const a=document.createElement('a');a.href='tel:'+user.publicPhone.replace(/[^+0-9]/g,'');a.textContent='Call';a.style.cssText='padding:6px 10px;border:1px solid #e5e7eb;border-radius:18px;color:#2563eb;text-decoration:none';links.appendChild(a);}
     }
-    document.getElementById('pPic').src=pic||'https://i.pravatar.cc/150';
+    document.getElementById('pPic').src=pic||KLYRO_DEFAULT_AVATAR;
     document.getElementById('editProfileBtn').style.display=isMe?'block':'none';
     document.getElementById('adminBtn').style.display=(isMe&&isAdmin)?'block':'none';
     currentProfileTab='grid';document.querySelectorAll('.pt-tab').forEach(b=>b.classList.remove('active'));
@@ -3908,7 +3908,7 @@ window.openVideoViewer=(id)=>{
     vid.play().catch(()=>{toast('Tap the video to start playback.',{type:'info'});});
     document.getElementById('vvTitle').innerText=v.title||'Video';
     document.getElementById('vvOwner').innerText=v.owner;
-    document.getElementById('vvOwnerPic').src=v.ownerPic||'https://i.pravatar.cc/100';
+    document.getElementById('vvOwnerPic').src=v.ownerPic||KLYRO_DEFAULT_AVATAR;
     document.getElementById('vvCaption').innerHTML=`<b>${esc(v.owner||'')}</b> ${renderCaption(v.title||'')}`;
     document.getElementById('vvMeta').innerText=`👁️ ${v.views||0} views`;
     let vUid=videoOwnerUid(v);
@@ -4045,7 +4045,7 @@ function renderShort(){
     document.getElementById('spOwner').innerText=v.owner||'User';
     const ownerPic=document.getElementById('spOwnerPic');if(ownerPic){ownerPic.style.cursor='pointer';ownerPic.onclick=()=>openProfile(v.owner||'');}
     const ownerName=document.getElementById('spOwner');if(ownerName){ownerName.style.cursor='pointer';ownerName.onclick=()=>openProfile(v.owner||'');}
-    document.getElementById('spOwnerPic').src=v.ownerPic||'https://i.pravatar.cc/100';
+    document.getElementById('spOwnerPic').src=v.ownerPic||KLYRO_DEFAULT_AVATAR;
     document.getElementById('spTitle').innerText=v.title||'Untitled';
     document.getElementById('spOwnerAudio').innerText=v.musicName||v.owner||'User';
     let musicEl=document.getElementById('spMusicAudio');if(musicEl){musicEl.pause();musicEl.removeAttribute('src');musicEl.currentTime=0;musicEl.muted=spMuted;if(v.musicUrl){musicEl.src=v.musicUrl;musicEl.style.display='block';musicEl.load();}else{musicEl.style.display='none';}}
@@ -4176,7 +4176,7 @@ function renderStories(){
     }
     storyGroups.forEach((g,i)=>{
         let myGroup=currentUser && g.ownerUid===currentUser.uid;
-        let picH=esc(g.ownerPic||'https://i.pravatar.cc/100');
+        let picH=esc(g.ownerPic||KLYRO_DEFAULT_AVATAR);
         let nameH=esc(myGroup?'Your Story':(g.owner||'User'));
         html+=`<div class="story-item" onclick="openStoryViewer(${i})">
             <div class="story-ring" ${myGroup?'style="background:#dbdbdb"':''}><img src="${picH}" alt="Profile photo"></div>
@@ -4355,7 +4355,7 @@ function renderStoryViewer(){
     let st=g.stories[currentStoryIdx];
     recordStoryView(st);
     const ownerPic=document.getElementById('svOwnerPic'),ownerName=document.getElementById('svOwnerName');
-    ownerPic.src=g.ownerPic||'https://i.pravatar.cc/100';
+    ownerPic.src=g.ownerPic||KLYRO_DEFAULT_AVATAR;
     ownerName.innerText=g.owner||'User';
     ownerPic.onclick=openStoryCreatorProfile;ownerName.onclick=openStoryCreatorProfile;
     ownerPic.title='View creator profile';ownerName.title='View creator profile';
@@ -4551,7 +4551,7 @@ window.openCurrentStoryViews=async()=>{
             const user=allUsers.find(item=>item.uid===view.viewerUid)||{};
             const name=esc(user.name||user.username||'Klyro user');
             const handle=user.username?'@'+esc(user.username):'';
-            const pic=esc(user.pic||'https://i.pravatar.cc/100');
+            const pic=esc(user.pic||KLYRO_DEFAULT_AVATAR);
             const viewedMs=normalizeKlyroCreated(view.created);const viewedAt=viewedMs?new Date(viewedMs).toLocaleString():'Viewed';
             const liked=likedBy.has(view.viewerUid||view.id);
             return '<div style="display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #e8eaf0;">'+
@@ -4663,7 +4663,7 @@ window.deleteCurrentStory=async()=>{
     }catch(e){toast("Error: "+e.message);}
 };
 let closeFriendsDraft=[];
-window.openCloseFriends=async()=>{if(!currentUser)return toast('Login first');const me=allUsers.find(u=>u.uid===currentUser.uid)||{};closeFriendsDraft=Array.isArray(me.closeFriendsUids)?[...me.closeFriendsUids]:[];try{if(currentUserDocId){const ownSnap=await getDoc(doc(db,'users',currentUserDocId));if(ownSnap.exists()){const ownData=ownSnap.data()||{};closeFriendsDraft=Array.isArray(ownData.closeFriendsUids)?ownData.closeFriendsUids:[];me.closeFriendsUids=closeFriendsDraft;}}}catch(e){console.warn('Could not reload Close Friends list',e);}const box=document.getElementById('closeFriendsList');const people=allUsers.filter(u=>u.uid&&u.uid!==currentUser.uid);box.innerHTML=people.length?people.map(u=>{const uid=String(u.uid).replace(/&/g,'&amp;').replace(/"/g,'&quot;');return '<label style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-radius:12px;margin-bottom:8px"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" alt="Profile picture of '+esc(u.name||u.username||'user')+'" style="width:42px;height:42px;border-radius:50%;object-fit:cover"><span style="flex:1;font-weight:600">'+esc(u.name||u.username||'User')+'</span><input type="checkbox" aria-label="Add '+esc(u.name||u.username||'user')+' to Close Friends" data-close-friend="'+uid+'" '+(closeFriendsDraft.includes(u.uid)?'checked':'')+' style="width:20px;height:20px;accent-color:#16a34a"></label>';}).join(''):'<p style="padding:20px;text-align:center;color:#777">No other users are available yet.</p>';document.getElementById('closeFriendsPanel').style.display='block';};
+window.openCloseFriends=async()=>{if(!currentUser)return toast('Login first');const me=allUsers.find(u=>u.uid===currentUser.uid)||{};closeFriendsDraft=Array.isArray(me.closeFriendsUids)?[...me.closeFriendsUids]:[];try{if(currentUserDocId){const ownSnap=await getDoc(doc(db,'users',currentUserDocId));if(ownSnap.exists()){const ownData=ownSnap.data()||{};closeFriendsDraft=Array.isArray(ownData.closeFriendsUids)?ownData.closeFriendsUids:[];me.closeFriendsUids=closeFriendsDraft;}}}catch(e){console.warn('Could not reload Close Friends list',e);}const box=document.getElementById('closeFriendsList');const people=allUsers.filter(u=>u.uid&&u.uid!==currentUser.uid);box.innerHTML=people.length?people.map(u=>{const uid=String(u.uid).replace(/&/g,'&amp;').replace(/"/g,'&quot;');return '<label style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-radius:12px;margin-bottom:8px"><img src="'+esc(u.pic||KLYRO_DEFAULT_AVATAR)+'" alt="Profile picture of '+esc(u.name||u.username||'user')+'" style="width:42px;height:42px;border-radius:50%;object-fit:cover"><span style="flex:1;font-weight:600">'+esc(u.name||u.username||'User')+'</span><input type="checkbox" aria-label="Add '+esc(u.name||u.username||'user')+' to Close Friends" data-close-friend="'+uid+'" '+(closeFriendsDraft.includes(u.uid)?'checked':'')+' style="width:20px;height:20px;accent-color:#16a34a"></label>';}).join(''):'<p style="padding:20px;text-align:center;color:#777">No other users are available yet.</p>';document.getElementById('closeFriendsPanel').style.display='block';};
 window.closeCloseFriends=()=>document.getElementById('closeFriendsPanel').style.display='none';
 window.saveCloseFriends=async()=>{if(!currentUser||!currentUserDocId)return toast('Account profile is still loading');const selected=[...new Set([...document.querySelectorAll('#closeFriendsList input[data-close-friend]:checked')].map(x=>x.getAttribute('data-close-friend')).filter(uid=>uid&&uid!==currentUser.uid))];try{const memberCol=collection(db,'close_friends',currentUser.uid,'members');const existing=await getDocs(memberCol);const keep=new Set(selected);await Promise.all(selected.map(uid=>setDoc(doc(db,'close_friends',currentUser.uid,'members',uid),{uid,created:Date.now()})));await Promise.all(existing.docs.filter(d=>!keep.has(d.id)).map(d=>deleteDoc(d.ref)));await updateDoc(doc(db,'users',currentUserDocId),{closeFriendsUids:selected});const me=allUsers.find(u=>u.uid===currentUser.uid);if(me)me.closeFriendsUids=selected;closeCloseFriends();toast('Close Friends list saved 💚');}catch(e){toast('Could not save list: '+e.message);}};
 window.openStoryUpload=()=>{
@@ -5458,7 +5458,7 @@ window.suggestUploadMentions=(value)=>{
     const q=match[1].toLowerCase();
     const matches=allUsers.filter(u=>u.uid!==currentUser?.uid&&(((u.username||'').toLowerCase().includes(q))||((u.name||'').toLowerCase().includes(q)))).slice(0,6);
     if(!matches.length){box.style.display='none';box.innerHTML='';return;}
-    box.innerHTML=matches.map(u=>{const label=esc(u.name||u.username||'User'),handle=esc(u.username||u.name||''),pic=esc(u.pic||'https://i.pravatar.cc/80'),token=esc(u.username||u.name||'');return `<button type="button" data-username="${token}" onclick="chooseUploadMention(this.dataset.username)" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:0;border-bottom:1px solid #eee;background:transparent;text-align:left;color:inherit"><img src="${pic}" style="width:30px;height:30px;border-radius:50%;object-fit:cover" alt="Profile photo"><span><b>${label}</b><small style="display:block;color:#888">@${handle}</small></span></button>`;}).join('');
+    box.innerHTML=matches.map(u=>{const label=esc(u.name||u.username||'User'),handle=esc(u.username||u.name||''),pic=esc(u.pic||KLYRO_DEFAULT_AVATAR),token=esc(u.username||u.name||'');return `<button type="button" data-username="${token}" onclick="chooseUploadMention(this.dataset.username)" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border:0;border-bottom:1px solid #eee;background:transparent;text-align:left;color:inherit"><img src="${pic}" style="width:30px;height:30px;border-radius:50%;object-fit:cover" alt="Profile photo"><span><b>${label}</b><small style="display:block;color:#888">@${handle}</small></span></button>`;}).join('');
     box.style.display='block';
 };
 window.chooseUploadMention=(username)=>{
@@ -5814,7 +5814,7 @@ async function loadAdminUsers(){
         let users=s.docs.map(d=>({id:d.id,...d.data()}));
         if(users.length===0){el.innerHTML='<p>No users</p>';return;}
         el.innerHTML=users.map(u=>{
-            let picH=esc(u.pic||'https://i.pravatar.cc/100');
+            let picH=esc(u.pic||KLYRO_DEFAULT_AVATAR);
             let nameH=esc(u.name||'');
             let unH=esc(u.username||'');
             let emailH=esc(u.email||'');
@@ -5899,7 +5899,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     const $=id=>document.getElementById(id);
     const ME=()=>currentUser&&currentUser.uid;
     const docsOf=s=>s.docs.map(d=>({id:d.id,...d.data()}));
-    const user=uid=>allUsers.find(u=>u.uid===uid)||{uid,name:'User',username:'',pic:'https://i.pravatar.cc/100'};
+    const user=uid=>allUsers.find(u=>u.uid===uid)||{uid,name:'User',username:'',pic:KLYRO_DEFAULT_AVATAR};
     const REACTS=['❤️','😂','😮','😢','😡','👍'];
     const EM=['😀','😂','🥰','😍','😎','🤔','😢','😡','👍','👎','❤️','🔥','💯','✨','🎉','👏','🙏','💪','😴','🤗','😇','🤩','😘','🥳','😭','🤣','😅','😊','😉','🙂','😋','😤','🥺','😱','🤯','💔'];
     let peer=null,peerData=null,chatUnsubs=[],listUnsubs=[],curMsgs=[],lastList=[],dmRequestStates={},replyTo=null,pickMode='chat',inboxMode='primary',pendingShare=null,lastTyping=0,statusTimer=null,wasTyping=false,firstRender=true,chatSessionToken=0;
@@ -5994,8 +5994,8 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(!rows.length){c.innerHTML=lockedView?'<div class="msg-empty"><div class="msg-empty-icon">🔐</div><b>No locked chats</b><p>Lock a conversation from its chat header to hide it here</p></div>':inboxMode==='requests'?'<div class="msg-empty"><div class="msg-empty-icon">📨</div><b>No message requests</b><p>Messages from new people will appear here</p></div>':'<div class="msg-empty"><div class="msg-empty-icon">💬</div><b>No messages yet</b><p>Tap <b>New</b> or visit a profile to start chatting</p></div>';return;}
         c.innerHTML=rows.map(e=>{
             let on=e.u.lastActive&&Date.now()-e.u.lastActive<100000;
-            if(inboxMode==='requests')return `<div class="msg-user"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}" alt="Photo"></div><div class="msg-user-info"><b>${esc(e.u.name||'User')}</b><div class="msg-preview">${esc(preview(e.last))}</div><small style="color:#888">Message request · ${ago(e.last.created)}</small></div><button type="button" onclick="__dm.acceptRequest('${escAttrJs(e.uid)}')" style="background:#1877f2;color:white;padding:8px 11px;border-radius:8px;font-weight:700">Accept</button><button type="button" onclick="__dm.ignoreRequest('${escAttrJs(e.uid)}')" style="background:#f1f2f4;color:#444;padding:8px 10px;border-radius:8px;font-weight:700;margin-left:5px">Ignore</button></div>`;
-            return `<div class="msg-user" onclick="__dm.openChat('${escAttrJs(e.uid)}')"><div class="msg-user-avatar"><img src="${esc(e.u.pic||'https://i.pravatar.cc/100')}" alt="Photo">${on?'<span class="online-dot"></span>':''}</div><div class="msg-user-info"><b style="${e.unread?'font-weight:800':''}">${esc(e.u.name||'User')}</b><div class="msg-preview ${e.unread?'unread':''}">${esc(preview(e.last))} · ${ago(e.last.created)}</div></div>${e.unread?`<span class="unread-count" role="status" aria-label="${e.unread} unread messages" style="min-width:20px;height:20px;padding:0 6px;border-radius:11px;background:#0095f6;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-left:6px">${e.unread>99?'99+':e.unread}</span>`:''}</div>`;
+            if(inboxMode==='requests')return `<div class="msg-user"><div class="msg-user-avatar"><img src="${esc(e.u.pic||KLYRO_DEFAULT_AVATAR)}" alt="Photo"></div><div class="msg-user-info"><b>${esc(e.u.name||'User')}</b><div class="msg-preview">${esc(preview(e.last))}</div><small style="color:#888">Message request · ${ago(e.last.created)}</small></div><button type="button" onclick="__dm.acceptRequest('${escAttrJs(e.uid)}')" style="background:#1877f2;color:white;padding:8px 11px;border-radius:8px;font-weight:700">Accept</button><button type="button" onclick="__dm.ignoreRequest('${escAttrJs(e.uid)}')" style="background:#f1f2f4;color:#444;padding:8px 10px;border-radius:8px;font-weight:700;margin-left:5px">Ignore</button></div>`;
+            return `<div class="msg-user" onclick="__dm.openChat('${escAttrJs(e.uid)}')"><div class="msg-user-avatar"><img src="${esc(e.u.pic||KLYRO_DEFAULT_AVATAR)}" alt="Photo">${on?'<span class="online-dot"></span>':''}</div><div class="msg-user-info"><b style="${e.unread?'font-weight:800':''}">${esc(e.u.name||'User')}</b><div class="msg-preview ${e.unread?'unread':''}">${esc(preview(e.last))} · ${ago(e.last.created)}</div></div>${e.unread?`<span class="unread-count" role="status" aria-label="${e.unread} unread messages" style="min-width:20px;height:20px;padding:0 6px;border-radius:11px;background:#0095f6;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-left:6px">${e.unread>99?'99+':e.unread}</span>`:''}</div>`;
         }).join('');
     }
     async function acceptRequest(uid){
@@ -6066,7 +6066,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(!currentUser)return toast('Login karo!');
         stopChat();peer=uid;const session=chatSessionToken;firstRender=true;wasTyping=false;try{applyChatTheme(localStorage.getItem('klyro_chat_theme_'+uid)||'default');}catch(e){applyChatTheme('default');}
         let u=user(uid);
-        $('msgChatWith').innerText=u.name||'User';$('msgChatPic').src=u.pic||'https://i.pravatar.cc/100';$('msgChatStatus').innerText='';
+        $('msgChatWith').innerText=u.name||'User';$('msgChatPic').src=u.pic||KLYRO_DEFAULT_AVATAR;$('msgChatStatus').innerText='';
         $('msgInput').value='';$('replyBar').style.display='none';onInput();
         $('msgListView').style.display='none';$('msgChatView').style.display='flex';
         $('msgChatMessages').innerHTML='<p style="text-align:center;padding:20px;color:#888">Loading...</p>';
@@ -6292,7 +6292,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     function renderPick(){
         let q=($('pickSearch').value||'').toLowerCase();
         let l=allUsers.filter(u=>u.uid&&u.uid!==ME()&&!blockedUids.includes(u.uid)&&((u.name||'')+(u.username||'')).toLowerCase().includes(q)).slice(0,60);
-        $('pickList').innerHTML=l.length?l.map(u=>`<div class="msg-user" onclick="__dm.pick('${escAttrJs(u.uid)}')"><div class="msg-user-avatar"><img src="${esc(u.pic||'https://i.pravatar.cc/100')}" alt="Photo"></div><div class="msg-user-info"><b>${esc(u.name||'')}</b><div class="msg-preview">@${esc(u.username||'')}</div></div></div>`).join(''):'<p style="text-align:center;padding:30px;color:#888">Koi user nahi mila</p>';
+        $('pickList').innerHTML=l.length?l.map(u=>`<div class="msg-user" onclick="__dm.pick('${escAttrJs(u.uid)}')"><div class="msg-user-avatar"><img src="${esc(u.pic||KLYRO_DEFAULT_AVATAR)}" alt="Photo"></div><div class="msg-user-info"><b>${esc(u.name||'')}</b><div class="msg-preview">@${esc(u.username||'')}</div></div></div>`).join(''):'<p style="text-align:center;padding:30px;color:#888">Koi user nahi mila</p>';
     }
     async function pick(uid){
         $('userPickSheet').classList.remove('open');
@@ -6313,7 +6313,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
     const gathered=p=>new Promise(res=>{if(p.iceGatheringState==='complete')return res();const f=()=>{if(p.iceGatheringState==='complete'){p.removeEventListener('icegatheringstatechange',f);res();}};p.addEventListener('icegatheringstatechange',f);setTimeout(res,5000);});
     function showCall(type,u,status,inc){
-        $('callAvatar').src=u.pic||'https://i.pravatar.cc/200';$('callName').innerText=u.name||'User';$('callStatus').innerText=status;
+        $('callAvatar').src=u.pic||KLYRO_DEFAULT_AVATAR;$('callName').innerText=u.name||'User';$('callStatus').innerText=status;
         $('callTypeLabel').innerText=type==='video'?'VIDEO CALL':'AUDIO CALL';$('callTimer').style.display='none';
         $('callIncoming').style.display=inc?'flex':'none';$('callActive').style.display=inc?'none':'flex';
         $('callCamBtn').style.display=type==='video'?'flex':'none';$('callMuteBtn').classList.remove('active');$('callCamBtn').classList.remove('active');
@@ -6726,7 +6726,7 @@ window.filterRelationshipList=function(){
  root.innerHTML=rows.length?rows.map(u=>{
   const isMe=currentUser&&u.uid===currentUser.uid,isFollowing=currentUser&&myFollowingIds.includes(u.uid);
   const action=!currentUser||isMe?'':`<button type="button" class="rel-user-action ${isFollowing?'is-following':''}" onclick="event.stopPropagation();relationshipFollowAction('${esc(u.uid)}',this)">${isFollowing?'Following':'Follow'}</button>`;
-  return '<div class="rel-user"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" alt=""><div class="rel-user-main" role="button" tabindex="0" onclick="openRelationshipUser(\''+esc(u.uid)+'\')" onkeydown="if(event.key===\'Enter\')openRelationshipUser(\''+esc(u.uid)+'\')"><b>'+esc(u.name||'User')+'</b><small>@'+esc(u.username||'user')+'</small></div>'+action+'</div>';
+  return '<div class="rel-user"><img src="'+esc(u.pic||KLYRO_DEFAULT_AVATAR)+'" alt=""><div class="rel-user-main" role="button" tabindex="0" onclick="openRelationshipUser(\''+esc(u.uid)+'\')" onkeydown="if(event.key===\'Enter\')openRelationshipUser(\''+esc(u.uid)+'\')"><b>'+esc(u.name||'User')+'</b><small>@'+esc(u.username||'user')+'</small></div>'+action+'</div>';
  }).join(''):'<p class="rel-empty">No people found</p>';
 };
 
@@ -6758,7 +6758,7 @@ window.openFollowRequests=async function(){
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status==='pending');
   const badge=document.getElementById('followRequestBadge');if(badge)badge.innerText=rows.length?String(rows.length):'';
   if(!rows.length){root.innerHTML='<div style="text-align:center;padding:35px;color:#888">No pending follow requests</div>';return;}
-  root.innerHTML=rows.map(x=>{const u=allUsers.find(v=>v.uid===x.from)||{};return '<div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eee"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover" alt="Profile photo"><div style="flex:1"><b>'+esc(u.name||'Klyro user')+'</b><div style="font-size:12px;color:#888">@'+esc(u.username||'user')+'</div></div><button type="button" onclick="answerFollowRequest(\''+x.id+'\',true)" style="background:#d62976;color:white;padding:8px 12px;border-radius:8px">Accept</button><button type="button" onclick="answerFollowRequest(\''+x.id+'\',false)" style="background:#eee;padding:8px 12px;border-radius:8px">Delete</button></div>';}).join('');
+  root.innerHTML=rows.map(x=>{const u=allUsers.find(v=>v.uid===x.from)||{};return '<div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #eee"><img src="'+esc(u.pic||KLYRO_DEFAULT_AVATAR)+'" style="width:46px;height:46px;border-radius:50%;object-fit:cover" alt="Profile photo"><div style="flex:1"><b>'+esc(u.name||'Klyro user')+'</b><div style="font-size:12px;color:#888">@'+esc(u.username||'user')+'</div></div><button type="button" onclick="answerFollowRequest(\''+x.id+'\',true)" style="background:#d62976;color:white;padding:8px 12px;border-radius:8px">Accept</button><button type="button" onclick="answerFollowRequest(\''+x.id+'\',false)" style="background:#eee;padding:8px 12px;border-radius:8px">Delete</button></div>';}).join('');
  }catch(e){root.innerHTML='<div style="padding:20px;color:#b33">Could not load requests. Check Firestore permissions.</div>';console.error(e);}
 };
 window.closeFollowRequests=function(){document.getElementById('followRequestsSheet').classList.remove('open');};
