@@ -5,6 +5,8 @@ import java.util.UUID
 /** Platform-neutral Creator Studio project model. Media remains referenced by URI. */
 enum class StudioTrackKind { VIDEO, PHOTO, OVERLAY, AUDIO, VOICEOVER, CAPTION, GRAPHIC }
 
+enum class StudioTransitionType { NONE, FADE_IN, FADE_OUT, FADE_IN_OUT }
+
 data class StudioClip(
     val id: String, val trackId: String, val sourceUri: String, val mediaType: String,
     val timelineStartMs: Long, val sourceStartMs: Long, val sourceEndMs: Long,
@@ -12,7 +14,9 @@ data class StudioClip(
     val opacity: Float = 1f, val rotationDegrees: Float = 0f,
     val overlayText: String = "", val overlayColorArgb: Int = -1,
     val overlayPositionX: Float = 0f, val overlayPositionY: Float = 0.72f,
-    val overlayScale: Float = 1f
+    val overlayScale: Float = 1f,
+    val transitionType: StudioTransitionType = StudioTransitionType.NONE,
+    val transitionDurationMs: Long = 0L
 ) {
     val sourceDurationMs: Long get() = sourceEndMs - sourceStartMs
     val timelineDurationMs: Long get() =
@@ -166,6 +170,14 @@ data class StudioProject(
             }
             if (!clip.overlayScale.isFinite() || clip.overlayScale !in 0.25f..3f) {
                 errors += "Clip ${clip.id} has invalid overlay scale."
+            }
+            val transitionNeedsDuration = clip.transitionType != StudioTransitionType.NONE
+            if ((!transitionNeedsDuration && clip.transitionDurationMs != 0L) ||
+                (transitionNeedsDuration && (clip.transitionDurationMs !in 100L..2_000L ||
+                    clip.transitionDurationMs > clip.timelineDurationMs ||
+                    (clip.transitionType == StudioTransitionType.FADE_IN_OUT &&
+                        clip.transitionDurationMs > clip.timelineDurationMs / 2L)))) {
+                errors += "Clip ${clip.id} has an invalid transition duration."
             }
         }
         return errors.distinct()
@@ -570,6 +582,25 @@ fun studioVisualLayersAt(
 
 
 /**
+ * Resolves a clip's fade transition alpha at a timeline timestamp.
+ * The duration is applied independently to the requested fade-in and fade-out edges.
+ */
+fun studioClipTransitionAlphaAt(clip: StudioClip, timelineTimeMs: Long): Float {
+    if (timelineTimeMs < clip.timelineStartMs || timelineTimeMs >= clip.timelineEndMs) return 0f
+    val duration = clip.transitionDurationMs
+    if (clip.transitionType == StudioTransitionType.NONE || duration <= 0L) return 1f
+    val elapsed = timelineTimeMs - clip.timelineStartMs
+    val remaining = clip.timelineEndMs - timelineTimeMs
+    val fadeIn = clip.transitionType == StudioTransitionType.FADE_IN ||
+        clip.transitionType == StudioTransitionType.FADE_IN_OUT
+    val fadeOut = clip.transitionType == StudioTransitionType.FADE_OUT ||
+        clip.transitionType == StudioTransitionType.FADE_IN_OUT
+    val incomingAlpha = if (fadeIn) (elapsed.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 1f
+    val outgoingAlpha = if (fadeOut) (remaining.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 1f
+    return minOf(incomingAlpha, outgoingAlpha)
+}
+
+/**
  * Returns the opacity for one visual sequence at a timeline instant.
  * This pure resolver is shared by the Media3 adapter and JVM unit tests.
  */
@@ -581,10 +612,10 @@ fun studioVisualTrackAlphaAt(
     if (trackId.isBlank() || timelineTimeMs < 0L) return 0f
     val track = project.tracks.firstOrNull { it.id == trackId } ?: return 0f
     if (track.muted) return 0f
-    return studioVisualLayersAt(project, timelineTimeMs)
-        .lastOrNull { it.trackId == trackId }
-        ?.clip?.opacity
-        ?.coerceIn(0f, 1f) ?: 0f
+    val clip = studioVisualLayersAt(project, timelineTimeMs)
+        .lastOrNull { it.trackId == trackId }?.clip ?: return 0f
+    return (clip.opacity.coerceIn(0f, 1f) *
+        studioClipTransitionAlphaAt(clip, timelineTimeMs)).coerceIn(0f, 1f)
 }
 
 /** A constant-visibility interval for a future frame compositor. Empty layers mean transparent output. */
