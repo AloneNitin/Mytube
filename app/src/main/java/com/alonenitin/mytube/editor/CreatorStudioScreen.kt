@@ -205,8 +205,9 @@ fun CreatorStudioScreen(
     val activeTimedVisualClips = working.tracks
         .filter { it.kind == StudioTrackKind.OVERLAY ||
             it.kind == StudioTrackKind.CAPTION || it.kind == StudioTrackKind.GRAPHIC }
-        .flatMap { track -> track.clips.filter { playheadMs >= it.timelineStartMs && playheadMs < it.timelineEndMs }
-            .map { clip -> track.kind to clip } }
+        .flatMap { track -> track.clips.filter {
+            it.opacity > 0f && playheadMs >= it.timelineStartMs && playheadMs < it.timelineEndMs
+        }.map { clip -> track.kind to clip } }
     val activeTextOverlays = activeTimedVisualClips
         .filter { it.first == StudioTrackKind.OVERLAY || it.first == StudioTrackKind.CAPTION }
         .map { it.second }
@@ -215,7 +216,8 @@ fun CreatorStudioScreen(
         .filter { it.first == StudioTrackKind.GRAPHIC }
         .map { it.second }
     val baseClipTextOverlay = timelineBaseClip?.takeIf {
-        it.overlayText.isNotBlank() && playheadMs >= it.timelineStartMs && playheadMs < it.timelineEndMs
+        it.opacity > 0f && it.overlayText.isNotBlank() &&
+            playheadMs >= it.timelineStartMs && playheadMs < it.timelineEndMs
     }
     fun addTextLayer(kind: StudioTrackKind) {
         val existing = working.tracks.firstOrNull { it.kind == kind }
@@ -411,7 +413,9 @@ fun CreatorStudioScreen(
                 (listOfNotNull(baseClipTextOverlay) + activeTextOverlays).forEach { textLayer ->
                     Text(
                         text = textLayer.overlayText,
-                        color = Color(textLayer.overlayColorArgb),
+                        color = Color(textLayer.overlayColorArgb).copy(
+                            alpha = Color(textLayer.overlayColorArgb).alpha * textLayer.opacity.coerceIn(0f, 1f)
+                        ),
                         fontSize = (24f * textLayer.overlayScale).sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.Center)
