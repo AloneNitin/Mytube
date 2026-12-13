@@ -6117,7 +6117,7 @@ let studioCancelled=false,studioStream=null,studioAudioStream=null,studioRecorde
 const STUDIO_FILTERS={none:'none',warm:'saturate(1.15) sepia(.18)',cool:'saturate(1.1) hue-rotate(12deg)',mono:'grayscale(1) contrast(1.08)',vintage:'sepia(.35) contrast(.92) saturate(.8)',vivid:'saturate(1.55) contrast(1.08)',soft:'brightness(1.08) saturate(.85)'};
 window.startCameraStudio=async function(){
  const el=document.getElementById('cameraStudio');el.style.display='flex';
- try{studioStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:studioFacing,width:{ideal:1920},height:{ideal:1080}}});document.getElementById('studioVideo').srcObject=studioStream;studioFilter='none';const track=studioStream.getVideoTracks()[0],caps=track?.getCapabilities?.();const zoom=document.getElementById('klyroCameraZoom');if(zoom&&caps?.zoom){zoom.min=caps.zoom.min;zoom.max=Math.min(caps.zoom.max,4);zoom.disabled=false;}else if(zoom)zoom.disabled=true;const flash=document.getElementById('klyroTorchButton');if(flash)flash.disabled=!caps?.torch;}
+ try{studioStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:studioFacing,width:{ideal:1920},height:{ideal:1080}}});const preview=document.getElementById('studioVideo');preview.srcObject=studioStream;await preview.play().catch(()=>{});studioFilter='none';window.setKlyroCameraMode?.(window.klyroCameraMode||'photo');const track=studioStream.getVideoTracks()[0],caps=track?.getCapabilities?.();const zoom=document.getElementById('klyroCameraZoom');if(zoom&&caps?.zoom){zoom.min=caps.zoom.min;zoom.max=Math.min(caps.zoom.max,4);zoom.disabled=false;}else if(zoom)zoom.disabled=true;const flash=document.getElementById('klyroTorchButton');if(flash)flash.disabled=!caps?.torch;}
  catch(e){el.style.display='none';toast('Camera permission required');console.error(e);}
 };
 window.closeCameraStudio=function(){
@@ -6146,7 +6146,7 @@ window.flipCamera=async function(){
  if(wasRecording)return toast('Stop recording before switching camera');
  if(studioStream)studioStream.getTracks().forEach(t=>t.stop());
  studioFacing=studioFacing==='user'?'environment':'user';
- try{studioStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:studioFacing,width:{ideal:1920},height:{ideal:1080}}});document.getElementById('studioVideo').srcObject=studioStream;const track=studioStream.getVideoTracks()[0],caps=track?.getCapabilities?.(),zoom=document.getElementById('klyroCameraZoom');if(zoom){zoom.disabled=!caps?.zoom;if(caps?.zoom){zoom.min=caps.zoom.min;zoom.max=Math.min(caps.zoom.max,4);zoom.value=1;}}}
+ try{studioStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:studioFacing,width:{ideal:1920},height:{ideal:1080}}});const preview=document.getElementById('studioVideo');preview.srcObject=studioStream;await preview.play().catch(()=>{});const track=studioStream.getVideoTracks()[0],caps=track?.getCapabilities?.(),zoom=document.getElementById('klyroCameraZoom');if(zoom){zoom.disabled=!caps?.zoom;if(caps?.zoom){zoom.min=caps.zoom.min;zoom.max=Math.min(caps.zoom.max,4);zoom.value=1;}}}
  catch(e){toast('Could not switch camera');}
 };
 function drawStudioFrame(){
@@ -6170,7 +6170,7 @@ window.toggleCameraRecord=async function(){
   studioRecorder.ondataavailable=e=>{if(e.data&&e.data.size)studioChunks.push(e.data);};
   studioRecorder.onstop=()=>{
    cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);
-   document.getElementById('cameraRecordTimer').style.display='none';btn.style.background='#e11d48';
+   document.getElementById('cameraRecordTimer').style.display='none';btn.style.background='#e11d48';btn.setAttribute('aria-label','Start video recording');btn.title='Start video recording';
    if(studioCancelled){canvasStream.getTracks().forEach(t=>t.stop());if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;return;}
    canvasStream.getTracks().forEach(t=>t.stop());
    if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;
@@ -6178,7 +6178,7 @@ window.toggleCameraRecord=async function(){
    const file=new File([blob],'klyro-camera-'+Date.now()+'.webm',{type:blob.type});
    window.handoffKlyroCameraMedia(file,'video');
   };
-  studioRecorder.start(500);studioRecordStarted=Date.now();btn.style.background='#fff';
+  studioRecorder.start(500);studioRecordStarted=Date.now();btn.style.background='#fff';btn.setAttribute('aria-label','Stop recording');btn.title='Stop recording';
   document.getElementById('cameraRecordTimer').style.display='block';
   studioTimer=setInterval(()=>{let sec=Math.floor((Date.now()-studioRecordStarted)/1000);document.getElementById('cameraRecordTimer').innerText='● REC '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');},500);
  }catch(e){if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;cancelAnimationFrame(studioDrawFrame);toast('Recording not supported on this device');console.error(e);}
@@ -6420,7 +6420,7 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
   </div>
   <div style="display:flex;align-items:center;justify-content:center;gap:25px">
    <button type="button" onclick="closeCameraStudio()" style="color:#ddd;font-size:13px">Cancel</button>
-   <button type="button" id="cameraRecordButton" onclick="toggleCameraRecord()" style="width:68px;height:68px;border-radius:50%;border:5px solid white;background:#e11d48;box-shadow:0 0 0 4px #777" aria-label="Button"></button>
+   <button type="button" id="cameraRecordButton" onclick="toggleCameraRecord()" style="width:68px;height:68px;border-radius:50%;border:5px solid white;background:#e11d48;box-shadow:0 0 0 4px #777" aria-label="Start video recording" title="Start video recording"></button>
    <span id="klyroCameraCaptureHint" style="font-size:12px;color:#ccc">Capture a photo or record video</span>
   </div>
  </div>
