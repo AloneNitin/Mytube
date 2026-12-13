@@ -334,7 +334,11 @@ fun CreatorStudioScreen(
                         contentDescription = "Graphic overlay preview",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
-                            .graphicsLayer { alpha = selectedClip.opacity }
+                            .graphicsLayer {
+                                alpha = selectedClip.opacity
+                                scaleX = selectedClip.overlayScale.coerceIn(0.25f, 3f)
+                                scaleY = selectedClip.overlayScale.coerceIn(0.25f, 3f)
+                            }
                     )
                 }
                 if (selectedClip?.overlayText?.isNotBlank() == true) {
@@ -515,6 +519,31 @@ fun CreatorStudioScreen(
                         "Overlay text enlarged.")
                 }, enabled = selectedTrack?.locked == false) { Text("A+") }
             }
+            }
+            if (selectedTrack?.kind == StudioTrackKind.GRAPHIC) {
+                Text("Graphic size: ${(selectedClip.overlayScale * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            replaceClip(
+                                selectedClip.copy(overlayScale = (selectedClip.overlayScale - 0.15f).coerceAtLeast(0.25f)),
+                                "Graphic reduced."
+                            )
+                        },
+                        enabled = selectedTrack.locked.not() && selectedClip.overlayScale > 0.25f
+                    ) { Text("Graphic −") }
+                    OutlinedButton(
+                        onClick = {
+                            replaceClip(
+                                selectedClip.copy(overlayScale = (selectedClip.overlayScale + 0.15f).coerceAtMost(3f)),
+                                "Graphic enlarged."
+                            )
+                        },
+                        enabled = selectedTrack.locked.not() && selectedClip.overlayScale < 3f
+                    ) { Text("Graphic +") }
+                }
             }
             if (selectedTrack?.kind == StudioTrackKind.VIDEO || selectedTrack?.kind == StudioTrackKind.PHOTO) {
             Text("Speed: ${selectedClip.playbackSpeed}×  •  Volume: ${(selectedClip.volume * 100).toInt()}%",
