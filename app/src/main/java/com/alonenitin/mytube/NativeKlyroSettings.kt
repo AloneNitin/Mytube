@@ -43,7 +43,8 @@ internal fun NativeKlyroSettingsDialog(
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var isOwner by remember { mutableStateOf(false) }\n    var canUseSupport by remember { mutableStateOf(false) }
+    var isOwner by remember { mutableStateOf(false) }
+    var canUseSupport by remember { mutableStateOf(false) }
 
     LaunchedEffect(uid) {
         loading = true
