@@ -6505,9 +6505,21 @@ window.answerFollowRequest=async function(id,accept){
 let studioCancelled=false,studioStream=null,studioAudioStream=null,studioRecorder=null,studioChunks=[],studioFacing='user',studioFilter='none',studioCanvas=null,studioDrawFrame=0,studioRecordStarted=0,studioTimer=null;
 const STUDIO_FILTERS={none:'none',warm:'saturate(1.15) sepia(.18)',cool:'saturate(1.1) hue-rotate(12deg)',mono:'grayscale(1) contrast(1.08)',vintage:'sepia(.35) contrast(.92) saturate(.8)',vivid:'saturate(1.55) contrast(1.08)',soft:'brightness(1.08) saturate(.85)'};
 window.startCameraStudio=async function(){
- const el=document.getElementById('cameraStudio');el.style.display='flex';
- try{studioStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:studioFacing,width:{ideal:1920},height:{ideal:1080}}});const preview=document.getElementById('studioVideo');preview.srcObject=studioStream;await preview.play().catch(()=>{});studioFilter='none';window.setKlyroCameraMode?.(window.klyroCameraMode||'photo');const track=studioStream.getVideoTracks()[0],caps=track?.getCapabilities?.();const zoom=document.getElementById('klyroCameraZoom');if(zoom&&caps?.zoom){zoom.min=caps.zoom.min;zoom.max=Math.min(caps.zoom.max,4);zoom.disabled=false;}else if(zoom)zoom.disabled=true;const flash=document.getElementById('klyroTorchButton');if(flash)flash.disabled=!caps?.torch;}
- catch(e){el.style.display='none';toast('Camera permission required');console.error(e);}
+ const el=document.getElementById('cameraStudio');
+ if(!navigator.mediaDevices?.getUserMedia){toast('Camera is not supported here. Use Post or Reel to choose a file.');return;}
+ el.style.display='flex';
+ try{
+  studioStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:studioFacing},width:{ideal:1920},height:{ideal:1080}}});
+  const preview=document.getElementById('studioVideo');preview.srcObject=studioStream;await preview.play().catch(()=>{});
+  studioFilter='none';preview.style.filter='none';window.setKlyroCameraMode?.(window.klyroCameraMode||'photo');
+  const track=studioStream.getVideoTracks()[0],caps=track?.getCapabilities?.(),zoom=document.getElementById('klyroCameraZoom');
+  if(zoom&&caps?.zoom){zoom.min=caps.zoom.min;zoom.max=Math.min(caps.zoom.max,4);zoom.value=1;zoom.disabled=false;}else if(zoom)zoom.disabled=true;
+  const flash=document.getElementById('klyroTorchButton');if(flash)flash.disabled=!caps?.torch;
+ }catch(e){
+  if(studioStream)studioStream.getTracks().forEach(t=>t.stop());studioStream=null;el.style.display='none';
+  const message=e?.name==='NotAllowedError'?'Allow camera permission in Android settings, then try again.':e?.name==='NotFoundError'?'No camera was found on this device.':'Camera could not start. Check permission and close other apps using the camera.';
+  toast(message);console.error('Klyro camera startup failed:',e);
+ }
 };
 window.closeCameraStudio=function(){
  if(studioRecorder&&studioRecorder.state!=='inactive'){studioCancelled=true;studioRecorder.stop();}
@@ -6807,10 +6819,11 @@ window.closePublicStore=()=>{document.getElementById("klyroPublicStore").classLi
    <label style="font-size:11px;color:#dce5f5;display:flex;align-items:center;gap:6px">Zoom <input id="klyroCameraZoom" type="range" min="1" max="4" step=".1" value="1" oninput="setKlyroCameraZoom(this.value)" style="width:92px" aria-label="Klyro Camera Zoom"></label>
    <label style="font-size:11px;color:#dce5f5;display:flex;align-items:center;gap:6px">Timer <select id="klyroCameraTimer" style="padding:7px;border-radius:8px;background:#26334b;color:white" aria-label="Klyro Camera Timer"><option value="0">Off</option><option value="3">3 sec</option><option value="10">10 sec</option></select></label>
   </div>
-  <div style="display:flex;align-items:center;justify-content:center;gap:25px">
-   <button type="button" onclick="closeCameraStudio()" style="color:#ddd;font-size:13px">Cancel</button>
+  <div style="display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap">
+   <button type="button" onclick="closeCameraStudio()" style="color:#ddd;font-size:13px;min-width:48px">Cancel</button>
+   <button type="button" id="klyroCapturePhotoButton" onclick="captureKlyroPhoto()" style="min-height:44px;padding:0 15px;border:1px solid #777;border-radius:24px;background:#292929;color:#fff;font-size:13px;font-weight:750" aria-label="Take photo">📸 Take photo</button>
    <button type="button" id="cameraRecordButton" onclick="toggleCameraRecord()" style="width:68px;height:68px;border-radius:50%;border:5px solid white;background:#e11d48;box-shadow:0 0 0 4px #777" aria-label="Start video recording" title="Start video recording"></button>
-   <span id="klyroCameraCaptureHint" style="font-size:12px;color:#ccc">Capture a photo or record video</span>
+   <span id="klyroCameraCaptureHint" role="status" aria-live="polite" style="font-size:12px;color:#ccc;max-width:130px">Take a photo or record a video</span>
   </div>
  </div>
 </div>
@@ -7570,7 +7583,7 @@ window.setKlyroCameraMode=function(mode){
   button.classList.toggle('active',active);
  });
  const capture=document.getElementById('klyroCapturePhotoButton');
- if(capture)capture.textContent=window.klyroCameraMode==='story'?'📸 Story photo':window.klyroCameraMode==='reel'?'📸 Reel cover':'📸 Take photo';
+ if(capture){capture.textContent=window.klyroCameraMode==='story'?'📸 Story photo':window.klyroCameraMode==='reel'?'📸 Reel cover':'📸 Take photo';capture.setAttribute('aria-label',window.klyroCameraMode==='story'?'Capture Story photo':window.klyroCameraMode==='reel'?'Capture Reel cover':'Take photo');}
 };
 window.toggleKlyroCameraGrid=function(){
  const grid=document.getElementById('klyroCameraGrid'),button=document.getElementById('klyroCameraGridButton');
