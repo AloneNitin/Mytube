@@ -63,6 +63,40 @@ class CreatorStudioProjectTest {
         assertEquals(emptyList<String>(), studioVisualLayersAt(project, 5_000L).map { it.clip.id })
     }
 
+    @Test fun visualCompositionSegmentsPartitionOverlapsAndKeepTransparentGaps() {
+        val first = clip().copy(id = "first", sourceEndMs = 2_000L)
+        val second = clip().copy(
+            id = "second", timelineStartMs = 4_000L,
+            sourceStartMs = 0L, sourceEndMs = 2_000L
+        )
+        val overlay = clip().copy(
+            id = "overlay", trackId = "overlay-track", timelineStartMs = 1_000L,
+            sourceStartMs = 0L, sourceEndMs = 2_000L, opacity = 0.5f
+        )
+        val project = StudioProject("p", "Segments", tracks = listOf(
+            StudioTrack("video", StudioTrackKind.VIDEO, "Video", clips = listOf(first, second)),
+            StudioTrack("overlay-track", StudioTrackKind.OVERLAY, "Overlay", clips = listOf(overlay))
+        ))
+
+        val segments = studioVisualCompositionSegments(project)
+
+        assertEquals(listOf(1_000L, 2_000L, 3_000L, 4_000L, 6_000L),
+            segments.flatMap { listOf(it.startMs, it.endMs) }.distinct().sorted())
+        assertEquals(listOf("first"), segments[0].layers.map { it.clip.id })
+        assertEquals(listOf("first", "overlay"), segments[1].layers.map { it.clip.id })
+        assertTrue(segments[2].layers.isEmpty())
+        assertEquals(listOf("second"), segments[3].layers.map { it.clip.id })
+        assertTrue(segments.all { it.endMs > it.startMs })
+    }
+
+    @Test fun visualCompositionSegmentsAreEmptyWhenThereAreNoVisibleClips() {
+        val invisible = clip().copy(opacity = 0f)
+        val project = StudioProject("p", "Empty", tracks = listOf(
+            StudioTrack("video", StudioTrackKind.VIDEO, "Video", clips = listOf(invisible))
+        ))
+        assertTrue(studioVisualCompositionSegments(project).isEmpty())
+    }
+
     @Test fun acceptsAValidMultiTrackProject() {
         val video = StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(clip()))
         val music = StudioTrack("music-1", StudioTrackKind.AUDIO, "Music")
