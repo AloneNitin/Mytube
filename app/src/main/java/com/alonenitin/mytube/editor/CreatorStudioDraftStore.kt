@@ -13,7 +13,7 @@ import java.io.OutputStream
 
 /** Small versioned, atomic local store for non-destructive Creator Studio projects. */
 object CreatorStudioDraftStore {
-    private const val FORMAT_VERSION = 2
+    private const val FORMAT_VERSION = 3
     private const val MAX_TRACKS = 100
     private const val MAX_CLIPS_PER_TRACK = 2_000
     private const val MAX_STRING_LENGTH = 16_384
@@ -69,6 +69,7 @@ object CreatorStudioDraftStore {
                 validateDraftString(clip.sourceUri, "Media URI")
                 validateDraftString(clip.mediaType, "Media type")
                 validateDraftString(clip.overlayText, "Overlay text")
+                validateDraftString(clip.transitionType.name, "Transition type")
             }
         }
     }
@@ -131,6 +132,8 @@ object CreatorStudioDraftStore {
                         out.writeFloat(clip.overlayPositionX)
                         out.writeFloat(clip.overlayPositionY)
                         out.writeFloat(clip.overlayScale)
+                        out.writeUTF(clip.transitionType.name)
+                        out.writeLong(clip.transitionDurationMs)
                     }
                 }
                 out.flush()
@@ -222,7 +225,9 @@ object CreatorStudioDraftStore {
                         overlayColorArgb = if (formatVersion >= 2) input.readInt() else -1,
                         overlayPositionX = if (formatVersion >= 2) input.readFloat() else 0f,
                         overlayPositionY = if (formatVersion >= 2) input.readFloat() else 0.72f,
-                        overlayScale = if (formatVersion >= 2) input.readFloat() else 1f
+                        overlayScale = if (formatVersion >= 2) input.readFloat() else 1f,
+                        transitionType = if (formatVersion >= 3) StudioTransitionType.valueOf(input.readUTF()) else StudioTransitionType.NONE,
+                        transitionDurationMs = if (formatVersion >= 3) input.readLong() else 0L
                     )
                 }
                 StudioTrack(trackId, kind, name, muted, locked, clips)
