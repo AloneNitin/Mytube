@@ -222,3 +222,5 @@ export const setKlyroStaffRole = onCall(async (request) => {
 
 // Owner console controls are exported separately to keep privileged workflows isolated.
 export { setKlyroPlatformFlags, publishKlyroAnnouncement, getKlyroOwnerOverview } from "./ownerControls";
+
+export { setKlyroUserModeration } from "./ownerControls";
