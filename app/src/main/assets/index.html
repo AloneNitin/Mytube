@@ -1602,7 +1602,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
             <button type="button" aria-label="Notifications" title="Notifications" onclick="openNotifications()" style="position:relative"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-bell"/></svg></button>
             
             
-            <img src=KLYRO_DEFAULT_AVATAR id="headerPic" alt="" style="display:none">
+            <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22%3E%3Crect width=%2296%22 height=%2296%22 rx=%2248%22 fill=%22%23e8edf5%22/%3E%3Ccircle cx=%2248%22 cy=%2235%22 r=%2217%22 fill=%22%2395a3b8%22/%3E%3Cpath d=%22M16 88c2-20 14-30 32-30s30 10 32 30%22 fill=%22%2395a3b8%22/%3E%3C/svg%3E" id="headerPic" alt="" style="display:none">
             <button type="button" id="authBtn" onclick="toggleAuth()" style="background:#0095f6;color:#fff;padding:6px 16px;border-radius:8px;font-weight:600">Login</button>
         </div>
     </div>
@@ -1658,7 +1658,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
         <h3 style="margin-bottom:10px">🔥 Shorts</h3>
         <div id="shortsFeedContainer" style="display:flex;gap:10px;overflow-x:auto"></div>
     </div>
-    <section id="klyroTweetComposer" style="margin:12px;padding:14px;border:1px solid var(--border,#e5e7eb);border-radius:18px;background:var(--card,#fff)"><div style="display:flex;gap:10px;align-items:flex-start"><img id="tweetComposerPic" src=KLYRO_DEFAULT_AVATAR style="width:42px;height:42px;border-radius:50%;object-fit:cover" alt="Profile photo"><div style="flex:1;min-width:0"><textarea id="klyroTweetText" maxlength="280" aria-label="Write a text post" placeholder="What’s happening? Share a thought…" style="width:100%;min-height:76px;border:0;outline:0;resize:vertical;background:transparent;color:var(--text,#182230);font-size:16px;padding:8px 0"></textarea><div style="margin:8px 0"><button type="button" onclick="toggleKlyroPollComposer()" style="padding:7px 10px;border:1px solid #dbe4f3;border-radius:18px;color:#5264cf;font-size:12px;font-weight:750">▤ Create a poll</button><div id="klyroPollComposer" hidden style="margin-top:8px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;background:var(--surface,#f8fafc)"><input id="klyroPollQuestion" maxlength="100" placeholder="Poll question" aria-label="Poll question" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:7px"><input id="klyroPollOption1" maxlength="55" placeholder="Option 1" aria-label="Poll option 1" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><input id="klyroPollOption2" maxlength="55" placeholder="Option 2" aria-label="Poll option 2" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><input id="klyroPollOption3" maxlength="55" placeholder="Option 3 (optional)" aria-label="Poll option 3" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><button type="button" onclick="publishKlyroPoll()" style="padding:9px 14px;background:#536dfe;color:white;border-radius:10px">Publish poll</button></div></div><div style="display:flex;justify-content:space-between;align-items:center"><small id="klyroTweetCount" style="color:var(--muted,#667085)">0/280</small><button type="button" onclick="publishKlyroTweet()" style="border:0;border-radius:22px;background:linear-gradient(110deg,#168cff,#7657ee);color:#fff;font-weight:800;padding:10px 19px">Post</button></div></div></div></section>
+    <section id="klyroTweetComposer" style="margin:12px;padding:14px;border:1px solid var(--border,#e5e7eb);border-radius:18px;background:var(--card,#fff)"><div style="display:flex;gap:10px;align-items:flex-start"><img id="tweetComposerPic" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22%3E%3Crect width=%2296%22 height=%2296%22 rx=%2248%22 fill=%22%23e8edf5%22/%3E%3Ccircle cx=%2248%22 cy=%2235%22 r=%2217%22 fill=%22%2395a3b8%22/%3E%3Cpath d=%22M16 88c2-20 14-30 32-30s30 10 32 30%22 fill=%22%2395a3b8%22/%3E%3C/svg%3E" style="width:42px;height:42px;border-radius:50%;object-fit:cover" alt="Profile photo"><div style="flex:1;min-width:0"><textarea id="klyroTweetText" maxlength="280" aria-label="Write a text post" placeholder="What’s happening? Share a thought…" style="width:100%;min-height:76px;border:0;outline:0;resize:vertical;background:transparent;color:var(--text,#182230);font-size:16px;padding:8px 0"></textarea><div style="margin:8px 0"><button type="button" onclick="toggleKlyroPollComposer()" style="padding:7px 10px;border:1px solid #dbe4f3;border-radius:18px;color:#5264cf;font-size:12px;font-weight:750">▤ Create a poll</button><div id="klyroPollComposer" hidden style="margin-top:8px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;background:var(--surface,#f8fafc)"><input id="klyroPollQuestion" maxlength="100" placeholder="Poll question" aria-label="Poll question" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:7px"><input id="klyroPollOption1" maxlength="55" placeholder="Option 1" aria-label="Poll option 1" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><input id="klyroPollOption2" maxlength="55" placeholder="Option 2" aria-label="Poll option 2" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><input id="klyroPollOption3" maxlength="55" placeholder="Option 3 (optional)" aria-label="Poll option 3" style="width:100%;padding:9px;border:1px solid #dbe2ee;border-radius:9px;margin-bottom:6px"><button type="button" onclick="publishKlyroPoll()" style="padding:9px 14px;background:#536dfe;color:white;border-radius:10px">Publish poll</button></div></div><div style="display:flex;justify-content:space-between;align-items:center"><small id="klyroTweetCount" style="color:var(--muted,#667085)">0/280</small><button type="button" onclick="publishKlyroTweet()" style="border:0;border-radius:22px;background:linear-gradient(110deg,#168cff,#7657ee);color:#fff;font-weight:800;padding:10px 19px">Post</button></div></div></div></section>
     <div id="postsContainer"></div>
 </div>
 
@@ -1667,7 +1667,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <button type="button" class="nav-item" aria-label="Reels" onclick="openShortsPlayer(0)"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-reels"/></svg></button>
     <button type="button" class="nav-item nav-add" aria-label="Create a post or story" onclick="showUploadChoice()"><svg fill="none" stroke="currentColor" stroke-width="2"><use href="#i-plus"/></svg></button>
     <button type="button" class="nav-item" aria-label="Messages" style="position:relative" onclick="openMessagesPage()"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-msg"/></svg><span id="navMsgBadge" class="notif-badge hidden">0</span></button>
-    <button type="button" class="nav-item" aria-label="Your profile" onclick="openMyProfile()"><img id="navPic" src=KLYRO_DEFAULT_AVATAR style="display:none" alt="Profile photo"><svg id="navDefaultIcon" class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-user"/></svg></button>
+    <button type="button" class="nav-item" aria-label="Your profile" onclick="openMyProfile()"><img id="navPic" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22%3E%3Crect width=%2296%22 height=%2296%22 rx=%2248%22 fill=%22%23e8edf5%22/%3E%3Ccircle cx=%2248%22 cy=%2235%22 r=%2217%22 fill=%22%2395a3b8%22/%3E%3Cpath d=%22M16 88c2-20 14-30 32-30s30 10 32 30%22 fill=%22%2395a3b8%22/%3E%3C/svg%3E" style="display:none" alt="Profile photo"><svg id="navDefaultIcon" class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-user"/></svg></button>
 </nav>
 
 <div id="profilePage" class="hidden" style="position:fixed;inset:0;z-index:150;overflow-y:auto;background:#fff;padding-bottom:60px">
@@ -1681,7 +1681,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     </div>
     <div class="profile-info-insta">
         <div class="profile-top-row">
-            <div class="profile-pic-wrap"><img id="pPic" src=KLYRO_DEFAULT_AVATAR alt="Profile photo"></div>
+            <div class="profile-pic-wrap"><img id="pPic" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22%3E%3Crect width=%2296%22 height=%2296%22 rx=%2248%22 fill=%22%23e8edf5%22/%3E%3Ccircle cx=%2248%22 cy=%2235%22 r=%2217%22 fill=%22%2395a3b8%22/%3E%3Cpath d=%22M16 88c2-20 14-30 32-30s30 10 32 30%22 fill=%22%2395a3b8%22/%3E%3C/svg%3E" alt="Profile photo"></div>
             <div class="profile-stats-inline">
                 <div><b id="pVideosCount">0</b><small>Videos</small></div>
                 <button type="button" aria-label="View followers" onclick="openRelationshipList('followers')"><b id="pFollowers">0</b><small>Followers</small></button>
@@ -1933,7 +1933,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
   <div id="msgChatView" style="position:absolute;inset:0;display:none;flex-direction:column;background:#fff;z-index:10">
     <div class="msg-chat-header">
       <button type="button" onclick="__dm.back()" aria-label="Go back"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-back"/></svg></button>
-      <img id="msgChatPic" class="chat-avatar" src=KLYRO_DEFAULT_AVATAR onclick="__dm.openPeerProfile()" style="cursor:pointer" alt="Chat participant profile photo">
+      <img id="msgChatPic" class="chat-avatar" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22%3E%3Crect width=%2296%22 height=%2296%22 rx=%2248%22 fill=%22%23e8edf5%22/%3E%3Ccircle cx=%2248%22 cy=%2235%22 r=%2217%22 fill=%22%2395a3b8%22/%3E%3Cpath d=%22M16 88c2-20 14-30 32-30s30 10 32 30%22 fill=%22%2395a3b8%22/%3E%3C/svg%3E" onclick="__dm.openPeerProfile()" style="cursor:pointer" alt="Chat participant profile photo">
       <div class="chat-info" onclick="__dm.openPeerProfile()" style="cursor:pointer"><b id="msgChatWith">Chat</b><small id="msgChatStatus"></small></div>
       <div class="call-actions">
         <button type="button" onclick="__dm.toggleCurrentChatLock()" title="Lock or unlock this chat">🔒</button><button type="button" onclick="__dm.toggleChatSearch()" title="Search messages">⌕</button>
@@ -1978,7 +1978,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
   <video id="localVid" autoplay muted playsinline style="position:absolute;top:70px;right:14px;width:100px;height:140px;object-fit:cover;border-radius:12px;display:none;z-index:6;background:#000;transform:scaleX(-1)"></video>
 <div class="call-top" onclick="event.stopPropagation()"><div style="width:36px"></div><div class="call-type-label" id="callTypeLabel">AUDIO CALL</div><button type="button" onclick="event.stopPropagation();toggleFullscreen()" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.2);color:#fff;border:none;font-size:16px">⛶</button></div>
   <div class="call-body">
-    <div class="call-avatar-wrap" id="callAvatarWrap"><div class="call-ripple" id="callRipple1"></div><div class="call-ripple delay" id="callRipple2"></div><img id="callAvatar" class="call-avatar" src=KLYRO_DEFAULT_AVATAR alt="Call participant profile photo"></div>
+    <div class="call-avatar-wrap" id="callAvatarWrap"><div class="call-ripple" id="callRipple1"></div><div class="call-ripple delay" id="callRipple2"></div><img id="callAvatar" class="call-avatar" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22%3E%3Crect width=%2296%22 height=%2296%22 rx=%2248%22 fill=%22%23e8edf5%22/%3E%3Ccircle cx=%2248%22 cy=%2235%22 r=%2217%22 fill=%22%2395a3b8%22/%3E%3Cpath d=%22M16 88c2-20 14-30 32-30s30 10 32 30%22 fill=%22%2395a3b8%22/%3E%3C/svg%3E" alt="Call participant profile photo"></div>
     <div class="call-name" id="callName">User</div>
     <div class="call-status" id="callStatus">Calling...</div>
     <div class="call-timer" id="callTimer" style="display:none"></div>
@@ -2210,7 +2210,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
         </div>
     </div>
     <div class="sp-bottom">
-        <div class="sp-owner-row"><img id="spOwnerPic" src=KLYRO_DEFAULT_AVATAR alt="Profile photo"><b id="spOwner">User</b></div>
+        <div class="sp-owner-row"><img id="spOwnerPic" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22%3E%3Crect width=%2296%22 height=%2296%22 rx=%2248%22 fill=%22%23e8edf5%22/%3E%3Ccircle cx=%2248%22 cy=%2235%22 r=%2217%22 fill=%22%2395a3b8%22/%3E%3Cpath d=%22M16 88c2-20 14-30 32-30s30 10 32 30%22 fill=%22%2395a3b8%22/%3E%3C/svg%3E" alt="Profile photo"><b id="spOwner">User</b></div>
         <p id="spTitle">Title</p>
         <div class="sp-audio">🎵 Creator audio - <span id="spOwnerAudio">User</span></div><audio id="spMusicAudio" controls preload="none" aria-label="Creator audio track" style="display:none;width:100%;height:32px;margin-top:6px"></audio>
     </div>
@@ -2224,7 +2224,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     </div>
     <div class="vv-video"><video id="vvVideo" controls playsinline autoplay></video></div>
     <div class="vv-info">
-        <div class="vv-owner"><img id="vvOwnerPic" src=KLYRO_DEFAULT_AVATAR alt="Profile photo"><b id="vvOwner">Owner</b></div>
+        <div class="vv-owner"><img id="vvOwnerPic" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22%3E%3Crect width=%2296%22 height=%2296%22 rx=%2248%22 fill=%22%23e8edf5%22/%3E%3Ccircle cx=%2248%22 cy=%2235%22 r=%2217%22 fill=%22%2395a3b8%22/%3E%3Cpath d=%22M16 88c2-20 14-30 32-30s30 10 32 30%22 fill=%22%2395a3b8%22/%3E%3C/svg%3E" alt="Profile photo"><b id="vvOwner">Owner</b></div>
         <div class="vv-actions">
             <button type="button" onclick="likeViewerVideo()" id="vvLikeBtn" aria-label="Like"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-heart"/></svg></button>
             <button type="button" onclick="openViewerComments()" aria-label="Open comments"><svg class="ic" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-comment"/></svg></button>
@@ -3102,7 +3102,7 @@ function syncCurrentUserAvatar(){
         if(!image)return;
         image.onerror=()=>{
             image.onerror=null;
-            image.src=KLYRO_DEFAULT_AVATAR;
+            image.src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 96 96%22%3E%3Crect width=%2296%22 height=%2296%22 rx=%2248%22 fill=%22%23e8edf5%22/%3E%3Ccircle cx=%2248%22 cy=%2235%22 r=%2217%22 fill=%22%2395a3b8%22/%3E%3Cpath d=%22M16 88c2-20 14-30 32-30s30 10 32 30%22 fill=%22%2395a3b8%22/%3E%3C/svg%3E";
         };
         image.src=currentPic;
         if(id==="navPic")image.style.display="block";
