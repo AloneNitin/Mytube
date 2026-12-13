@@ -218,6 +218,27 @@ fun studioClipsHaveExportableOpacity(clips: List<StudioClip>): Boolean =
     clips.all { it.opacity.isFinite() && it.opacity in 0f..1f }
 
 /**
+ * True when a base video track can be emitted as a sequential Media3 sequence.
+ * Empty timeline ranges are allowed and filled with black stills by the exporter;
+ * overlapping clips remain unsupported because this is not a multi-layer video track.
+ */
+fun studioVideoTrackCanBeComposed(track: StudioTrack, exportDurationMs: Long): Boolean {
+    if (track.kind != StudioTrackKind.VIDEO || track.clips.isEmpty() || exportDurationMs <= 0L) return false
+    val ordered = track.clips.sortedWith(compareBy<StudioClip> { it.timelineStartMs }.thenBy { it.id })
+    var previousEnd = 0L
+    for (clip in ordered) {
+        if (clip.trackId != track.id || !clip.mediaType.lowercase().startsWith("video/") ||
+            clip.sourceUri.isBlank() || clip.timelineStartMs < previousEnd ||
+            clip.sourceStartMs < 0L || clip.sourceEndMs <= clip.sourceStartMs ||
+            !clip.playbackSpeed.isFinite() || clip.playbackSpeed !in 0.25f..4f) return false
+        val end = studioSafeTimelineEndMs(clip.timelineStartMs, clip.timelineDurationMs) ?: return false
+        if (end > exportDurationMs) return false
+        previousEnd = end
+    }
+    return ordered.last().timelineEndMs == exportDurationMs
+}
+
+/**
  * Confirms that an export request contains exactly the clips owned by one video track.
  * Prevents callers from exporting stale, substituted, duplicated or partial clip lists.
  */
