@@ -49,7 +49,7 @@ class StudioVideoCompositorSettings(
         }
         val timeMs = presentationTimeUs / 1_000L
         val activeClip = studioVisualLayersAt(project, timeMs)
-            .firstOrNull { it.trackId == trackId }?.clip
+            .lastOrNull { it.trackId == trackId }?.clip
         val alpha = activeClip?.opacity?.coerceIn(0f, 1f) ?: 0f
         return StaticOverlaySettings.Builder().setAlphaScale(alpha).build()
     }
