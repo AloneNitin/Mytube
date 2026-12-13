@@ -576,6 +576,24 @@ fun CreatorStudioScreen(
                     ) { Text("Graphic +") }
                 }
             }
+            if (selectedTrack?.kind in setOf(StudioTrackKind.OVERLAY, StudioTrackKind.CAPTION, StudioTrackKind.GRAPHIC)) {
+                Text("Layer duration: ${formatStudioTime(selectedClip.timelineDurationMs)}",
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { resizeTimedVisualClip(-500L) },
+                        enabled = selectedTrack?.locked == false && selectedClip.timelineDurationMs > 500L
+                    ) { Text("−0.5 sec") }
+                    OutlinedButton(
+                        onClick = { resizeTimedVisualClip(500L) },
+                        enabled = selectedTrack?.locked == false
+                    ) { Text("+0.5 sec") }
+                }
+                Text("Duration is limited by the next layer and the base video end.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (selectedTrack?.kind == StudioTrackKind.VIDEO || selectedTrack?.kind == StudioTrackKind.PHOTO) {
             Text("Speed: ${selectedClip.playbackSpeed}×  •  Volume: ${(selectedClip.volume * 100).toInt()}%",
                 style = MaterialTheme.typography.bodyMedium)
