@@ -1,4 +1,5 @@
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { canHandleReports, canModerateAccounts, canUseSupportTools } from "./staffAccess.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 
 
@@ -17,7 +18,7 @@ function requireReportStaff(request: { auth?: { uid: string; token: Record<strin
   const caller = request.auth;
   if (!caller) throw new HttpsError("unauthenticated", "Sign in first.");
   const role = caller.token.klyroRole;
-  if (role !== "owner" && role !== "moderator") {
+  if (!canHandleReports(role)) {
     throw new HttpsError("permission-denied", "Only the owner or an assigned moderator can handle reports.");
   }
   return { uid: caller.uid, role };
@@ -130,7 +131,7 @@ export const setKlyroUserModeration = onCall(async (request) => {
   const caller = request.auth;
   if (!caller) throw new HttpsError("unauthenticated", "Sign in first.");
   const actorRole = caller.token.klyroRole;
-  if (actorRole !== "owner" && actorRole !== "admin") {
+  if (!canModerateAccounts(actorRole)) {
     throw new HttpsError("permission-denied", "Only the owner or an assigned admin can moderate accounts.");
   }
   const actorUid = caller.uid;
@@ -240,6 +241,103 @@ export const reviewKlyroReport = onCall(async (request) => {
     });
   });
   return { reportId, status: decision };
+});
+
+
+/** Support staff can inspect only a minimal account-status summary by exact UID. */
+export const getKlyroSupportAccountSummary = onCall(async (request) => {
+  const caller = request.auth;
+  if (!caller) throw new HttpsError("unauthenticated", "Sign in first.");
+  const role = caller.token.klyroRole;
+  if (!canUseSupportTools(role)) {
+    throw new HttpsError("permission-denied", "Only the owner or assigned support staff can use account support tools.");
+  }
+  const targetUid = request.data?.uid;
+  if (typeof targetUid !== "string" || targetUid.trim().length < 1 || targetUid.length > 128) {
+    throw new HttpsError("invalid-argument", "A valid account UID is required.");
+  }
+
+  const auth = await import("firebase-admin/auth").then((module) => module.getAuth());
+  try {
+    const account = await auth.getUser(targetUid);
+    const db = getFirestore();
+    const profiles = await db.collection("users").where("uid", "==", targetUid).limit(2).get();
+    if (profiles.size > 1) {
+      throw new HttpsError("failed-precondition", "Account profile records are ambiguous; no profile details were returned.");
+    }
+    const profile = profiles.size === 1 ? profiles.docs[0] : null;
+    const batch = db.batch();
+    const auditRef = db.collection("owner_audit_logs").doc();
+    batch.create(auditRef, {
+      actorUid: caller.uid,
+      targetUid,
+      role,
+      action: "support_account_lookup",
+      createdAt: FieldValue.serverTimestamp()
+    });
+    await batch.commit();
+    return {
+      uid: targetUid,
+      authDisabled: account.disabled,
+      accountStatus: account.disabled || profile?.get("isBlocked") === true ? "suspended" : "active",
+      profileAvailable: profile !== null,
+      verified: profile?.get("verified") === true
+    };
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    throw new HttpsError("not-found", "The requested account was not found.");
+  }
+});
+
+/** Records a structured support outcome; deliberately accepts no free-text notes. */
+export const recordKlyroSupportOutcome = onCall(async (request) => {
+  const caller = request.auth;
+  if (!caller) throw new HttpsError("unauthenticated", "Sign in first.");
+  const role = caller.token.klyroRole;
+  if (!canUseSupportTools(role)) {
+    throw new HttpsError("permission-denied", "Only the owner or assigned support staff can record support outcomes.");
+  }
+  const targetUid = request.data?.uid;
+  const category = request.data?.category;
+  const outcome = request.data?.outcome;
+  const allowedCategories = ["login_access", "profile_help", "content_report", "billing_question", "other"];
+  const allowedOutcomes = ["guidance_provided", "resolved", "escalated"];
+  if (typeof targetUid !== "string" || targetUid.trim().length < 1 || targetUid.length > 128) {
+    throw new HttpsError("invalid-argument", "A valid account UID is required.");
+  }
+  if (!allowedCategories.includes(category) || !allowedOutcomes.includes(outcome)) {
+    throw new HttpsError("invalid-argument", "Choose a supported category and outcome.");
+  }
+
+  const auth = await import("firebase-admin/auth").then((module) => module.getAuth());
+  try {
+    await auth.getUser(targetUid);
+  } catch {
+    throw new HttpsError("not-found", "The requested account was not found.");
+  }
+
+  const db = getFirestore();
+  const caseRef = db.collection("support_cases").doc();
+  const auditRef = db.collection("owner_audit_logs").doc();
+  await db.runTransaction(async (tx) => {
+    tx.create(caseRef, {
+      targetUid,
+      actorUid: caller.uid,
+      role,
+      category,
+      outcome,
+      createdAt: FieldValue.serverTimestamp()
+    });
+    tx.create(auditRef, {
+      actorUid: caller.uid,
+      targetUid,
+      role,
+      action: "support_case_" + outcome,
+      supportCaseId: caseRef.id,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { caseId: caseRef.id, outcome };
 });
 
 
