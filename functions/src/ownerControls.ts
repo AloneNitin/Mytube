@@ -52,6 +52,7 @@ export const setKlyroPlatformFlags = onCall(async (request) => {
 /** Creates a bounded announcement; publication is explicit and audited. */
 export const publishKlyroAnnouncement = onCall(async (request) => {
   const actorUid = requireOwner(request);
+  const db = getFirestore();
   const title = typeof request.data?.title === "string" ? request.data.title.trim() : "";
   const body = typeof request.data?.body === "string" ? request.data.body.trim() : "";
   const audience = request.data?.audience;
