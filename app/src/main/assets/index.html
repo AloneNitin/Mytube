@@ -3980,11 +3980,12 @@ async function recordStoryView(story){
 (()=>{
     if(window.__klyroStoryGestureBound)return;
     window.__klyroStoryGestureBound=true;
-    let holdTimer=null,holdActive=false,pointerStart=null,photoRemaining=5000,photoStartedAt=0,photoPaused=false;
+    let holdTimer=null,holdActive=false,pointerStart=null,photoRemaining=5000,photoStartedAt=0,photoPaused=false,suppressNextClick=false,suppressClickTimer=null;
     const viewer=document.getElementById('storyViewer');
     if(!viewer)return;
     const isControl=target=>!!target?.closest('button,input,textarea,a,[role="button"],#svReplyBar,#svViewsPanel');
     const activeVideo=()=>document.getElementById('svVideo');
+    const clearPointer=()=>{clearTimeout(holdTimer);pointerStart=null;};
     const pauseStory=()=>{
         if(!viewer.classList.contains('open')||document.getElementById('svViewsPanel')?.style.display==='flex')return;
         holdActive=true;
@@ -4020,10 +4021,17 @@ async function recordStoryView(story){
     },{passive:true});
     viewer.addEventListener('pointerup',e=>{
         clearTimeout(holdTimer);
-        if(!pointerStart)return;
+        if(!pointerStart||e.pointerId!==pointerStart.id)return;
         const start=pointerStart;pointerStart=null;
         const dx=e.clientX-start.x,dy=e.clientY-start.y;
-        if(holdActive){resumeStory();e.preventDefault();return;}
+        if(holdActive){
+            suppressNextClick=true;
+            clearTimeout(suppressClickTimer);
+            suppressClickTimer=setTimeout(()=>{suppressNextClick=false;},500);
+            resumeStory();
+            e.preventDefault();
+            return;
+        }
         if(isControl(e.target))return;
         if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.15){
             e.preventDefault();if(dx<0)nextStory();else prevStory();
@@ -4031,15 +4039,26 @@ async function recordStoryView(story){
             e.preventDefault();closeStoryViewer();
         }
     },{passive:false});
-    ['pointercancel','pointerleave'].forEach(name=>viewer.addEventListener(name,()=>{clearTimeout(holdTimer);if(holdActive)resumeStory();pointerStart=null;},{passive:true}));
-    viewer.addEventListener('click',e=>{if(holdActive){e.preventDefault();e.stopPropagation();resumeStory();}},{capture:true});
-    const priorRender=window.klyroStoryGesturePrepare;
+    viewer.addEventListener('pointercancel',()=>{
+        clearPointer();
+        if(holdActive)resumeStory();
+    },{passive:true});
+    viewer.addEventListener('click',e=>{
+        if(!suppressNextClick)return;
+        suppressNextClick=false;
+        clearTimeout(suppressClickTimer);
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+    },{capture:true});
     window.klyroStoryGesturePrepare=()=>{
-        clearTimeout(holdTimer);holdActive=false;photoRemaining=5000;photoStartedAt=Date.now();photoPaused=false;viewer.classList.remove('sv-paused');
+        clearTimeout(holdTimer);clearTimeout(suppressClickTimer);
+        holdActive=false;pointerStart=null;suppressNextClick=false;
+        photoRemaining=5000;photoStartedAt=Date.now();photoPaused=false;
+        viewer.classList.remove('sv-paused');
     };
-    window.klyroStoryGesturePause= pauseStory;
+    window.klyroStoryGesturePause=pauseStory;
 })();
-
 function renderStoryViewer(){
     let g=storyGroups[currentGroupIdx];
     if(!g||!g.stories[currentStoryIdx]){closeStoryViewer();return;}
