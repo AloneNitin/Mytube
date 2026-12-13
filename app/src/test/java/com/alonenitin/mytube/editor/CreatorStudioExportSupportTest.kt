@@ -41,4 +41,17 @@ class CreatorStudioExportSupportTest {
     @Test fun ignoresPositionForClipsWithoutOverlayText() {
         assertTrue(studioVideoOverlaysHaveExportablePosition(listOf(clip(x = 0.5f, y = -0.5f))))
     }
+
+    @Test fun allowsOnlyFullyOpaqueClipsUntilVisualCompositingIsSupported() {
+        assertTrue(studioClipsHaveExportableOpacity(emptyList()))
+        assertTrue(studioClipsHaveExportableOpacity(listOf(clip())))
+        assertFalse(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = 0.5f))))
+        assertFalse(studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = 0f))))
+    }
+
+    @Test fun rejectsExportWhenAnyClipUsesPreviewOnlyPartialOpacity() {
+        val first = clip().copy(id = "clip-1", opacity = 1f)
+        val second = clip().copy(id = "clip-2", opacity = 0.75f)
+        assertFalse(studioClipsHaveExportableOpacity(listOf(first, second)))
+    }
 }
