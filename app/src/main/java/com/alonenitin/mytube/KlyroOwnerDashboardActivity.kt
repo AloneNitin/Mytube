@@ -68,6 +68,12 @@ private fun KlyroOwnerDashboard() {
     var confirmationMessage by remember { mutableStateOf("") }
     var confirmationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
+    val messageColor = when {
+        message.isNullOrBlank() -> MaterialTheme.colorScheme.onSurface
+        listOf("could not", "failed", "does not have", "error", "denied").any { message!!.contains(it, ignoreCase = true) } -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.primary
+    }
+
     fun loadReportQueue() {
         scope.launch {
             busy = true
@@ -159,7 +165,7 @@ private fun KlyroOwnerDashboard() {
             Text("Platform controls", style = MaterialTheme.typography.headlineSmall)
             Text("Restricted management area. Every change is verified by the server and written to the owner audit log.")
             if (checking || busy) CircularProgressIndicator()
-            message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            message?.let { Text(it, color = messageColor, style = MaterialTheme.typography.bodyMedium) }
             if (authorized) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
