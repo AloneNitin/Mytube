@@ -38,6 +38,31 @@ class CreatorStudioProjectTest {
         assertEquals(StudioTrackKind.OVERLAY, layers.last().trackKind)
     }
 
+    @Test fun resolvesActiveVisualLayersWithHalfOpenBoundariesAndOpacity() {
+        val base = clip().copy(sourceEndMs = 5_000L)
+        val overlay = clip().copy(
+            id = "overlay", trackId = "overlay-track",
+            timelineStartMs = 2_000L, sourceEndMs = 5_000L, opacity = 0.5f
+        )
+        val invisible = clip().copy(
+            id = "invisible", trackId = "overlay-track",
+            timelineStartMs = 1_000L, sourceEndMs = 4_000L, opacity = 0f
+        )
+        val project = StudioProject("p", "Layers", tracks = listOf(
+            StudioTrack("base", StudioTrackKind.VIDEO, "Base", clips = listOf(base)),
+            StudioTrack("overlay-track", StudioTrackKind.OVERLAY, "Overlay",
+                clips = listOf(overlay, invisible))
+        ))
+
+        assertEquals(emptyList<String>(), studioVisualLayersAt(project, -1L).map { it.clip.id })
+        assertEquals(listOf("clip-1"), studioVisualLayersAt(project, 0L).map { it.clip.id })
+        assertEquals(listOf("clip-1", "overlay"),
+            studioVisualLayersAt(project, 2_000L).map { it.clip.id })
+        assertEquals(listOf("clip-1", "overlay"),
+            studioVisualLayersAt(project, 4_999L).map { it.clip.id })
+        assertEquals(emptyList<String>(), studioVisualLayersAt(project, 5_000L).map { it.clip.id })
+    }
+
     @Test fun acceptsAValidMultiTrackProject() {
         val video = StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(clip()))
         val music = StudioTrack("music-1", StudioTrackKind.AUDIO, "Music")
