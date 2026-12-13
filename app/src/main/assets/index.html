@@ -5997,7 +5997,7 @@ window.toggleCameraRecord=async function(){
   studioRecorder.onstop=()=>{
    cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);
    document.getElementById('cameraRecordTimer').style.display='none';btn.style.background='#e11d48';
-   if(studioCancelled){canvasStream.getTracks().forEach(t=>t.stop());return;}
+   if(studioCancelled){canvasStream.getTracks().forEach(t=>t.stop());if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;return;}
    canvasStream.getTracks().forEach(t=>t.stop());
    if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;
    const blob=new Blob(studioChunks,{type:studioRecorder.mimeType||'video/webm'});
@@ -6008,7 +6008,7 @@ window.toggleCameraRecord=async function(){
   studioRecorder.start(500);studioRecordStarted=Date.now();btn.style.background='#fff';
   document.getElementById('cameraRecordTimer').style.display='block';
   studioTimer=setInterval(()=>{let sec=Math.floor((Date.now()-studioRecordStarted)/1000);document.getElementById('cameraRecordTimer').innerText='● REC '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');},500);
- }catch(e){toast('Recording not supported on this device');console.error(e);}
+ }catch(e){if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;cancelAnimationFrame(studioDrawFrame);toast('Recording not supported on this device');console.error(e);}
 };
 const businessImageUpload=async(file)=>{
  if(!file)return "";
