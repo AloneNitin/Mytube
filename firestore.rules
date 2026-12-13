@@ -15,7 +15,7 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn() && (
         request.auth.token.admin == true
-        || request.auth.token.klyroRole in ['owner', 'admin']
+        || request.auth.token.get('klyroRole', '') in ['owner', 'admin']
       );
     }
 
