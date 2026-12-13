@@ -2016,6 +2016,14 @@ describe("Klyro public profile field validation", () => {
     }));
   });
 
+  it("prevents clients from changing usernames outside the trusted claim callable", async () => {
+    await seedPublicProfile();
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(db, "public_profiles/alice"), {
+      username: "someone_else"
+    }));
+  });
+
   it("rejects oversized profile text and invalid privacy flags", async () => {
     await seedPublicProfile();
     const db = testEnv.authenticatedContext("alice").firestore();
