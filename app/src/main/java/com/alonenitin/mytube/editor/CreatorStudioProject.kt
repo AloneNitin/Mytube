@@ -114,6 +114,13 @@ fun setStudioTrackMuted(project: StudioProject, trackId: String, muted: Boolean)
     })
 }
 
+/** Current video export renders text at its default anchor; reject custom positions rather than exporting a misleading layout. */
+fun studioVideoOverlaysHaveExportablePosition(clips: List<StudioClip>): Boolean =
+    clips.all { clip ->
+        clip.overlayText.isBlank() ||
+            (clip.overlayPositionX == 0f && clip.overlayPositionY == 0.72f)
+    }
+
 /** Current exporters do not composite a clip with partial alpha; reject rather than silently ignore it. */
 fun studioClipsHaveExportableOpacity(clips: List<StudioClip>): Boolean =
     clips.all { it.opacity == 1f }
