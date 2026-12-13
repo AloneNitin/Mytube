@@ -119,7 +119,7 @@ fun CreatorStudioScreen(
                 val accepted = when (kind) {
                     StudioTrackKind.VIDEO -> mime.startsWith("video/")
                     StudioTrackKind.AUDIO, StudioTrackKind.VOICEOVER -> mime.startsWith("audio/")
-                    StudioTrackKind.PHOTO -> mime.startsWith("image/")
+                    StudioTrackKind.PHOTO, StudioTrackKind.GRAPHIC -> mime.startsWith("image/")
                     else -> false
                 }
                 if (!accepted) continue
@@ -165,6 +165,7 @@ fun CreatorStudioScreen(
                         StudioTrackKind.AUDIO -> "Music"
                         StudioTrackKind.VOICEOVER -> "Voiceover"
                         StudioTrackKind.PHOTO -> "Photos"
+                        StudioTrackKind.GRAPHIC -> "Graphics"
                         else -> kind.name
                     },
                     clips = addedClips
@@ -176,11 +177,13 @@ fun CreatorStudioScreen(
             }
             val skippedMessage = if (skippedForTimeline > 0) " Skipped $skippedForTimeline item(s) because the timeline limit was reached." else ""
             update(current.copy(tracks = updatedTracks), "Added ${addedClips.size} item(s) to the $kind track.$skippedMessage")
-            if (kind == StudioTrackKind.VIDEO || kind == StudioTrackKind.PHOTO) {
+            if (kind == StudioTrackKind.VIDEO || kind == StudioTrackKind.PHOTO ||
+                kind == StudioTrackKind.GRAPHIC) {
                 selectedClipId = addedClips.first().id
             } else if (selectedClipId == null || updatedTracks.none { track ->
                     track.clips.any { it.id == selectedClipId } &&
-                        (track.kind == StudioTrackKind.VIDEO || track.kind == StudioTrackKind.PHOTO)
+                        (track.kind == StudioTrackKind.VIDEO || track.kind == StudioTrackKind.PHOTO ||
+                            track.kind == StudioTrackKind.GRAPHIC)
                 }) {
                 selectedClipId = updatedTracks.firstOrNull {
                     it.kind == StudioTrackKind.VIDEO || it.kind == StudioTrackKind.PHOTO
@@ -190,6 +193,45 @@ fun CreatorStudioScreen(
     }
     val selectedClip = working.tracks.asSequence().flatMap { it.clips.asSequence() }
         .firstOrNull { it.id == selectedClipId }
+    val selectedTrack = working.tracks.firstOrNull { it.id == selectedClip?.trackId }
+    val previewClip = if (selectedTrack?.kind == StudioTrackKind.OVERLAY ||
+        selectedTrack?.kind == StudioTrackKind.CAPTION ||
+        selectedTrack?.kind == StudioTrackKind.GRAPHIC) {
+        working.tracks.firstOrNull { it.kind == StudioTrackKind.VIDEO }?.clips?.firstOrNull()
+            ?: working.tracks.firstOrNull { it.kind == StudioTrackKind.PHOTO }?.clips?.firstOrNull()
+    } else selectedClip
+    fun addTextLayer(kind: StudioTrackKind) {
+        val existing = working.tracks.firstOrNull { it.kind == kind }
+        if (existing?.locked == true) {
+            notice = "Unlock the $kind track before adding text."
+            return
+        }
+        val trackId = existing?.id ?: "track_${UUID.randomUUID()}"
+        val startMs = existing?.clips?.maxOfOrNull { it.timelineEndMs } ?: 0L
+        if (studioSafeTimelineEndMs(startMs, 3_000L) == null) {
+            notice = "The timeline limit was reached."
+            return
+        }
+        val clipId = "clip_${UUID.randomUUID()}"
+        val clip = StudioClip(
+            id = clipId, trackId = trackId,
+            sourceUri = "klyro://studio-text/$clipId", mediaType = "text/plain",
+            timelineStartMs = startMs, sourceStartMs = 0L, sourceEndMs = 3_000L,
+            overlayText = if (kind == StudioTrackKind.CAPTION) "Your caption" else "Your text",
+            overlayPositionY = if (kind == StudioTrackKind.CAPTION) 0.72f else 0f
+        )
+        val nextTracks = if (existing == null) {
+            working.tracks + StudioTrack(
+                id = trackId, kind = kind,
+                name = if (kind == StudioTrackKind.CAPTION) "Captions" else "Text overlays",
+                clips = listOf(clip)
+            )
+        } else working.tracks.map { track ->
+            if (track.id == trackId) track.copy(clips = track.clips + clip) else track
+        }
+        update(working.copy(tracks = nextTracks), "Added a 3-second $kind layer. Select it on the timeline to edit.")
+        selectedClipId = clipId
+    }
     val previewAspectRatio = working.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() }
 
     fun undo() {
@@ -249,19 +291,19 @@ fun CreatorStudioScreen(
                 Modifier.fillMaxWidth().height(250.dp).padding(8.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (selectedClip != null && selectedClip.mediaType.startsWith("image")) {
+                if (previewClip != null && previewClip.mediaType.startsWith("image")) {
                     AsyncImage(
-                        model = selectedClip.sourceUri,
+                        model = previewClip.sourceUri,
                         contentDescription = "Selected media preview",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
-                            .graphicsLayer { rotationZ = selectedClip.rotationDegrees; alpha = selectedClip.opacity }
+                            .graphicsLayer { rotationZ = previewClip.rotationDegrees; alpha = previewClip.opacity }
                     )
-                } else if (selectedClip != null && selectedClip.mediaType.startsWith("video")) {
+                } else if (previewClip != null && previewClip.mediaType.startsWith("video")) {
                     val context = LocalContext.current
-                    val previewPlayer = remember(selectedClip.id, selectedClip.sourceUri) {
+                    val previewPlayer = remember(previewClip.id, previewClip.sourceUri) {
                         ExoPlayer.Builder(context).build().apply {
-                            setMediaItem(MediaItem.fromUri(selectedClip.sourceUri))
+                            setMediaItem(MediaItem.fromUri(previewClip.sourceUri))
                             prepare()
                             playWhenReady = false
                         }
@@ -279,11 +321,21 @@ fun CreatorStudioScreen(
                         },
                         update = { it.player = previewPlayer },
                         modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
-                            .graphicsLayer { rotationZ = selectedClip.rotationDegrees; alpha = selectedClip.opacity }
+                            .graphicsLayer { rotationZ = previewClip.rotationDegrees; alpha = previewClip.opacity }
                     )
                 } else {
                     Text("Select a clip to preview", color = Color.White,
                         style = MaterialTheme.typography.titleMedium)
+                }
+                if (selectedTrack?.kind == StudioTrackKind.GRAPHIC &&
+                    selectedClip?.mediaType?.startsWith("image/") == true) {
+                    AsyncImage(
+                        model = selectedClip.sourceUri,
+                        contentDescription = "Graphic overlay preview",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
+                            .graphicsLayer { alpha = selectedClip.opacity }
+                    )
                 }
                 if (selectedClip?.overlayText?.isNotBlank() == true) {
                     Text(
@@ -334,6 +386,12 @@ fun CreatorStudioScreen(
                 pendingAddKind = StudioTrackKind.VOICEOVER
                 mediaAddPicker.launch(arrayOf("audio/*"))
             }) { Text("Add voiceover") }
+            OutlinedButton(onClick = { addTextLayer(StudioTrackKind.OVERLAY) }) { Text("Add text overlay") }
+            OutlinedButton(onClick = { addTextLayer(StudioTrackKind.CAPTION) }) { Text("Add caption") }
+            OutlinedButton(onClick = {
+                pendingAddKind = StudioTrackKind.GRAPHIC
+                mediaAddPicker.launch(arrayOf("image/*"))
+            }) { Text("Add graphic") }
         }
         val timelineDuration = working.durationMs()
         val timelineScrollState = remember(project.id) { androidx.compose.foundation.ScrollState(0) }
@@ -417,9 +475,9 @@ fun CreatorStudioScreen(
             }
         }
         if (selectedClip != null) {
-            val selectedTrack = working.tracks.firstOrNull { it.id == selectedClip.trackId }
             Text("Clip controls", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            if (selectedTrack?.kind == StudioTrackKind.VIDEO || selectedTrack?.kind == StudioTrackKind.PHOTO) {
+            if (selectedTrack?.kind == StudioTrackKind.VIDEO || selectedTrack?.kind == StudioTrackKind.PHOTO ||
+                selectedTrack?.kind == StudioTrackKind.OVERLAY || selectedTrack?.kind == StudioTrackKind.CAPTION) {
             Text("Text, captions & stickers", style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold)
             OutlinedTextField(
