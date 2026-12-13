@@ -85,7 +85,7 @@ internal object KlyroAiFeatures {
         }
         val likeRate = safeLikes.toDouble() / safeImpressions * 100.0
         val commentRate = safeComments.toDouble() / safeImpressions * 100.0
-        val engagement = (safeLikes + safeComments).toDouble() / safeImpressions * 100.0
+        val engagement = (safeLikes.toDouble() + safeComments.toDouble()) / safeImpressions.toDouble() * 100.0
         val summary = when {
             engagement >= 8.0 -> "Strong engagement. Keep learning from this format."
             engagement >= 3.0 -> "Steady engagement. Test one creative improvement."
