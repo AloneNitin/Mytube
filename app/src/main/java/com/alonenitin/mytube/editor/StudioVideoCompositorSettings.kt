@@ -24,15 +24,8 @@ class StudioVideoCompositorSettings(
 
     init {
         require(visualTrackIds.isNotEmpty()) { "At least one visual sequence is required." }
-        require(visualTrackIds.distinct().size == visualTrackIds.size) {
-            "Each visual track must have exactly one compositor sequence."
-        }
-        val validVisualTrackIds = project.tracks
-            .filter { it.kind in VISUAL_TRACK_KINDS }
-            .map { it.id }
-            .toSet()
-        require(visualTrackIds.all { it in validVisualTrackIds }) {
-            "A compositor sequence references a missing or non-visual track."
+        require(studioVisualTrackMappingIsValid(project, visualTrackIds)) {
+            "Compositor sequences must match the project's populated visual-track order, with a video base layer first."
         }
     }
 
