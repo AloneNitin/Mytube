@@ -116,7 +116,11 @@ private fun KlyroOwnerDashboard() {
                 }
                 val announcements = data?.get("recentAnnouncements") as? List<*>
                 val reports = data?.get("openReportCountSample")
-                overview = "Recent announcements: ${announcements?.size ?: 0}\nOpen reports (sample, max 100): ${reports ?: 0}"
+                val counts = data?.get("contentCounts") as? Map<*, *>
+                val users = counts?.get("users") ?: "—"
+                val videos = counts?.get("videos") ?: "—"
+                val comments = counts?.get("comments") ?: "—"
+                overview = "Registered profiles: $users\nVideos: $videos\nComments: $comments\nOpen reports (sample, max 100): ${reports ?: 0}\nRecent announcements: ${announcements?.size ?: 0}"
             } catch (e: Exception) {
                 message = e.localizedMessage ?: "Could not load owner overview."
             } finally {
