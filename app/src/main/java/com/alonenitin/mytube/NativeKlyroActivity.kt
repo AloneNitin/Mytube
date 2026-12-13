@@ -32,6 +32,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -248,8 +249,27 @@ class NativeKlyroActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         FirebaseApp.initializeApp(this)
+        window.statusBarColor = android.graphics.Color.WHITE
+        window.navigationBarColor = android.graphics.Color.WHITE
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            window.decorView.systemUiVisibility =
+                android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                    android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        }
         setContent {
-            MaterialTheme {
+            MaterialTheme(
+                colorScheme = lightColorScheme(
+                    primary = Color(0xFF6750A4),
+                    onPrimary = Color.White,
+                    secondary = Color(0xFF625B71),
+                    background = Color(0xFFFFFBFE),
+                    surface = Color.White,
+                    surfaceVariant = Color(0xFFF2EFF7),
+                    onSurface = Color(0xFF1C1B1F),
+                    onSurfaceVariant = Color(0xFF49454F),
+                    error = Color(0xFFB3261E)
+                )
+            ) {
                 NativeKlyroRoot(
                     auth = FirebaseAuth.getInstance(),
                     firestore = FirebaseFirestore.getInstance(),
