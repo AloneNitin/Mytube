@@ -6723,8 +6723,13 @@ window.toggleCameraRecord=async function(){
    studioAudioStream.getAudioTracks().forEach(t=>canvasStream.addTrack(t));
   }catch(audioError){studioAudioStream=null;toast('Microphone unavailable — recording without sound');}
   if(session!==studioCameraSession||!studioStream||!document.getElementById('studioVideo')?.isConnected){canvasStream.getTracks().forEach(t=>t.stop());if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;cancelAnimationFrame(studioDrawFrame);studioRecordingStarting=false;return;}
-  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
-  studioChunks=[];studioCancelled=false;studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);
+  const mimeCandidates=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const mime=mimeCandidates.find(x=>{try{return MediaRecorder.isTypeSupported(x);}catch(_){return false;}});
+  studioChunks=[];studioCancelled=false;
+  const recorderOptions={videoBitsPerSecond:Math.min(6000000,Math.max(2500000,Math.round(studioCanvas.width*studioCanvas.height*2.2))),audioBitsPerSecond:128000};
+  if(mime)recorderOptions.mimeType=mime;
+  try{studioRecorder=new MediaRecorder(canvasStream,recorderOptions);}
+  catch(optionsError){studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);}
   const recorder=studioRecorder;
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)studioChunks.push(e.data);};
   recorder.onerror=e=>{console.error('Klyro recording error:',e);toast('Recording error. Please try again.');};
@@ -6739,7 +6744,9 @@ window.toggleCameraRecord=async function(){
    const blob=new Blob(studioChunks,{type:recorder.mimeType||'video/webm'});studioChunks=[];
    if(!blob.size){if(hint)hint.textContent='No video was captured. Try again.';toast('No video was captured');return;}
    if(hint)hint.textContent='Video captured — opening editor…';
-   const file=new File([blob],'klyro-camera-'+Date.now()+'.webm',{type:blob.type});
+   const outputType=blob.type||recorder.mimeType||'video/webm';
+   const extension=outputType.includes('mp4')?'mp4':outputType.includes('ogg')?'ogv':'webm';
+   const file=new File([blob],'klyro-camera-'+Date.now()+'.'+extension,{type:outputType});
    window.handoffKlyroCameraMedia(file,'video');
   };
   recorder.start(500);studioRecordStarted=Date.now();
