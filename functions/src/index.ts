@@ -226,3 +226,5 @@ export { setKlyroPlatformFlags, publishKlyroAnnouncement, getKlyroOwnerOverview 
 export { setKlyroUserModeration } from "./ownerControls";
 
 export { getKlyroOwnerReportQueue, reviewKlyroReport } from "./ownerControls";
+
+export { getKlyroOwnerAuditHistory } from "./ownerControls";
