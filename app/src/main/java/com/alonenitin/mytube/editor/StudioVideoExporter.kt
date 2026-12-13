@@ -211,6 +211,9 @@ private fun buildStudioTimedVisualSequence(
             val mediaItem = MediaItem.Builder().setUri(Uri.parse(clip.sourceUri))
                 .setImageDurationMs(clip.timelineDurationMs).build()
             val effects = listOf<Effect>(
+                ScaleAndRotateTransformation.Builder()
+                    .setScale(clip.overlayScale.coerceIn(0.25f, 3f), clip.overlayScale.coerceIn(0.25f, 3f))
+                    .build(),
                 Presentation.createForAspectRatio(
                     project.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() },
                     Presentation.LAYOUT_SCALE_TO_FIT
