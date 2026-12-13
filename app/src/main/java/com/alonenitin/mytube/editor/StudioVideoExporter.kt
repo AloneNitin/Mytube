@@ -2,7 +2,10 @@ package com.alonenitin.mytube.editor
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
@@ -44,9 +47,9 @@ import kotlinx.coroutines.withContext
 /**
  * Exports one or more contiguous video clips from a single video track.
  * Applies per-clip trim, speed, gain and rotation, plus the project canvas crop.
- * Photo tracks are composed as synchronized visual sequences; music and voiceover tracks
- * use generated silence for timeline gaps. Separate overlay/caption/graphic tracks,
- * transitions and video-track gaps remain unsupported.
+ * Photo, timed text, caption and graphic tracks are composed as synchronized visual sequences;
+ * music and voiceover tracks use generated silence for timeline gaps. Transitions and
+ * video-track gaps remain unsupported.
  */
 
 /** Creates a tiny black still used to preserve empty timeline ranges in photo sequences. */
@@ -81,6 +84,154 @@ private fun createStudioBlackGapImage(
         runCatching { file.delete() }
         throw exception
     }
+}
+
+/** Writes a transparent still used for empty time ranges on a timed visual track. */
+private fun createStudioTransparentGapImage(
+    context: Context,
+    durationMs: Long,
+    frameRate: Int,
+    temporaryFiles: MutableList<File>
+): EditedMediaItem {
+    require(durationMs > 0L)
+    val file = File.createTempFile("klyro_visual_gap_", ".png", context.cacheDir)
+    try {
+        val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.TRANSPARENT)
+            FileOutputStream(file).use { output ->
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                    "Could not create a transparent visual-track gap."
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        temporaryFiles += file
+        val item = MediaItem.Builder().setUri(Uri.fromFile(file))
+            .setImageDurationMs(durationMs).build()
+        return EditedMediaItem.Builder(item).setFrameRate(frameRate).build()
+    } catch (exception: Exception) {
+        runCatching { file.delete() }
+        throw exception
+    }
+}
+
+/** Renders one text/caption clip into a full-canvas transparent PNG for Media3 composition. */
+private fun renderStudioTextClip(
+    context: Context,
+    clip: StudioClip,
+    project: StudioProject,
+    temporaryFiles: MutableList<File>
+): EditedMediaItem {
+    val ratio = project.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() }
+    val width = if (ratio >= 1f) 1920 else (1080f * ratio).toInt().coerceAtLeast(480)
+    val height = if (ratio >= 1f) (1920f / ratio).toInt().coerceAtLeast(480) else 1920
+    val file = File.createTempFile("klyro_text_layer_", ".png", context.cacheDir)
+    try {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            bitmap.eraseColor(Color.TRANSPARENT)
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = clip.overlayColorArgb
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textSize = (height * 0.045f * clip.overlayScale).coerceIn(24f, 180f)
+                setShadowLayer(height * 0.003f, 0f, height * 0.002f, Color.BLACK)
+            }
+            val maxWidth = width * 0.88f
+            val lines = mutableListOf<String>()
+            clip.overlayText.split("\\n").forEach { paragraph ->
+                var line = ""
+                paragraph.split(Regex("\\s+")).filter { it.isNotEmpty() }.forEach { word ->
+                    val candidate = if (line.isEmpty()) word else "$line $word"
+                    if (line.isNotEmpty() && paint.measureText(candidate) > maxWidth) {
+                        lines += line
+                        line = word
+                    } else line = candidate
+                }
+                lines += line
+            }
+            val lineHeight = paint.fontMetrics.let { it.descent - it.ascent } * 1.15f
+            val centerX = width * (0.5f + studioOverlayPositionToNdc(clip.overlayPositionX) * 0.5f)
+            val centerY = height * (0.5f - studioOverlayPositionToNdc(clip.overlayPositionY) * 0.5f)
+            val firstBaseline = centerY - (lines.size - 1) * lineHeight * 0.5f -
+                (paint.fontMetrics.ascent + paint.fontMetrics.descent) * 0.5f
+            lines.forEachIndexed { index, line ->
+                canvas.drawText(line, centerX.coerceIn(0f, width.toFloat()),
+                    firstBaseline + index * lineHeight, paint)
+            }
+            FileOutputStream(file).use { output ->
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                    "Could not render the text overlay."
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        temporaryFiles += file
+        val item = MediaItem.Builder().setUri(Uri.fromFile(file))
+            .setImageDurationMs(clip.timelineDurationMs).build()
+        val effects = listOf<Effect>(
+            Presentation.createForAspectRatio(
+                ratio, Presentation.LAYOUT_SCALE_TO_FIT
+            )
+        )
+        return EditedMediaItem.Builder(item)
+            .setFrameRate(project.frameRate)
+            .setEffects(Effects(emptyList(), effects))
+            .build()
+    } catch (exception: Exception) {
+        runCatching { file.delete() }
+        throw exception
+    }
+}
+
+/** Builds a synchronized overlay/caption/graphic sequence with transparent timeline gaps. */
+private fun buildStudioTimedVisualSequence(
+    context: Context,
+    track: StudioTrack,
+    exportDurationMs: Long,
+    project: StudioProject,
+    temporaryFiles: MutableList<File>
+): EditedMediaItemSequence {
+    require(studioTimedVisualTrackCanBeComposed(track, exportDurationMs)) {
+        "${track.name} must contain non-overlapping, visible clips fully inside the video export range."
+    }
+    val items = mutableListOf<EditedMediaItem>()
+    var cursorMs = 0L
+    track.clips.sortedBy { it.timelineStartMs }.forEach { clip ->
+        if (clip.timelineStartMs > cursorMs) {
+            items += createStudioTransparentGapImage(
+                context, clip.timelineStartMs - cursorMs, project.frameRate, temporaryFiles
+            )
+        }
+        if (track.kind == StudioTrackKind.GRAPHIC) {
+            val mediaItem = MediaItem.Builder().setUri(Uri.parse(clip.sourceUri))
+                .setImageDurationMs(clip.timelineDurationMs).build()
+            val effects = listOf<Effect>(
+                Presentation.createForAspectRatio(
+                    project.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() },
+                    Presentation.LAYOUT_SCALE_TO_FIT
+                )
+            )
+            items += EditedMediaItem.Builder(mediaItem)
+                .setFrameRate(project.frameRate)
+                .setEffects(Effects(emptyList(), effects))
+                .build()
+        } else {
+            items += renderStudioTextClip(context, clip, project, temporaryFiles)
+        }
+        cursorMs = clip.timelineEndMs
+    }
+    if (cursorMs < exportDurationMs) {
+        items += createStudioTransparentGapImage(
+            context, exportDurationMs - cursorMs, project.frameRate, temporaryFiles
+        )
+    }
+    @Suppress("DEPRECATION")
+    return EditedMediaItemSequence(items)
 }
 
 /** Builds one synchronized video-only sequence for a photo track, preserving timeline gaps. */
@@ -163,14 +314,6 @@ object StudioVideoExporter {
             "Video export received an invalid text position. Reset the overlay position before exporting."
         }
         val videoTracks = project.tracks.filter { it.kind == StudioTrackKind.VIDEO }
-        val unsupportedTracks = project.tracks.filter {
-            it.clips.isNotEmpty() && it.kind !in setOf(
-                StudioTrackKind.VIDEO, StudioTrackKind.PHOTO, StudioTrackKind.AUDIO, StudioTrackKind.VOICEOVER
-            )
-        }
-        require(unsupportedTracks.isEmpty()) {
-            "This export supports video, photo, music and voiceover tracks. Caption, graphic and overlay tracks need a later render pipeline."
-        }
         require(videoTracks.size == 1) {
             "Export currently requires exactly one base video track."
         }
@@ -323,19 +466,24 @@ object StudioVideoExporter {
             require(visualTrackIds.firstOrNull() == track.id) {
                 "The base video track must be the first populated visual track."
             }
-            val photoTracks = visualTrackIds.drop(1).map { id ->
-                project.tracks.single { it.id == id }.also { photoTrack ->
-                    require(photoTrack.kind == StudioTrackKind.PHOTO &&
-                        studioPhotoTrackCanBeComposed(photoTrack, ordered.last().timelineEndMs)) {
-                        "Photo tracks must contain non-overlapping image clips fully inside the video export range."
+            val visualSequences = listOf(sequence) + visualTrackIds.drop(1).map { id ->
+                val visualTrack = project.tracks.single { it.id == id }
+                when (visualTrack.kind) {
+                    StudioTrackKind.PHOTO -> {
+                        require(studioPhotoTrackCanBeComposed(visualTrack, ordered.last().timelineEndMs)) {
+                            "Photo tracks must contain non-overlapping image clips fully inside the video export range."
+                        }
+                        buildStudioPhotoSequence(
+                            context, visualTrack, ordered.last().timelineEndMs, project,
+                            targetAspectRatio, temporaryAudioFiles
+                        )
                     }
+                    StudioTrackKind.OVERLAY, StudioTrackKind.CAPTION, StudioTrackKind.GRAPHIC ->
+                        buildStudioTimedVisualSequence(
+                            context, visualTrack, ordered.last().timelineEndMs, project, temporaryAudioFiles
+                        )
+                    else -> error("Unsupported visual track kind: ${visualTrack.kind}")
                 }
-            }
-            val visualSequences = listOf(sequence) + photoTracks.map { photoTrack ->
-                buildStudioPhotoSequence(
-                    context, photoTrack, ordered.last().timelineEndMs, project,
-                    targetAspectRatio, temporaryAudioFiles
-                )
             }
             Composition.Builder(visualSequences + audioSequences)
                 .setVideoCompositorSettings(StudioVideoCompositorSettings(project, visualTrackIds))
