@@ -3397,8 +3397,17 @@ async function loadVideos(){
         }
         const snaps=await Promise.all(reads);
         const byId=new Map();
-        snaps.forEach(s=>s.docs.forEach(d=>byId.set(d.id,{id:d.id,...d.data()})));
-        _fbVids=[...byId.values()].sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,30);
+        snaps.forEach(s=>s.docs.forEach(d=>{
+            const raw=d.data()||{};
+            // Normalize older upload schemas at the feed boundary; keep Firestore
+            // audience queries and rules unchanged.
+            const url=raw.url||raw.videoUrl||raw.video_url||raw.mediaUrl||raw.src||raw.file_url||'';
+            const thumb=raw.thumb||raw.thumbnail||raw.thumbnailUrl||raw.poster||raw.image||'';
+            const mediaKind=raw.mediaKind||(raw.type==='image'||raw.type==='photo'?'image':(raw.type==='text'?'text':'video'));
+            byId.set(d.id,{id:d.id,...raw,url,thumb,mediaKind});
+        }));
+        _fbVids=[...byId.values()].filter(v=>v.mediaKind==='text'||!!v.url)
+            .sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0)).slice(0,30);
         await Promise.all(_fbVids.filter(v=>v.poll&&Array.isArray(v.poll.options)).map(async post=>{try{const voteSnap=await getDocs(collection(db,'videos',post.id,'poll_votes'));const records=voteSnap.docs.map(d=>({id:d.id,...d.data()}));pollVoteCache[post.id]=records;post.poll.votes=records;}catch(e){console.warn('Poll votes unavailable for',post.id,e);post.poll.votes=[];}}));
     }catch(e){
         console.error(e);
