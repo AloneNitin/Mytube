@@ -45,9 +45,7 @@ class StudioVideoCompositorSettings(
         if (track == null || track.muted) {
             return StaticOverlaySettings.Builder().setAlphaScale(0f).build()
         }
-        val activeClip = studioVisualLayersAt(project, timeMs)
-            .lastOrNull { it.trackId == trackId }?.clip
-        val alpha = activeClip?.opacity?.coerceIn(0f, 1f) ?: 0f
+        val alpha = studioVisualTrackAlphaAt(project, trackId, timeMs)
         return StaticOverlaySettings.Builder().setAlphaScale(alpha).build()
     }
 }
