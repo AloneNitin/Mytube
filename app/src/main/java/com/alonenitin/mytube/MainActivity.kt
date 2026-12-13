@@ -92,6 +92,7 @@ class MainActivity : FragmentActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermission: PermissionRequest? = null
     private lateinit var rootLayout: FrameLayout
+    private var webLoadErrorOverlay: View? = null
     private var nativeAd: NativeAd? = null
     private var activeNativeAd: NativeAd? = null
     private var adLoading = false
@@ -908,6 +909,66 @@ class MainActivity : FragmentActivity() {
         pendingWebPermission = null
     }
 
+    /**
+     * Replace an otherwise blank WebView after a main-frame load failure with
+     * a clear retry surface. Keep the technical error in Logcat for diagnosis.
+     */
+    private fun showWebLoadError(errorCode: Int, description: String?) {
+        if (isFinishing || isDestroyed || !::rootLayout.isInitialized) return
+        runOnUiThread {
+            if (isFinishing || isDestroyed || webLoadErrorOverlay != null) return@runOnUiThread
+            val panel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(28, 28, 28, 28)
+                setBackgroundColor(Color.WHITE)
+            }
+            val title = TextView(this).apply {
+                text = "Klyro couldn't load"
+                textSize = 22f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.BLACK)
+                gravity = Gravity.CENTER
+            }
+            val detail = TextView(this).apply {
+                text = "Check your internet connection, then try again. (Error $errorCode)"
+                textSize = 14f
+                setTextColor(Color.DKGRAY)
+                gravity = Gravity.CENTER
+                setPadding(0, 12, 0, 20)
+            }
+            val retry = TextView(this).apply {
+                text = "Retry"
+                textSize = 16f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(28, 14, 28, 14)
+                background = GradientDrawable().apply {
+                    setColor(0xFFFF3D00.toInt())
+                    cornerRadius = 28f
+                }
+                setOnClickListener {
+                    webLoadErrorOverlay?.let(rootLayout::removeView)
+                    webLoadErrorOverlay = null
+                    webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+                }
+            }
+            panel.addView(title)
+            panel.addView(detail)
+            panel.addView(retry, LinearLayout.LayoutParams(-2, -2))
+            webLoadErrorOverlay = panel
+            rootLayout.addView(panel, FrameLayout.LayoutParams(-1, -1))
+            android.util.Log.e("KlyroWebView", "Main-frame load failed ($errorCode): ${description.orEmpty()}")
+        }
+    }
+
+    private fun clearWebLoadError() {
+        val overlay = webLoadErrorOverlay ?: return
+        webLoadErrorOverlay = null
+        if (::rootLayout.isInitialized) rootLayout.removeView(overlay)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(255, 61, 0)
@@ -949,6 +1010,34 @@ class MainActivity : FragmentActivity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                clearWebLoadError()
+            }
+
+            override fun onPageCommitVisible(view: WebView, url: String) {
+                clearWebLoadError()
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: android.webkit.WebResourceError
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request.isForMainFrame) showWebLoadError(error.errorCode, error.description?.toString())
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView,
+                request: WebResourceRequest,
+                response: android.webkit.WebResourceResponse
+            ) {
+                super.onReceivedHttpError(view, request, response)
+                if (request.isForMainFrame && response.statusCode >= 400) {
+                    showWebLoadError(response.statusCode, response.reasonPhrase)
+                }
+            }
+
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                 assetLoader.shouldInterceptRequest(request.url)
 
@@ -1000,6 +1089,16 @@ class MainActivity : FragmentActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: android.webkit.ConsoleMessage): Boolean {
+                if (message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                    android.util.Log.e(
+                        "KlyroWebConsole",
+                        "${message.message()} at ${message.sourceId()}:${message.lineNumber()}"
+                    )
+                }
+                return true
+            }
+
             override fun onShowFileChooser(
                 webView: WebView,
                 callback: ValueCallback<Array<Uri>>,
