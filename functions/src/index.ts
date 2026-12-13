@@ -218,3 +218,7 @@ export const setKlyroStaffRole = onCall(async (request) => {
   });
   return { uid: targetUid, role };
 });
+
+
+// Owner console controls are exported separately to keep privileged workflows isolated.
+export { setKlyroPlatformFlags, publishKlyroAnnouncement, getKlyroOwnerOverview } from "./ownerControls";
