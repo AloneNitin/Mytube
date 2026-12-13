@@ -2442,6 +2442,15 @@ describe("Klyro report moderation access controls", () => {
     await assertSucceeds(updateDoc(report, {
       status: "resolved", reviewedAt: 200, reviewedBy: "moderator"
     }));
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "reports/report_dismissed"), {
+        targetType: "post", targetId: "post_2", reporterUid: "alice",
+        reason: "Not a violation", status: "open", createdAt: 100
+      });
+    });
+    await assertSucceeds(updateDoc(doc(adminDb, "reports/report_dismissed"), {
+      status: "dismissed", reviewedAt: 200, reviewedBy: "moderator"
+    }));
     await assertFails(updateDoc(report, {
       status: "reviewed", reviewedAt: 300, reviewedBy: "moderator"
     }));
