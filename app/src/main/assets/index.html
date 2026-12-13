@@ -4046,16 +4046,60 @@ async function recordStoryView(story){
         clearPointer();
         if(holdActive)resumeStory();
     },{passive:true});
+    let storyTapTimer=null,lastStoryTapAt=0,lastStoryTapKey='';
+    const storyHeartOverlay=()=>{
+        let heart=document.getElementById('svDoubleTapHeart');
+        if(!heart){
+            heart=document.createElement('div');heart.id='svDoubleTapHeart';
+            heart.setAttribute('aria-hidden','true');
+            heart.textContent='♥';
+            heart.style.cssText='position:absolute;left:50%;top:50%;z-index:35;pointer-events:none;font-size:104px;line-height:1;color:#fff;text-shadow:0 5px 28px rgba(0,0,0,.55);transform:translate(-50%,-50%) scale(.25);opacity:0;transition:transform .24s cubic-bezier(.2,.85,.3,1.3),opacity .24s ease';
+            viewer.appendChild(heart);
+        }
+        heart.style.transition='none';heart.style.transform='translate(-50%,-50%) scale(.25)';heart.style.opacity='0';
+        requestAnimationFrame(()=>{heart.style.transition='transform .24s cubic-bezier(.2,.85,.3,1.3),opacity .24s ease';heart.style.transform='translate(-50%,-50%) scale(1)';heart.style.opacity='1';});
+        clearTimeout(heart._hideTimer);
+        heart._hideTimer=setTimeout(()=>{heart.style.opacity='0';heart.style.transform='translate(-50%,-50%) scale(.72)';},650);
+    };
+    const likeStoryFromDoubleTap=async()=>{
+        const g=storyGroups[currentGroupIdx],st=g&&g.stories[currentStoryIdx];
+        if(!currentUser||!st||!st.id||st.ownerUid===currentUser.uid)return;
+        if(st.viewerLiked===true)return;
+        const btn=document.getElementById('svReactionButton');
+        try{
+            await setDoc(doc(db,'stories',st.id,'reactions',currentUser.uid),{viewerUid:currentUser.uid,created:Date.now()});
+            st.viewerLiked=true;
+            if(btn){btn.textContent='♥';btn.style.color='#ff5573';btn.setAttribute('aria-pressed','true');btn.setAttribute('aria-label','Unlike this Story');}
+        }catch(error){console.warn('Double-tap Story like failed',error);toast('Story like save nahi hoya.');}
+    };
     viewer.addEventListener('click',e=>{
-        if(!suppressNextClick)return;
-        suppressNextClick=false;
-        clearTimeout(suppressClickTimer);
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
+        if(suppressNextClick){
+            suppressNextClick=false;clearTimeout(suppressClickTimer);
+            e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();return;
+        }
+        if(isControl(e.target))return;
+        const zone=e.target.closest('[onclick="prevStory()"],[onclick="nextStory()"]');
+        if(!zone)return;
+        e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+        const key=String(currentGroupIdx)+':'+String(currentStoryIdx);
+        const now=Date.now();
+        if(key===lastStoryTapKey&&now-lastStoryTapAt<280){
+            clearTimeout(storyTapTimer);storyTapTimer=null;lastStoryTapAt=0;lastStoryTapKey='';
+            storyHeartOverlay();likeStoryFromDoubleTap();return;
+        }
+        clearTimeout(storyTapTimer);
+        lastStoryTapAt=now;lastStoryTapKey=key;
+        const goNext=zone.getAttribute('onclick')==='nextStory()';
+        storyTapTimer=setTimeout(()=>{
+            storyTapTimer=null;
+            if(key!==String(currentGroupIdx)+':'+String(currentStoryIdx))return;
+            if(goNext)nextStory();else prevStory();
+            lastStoryTapAt=0;lastStoryTapKey='';
+        },285);
     },{capture:true});
     window.klyroStoryGesturePrepare=()=>{
-        clearTimeout(holdTimer);clearTimeout(suppressClickTimer);
+        clearTimeout(holdTimer);clearTimeout(suppressClickTimer);clearTimeout(storyTapTimer);
+        storyTapTimer=null;lastStoryTapAt=0;lastStoryTapKey='';
         holdActive=false;pointerStart=null;suppressNextClick=false;
         photoRemaining=5000;photoStartedAt=Date.now();photoPaused=false;
         viewer.classList.remove('sv-paused');
