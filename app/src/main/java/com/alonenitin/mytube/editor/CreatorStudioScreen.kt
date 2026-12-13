@@ -474,7 +474,7 @@ fun CreatorStudioScreen(
                 }
             }
             }
-            Text("Preview opacity: ${(selectedClip.opacity * 100).toInt()}% (not included in export yet)",
+            Text("Clip opacity: ${(selectedClip.opacity * 100).toInt()}% (included in video export)",
                 style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             var pendingOpacity by remember(selectedClip.id, selectedClip.opacity) {
                 mutableStateOf(selectedClip.opacity)
