@@ -106,10 +106,11 @@ export const getKlyroOwnerOverview = onCall(async (request) => {
   const now = Date.now();
   const dayMs = 24 * 60 * 60 * 1000;
   const videos = db.collection("videos");
-  const [config, announcements, reports, usersCount, videosCount, commentsCount, recentVideoGrowth, previousVideoGrowth, monthVideoGrowth] = await Promise.all([
+  const [config, announcements, reports, openReportsCount, usersCount, videosCount, commentsCount, recentVideoGrowth, previousVideoGrowth, monthVideoGrowth] = await Promise.all([
     db.doc("platform_config/public").get(),
     db.collection("announcements").orderBy("createdAt", "desc").limit(10).get(),
     db.collection("reports").where("status", "==", "open").limit(100).get(),
+    db.collection("reports").where("status", "==", "open").count().get(),
     db.collection("users").count().get(),
     videos.count().get(),
     db.collection("comments").count().get(),
@@ -129,6 +130,7 @@ export const getKlyroOwnerOverview = onCall(async (request) => {
       published: doc.get("published"),
       createdAt: doc.get("createdAt")?.toMillis?.() ?? null
     })),
+    openReportCountTotal: openReportsCount.data().count,
     openReportCountSample: reports.size,
     contentCounts: {
       users: usersCount.data().count,
