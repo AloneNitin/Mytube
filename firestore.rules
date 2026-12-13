@@ -73,6 +73,20 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == ownerUid;
     }
 
+    // Client-readable platform switches are server-written only. The owner
+    // registry remains private and is intentionally not covered by this rule.
+    match /platform_config/public {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Published announcements are readable by signed-in users; all writes
+    // must pass through the owner-only callable and trusted Admin SDK.
+    match /announcements/{announcementId} {
+      allow read: if signedIn() && resource.data.published == true;
+      allow create, update, delete: if false;
+    }
+
     // Owner audit history is private and append-only from trusted server code.
     match /owner_audit_logs/{logId} {
       allow read: if isOwner();
