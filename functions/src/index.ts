@@ -228,3 +228,5 @@ export { setKlyroUserModeration } from "./ownerControls";
 export { getKlyroOwnerReportQueue, reviewKlyroReport } from "./ownerControls";
 
 export { getKlyroOwnerAuditHistory } from "./ownerControls";
+
+export { getKlyroSupportAccountSummary, recordKlyroSupportOutcome } from "./ownerControls";
