@@ -202,16 +202,20 @@ fun CreatorStudioScreen(
     val firstBaseClip = working.tracks.firstOrNull { it.kind == StudioTrackKind.VIDEO }?.clips?.firstOrNull()
         ?: working.tracks.firstOrNull { it.kind == StudioTrackKind.PHOTO }?.clips?.firstOrNull()
     val previewClip = timelineBaseClip ?: firstBaseClip
-    val selectedClipVisibleAtPlayhead = selectedClip != null &&
-        playheadMs >= selectedClip.timelineStartMs && playheadMs < selectedClip.timelineEndMs
-    val previewTextClip = selectedClip?.takeIf {
-        selectedClipVisibleAtPlayhead && (selectedTrack?.kind == StudioTrackKind.OVERLAY ||
-            selectedTrack?.kind == StudioTrackKind.CAPTION ||
-            selectedTrack?.kind == StudioTrackKind.VIDEO ||
-            selectedTrack?.kind == StudioTrackKind.PHOTO)
-    }
-    val previewGraphicClip = selectedClip?.takeIf {
-        selectedClipVisibleAtPlayhead && selectedTrack?.kind == StudioTrackKind.GRAPHIC
+    val activeTimedVisualClips = working.tracks
+        .filter { it.kind == StudioTrackKind.OVERLAY ||
+            it.kind == StudioTrackKind.CAPTION || it.kind == StudioTrackKind.GRAPHIC }
+        .flatMap { track -> track.clips.filter { playheadMs >= it.timelineStartMs && playheadMs < it.timelineEndMs }
+            .map { clip -> track.kind to clip } }
+    val activeTextOverlays = activeTimedVisualClips
+        .filter { it.first == StudioTrackKind.OVERLAY || it.first == StudioTrackKind.CAPTION }
+        .map { it.second }
+        .filter { it.overlayText.isNotBlank() }
+    val activeGraphicOverlays = activeTimedVisualClips
+        .filter { it.first == StudioTrackKind.GRAPHIC }
+        .map { it.second }
+    val baseClipTextOverlay = timelineBaseClip?.takeIf {
+        it.overlayText.isNotBlank() && playheadMs >= it.timelineStartMs && playheadMs < it.timelineEndMs
     }
     fun addTextLayer(kind: StudioTrackKind) {
         val existing = working.tracks.firstOrNull { it.kind == kind }
@@ -384,29 +388,36 @@ fun CreatorStudioScreen(
                     Text("Select a clip to preview", color = Color.White,
                         style = MaterialTheme.typography.titleMedium)
                 }
-                if (previewGraphicClip?.mediaType?.startsWith("image/") == true) {
-                    AsyncImage(
-                        model = previewGraphicClip.sourceUri,
-                        contentDescription = "Graphic overlay preview",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
-                            .graphicsLayer {
-                                alpha = previewGraphicClip.opacity
-                                scaleX = previewGraphicClip.overlayScale.coerceIn(0.25f, 3f)
-                                scaleY = previewGraphicClip.overlayScale.coerceIn(0.25f, 3f)
-                            }
-                    )
+                activeGraphicOverlays.forEach { graphic ->
+                    if (graphic.mediaType.startsWith("image/")) {
+                        AsyncImage(
+                            model = graphic.sourceUri,
+                            contentDescription = "Graphic overlay preview",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
+                                .align(Alignment.Center)
+                                .offset(
+                                    x = maxWidth * (graphic.overlayPositionX * 0.45f),
+                                    y = maxHeight * (graphic.overlayPositionY * 0.45f)
+                                )
+                                .graphicsLayer {
+                                    alpha = graphic.opacity
+                                    scaleX = graphic.overlayScale.coerceIn(0.25f, 3f)
+                                    scaleY = graphic.overlayScale.coerceIn(0.25f, 3f)
+                                }
+                        )
+                    }
                 }
-                if (previewTextClip?.overlayText?.isNotBlank() == true) {
+                (listOfNotNull(baseClipTextOverlay) + activeTextOverlays).forEach { textLayer ->
                     Text(
-                        text = previewTextClip.overlayText,
-                        color = Color(previewTextClip.overlayColorArgb),
-                        fontSize = (24f * previewTextClip.overlayScale).sp,
+                        text = textLayer.overlayText,
+                        color = Color(textLayer.overlayColorArgb),
+                        fontSize = (24f * textLayer.overlayScale).sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.Center)
                             .offset(
-                                x = maxWidth * (previewTextClip.overlayPositionX * 0.45f),
-                                y = maxHeight * (previewTextClip.overlayPositionY * 0.45f)
+                                x = maxWidth * (textLayer.overlayPositionX * 0.45f),
+                                y = maxHeight * (textLayer.overlayPositionY * 0.45f)
                             )
                             .padding(12.dp)
                     )
