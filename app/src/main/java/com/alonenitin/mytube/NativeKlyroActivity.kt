@@ -1091,9 +1091,20 @@ private fun NativeKlyroRoot(
                                     )
                                     firestore.collection("users").whereEqualTo("uid", uid).get()
                                         .addOnSuccessListener { userDocs ->
+                                            // Never fan a profile edit out to ambiguous legacy identities.
+                                            // A trusted migration must resolve duplicate UID documents first.
+                                            if (userDocs.size() != 1) {
+                                                profileMessage = if (userDocs.isEmpty) {
+                                                    "Your account profile could not be found. Please sign in again."
+                                                } else {
+                                                    "Your account has duplicate profile records. Profile changes are paused until the records are safely resolved."
+                                                }
+                                                profileSaving = false
+                                                return@addOnSuccessListener
+                                            }
                                             val batch = firestore.batch()
                                             batch.update(firestore.collection("public_profiles").document(uid), updates)
-                                            userDocs.documents.forEach { userDoc -> batch.update(userDoc.reference, updates) }
+                                            batch.update(userDocs.documents.single().reference, updates)
                                             batch.commit().addOnSuccessListener {
                                                 profileMessage = "Profile saved."
                                             }.addOnFailureListener { exception ->
