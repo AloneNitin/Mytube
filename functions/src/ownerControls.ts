@@ -205,7 +205,7 @@ export const reviewKlyroReport = onCall(async (request) => {
     }
     tx.update(ref, {
       status: decision,
-      reviewedAt: FieldValue.serverTimestamp(),
+      reviewedAt: Date.now(),
       reviewedBy: actorUid
     });
   });
