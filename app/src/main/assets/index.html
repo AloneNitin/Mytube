@@ -1468,6 +1468,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 #storyViewer #svReplyBar{position:relative!important;z-index:22!important;flex:0 0 auto!important;align-items:center!important;padding:10px 14px calc(12px + env(safe-area-inset-bottom))!important;background:linear-gradient(0deg,rgba(0,0,0,.88),rgba(0,0,0,.24))!important}
 #storyViewer #svReplyInput{min-width:0!important;min-height:44px!important;border:1px solid rgba(255,255,255,.55)!important;background:rgba(20,20,24,.5)!important;backdrop-filter:blur(12px)!important;font-size:14px!important}
 #storyViewer #svReplyBar button{min-width:52px!important;min-height:42px!important;padding:0 12px!important;border-radius:22px!important;background:#fff!important;color:#151923!important;font-weight:850!important}
+#storyViewer #svReplyBar #svReactionButton{flex:0 0 44px!important;padding:0!important;border-radius:50%!important;background:rgba(255,255,255,.12)!important;color:#fff!important;font-size:23px!important}#storyViewer #svReplyBar #svReactionButton:disabled{opacity:.58!important}
 #storyViewer #svReplyBar button:disabled{opacity:.62!important;cursor:wait!important;transform:none!important}#storyViewer #svReplyInput:disabled{opacity:.72!important}
 #storyViewer>div[onclick="prevStory()"],#storyViewer>div[onclick="nextStory()"]{top:17%!important;bottom:17%!important;z-index:16!important}
 @keyframes klyroStoryPhotoProgress{from{width:0}to{width:100%}}
@@ -2173,6 +2174,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <div style="position:absolute; left:0; top:15%; bottom:15%; width:30%; z-index:15;" onclick="prevStory()"></div>
     <div style="position:absolute; right:0; top:15%; bottom:15%; width:70%; z-index:15;" onclick="nextStory()"></div>
     <div id="svReplyBar" style="padding:10px 14px 20px; display:flex; gap:10px; z-index:20;">
+        <button id="svReactionButton" type="button" onclick="toggleCurrentStoryReaction()" aria-label="Like this Story" aria-pressed="false" disabled style="min-width:44px;min-height:44px;border:1px solid rgba(255,255,255,.55);border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:22px;">♡</button>
         <input type="text" id="svReplyInput" placeholder="Send message..." aria-label="Reply to this Story" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendStoryReply();}" style="flex:1; border:1px solid #555; background:rgba(0,0,0,0.5); color:#fff; padding:12px 16px; border-radius:24px; outline:none;">
         <button id="svReplySendButton" type="button" onclick="sendStoryReply()" aria-label="Send Story reply" style="color:#0095f6; font-weight:600; font-size:16px;">Send</button>
     </div>
@@ -4100,6 +4102,7 @@ function renderStoryViewer(){
     }
     const replyBar=document.getElementById('svReplyBar');
     if(replyBar)replyBar.style.display=(currentUser&&st.ownerUid!==currentUser.uid)?'flex':'none';
+    loadCurrentStoryReaction(st,renderToken);
     const viewsPanel=document.getElementById('svViewsPanel');
     if(viewsPanel)viewsPanel.style.display='none';
     const ab=document.getElementById('svArchiveBtn');if(ab){ab.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';ab.innerText=st.archived===true?'↩️':'📦';ab.title=st.archived===true?'Restore story':'Archive story';}
@@ -4118,6 +4121,64 @@ function renderStoryViewer(){
         vid.play().catch(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))toast('Tap the Story video to start playback.',{type:'info'});});
     } else { photoRemaining=5000;photoStartedAt=Date.now();storyTimer=setTimeout(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))nextStory();}, 5000); }
 }
+
+let storyReactionBusy=false;
+async function loadCurrentStoryReaction(st,token){
+    const btn=document.getElementById('svReactionButton');
+    if(!btn)return;
+    const canReact=!!(currentUser&&st&&st.id&&st.ownerUid!==currentUser.uid);
+    btn.style.display=canReact?'inline-flex':'none';
+    btn.disabled=true;
+    btn.setAttribute('aria-pressed','false');
+    btn.textContent='♡';
+    if(!canReact)return;
+    try{
+        const snap=await getDoc(doc(db,'stories',st.id,'reactions',currentUser.uid));
+        if(token!==window.__klyroStoryRenderToken)return;
+        st.viewerLiked=snap.exists();
+        btn.textContent=st.viewerLiked?'♥':'♡';
+        btn.style.color=st.viewerLiked?'#ff5573':'#fff';
+        btn.setAttribute('aria-pressed',st.viewerLiked?'true':'false');
+        btn.setAttribute('aria-label',st.viewerLiked?'Unlike this Story':'Like this Story');
+        btn.disabled=false;
+    }catch(error){
+        if(token!==window.__klyroStoryRenderToken)return;
+        btn.disabled=true;
+        btn.title='Story reaction unavailable';
+        console.warn('Story reaction status unavailable',error);
+    }
+}
+window.toggleCurrentStoryReaction=async()=>{
+    if(storyReactionBusy)return;
+    if(!currentUser)return toast('Login karo!');
+    const g=storyGroups[currentGroupIdx],st=g&&g.stories[currentStoryIdx];
+    const btn=document.getElementById('svReactionButton');
+    if(!st||!st.id||st.ownerUid===currentUser.uid||!btn)return;
+    const next=st.viewerLiked!==true;
+    storyReactionBusy=true;
+    btn.disabled=true;
+    try{
+        const reactionRef=doc(db,'stories',st.id,'reactions',currentUser.uid);
+        if(next){
+            await setDoc(reactionRef,{viewerUid:currentUser.uid,created:Date.now()});
+        }else{
+            await deleteDoc(reactionRef);
+        }
+        st.viewerLiked=next;
+        btn.textContent=next?'♥':'♡';
+        btn.style.color=next?'#ff5573':'#fff';
+        btn.setAttribute('aria-pressed',next?'true':'false');
+        btn.setAttribute('aria-label',next?'Unlike this Story':'Like this Story');
+        toast(next?'Story liked ❤️':'Story like removed');
+    }catch(error){
+        toast('Story like save nahi hoya. Dubara try karo.');
+        console.warn('Story reaction update failed',error);
+    }finally{
+        storyReactionBusy=false;
+        if(btn.isConnected)btn.disabled=false;
+    }
+};
+
 let nativeAdContentCount=0;
 function countNativeAdContent(){
     nativeAdContentCount++;
