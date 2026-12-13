@@ -94,6 +94,21 @@ internal fun isValidKlyroUsername(value: String): Boolean {
 }
 
 /**
+ * Public profile documents are UID-keyed. Older profile records may lack the
+ * duplicated uid field; the document key is the canonical identity in that case.
+ * Reject a conflicting stored UID rather than attaching media to another account.
+ */
+internal fun resolveKlyroPublicProfileUid(documentId: String, storedUid: String?): String? {
+    if (documentId.isBlank()) return null
+    val stored = storedUid?.trim().orEmpty()
+    return when {
+        stored.isBlank() -> documentId
+        stored == documentId -> documentId
+        else -> null
+    }
+}
+
+/**
  * Client-side feed guard for audience metadata. Firestore rules remain the
  * security boundary; this helper prevents accidentally rendering a row whose
  * declared audience does not include the current viewer.
@@ -378,7 +393,7 @@ private fun NativeKlyroRoot(
             try {
                 val creatorProfiles = firestore.collection("public_profiles")
                     .whereEqualTo("isPrivate", false).limit(30).get().await()
-                val creatorIds = creatorProfiles.documents.mapNotNull { it.getString("uid") }.toMutableSet()
+                val creatorIds = creatorProfiles.documents.mapNotNull { profile -> resolveKlyroPublicProfileUid(profile.id, profile.getString("uid")) }.toMutableSet()
                 feedStage = "follow list"
                 val followedIds = if (viewerUid != null) {
                     firestore.collection("follows").whereEqualTo("follower", viewerUid).get().await()
