@@ -458,3 +458,26 @@ fun redoStudioEdit(history: StudioEditHistory): StudioEditHistory? {
         future = history.future.dropLast(1)
     )
 }
+
+/**
+ * Resolves the visible visual clips at a timeline instant in back-to-front order.
+ * Clip intervals are half-open [start, end); zero-opacity and invalid/overflowing
+ * intervals are omitted so adjacent clips never both own the same boundary frame.
+ */
+fun studioVisualLayersAt(
+    project: StudioProject,
+    timelineTimeMs: Long
+): List<StudioVisualLayer> {
+    if (timelineTimeMs < 0L) return emptyList()
+    return studioVisualLayersForComposition(project)
+        .filter { layer ->
+            val clip = layer.clip
+            val endMs = studioSafeTimelineEndMs(clip.timelineStartMs, clip.timelineDurationMs)
+                ?: return@filter false
+            clip.opacity.isFinite() && clip.opacity > 0f &&
+                timelineTimeMs >= clip.timelineStartMs && timelineTimeMs < endMs
+        }
+        .sortedWith(compareBy<StudioVisualLayer> { it.layerOrder }
+            .thenBy { it.clip.timelineStartMs }
+            .thenBy { it.clip.id })
+}
