@@ -239,16 +239,21 @@ private fun KlyroOwnerDashboard() {
                         moderationActions.forEach { (action, label) ->
                             Button(
                                 onClick = {
-                                    scope.launch {
-                                        busy = true
-                                        message = null
-                                        try {
-                                            functions.getHttpsCallable("setKlyroUserModeration")
-                                                .call(mapOf("uid" to targetUid, "action" to action)).await()
-                                            message = "User action completed: $label"
-                                        } catch (e: Exception) {
-                                            message = e.localizedMessage ?: "User action failed."
-                                        } finally { busy = false }
+                                    val uidToModerate = targetUid.trim()
+                                    confirmationTitle = "$label this account?"
+                                    confirmationMessage = "Target UID: $uidToModerate\nThis action changes account moderation or verification status and will be audit-logged. Continue only after confirming the exact account."
+                                    confirmationAction = {
+                                        scope.launch {
+                                            busy = true
+                                            message = null
+                                            try {
+                                                functions.getHttpsCallable("setKlyroUserModeration")
+                                                    .call(mapOf("uid" to uidToModerate, "action" to action)).await()
+                                                message = "User action completed: $label"
+                                            } catch (e: Exception) {
+                                                message = e.localizedMessage ?: "User action failed."
+                                            } finally { busy = false }
+                                        }
                                     }
                                 },
                                 enabled = !busy && targetUid.length in 1..128
@@ -330,14 +335,19 @@ private fun KlyroOwnerDashboard() {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         listOf("resolved" to "Resolve", "dismissed" to "Dismiss").forEach { (decision, label) ->
                                             Button(onClick = {
-                                                scope.launch {
-                                                    busy = true
-                                                    try {
-                                                        functions.getHttpsCallable("reviewKlyroReport").call(mapOf("reportId" to report["id"], "decision" to decision)).await()
-                                                        reportItems = reportItems.filterNot { it["id"] == report["id"] }
-                                                        message = "Report " + label.lowercase() + "d and audited."
-                                                    } catch (e: Exception) { message = e.localizedMessage ?: "Could not update report." }
-                                                    finally { busy = false }
+                                                val selectedReportId = report["id"]?.toString().orEmpty()
+                                                confirmationTitle = "$label this report?"
+                                                confirmationMessage = "Report ID: $selectedReportId\nYour decision will be saved to the report and owner audit history."
+                                                confirmationAction = {
+                                                    scope.launch {
+                                                        busy = true
+                                                        try {
+                                                            functions.getHttpsCallable("reviewKlyroReport").call(mapOf("reportId" to selectedReportId, "decision" to decision)).await()
+                                                            reportItems = reportItems.filterNot { it["id"] == selectedReportId }
+                                                            message = "Report marked: $label."
+                                                        } catch (e: Exception) { message = e.localizedMessage ?: "Could not update report." }
+                                                        finally { busy = false }
+                                                    }
                                                 }
                                             }, enabled = !busy) { Text(label) }
                                         }
