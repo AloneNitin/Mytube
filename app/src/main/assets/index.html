@@ -6608,7 +6608,7 @@ window.answerFollowRequest=async function(id,accept){
  }catch(e){toast('Could not process request');console.error(e);}
 };
 
-let studioCancelled=false,studioStream=null,studioAudioStream=null,studioRecorder=null,studioChunks=[],studioFacing='user',studioFilter='none',studioCanvas=null,studioDrawFrame=0,studioRecordStarted=0,studioTimer=null;
+let studioCancelled=false,studioStream=null,studioAudioStream=null,studioRecorder=null,studioChunks=[],studioFacing='user',studioFilter='none',studioCanvas=null,studioDrawFrame=0,studioRecordStarted=0,studioTimer=null,studioRecordingStarting=false,studioCameraSession=0;
 const STUDIO_FILTERS={none:'none',warm:'saturate(1.15) sepia(.18)',cool:'saturate(1.1) hue-rotate(12deg)',mono:'grayscale(1) contrast(1.08)',vintage:'sepia(.35) contrast(.92) saturate(.8)',vivid:'saturate(1.55) contrast(1.08)',soft:'brightness(1.08) saturate(.85)'};
 window.startCameraStudio=async function(){
  const el=document.getElementById('cameraStudio');
@@ -6626,11 +6626,18 @@ window.startCameraStudio=async function(){
  }
 };
 window.closeCameraStudio=function(){
- if(studioRecorder&&studioRecorder.state!=='inactive'){studioCancelled=true;studioRecorder.stop();}
- cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);if(klyroPhotoCountdown){clearInterval(klyroPhotoCountdown);klyroPhotoCountdown=null;}if(klyroPhotoCountdownResolve){klyroPhotoCountdownResolve(false);klyroPhotoCountdownResolve=null;}klyroPhotoBusy=false;
+ studioCameraSession++;studioCancelled=true;studioRecordingStarting=false;
+ if(studioRecorder&&studioRecorder.state!=='inactive'){try{studioRecorder.stop();}catch(e){console.warn('Camera recorder close:',e);}}
+ cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);studioTimer=null;
+ if(klyroPhotoCountdown){clearInterval(klyroPhotoCountdown);klyroPhotoCountdown=null;}
+ if(klyroPhotoCountdownResolve){klyroPhotoCountdownResolve(false);klyroPhotoCountdownResolve=null;}klyroPhotoBusy=false;
+ const photoButton=document.getElementById('klyroCapturePhotoButton');if(photoButton){photoButton.disabled=false;photoButton.textContent='📸 Take photo';}
+ const recordButton=document.getElementById('cameraRecordButton');if(recordButton){recordButton.disabled=false;recordButton.style.background='#f43f5e';recordButton.setAttribute('aria-pressed','false');recordButton.setAttribute('aria-label','Start video recording');recordButton.title='Start video recording';}
+ const timer=document.getElementById('cameraRecordTimer');if(timer){timer.style.display='none';timer.textContent='● REC 00:00';}
  if(studioStream)studioStream.getTracks().forEach(t=>t.stop());
  if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;
- studioStream=null;studioRecorder=null;document.getElementById('cameraStudio').style.display='none';
+ studioStream=null;const preview=document.getElementById('studioVideo');if(preview)preview.srcObject=null;
+ document.getElementById('cameraStudio').style.display='none';
 };
 let klyroPhotoCountdown=null,klyroPhotoBusy=false,klyroPhotoCountdownResolve=null;
 window.captureKlyroPhoto=async function(){
@@ -6702,10 +6709,10 @@ window.toggleCameraRecord=async function(){
   catch(e){btn.disabled=false;toast('Could not stop recording. Try again.');console.error(e);}
   return;
  }
- if(studioRecorder&&studioRecorder.state==='starting')return;
+ if(studioRecordingStarting)return;
  if(!studioStream||!document.getElementById('studioVideo')?.isConnected)return toast('Camera is not ready');
  if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream)return toast('Video recording is not supported on this device');
- let canvasStream=null;
+ studioRecordingStarting=true;const session=studioCameraSession;let canvasStream=null;
  try{
   const v=document.getElementById('studioVideo');studioCanvas=document.createElement('canvas');
   const sourceW=v.videoWidth||1280,sourceH=v.videoHeight||720,ratio=window.klyroCameraRatio||'full',outputSize=klyroCameraOutputSize(sourceW,sourceH,ratio);
@@ -6715,7 +6722,7 @@ window.toggleCameraRecord=async function(){
    studioAudioStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
    studioAudioStream.getAudioTracks().forEach(t=>canvasStream.addTrack(t));
   }catch(audioError){studioAudioStream=null;toast('Microphone unavailable — recording without sound');}
-  if(!studioStream||!document.getElementById('studioVideo')?.isConnected){canvasStream.getTracks().forEach(t=>t.stop());if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;cancelAnimationFrame(studioDrawFrame);return;}
+  if(session!==studioCameraSession||!studioStream||!document.getElementById('studioVideo')?.isConnected){canvasStream.getTracks().forEach(t=>t.stop());if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;cancelAnimationFrame(studioDrawFrame);studioRecordingStarting=false;return;}
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
   studioChunks=[];studioCancelled=false;studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);
   const recorder=studioRecorder;
@@ -6727,7 +6734,7 @@ window.toggleCameraRecord=async function(){
    if(btn){btn.disabled=false;btn.style.background='#f43f5e';btn.setAttribute('aria-label','Start video recording');btn.setAttribute('aria-pressed','false');btn.title='Start video recording';}
    if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
    if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;
-   studioRecorder=null;
+   studioRecorder=null;studioRecordingStarting=false;
    if(studioCancelled){studioCancelled=false;studioChunks=[];if(hint)hint.textContent='Recording cancelled';return;}
    const blob=new Blob(studioChunks,{type:recorder.mimeType||'video/webm'});studioChunks=[];
    if(!blob.size){if(hint)hint.textContent='No video was captured. Try again.';toast('No video was captured');return;}
@@ -6746,7 +6753,7 @@ window.toggleCameraRecord=async function(){
  }catch(e){
   if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
   if(studioAudioStream)studioAudioStream.getTracks().forEach(t=>t.stop());studioAudioStream=null;
-  cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);studioTimer=null;studioRecorder=null;
+  cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);studioTimer=null;studioRecorder=null;studioRecordingStarting=false;
   if(btn){btn.disabled=false;btn.style.background='#f43f5e';btn.setAttribute('aria-label','Start video recording');btn.setAttribute('aria-pressed','false');btn.title='Start video recording';}
   if(timer)timer.style.display='none';if(hint)hint.textContent='Recording could not start. Check camera and microphone permissions.';
   toast('Recording could not start on this device');console.error(e);
