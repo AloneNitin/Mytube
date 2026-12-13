@@ -401,18 +401,11 @@ object StudioVideoExporter {
         }
 
         val ordered = clips.sortedBy { it.timelineStartMs }
-        val audioTracks = studioAudioTracksForExport(project.tracks, ordered.last().timelineEndMs)
-        require(ordered.first().timelineStartMs == 0L) {
-            "Move the first video clip to the start of the timeline before exporting."
+        val exportDurationMs = ordered.last().timelineEndMs
+        require(studioVideoTrackCanBeComposed(track, exportDurationMs)) {
+            "Video clips must have valid source ranges and must not overlap on the timeline."
         }
-        ordered.zipWithNext().forEach { (left, right) ->
-            require(left.timelineEndMs == right.timelineStartMs) {
-                "Close timeline gaps and remove overlaps before exporting multiple clips."
-            }
-        }
-        ordered.forEach { clip ->
-            require(clip.sourceEndMs > clip.sourceStartMs) { "A video clip has an invalid trim range." }
-        }
+        val audioTracks = studioAudioTracksForExport(project.tracks, exportDurationMs)
 
         val safeId = (project.id + "_" + ordered.joinToString("_") { it.id })
             .replace(Regex("[^A-Za-z0-9_-]"), "_").take(120)
@@ -426,7 +419,16 @@ object StudioVideoExporter {
             require(parts.size == 2) { "The project aspect ratio is invalid." }
             parts[0].toFloat() / parts[1].toFloat()
         }
-        val editedItems = ordered.map { clip ->
+        val temporaryAudioFiles = mutableListOf<File>()
+        val editedItems = mutableListOf<EditedMediaItem>()
+        var videoCursorMs = 0L
+        try {
+            ordered.forEach { clip ->
+                if (clip.timelineStartMs > videoCursorMs) {
+                    editedItems += createStudioBlackGapImage(
+                        context, clip.timelineStartMs - videoCursorMs, project.frameRate, temporaryAudioFiles
+                    )
+                }
             val mediaItem = MediaItem.Builder()
                 .setUri(Uri.parse(clip.sourceUri))
                 .setClippingConfiguration(
@@ -519,14 +521,18 @@ object StudioVideoExporter {
                     listOf(TextOverlay.createStaticTextOverlay(styledText, overlaySettings))
                 )
             }
-            EditedMediaItem.Builder(mediaItem)
+            editedItems += EditedMediaItem.Builder(mediaItem)
                 .setEffects(Effects(audioProcessors, videoEffects))
                 .build()
+                videoCursorMs = clip.timelineEndMs
+            }
+        } catch (exception: Exception) {
+            cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
+            throw exception
         }
 
         @Suppress("DEPRECATION")
         val sequence = EditedMediaItemSequence(editedItems)
-        val temporaryAudioFiles = mutableListOf<File>()
         val audioSequences = try {
             audioTracks.map { audioTrack ->
                 buildStudioAudioSequence(
