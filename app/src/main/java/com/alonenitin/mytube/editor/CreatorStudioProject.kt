@@ -82,6 +82,28 @@ fun studioPhotoTrackCanBeComposed(track: StudioTrack, exportDurationMs: Long): B
     return true
 }
 
+/** True when a timed text/graphic layer can be rendered as one synchronized visual sequence. */
+fun studioTimedVisualTrackCanBeComposed(track: StudioTrack, exportDurationMs: Long): Boolean {
+    if (track.kind !in setOf(StudioTrackKind.OVERLAY, StudioTrackKind.CAPTION, StudioTrackKind.GRAPHIC) ||
+        track.clips.isEmpty() || exportDurationMs <= 0L) return false
+    val ordered = track.clips.sortedWith(compareBy<StudioClip> { it.timelineStartMs }.thenBy { it.id })
+    var previousEnd = 0L
+    for (clip in ordered) {
+        if (clip.trackId != track.id || clip.timelineStartMs < 0L ||
+            clip.timelineStartMs < previousEnd || !clip.opacity.isFinite() ||
+            clip.opacity !in 0f..1f || clip.opacity == 0f) return false
+        if (track.kind == StudioTrackKind.GRAPHIC) {
+            if (!clip.mediaType.lowercase().startsWith("image/")) return false
+        } else if (clip.overlayText.isBlank() || clip.overlayText.length > 2_000) {
+            return false
+        }
+        val end = studioSafeTimelineEndMs(clip.timelineStartMs, clip.timelineDurationMs) ?: return false
+        if (end > exportDurationMs) return false
+        previousEnd = end
+    }
+    return true
+}
+
 /** Validates a compositor mapping against the project's exact populated visual-track order. */
 fun studioVisualTrackMappingIsValid(project: StudioProject, trackIds: List<String>): Boolean =
     trackIds.isNotEmpty() &&
