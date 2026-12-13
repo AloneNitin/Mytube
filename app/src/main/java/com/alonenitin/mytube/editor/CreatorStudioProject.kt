@@ -114,12 +114,16 @@ fun setStudioTrackMuted(project: StudioProject, trackId: String, muted: Boolean)
     })
 }
 
-/** Current video export renders text at its default anchor; reject custom positions rather than exporting a misleading layout. */
+/** Export accepts the full normalized overlay range; project validation rejects non-finite/out-of-range values. */
 fun studioVideoOverlaysHaveExportablePosition(clips: List<StudioClip>): Boolean =
     clips.all { clip ->
         clip.overlayText.isBlank() ||
-            (clip.overlayPositionX == 0f && clip.overlayPositionY == 0.72f)
+            (clip.overlayPositionX.isFinite() && clip.overlayPositionX in -1f..1f &&
+                clip.overlayPositionY.isFinite() && clip.overlayPositionY in -1f..1f)
     }
+
+/** Maps preview offsets (45% of frame per position unit) to Media3's NDC anchor. */
+fun studioOverlayPositionToNdc(position: Float): Float = -position * 0.9f
 
 /** Current exporters do not composite a clip with partial alpha; reject rather than silently ignore it. */
 fun studioClipsHaveExportableOpacity(clips: List<StudioClip>): Boolean =
