@@ -3332,7 +3332,7 @@ function saveKlyroOfflineFeed(items){
             id:String(v.id),title:String(v.title||'').slice(0,180),caption:String(v.caption||'').slice(0,1200),
             url:String(v.url||''),thumb:String(v.thumb||'').slice(0,1200),mediaKind:v.mediaKind==='image'?'image':'video',
             type:String(v.type||'post'),owner:String(v.owner||'').slice(0,80),ownerUid:String(v.ownerUid||''),
-            ownerPic:String(v.ownerPic||'').slice(0,1200),created:Number(v.created)||0,
+            ownerPic:String(v.ownerPic||'').slice(0,1200),created:normalizeKlyroCreated(v.created??v.createdAt??v.created_at??v.timestamp),
             category:String(v.category||'').slice(0,50),hashtags:String(v.hashtags||'').slice(0,300),
             likes:Number(v.likes)||0,views:Number(v.views)||0,musicName:String(v.musicName||'').slice(0,80)
         }));
@@ -3761,15 +3761,15 @@ window.openComments=async(id,filter)=>{
  document.getElementById('commentList').innerHTML=fb+'Loading...';
  try{
   const snap=await getDocs(query(collection(db,"comments"),where("videoId","==",id)));
-  const all=snap.docs.map(d=>({id:d.id,...d.data()}));
-  const parents=all.filter(c=>!c.parentId).sort((a,b)=>filter==='new'?(b.created||0)-(a.created||0):(a.created||0)-(b.created||0));
+  const all=snap.docs.map(d=>{const raw=d.data()||{};return {id:d.id,...raw,created:normalizeKlyroCreated(raw.created??raw.createdAt??raw.created_at??raw.timestamp)};});
+  const parents=all.filter(c=>!c.parentId).sort((a,b)=>filter==='new'?normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created):normalizeKlyroCreated(a.created)-normalizeKlyroCreated(b.created));
   const replies=all.filter(c=>!!c.parentId);
   const body=parents.map(c=>{
    const cid=escAttrJs(c.id),name=esc(c.name||'User');
    const reportBtn='<button type="button" onclick="reportKlyroComment(\''+cid+'\')" style="color:#a33b4b;font-size:11px">Report</button>';
-   const children=replies.filter(r=>r.parentId===c.id).sort((a,b)=>(a.created||0)-(b.created||0));
-   const replyHtml=children.map(r=>'<div style="margin:8px 0 0 18px;padding:8px 10px;border-left:2px solid #d9e6ff;background:rgba(80,130,220,.05);border-radius:0 10px 10px 0"><b>'+esc(r.name||'User')+'</b> '+renderCaption(r.text||'')+'<br><small style="color:#8992a3">'+new Date(r.created||Date.now()).toLocaleString()+'</small><button type="button" onclick="reportKlyroComment(\''+escAttrJs(r.id)+'\')" style="margin-left:8px;color:#a33b4b;font-size:11px">Report</button></div>').join('');
-   return '<div style="padding:12px 10px;border-bottom:1px solid #eee"><b>'+name+'</b> '+renderCaption(c.text||'')+'<br><small style="color:#8992a3">'+new Date(c.created||Date.now()).toLocaleString()+'</small><div style="display:flex;gap:14px;margin-top:7px;align-items:center"><button type="button" onclick="replyToComment(\''+cid+'\',\''+escAttrJs(c.name||'User')+'\')" style="color:#168cff;font-size:12px;font-weight:700">Reply</button><small style="color:#8b93a3">'+children.length+(children.length===1?' reply':' replies')+'</small>'+reportBtn+'</div>'+replyHtml+'</div>';
+   const children=replies.filter(r=>r.parentId===c.id).sort((a,b)=>normalizeKlyroCreated(a.created)-normalizeKlyroCreated(b.created));
+   const replyHtml=children.map(r=>'<div style="margin:8px 0 0 18px;padding:8px 10px;border-left:2px solid #d9e6ff;background:rgba(80,130,220,.05);border-radius:0 10px 10px 0"><b>'+esc(r.name||'User')+'</b> '+renderCaption(r.text||'')+'<br><small style="color:#8992a3">'+(normalizeKlyroCreated(r.created)?new Date(normalizeKlyroCreated(r.created)).toLocaleString():'Recently')+'</small><button type="button" onclick="reportKlyroComment(\''+escAttrJs(r.id)+'\')" style="margin-left:8px;color:#a33b4b;font-size:11px">Report</button></div>').join('');
+   return '<div style="padding:12px 10px;border-bottom:1px solid #eee"><b>'+name+'</b> '+renderCaption(c.text||'')+'<br><small style="color:#8992a3">'+(normalizeKlyroCreated(c.created)?new Date(normalizeKlyroCreated(c.created)).toLocaleString():'Recently')+'</small><div style="display:flex;gap:14px;margin-top:7px;align-items:center"><button type="button" onclick="replyToComment(\''+cid+'\',\''+escAttrJs(c.name||'User')+'\')" style="color:#168cff;font-size:12px;font-weight:700">Reply</button><small style="color:#8b93a3">'+children.length+(children.length===1?' reply':' replies')+'</small>'+reportBtn+'</div>'+replyHtml+'</div>';
   }).join('');
   document.getElementById('commentList').innerHTML=fb+(body||'<p style="padding:20px;text-align:center;color:#888">No comments yet</p>');
  }catch(e){console.warn(e);document.getElementById('commentList').innerHTML=fb+'Could not load comments';}
@@ -4149,7 +4149,7 @@ async function loadStories(){
             if(st.visibility==='followers'&&!isOwner&&!myFollowingIds.includes(st.ownerUid))return false;
             const closeAllowed=st.visibility!=='closeFriends'||isOwner||closeFriendOwners.has(st.ownerUid);
             return follows&&closeAllowed;
-        })()).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,50);
+        })()).sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created)).slice(0,50);
         const groups={};
         stories.forEach(st=>{
             const key=st.ownerUid||st.owner||'unknown';
@@ -4552,7 +4552,7 @@ window.openCurrentStoryViews=async()=>{
             const name=esc(user.name||user.username||'Klyro user');
             const handle=user.username?'@'+esc(user.username):'';
             const pic=esc(user.pic||'https://i.pravatar.cc/100');
-            const viewedAt=Number(view.created)>0?new Date(Number(view.created)).toLocaleString():'Viewed';
+            const viewedMs=normalizeKlyroCreated(view.created);const viewedAt=viewedMs?new Date(viewedMs).toLocaleString():'Viewed';
             const liked=likedBy.has(view.viewerUid||view.id);
             return '<div style="display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #e8eaf0;">'+
                 '<img src="'+pic+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;background:#e5e7eb;">'+
@@ -5963,13 +5963,13 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
             if(!other)return;
             const e=by[other]||(by[other]={uid:other,messages:[],last:m,lastIncomingAt:0,lastActionAt:0,lastAction:'',incoming:false});
             e.messages.push(m);
-            if((m.created||0)>(e.last.created||0))e.last=m;
+            if(normalizeKlyroCreated(m.created)>normalizeKlyroCreated(e.last.created))e.last=m;
             if(m.from!==ME()&&!['request_accepted','request_ignored'].includes(m.type)){
                 e.incoming=true;
-                e.lastIncomingAt=Math.max(e.lastIncomingAt,m.created||0);
+                e.lastIncomingAt=Math.max(e.lastIncomingAt,normalizeKlyroCreated(m.created));
             }
-            if(m.from===ME()&&['request_accepted','request_ignored'].includes(m.type)&&(m.created||0)>=e.lastActionAt){
-                e.lastActionAt=m.created||0;
+            if(m.from===ME()&&['request_accepted','request_ignored'].includes(m.type)&&normalizeKlyroCreated(m.created)>=e.lastActionAt){
+                e.lastActionAt=normalizeKlyroCreated(m.created);
                 e.lastAction=m.type;
             }
         });
@@ -6070,7 +6070,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         $('msgInput').value='';$('replyBar').style.display='none';onInput();
         $('msgListView').style.display='none';$('msgChatView').style.display='flex';
         $('msgChatMessages').innerHTML='<p style="text-align:center;padding:20px;color:#888">Loading...</p>';
-        let a=[],b=[];const r=()=>{if(session!==chatSessionToken||peer!==uid)return;curMsgs=a.concat(b).sort((x,y)=>(x.created||0)-(y.created||0));renderChat();markRead();};
+        let a=[],b=[];const r=()=>{if(session!==chatSessionToken||peer!==uid)return;curMsgs=a.concat(b).sort((x,y)=>normalizeKlyroCreated(x.created)-normalizeKlyroCreated(y.created));renderChat();markRead();};
         const err=e=>{if(session!==chatSessionToken||peer!==uid)return;$('msgChatMessages').innerHTML='<p style="text-align:center;padding:20px;color:#f44">Error: '+esc(e.message)+'</p>';};
         chatUnsubs=[
             onSnapshot(query(collection(db,'messages'),where('from','==',ME()),where('to','==',uid)),s=>{a=docsOf(s);r();},err),
@@ -6106,7 +6106,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         let html='',day='';
         visible.forEach((m,i)=>{
             if(['request_accepted','request_ignored'].includes(m.type))return;
-            let d=new Date(m.created||0).toDateString();if(d!==day){day=d;html+=`<div class="msg-day-sep">${dayLbl(m.created)}</div>`;}
+            let msgTime=normalizeKlyroCreated(m.created);let d=msgTime?new Date(msgTime).toDateString():'unknown';if(d!==day){day=d;html+=`<div class="msg-day-sep">${dayLbl(m.created)}</div>`;}
             if(m.type==='call'){html+=`<div class="msg-sys">${esc(m.text)} · ${tod(m.created)}</div>`;return;}
             let me=m.from===ME();
             let rx=m.reaction?`<span class="msg-reaction">${esc(m.reaction)}</span>`:'';
@@ -7025,7 +7025,7 @@ window.openCustomerOrders=async()=>{
  box.innerHTML='<p style="font-size:13px;color:#888">Loading your order records…</p>';
  try{
   const snap=await getDocs(query(collection(db,"store_orders"),where("buyerUid","==",currentUser.uid),limit(60)));
-  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>normalizeKlyroCreated(b.createdAt)-normalizeKlyroCreated(a.createdAt));
   if(!rows.length){box.innerHTML='<div style="text-align:center;padding:36px 12px"><div style="font-size:38px">📦</div><b>No order records yet</b><p style="font-size:13px;color:#888">Orders recorded by stores for your account will appear here.</p></div>';return;}
   const labels={pending_confirmation:"Awaiting confirmation",confirmed:"Confirmed",processing:"Processing",shipped:"Shipped",completed:"Completed",cancelled:"Cancelled"};
   const states=Object.keys(labels);
@@ -7036,7 +7036,7 @@ window.openCustomerOrders=async()=>{
    const filtered=rows.filter(x=>(st==="all"||x.status===st)&&[x.productName,x.sku,x.trackingReference].some(v=>String(v||"").toLowerCase().includes(q)));
    count.textContent=filtered.length+" of "+rows.length+" order records";
    if(!filtered.length){results.innerHTML='<p style="font-size:13px;color:#888;padding:14px 0">No orders match your search or status filter.</p>';return;}
-   results.innerHTML=filtered.map(x=>'<article style="background:var(--surface,#fff);border:1px solid var(--mt-line,#eee);border-radius:14px;padding:14px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(x.productName||"Order")+'</b><span style="font-size:11px;padding:5px 8px;border-radius:20px;background:var(--soft-bg,#f3f4f6)">'+esc(labels[x.status]||"Status unavailable")+'</span></div><p style="font-size:12px;color:var(--muted,#888);margin:8px 0">Order date: '+esc(new Date(x.createdAt||Date.now()).toLocaleDateString())+'</p><div style="font-size:13px">Quantity: <b>'+esc(x.quantity)+'</b></div><div style="font-size:13px;margin-top:4px">Recorded total: <b>'+esc(x.currency||"")+' '+esc((Number(x.unitPrice||0)*Number(x.quantity||0)).toFixed(2))+'</b></div>'+(x.trackingReference?'<div style="font-size:12px;margin-top:8px">Tracking / reference: <b>'+esc(x.trackingReference)+'</b></div>':'')+(x.status==="pending_confirmation"?'<button type="button" onclick="updateKlyroBuyerOrderStatus(\''+encodeURIComponent(x.id)+'\',\'cancelled\')" style="margin-top:12px;padding:9px 12px;border:1px solid #dc2626;color:#dc2626;background:transparent;border-radius:9px;font-weight:700">Cancel request</button>':x.status==="shipped"?'<button type="button" onclick="updateKlyroBuyerOrderStatus(\''+encodeURIComponent(x.id)+'\',\'completed\')" style="margin-top:12px;padding:9px 12px;border:0;color:#fff;background:#16845b;border-radius:9px;font-weight:700">Confirm delivery</button>':'')+'<p style="font-size:11px;color:#888;margin:10px 0 0">This is a store order record, not proof of payment.</p></article>').join("");
+   results.innerHTML=filtered.map(x=>'<article style="background:var(--surface,#fff);border:1px solid var(--mt-line,#eee);border-radius:14px;padding:14px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(x.productName||"Order")+'</b><span style="font-size:11px;padding:5px 8px;border-radius:20px;background:var(--soft-bg,#f3f4f6)">'+esc(labels[x.status]||"Status unavailable")+'</span></div><p style="font-size:12px;color:var(--muted,#888);margin:8px 0">Order date: '+esc((normalizeKlyroCreated(x.createdAt)?new Date(normalizeKlyroCreated(x.createdAt)).toLocaleDateString():'Date unavailable'))+'</p><div style="font-size:13px">Quantity: <b>'+esc(x.quantity)+'</b></div><div style="font-size:13px;margin-top:4px">Recorded total: <b>'+esc(x.currency||"")+' '+esc((Number(x.unitPrice||0)*Number(x.quantity||0)).toFixed(2))+'</b></div>'+(x.trackingReference?'<div style="font-size:12px;margin-top:8px">Tracking / reference: <b>'+esc(x.trackingReference)+'</b></div>':'')+(x.status==="pending_confirmation"?'<button type="button" onclick="updateKlyroBuyerOrderStatus(\''+encodeURIComponent(x.id)+'\',\'cancelled\')" style="margin-top:12px;padding:9px 12px;border:1px solid #dc2626;color:#dc2626;background:transparent;border-radius:9px;font-weight:700">Cancel request</button>':x.status==="shipped"?'<button type="button" onclick="updateKlyroBuyerOrderStatus(\''+encodeURIComponent(x.id)+'\',\'completed\')" style="margin-top:12px;padding:9px 12px;border:0;color:#fff;background:#16845b;border-radius:9px;font-weight:700">Confirm delivery</button>':'')+'<p style="font-size:11px;color:#888;margin:10px 0 0">This is a store order record, not proof of payment.</p></article>').join("");
   };
   search.addEventListener("input",renderBuyerRows);filter.addEventListener("change",renderBuyerRows);renderBuyerRows();
  }catch(e){console.error(e);box.innerHTML='<p style="font-size:13px;color:#b45309">Could not load order records. The updated Firestore rules may need to be published.</p>';}
@@ -7113,7 +7113,7 @@ window.renderBusinessEnquiries=async()=>{
   const snap=await getDocs(query(collection(db,"store_enquiries"),where("sellerUid","==",currentUser.uid),limit(60)));
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   if(!rows.length){box.innerHTML='<p style="font-size:13px;color:#888">No enquiries yet. Customer questions will appear here.</p>';return;}
-  box.innerHTML=rows.map(x=>'<article style="padding:12px 0;border-bottom:1px solid #eee"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(x.senderName||"Klyro user")+'</b><small style="color:#888">'+esc(new Date(x.createdAt||Date.now()).toLocaleString())+'</small></div>'+(x.productName?'<div style="font-size:12px;color:#777">Product: '+esc(x.productName)+'</div>':'')+'<p style="font-size:13px;white-space:pre-wrap;margin:8px 0">'+esc(x.message)+'</p>'+(x.productId?'<button type="button" data-enquiry-order="'+esc(x.id)+'" style="margin:4px 0 8px;padding:7px 10px;border-radius:8px">Create order record</button>':'')+'<div style="display:flex;align-items:center;gap:8px"><select aria-label="Status for enquiry from '+esc(x.senderName||'customer')+'" data-enquiry-status="'+esc(x.id)+'" style="padding:7px;border:1px solid #ddd;border-radius:8px"><option value="new" '+(x.status==="new"?"selected":"")+'>New</option><option value="in_progress" '+(x.status==="in_progress"?"selected":"")+'>In progress</option><option value="resolved" '+(x.status==="resolved"?"selected":"")+'>Resolved</option></select><span style="font-size:11px;color:#888">Update enquiry status</span></div></article>').join("");
+  box.innerHTML=rows.map(x=>'<article style="padding:12px 0;border-bottom:1px solid #eee"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(x.senderName||"Klyro user")+'</b><small style="color:#888">'+esc((normalizeKlyroCreated(x.createdAt)?new Date(normalizeKlyroCreated(x.createdAt)).toLocaleString():'Date unavailable'))+'</small></div>'+(x.productName?'<div style="font-size:12px;color:#777">Product: '+esc(x.productName)+'</div>':'')+'<p style="font-size:13px;white-space:pre-wrap;margin:8px 0">'+esc(x.message)+'</p>'+(x.productId?'<button type="button" data-enquiry-order="'+esc(x.id)+'" style="margin:4px 0 8px;padding:7px 10px;border-radius:8px">Create order record</button>':'')+'<div style="display:flex;align-items:center;gap:8px"><select aria-label="Status for enquiry from '+esc(x.senderName||'customer')+'" data-enquiry-status="'+esc(x.id)+'" style="padding:7px;border:1px solid #ddd;border-radius:8px"><option value="new" '+(x.status==="new"?"selected":"")+'>New</option><option value="in_progress" '+(x.status==="in_progress"?"selected":"")+'>In progress</option><option value="resolved" '+(x.status==="resolved"?"selected":"")+'>Resolved</option></select><span style="font-size:11px;color:#888">Update enquiry status</span></div></article>').join("");
   box.querySelectorAll("[data-enquiry-status]").forEach(sel=>sel.addEventListener("change",async()=>{try{await updateDoc(doc(db,"store_enquiries",sel.dataset.enquiryStatus),{status:sel.value,updatedAt:Date.now()});toast("Enquiry status updated.");}catch(e){toast("Could not update enquiry status.");}}));
   box.querySelectorAll("[data-enquiry-order]").forEach(btn=>btn.addEventListener("click",()=>window.createKlyroOrderFromEnquiry(btn.dataset.enquiryOrder)));
  }catch(e){console.error(e);box.innerHTML='<p style="font-size:13px;color:#b45309">Enquiries need the Firestore rules update before they can load.</p>';}
