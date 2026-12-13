@@ -84,6 +84,7 @@ fun CreatorStudioScreen(
     }
     var notice by remember(project.id) { mutableStateOf("Edits are non-destructive until you export.") }
     var timelineZoom by remember(project.id) { mutableStateOf(1f) }
+    var playheadMs by remember(project.id) { mutableStateOf(0L) }
     var pendingAddKind by remember(project.id) { mutableStateOf(StudioTrackKind.VIDEO) }
     val appContext = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -194,12 +195,24 @@ fun CreatorStudioScreen(
     val selectedClip = working.tracks.asSequence().flatMap { it.clips.asSequence() }
         .firstOrNull { it.id == selectedClipId }
     val selectedTrack = working.tracks.firstOrNull { it.id == selectedClip?.trackId }
-    val previewClip = if (selectedTrack?.kind == StudioTrackKind.OVERLAY ||
-        selectedTrack?.kind == StudioTrackKind.CAPTION ||
-        selectedTrack?.kind == StudioTrackKind.GRAPHIC) {
-        working.tracks.firstOrNull { it.kind == StudioTrackKind.VIDEO }?.clips?.firstOrNull()
-            ?: working.tracks.firstOrNull { it.kind == StudioTrackKind.PHOTO }?.clips?.firstOrNull()
-    } else selectedClip
+    val timelineBaseClip = working.tracks
+        .filter { it.kind == StudioTrackKind.VIDEO || it.kind == StudioTrackKind.PHOTO }
+        .asSequence().flatMap { it.clips.asSequence() }
+        .firstOrNull { playheadMs >= it.timelineStartMs && playheadMs < it.timelineEndMs }
+    val firstBaseClip = working.tracks.firstOrNull { it.kind == StudioTrackKind.VIDEO }?.clips?.firstOrNull()
+        ?: working.tracks.firstOrNull { it.kind == StudioTrackKind.PHOTO }?.clips?.firstOrNull()
+    val previewClip = timelineBaseClip ?: firstBaseClip
+    val selectedClipVisibleAtPlayhead = selectedClip != null &&
+        playheadMs >= selectedClip.timelineStartMs && playheadMs < selectedClip.timelineEndMs
+    val previewTextClip = selectedClip?.takeIf {
+        selectedClipVisibleAtPlayhead && (selectedTrack?.kind == StudioTrackKind.OVERLAY ||
+            selectedTrack?.kind == StudioTrackKind.CAPTION ||
+            selectedTrack?.kind == StudioTrackKind.VIDEO ||
+            selectedTrack?.kind == StudioTrackKind.PHOTO)
+    }
+    val previewGraphicClip = selectedClip?.takeIf {
+        selectedClipVisibleAtPlayhead && selectedTrack?.kind == StudioTrackKind.GRAPHIC
+    }
     fun addTextLayer(kind: StudioTrackKind) {
         val existing = working.tracks.firstOrNull { it.kind == kind }
         if (existing?.locked == true) {
@@ -348,6 +361,13 @@ fun CreatorStudioScreen(
                     DisposableEffect(previewPlayer) {
                         onDispose { previewPlayer.release() }
                     }
+                    val sourceOffsetMs = ((playheadMs - previewClip.timelineStartMs).coerceAtLeast(0L)
+                        .toDouble() * previewClip.playbackSpeed.toDouble()).toLong()
+                        .coerceIn(0L, previewClip.sourceEndMs - previewClip.sourceStartMs)
+                    DisposableEffect(previewPlayer, sourceOffsetMs, previewClip.sourceStartMs) {
+                        previewPlayer.seekTo(previewClip.sourceStartMs + sourceOffsetMs)
+                        onDispose { }
+                    }
                     AndroidView(
                         factory = { viewContext ->
                             PlayerView(viewContext).apply {
@@ -364,34 +384,54 @@ fun CreatorStudioScreen(
                     Text("Select a clip to preview", color = Color.White,
                         style = MaterialTheme.typography.titleMedium)
                 }
-                if (selectedTrack?.kind == StudioTrackKind.GRAPHIC &&
-                    selectedClip?.mediaType?.startsWith("image/") == true) {
+                if (previewGraphicClip?.mediaType?.startsWith("image/") == true) {
                     AsyncImage(
-                        model = selectedClip.sourceUri,
+                        model = previewGraphicClip.sourceUri,
                         contentDescription = "Graphic overlay preview",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxHeight().aspectRatio(previewAspectRatio)
                             .graphicsLayer {
-                                alpha = selectedClip.opacity
-                                scaleX = selectedClip.overlayScale.coerceIn(0.25f, 3f)
-                                scaleY = selectedClip.overlayScale.coerceIn(0.25f, 3f)
+                                alpha = previewGraphicClip.opacity
+                                scaleX = previewGraphicClip.overlayScale.coerceIn(0.25f, 3f)
+                                scaleY = previewGraphicClip.overlayScale.coerceIn(0.25f, 3f)
                             }
                     )
                 }
-                if (selectedClip?.overlayText?.isNotBlank() == true) {
+                if (previewTextClip?.overlayText?.isNotBlank() == true) {
                     Text(
-                        text = selectedClip.overlayText,
-                        color = Color(selectedClip.overlayColorArgb),
-                        fontSize = (24f * selectedClip.overlayScale).sp,
+                        text = previewTextClip.overlayText,
+                        color = Color(previewTextClip.overlayColorArgb),
+                        fontSize = (24f * previewTextClip.overlayScale).sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.Center)
                             .offset(
-                                x = maxWidth * (selectedClip.overlayPositionX * 0.45f),
-                                y = maxHeight * (selectedClip.overlayPositionY * 0.45f)
+                                x = maxWidth * (previewTextClip.overlayPositionX * 0.45f),
+                                y = maxHeight * (previewTextClip.overlayPositionY * 0.45f)
                             )
                             .padding(12.dp)
                     )
                 }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("Playhead", style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold)
+                Text("${formatStudioTime(playheadMs)} / ${formatStudioTime(working.durationMs())}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Slider(
+                value = playheadMs.toFloat().coerceIn(0f, working.durationMs().coerceAtLeast(1L).toFloat()),
+                onValueChange = { playheadMs = it.toLong().coerceIn(0L, working.durationMs()) },
+                valueRange = 0f..working.durationMs().coerceAtLeast(1L).toFloat(),
+                enabled = working.durationMs() > 0L
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = {
+                    playheadMs = selectedClip?.timelineStartMs?.coerceIn(0L, working.durationMs()) ?: 0L
+                }, enabled = selectedClip != null) { Text("Go to selected clip") }
             }
         }
         Row(
@@ -490,7 +530,10 @@ fun CreatorStudioScreen(
                             modifier = Modifier
                                 .width(((clip.timelineDurationMs / 1_000f) * 36f * timelineZoom)
                                     .coerceIn(88f, 320f).dp)
-                                .clickable { selectedClipId = clip.id },
+                                .clickable {
+                                    selectedClipId = clip.id
+                                    playheadMs = clip.timelineStartMs.coerceIn(0L, working.durationMs())
+                                },
                             shape = RoundedCornerShape(12.dp),
                             color = if (selected) MaterialTheme.colorScheme.primaryContainer
                                 else MaterialTheme.colorScheme.surfaceVariant,
