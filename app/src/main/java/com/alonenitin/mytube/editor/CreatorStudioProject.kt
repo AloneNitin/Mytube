@@ -67,6 +67,21 @@ fun studioVisualTrackIdsForComposition(project: StudioProject): List<String> =
         }
         .map { it.id }
 
+/** True when a photo track can be represented as one non-overlapping image sequence. */
+fun studioPhotoTrackCanBeComposed(track: StudioTrack, exportDurationMs: Long): Boolean {
+    if (track.kind != StudioTrackKind.PHOTO || track.clips.isEmpty() || exportDurationMs <= 0L) return false
+    val ordered = track.clips.sortedBy { it.timelineStartMs }
+    var previousEnd = 0L
+    for (clip in ordered) {
+        if (clip.trackId != track.id || !clip.mediaType.lowercase().startsWith("image/")) return false
+        if (clip.timelineStartMs < 0L || clip.timelineStartMs < previousEnd) return false
+        val end = studioSafeTimelineEndMs(clip.timelineStartMs, clip.timelineDurationMs) ?: return false
+        if (end > exportDurationMs) return false
+        previousEnd = end
+    }
+    return true
+}
+
 /** Validates a compositor mapping against the project's exact populated visual-track order. */
 fun studioVisualTrackMappingIsValid(project: StudioProject, trackIds: List<String>): Boolean =
     trackIds.isNotEmpty() &&
