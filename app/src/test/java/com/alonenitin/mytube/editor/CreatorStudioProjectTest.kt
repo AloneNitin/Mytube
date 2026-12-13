@@ -80,12 +80,13 @@ class CreatorStudioProjectTest {
 
         val segments = studioVisualCompositionSegments(project)
 
-        assertEquals(listOf(1_000L, 2_000L, 3_000L, 4_000L, 6_000L),
+        assertEquals(listOf(0L, 1_000L, 2_000L, 3_000L, 4_000L, 6_000L),
             segments.flatMap { listOf(it.startMs, it.endMs) }.distinct().sorted())
         assertEquals(listOf("first"), segments[0].layers.map { it.clip.id })
         assertEquals(listOf("first", "overlay"), segments[1].layers.map { it.clip.id })
-        assertTrue(segments[2].layers.isEmpty())
-        assertEquals(listOf("second"), segments[3].layers.map { it.clip.id })
+        assertEquals(listOf("overlay"), segments[2].layers.map { it.clip.id })
+        assertTrue(segments[3].layers.isEmpty())
+        assertEquals(listOf("second"), segments[4].layers.map { it.clip.id })
         assertTrue(segments.all { it.endMs > it.startMs })
     }
 
