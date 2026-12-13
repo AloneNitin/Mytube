@@ -147,11 +147,46 @@ class MainActivity : FragmentActivity() {
                     "privacy.openAppsSettings" -> openAndroidSettings(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS, "Could not open installed-app settings.")
                     "appLock.openSettings" -> runOnUiThread { showAppLockSettings() }
                     "qr.generate", "qr.scan" -> handleQrMessage(payload, replyProxy)
+                    "share.open" -> handleShareMessage(payload, replyProxy)
                     else -> android.util.Log.w("KlyroBridge", "Ignored unknown native bridge action.")
                 }
             } catch (error: Exception) {
                 android.util.Log.w("KlyroBridge", "Ignored malformed native bridge message.", error)
             }
+        }
+    }
+
+    private fun handleShareMessage(payload: JSONObject, replyProxy: JavaScriptReplyProxy) {
+        val requestId = payload.optString("requestId")
+        if (!requestId.matches(Regex("[0-9]{1,12}"))) return
+        val title = payload.optString("title", "Share with")
+            .filter { it >= ' ' && it != '\\u007f' }.take(80).ifBlank { "Share with" }
+        val text = payload.optString("text")
+            .filter { it >= ' ' && it != '\\u007f' }.take(1000)
+        val rawUrl = payload.optString("url").take(2048)
+        val safeUrl = try {
+            Uri.parse(rawUrl).takeIf { it.scheme == "https" && !it.host.isNullOrBlank() }
+        } catch (_: Exception) { null }
+        if (text.isBlank() && safeUrl == null) return
+        runOnUiThread {
+            val error = try {
+                if (isFinishing || isDestroyed) throw IllegalStateException("Klyro is not active")
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, listOfNotNull(text, safeUrl?.toString()).joinToString(" "))
+                    else putExtra(Intent.EXTRA_TEXT, safeUrl.toString())
+                }
+                startActivity(Intent.createChooser(sendIntent, title))
+                null
+            } catch (failure: Exception) {
+                android.util.Log.w("KlyroShare", "Could not open Android share chooser.", failure)
+                "Could not open Android sharing."
+            }
+            val response = JSONObject().put("version", 1).put("action", "share.result")
+                .put("requestId", requestId).put("result", if (error == null) "opened" else JSONObject.NULL)
+                .put("error", error ?: JSONObject.NULL).toString()
+            try { replyProxy.postMessage(response) }
+            catch (failure: Exception) { android.util.Log.w("KlyroBridge", "Could not return share response.", failure) }
         }
     }
 
