@@ -1906,7 +1906,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <div class="sheet-content klyro-upload-content">
         <div class="klyro-studio-intro"><span class="klyro-eyebrow">CREATE SOMETHING GREAT</span><h3>Make it yours. Share it everywhere.</h3><p>Choose your media, refine it with the editing tools, then publish to your Klyro audience.</p><div class="klyro-studio-steps" aria-label="Creator Studio workflow"><span class="active"><b>01</b> Media</span><i></i><span><b>02</b> Edit</span><i></i><span><b>03</b> Publish</span></div></div>
         <input type="text" id="vTitle" placeholder="Title (+ #hashtags)" style="width:100%;padding:10px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:8px" aria-label="Post title and hashtags">
-        <div style="margin-bottom:12px;padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px"><label for="storyVisibility" style="display:block;font-weight:700;margin-bottom:6px">Post audience</label><select id="storyVisibility" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px"><option value="public">Everyone (account privacy applies)</option><option value="closeFriends">💚 Close Friends only</option></select><button type="button" onclick="openCloseFriends()" style="margin-top:8px;color:#15803d;font-weight:700">Manage Close Friends →</button></div>
+        <div style="margin-bottom:12px;padding:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px"><label for="storyVisibility" style="display:block;font-weight:700;margin-bottom:6px">Post audience</label><select id="storyVisibility" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px"><option value="public">Everyone (account privacy applies)</option><option value="followers">Followers only</option></select><small style="display:block;margin-top:7px;color:var(--muted,#667085);font-size:11px">Private accounts are visible only to approved followers.</small></div>
         <label style="display:block;padding:20px;background:#fafafa;border:2px dashed #dbdbdb;border-radius:8px;text-align:center;margin-bottom:10px;cursor:pointer">
             <span class="klyro-media-picker-title">＋ Choose photo or video</span><small class="klyro-media-picker-hint">JPG, PNG, GIF or video · Preview before posting</small><input type="file" id="vFile" accept="image/*,video/*" hidden onchange="previewVideo(this)" aria-label="Post media file">
         </label>
@@ -3147,7 +3147,7 @@ function updateKlyroNetworkNotice(){
     if(action){action.textContent=klyroOfflineMode?(offline?'Offline Mode on':'Resume online'):'Use Offline Mode';action.style.display=offline||klyroOfflineMode?'inline-flex':'none';action.disabled=klyroOfflineMode&&offline;}
 }
 function saveKlyroUploadDraft(){
-    const ids=['vTitle','vCaption','vMentions','vHashtags','vCategory','vType'];
+    const ids=['vTitle','vCaption','vMentions','vHashtags','vCategory','vType','storyVisibility'];
     const draft={savedAt:Date.now()};
     ids.forEach(id=>{const el=document.getElementById(id);if(el)draft[id]=el.value;});
     try{localStorage.setItem(klyroScopedKey(KLYRO_UPLOAD_DRAFT_KEY),JSON.stringify(draft));}catch(e){}
@@ -3155,7 +3155,7 @@ function saveKlyroUploadDraft(){
 function restoreKlyroUploadDraft(){
     try{
         const d=JSON.parse(localStorage.getItem(klyroScopedKey(KLYRO_UPLOAD_DRAFT_KEY))||'null');if(!d||Date.now()-(Number(d.savedAt)||0)>30*24*60*60*1000)return;
-        ['vTitle','vCaption','vMentions','vHashtags','vCategory','vType'].forEach(id=>{const el=document.getElementById(id);if(el&&d[id]!==undefined&&!el.value)el.value=d[id];});
+        ['vTitle','vCaption','vMentions','vHashtags','vCategory','vType','storyVisibility'].forEach(id=>{const el=document.getElementById(id);if(el&&d[id]!==undefined&&!el.value)el.value=d[id];});
     }catch(e){}
 }
 window.clearKlyroUploadDraft=()=>{try{localStorage.removeItem(klyroScopedKey(KLYRO_UPLOAD_DRAFT_KEY));}catch(e){}};
@@ -4971,7 +4971,7 @@ window.runKlyroCreatorAssist=()=>{
     toast('Creator suggestions are ready. Review and edit before posting.');
 };
 document.addEventListener('input',e=>{if(e.target&&['vTitle','vCaption','vMentions','vHashtags'].includes(e.target.id))saveKlyroUploadDraft();});
-document.addEventListener('change',e=>{if(e.target&&['vCategory','vType'].includes(e.target.id))saveKlyroUploadDraft();});
+document.addEventListener('change',e=>{if(e.target&&['vCategory','vType','storyVisibility'].includes(e.target.id))saveKlyroUploadDraft();});
 window.addEventListener('load',()=>{updateKlyroNetworkNotice();});
 window.updateKlyroNetworkNotice=updateKlyroNetworkNotice;
 window.uploadVideo=async()=>{
@@ -4980,6 +4980,8 @@ window.uploadVideo=async()=>{
     let file=document.getElementById('vFile').files[0];
     let type=document.getElementById('vType').value;
     let cat=document.getElementById('vCategory').value;
+    const requestedAudience=document.getElementById('storyVisibility')?.value==='followers'?'followers':'public';
+    const postVisibility=(isPrivateAccount===true||requestedAudience==='followers')?'followers':'public';
     let caption=(document.getElementById('vCaption')?.value||'').trim();
     let mentions=(document.getElementById('vMentions')?.value||'').trim();
     let hashtags=(document.getElementById('vHashtags')?.value||'').trim();
@@ -5029,7 +5031,7 @@ window.uploadVideo=async()=>{
             thumb:coverUrl||(mediaKind==='image'?d.secure_url:getCloudinaryThumb(d.secure_url)),
             musicUrl,musicName:musicFile?musicFile.name:'',
             type,category:cat,owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,
-            likes:0,views:0,created:Date.now(),visibility:isPrivateAccount===true?'followers':'public'
+            likes:0,views:0,created:Date.now(),visibility:postVisibility
         });
         uploadSucceeded=true;
         window.finishKlyroUploadNotification?.(true,'Your post is live');
@@ -5045,7 +5047,7 @@ window.uploadVideo=async()=>{
         closeUpload();
         document.getElementById('vTitle').value='';
         document.getElementById('vCaption').value='';document.getElementById('vMentions').value='';document.getElementById('vHashtags').value='';
-        document.getElementById('vMusicFile').value='';clearCreatorAudioPreview();document.getElementById('vCoverFile').value='';document.getElementById('vFile').value='';
+        document.getElementById('vMusicFile').value='';clearCreatorAudioPreview();document.getElementById('vCoverFile').value='';document.getElementById('storyVisibility').value='public';document.getElementById('vFile').value='';
         document.getElementById('previewBox').style.display='none';document.getElementById('previewMeta').style.display='none';document.getElementById('previewImg').style.display='none';document.getElementById('previewVid').style.display='none';if(window.previewMediaObjectUrl){URL.revokeObjectURL(window.previewMediaObjectUrl);window.previewMediaObjectUrl='';}
         loadVideos();
     }catch(e){
