@@ -44,6 +44,73 @@ import kotlinx.coroutines.withContext
  * Separate music and voiceover tracks are composed with generated silence for timeline gaps.
  * Text overlays support preview-matched positioning; transitions, visual track composition and video-track gaps remain unsupported.
  */
+
+/** Builds one synchronized video-only sequence for a photo track, preserving timeline gaps. */
+@OptIn(UnstableApi::class)
+private fun buildStudioPhotoSequence(
+    track: StudioTrack,
+    exportDurationMs: Long,
+    project: StudioProject,
+    targetAspectRatio: Float
+): EditedMediaItemSequence {
+    require(studioPhotoTrackCanBeComposed(track, exportDurationMs)) {
+        "Photo track is outside the export range or contains overlapping clips."
+    }
+    val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
+    var cursorMs = 0L
+    track.clips.sortedBy { it.timelineStartMs }.forEach { clip ->
+        if (clip.timelineStartMs > cursorMs) {
+            builder.addGap((clip.timelineStartMs - cursorMs) * 1_000L)
+        }
+        val mediaItem = MediaItem.Builder()
+            .setUri(Uri.parse(clip.sourceUri))
+            .setImageDurationMs(clip.timelineDurationMs)
+            .build()
+        val effects = mutableListOf<Effect>()
+        if (clip.rotationDegrees % 360f != 0f) {
+            effects += ScaleAndRotateTransformation.Builder()
+                .setRotationDegrees(clip.rotationDegrees)
+                .build()
+        }
+        effects += Presentation.createForAspectRatio(
+            targetAspectRatio,
+            Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
+        )
+        if (clip.overlayText.isNotBlank()) {
+            val styledText = SpannableString(clip.overlayText)
+            styledText.setSpan(
+                ForegroundColorSpan(clip.overlayColorArgb), 0, styledText.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            styledText.setSpan(
+                RelativeSizeSpan(clip.overlayScale), 0, styledText.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            val overlaySettings = StaticOverlaySettings.Builder()
+                .setBackgroundFrameAnchor(
+                    studioOverlayPositionToNdc(clip.overlayPositionX),
+                    studioOverlayPositionToNdc(clip.overlayPositionY)
+                )
+                .setOverlayFrameAnchor(0f, 0f)
+                .build()
+            effects += OverlayEffect(
+                listOf(TextOverlay.createStaticTextOverlay(styledText, overlaySettings))
+            )
+        }
+        builder.addItem(
+            EditedMediaItem.Builder(mediaItem)
+                .setFrameRate(project.frameRate)
+                .setEffects(Effects(emptyList(), effects))
+                .build()
+        )
+        cursorMs = clip.timelineEndMs
+    }
+    if (cursorMs < exportDurationMs) {
+        builder.addGap((exportDurationMs - cursorMs) * 1_000L)
+    }
+    return builder.build()
+}
+
 @OptIn(UnstableApi::class)
 object StudioVideoExporter {
     suspend fun export(context: Context, project: StudioProject, clip: StudioClip): File =
@@ -59,11 +126,14 @@ object StudioVideoExporter {
         val videoTracks = project.tracks.filter { it.kind == StudioTrackKind.VIDEO }
         val unsupportedTracks = project.tracks.filter {
             it.clips.isNotEmpty() && it.kind !in setOf(
-                StudioTrackKind.VIDEO, StudioTrackKind.AUDIO, StudioTrackKind.VOICEOVER
+                StudioTrackKind.VIDEO, StudioTrackKind.PHOTO, StudioTrackKind.AUDIO, StudioTrackKind.VOICEOVER
             )
         }
         require(unsupportedTracks.isEmpty()) {
-            "This export supports video plus music/voiceover tracks. Export captions, graphics and overlays after their render pipeline is added."
+            "This export supports video, photo, music and voiceover tracks. Caption, graphic and overlay tracks need a later render pipeline."
+        }
+        require(videoTracks.size == 1) {
+            "Export currently requires exactly one base video track."
         }
         require(videoTracks.sumOf { it.clips.size } == clips.size &&
             videoTracks.flatMap { it.clips }.all { it.mediaType.startsWith("video/") }) {
@@ -207,9 +277,24 @@ object StudioVideoExporter {
             cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
             throw exception
         }
+        val visualTrackIds = studioVisualTrackIdsForComposition(project)
+        require(visualTrackIds.firstOrNull() == track.id) {
+            "The base video track must be the first populated visual track."
+        }
+        val photoTracks = visualTrackIds.drop(1).map { id ->
+            project.tracks.single { it.id == id }.also { photoTrack ->
+                require(photoTrack.kind == StudioTrackKind.PHOTO &&
+                    studioPhotoTrackCanBeComposed(photoTrack, ordered.last().timelineEndMs)) {
+                    "Photo tracks must contain non-overlapping image clips fully inside the video export range."
+                }
+            }
+        }
+        val visualSequences = listOf(sequence) + photoTracks.map { photoTrack ->
+            buildStudioPhotoSequence(photoTrack, ordered.last().timelineEndMs, project, targetAspectRatio)
+        }
         val composition = try {
-            Composition.Builder(listOf(sequence) + audioSequences)
-                .setVideoCompositorSettings(StudioVideoCompositorSettings(project, listOf(track.id)))
+            Composition.Builder(visualSequences + audioSequences)
+                .setVideoCompositorSettings(StudioVideoCompositorSettings(project, visualTrackIds))
                 .build()
         } catch (exception: Exception) {
             cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
