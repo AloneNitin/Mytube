@@ -142,7 +142,7 @@ private fun renderStudioTextClip(
             }
             val maxWidth = width * 0.88f
             val lines = mutableListOf<String>()
-            clip.overlayText.split("\\n").forEach { paragraph ->
+            clip.overlayText.split('\n').forEach { paragraph ->
                 var line = ""
                 paragraph.split(Regex("\\s+")).filter { it.isNotEmpty() }.forEach { word ->
                     val candidate = if (line.isEmpty()) word else "$line $word"
