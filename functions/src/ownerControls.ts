@@ -279,7 +279,9 @@ export const getKlyroSupportAccountSummary = onCall(async (request) => {
     return {
       uid: targetUid,
       authDisabled: account.disabled,
-      accountStatus: account.disabled || profile?.get("isBlocked") === true ? "suspended" : "active",
+      accountStatus: account.disabled || profile?.get("isBlocked") === true
+        ? "suspended"
+        : profile !== null ? "active" : "profile_unavailable",
       profileAvailable: profile !== null,
       verified: profile?.get("verified") === true
     };
@@ -360,6 +362,7 @@ export const getKlyroOwnerAuditHistory = onCall(async (request) => {
       role: typeof data.role === "string" ? data.role : null,
       reportId: typeof data.reportId === "string" ? data.reportId : null,
       announcementId: typeof data.announcementId === "string" ? data.announcementId : null,
+      supportCaseId: typeof data.supportCaseId === "string" ? data.supportCaseId : null,
       createdAt: createdAt && typeof createdAt.toMillis === "function" ? createdAt.toMillis() : null
     };
   });
