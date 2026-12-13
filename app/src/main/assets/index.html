@@ -2346,7 +2346,7 @@ window.setKlyroAppTheme=(theme,notify=true)=>{
  if(notify)toast(theme==='system'?'Using your device theme':dark?'Dark theme enabled':'Light theme enabled');
 };
 window.toggleDark=()=>{const dark=document.body.classList.contains('dark');window.setKlyroAppTheme(dark?'light':'dark');};
-const savedKlyroTheme=(()=>{try{return localStorage.getItem('klyro_app_theme')||(localStorage.getItem('darkMode')==='1'?'dark':'light');}catch(e){return 'light';}})();
+const savedKlyroTheme=(()=>{try{return localStorage.getItem('klyro_app_theme')||'light';}catch(e){return 'light';}})();
 window.setKlyroAppTheme(savedKlyroTheme,false);
 if(window.matchMedia){const systemTheme=window.matchMedia('(prefers-color-scheme: dark)');const updateSystemTheme=()=>{try{if(localStorage.getItem('klyro_app_theme')==='system')window.setKlyroAppTheme('system',false);}catch(e){}};if(systemTheme.addEventListener)systemTheme.addEventListener('change',updateSystemTheme);else if(systemTheme.addListener)systemTheme.addListener(updateSystemTheme);}
 
