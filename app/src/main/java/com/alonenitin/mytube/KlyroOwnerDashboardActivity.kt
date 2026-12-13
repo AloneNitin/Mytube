@@ -51,6 +51,7 @@ private fun KlyroOwnerDashboard() {
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
     var targetUid by remember { mutableStateOf("") }
+    var staffRole by remember { mutableStateOf("moderator") }
     var reportItems by remember { mutableStateOf(listOf<Map<*, *>>()) }
     var audience by remember { mutableStateOf("all") }
     var flags by remember { mutableStateOf(mapOf(
@@ -214,6 +215,34 @@ private fun KlyroOwnerDashboard() {
                                 },
                                 enabled = !busy && targetUid.length in 1..128
                             ) { Text(label) }
+                        }
+                    }
+                }
+            }
+            if (authorized) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Staff access management", style = MaterialTheme.typography.titleMedium)
+                        Text("Assign only trusted staff. Use the exact Firebase Auth UID and verify the person before granting access.")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("admin", "moderator", "support", "user").forEach { role ->
+                                Button(onClick = { staffRole = role }, enabled = staffRole != role && !busy) { Text(role) }
+                            }
+                        }
+                        Button(onClick = {
+                            scope.launch {
+                                busy = true
+                                message = null
+                                try {
+                                    functions.getHttpsCallable("setKlyroStaffRole")
+                                        .call(mapOf("uid" to targetUid, "role" to staffRole)).await()
+                                    message = if (staffRole == "user") "Staff access removed." else "Staff role assigned: " + staffRole
+                                } catch (e: Exception) {
+                                    message = e.localizedMessage ?: "Could not update staff role."
+                                } finally { busy = false }
+                            }
+                        }, enabled = !busy && targetUid.length in 1..128) {
+                            Text(if (staffRole == "user") "Remove staff access" else "Assign selected role")
                         }
                     }
                 }
