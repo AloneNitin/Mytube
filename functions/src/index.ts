@@ -224,3 +224,5 @@ export const setKlyroStaffRole = onCall(async (request) => {
 export { setKlyroPlatformFlags, publishKlyroAnnouncement, getKlyroOwnerOverview } from "./ownerControls";
 
 export { setKlyroUserModeration } from "./ownerControls";
+
+export { getKlyroOwnerReportQueue, reviewKlyroReport } from "./ownerControls";
