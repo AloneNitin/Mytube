@@ -145,6 +145,26 @@ class CreatorStudioProjectTest {
             settings.getOverlaySettings(1, 6_000_000L).alphaScale, 0.001f)
     }
 
+    @Test fun visualTrackSequenceMappingIsStableAndRejectsWrongOrder() {
+        val project = StudioProject("p", "Track map", tracks = listOf(
+            StudioTrack("base", StudioTrackKind.VIDEO, "Base", clips = listOf(clip())),
+            StudioTrack("empty", StudioTrackKind.OVERLAY, "Empty"),
+            StudioTrack("music", StudioTrackKind.AUDIO, "Music", clips = listOf(
+                clip().copy(id = "music-clip", trackId = "music", mediaType = "audio/mp4")
+            )),
+            StudioTrack("overlay", StudioTrackKind.OVERLAY, "Overlay", clips = listOf(
+                clip().copy(id = "overlay-clip", trackId = "overlay")
+            ))
+        ))
+
+        val ids = studioVisualTrackIdsForComposition(project)
+        assertEquals(listOf("base", "overlay"), ids)
+        assertTrue(studioVisualTrackMappingIsValid(project, ids))
+        assertTrue(!studioVisualTrackMappingIsValid(project, ids.reversed()))
+        assertTrue(!studioVisualTrackMappingIsValid(project, listOf("base", "base")))
+        assertTrue(!studioVisualTrackMappingIsValid(project, listOf("overlay")))
+    }
+
     @Test fun acceptsAValidMultiTrackProject() {
         val video = StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(clip()))
         val music = StudioTrack("music-1", StudioTrackKind.AUDIO, "Music")
