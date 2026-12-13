@@ -120,7 +120,13 @@ private fun KlyroOwnerDashboard() {
                 val users = counts?.get("users") ?: "—"
                 val videos = counts?.get("videos") ?: "—"
                 val comments = counts?.get("comments") ?: "—"
-                overview = "Registered profiles: $users\nVideos: $videos\nComments: $comments\nOpen reports (sample, max 100): ${reports ?: 0}\nRecent announcements: ${announcements?.size ?: 0}"
+                val growth = data?.get("videoGrowth") as? Map<*, *>
+                val last7 = growth?.get("last7Days") ?: "—"
+                val previous7 = growth?.get("previous7Days") ?: "—"
+                val last30 = growth?.get("last30Days") ?: "—"
+                val views7 = growth?.get("last7DaysViews") ?: "—"
+                val likes7 = growth?.get("last7DaysLikes") ?: "—"
+                overview = "Registered profiles: $users\nVideos: $videos\nComments: $comments\nVideos published (7 days): $last7\nPrevious 7 days: $previous7\nVideos published (30 days): $last30\nViews on recent videos (7 days): $views7\nLikes on recent videos (7 days): $likes7\nOpen reports (sample, max 100): ${reports ?: 0}\nRecent announcements: ${announcements?.size ?: 0}"
             } catch (e: Exception) {
                 message = e.localizedMessage ?: "Could not load owner overview."
             } finally {
