@@ -2952,12 +2952,30 @@ async function loadNotifications(markRead=false){
         }).join('');
         if(markRead){
           const unreadItems=list.filter(n=>!n.read);
-          await Promise.all(unreadItems.map(n=>updateDoc(doc(db,"notifications",n.id),{read:true}).catch(error=>{console.warn('Could not mark notification read',error);return null;})));
-          if(unreadItems.length){
-            el.querySelectorAll('.klyro-notif-item.is-unread').forEach(card=>card.classList.remove('is-unread'));
-            el.querySelectorAll('.klyro-notif-unread-dot').forEach(dot=>dot.remove());
-            const bell=document.querySelector('button[onclick="openNotifications()"]');
-            bell?.querySelector('.notif-badge')?.remove();
+          const results=await Promise.all(unreadItems.map(async n=>{
+            try{await updateDoc(doc(db,"notifications",n.id),{read:true});n.read=true;return n.id;}
+            catch(error){console.warn('Could not mark notification read',error);return null;}
+          }));
+          const markedIds=new Set(results.filter(Boolean));
+          if(markedIds.size){
+            el.querySelectorAll('.klyro-notif-item.is-unread').forEach(card=>{
+              const index=Array.from(el.children).indexOf(card);
+              if(index>=0&&markedIds.has(list[index]?.id)){
+                card.classList.remove('is-unread');
+                card.querySelector('.klyro-notif-unread-dot')?.remove();
+              }
+            });
+          }
+          const remainingUnread=list.filter(n=>!n.read).length;
+          const bell=document.querySelector('button[onclick="openNotifications()"]');
+          if(bell){
+            bell.querySelector('.notif-badge')?.remove();
+            if(remainingUnread){
+              const badge=document.createElement('span');
+              badge.className='notif-badge';
+              badge.textContent=remainingUnread>99?'99+':String(remainingUnread);
+              bell.appendChild(badge);
+            }
           }
         }
     }catch(e){
