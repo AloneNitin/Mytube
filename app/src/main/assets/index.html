@@ -5278,21 +5278,52 @@ window.exportKlyroTimeline=async()=>{
 };
 window.previewVideo=(input)=>{
     const pb=document.getElementById('previewBox'),pv=document.getElementById('previewVid'),pi=document.getElementById('previewImg'),meta=document.getElementById('previewMeta');
-    if(window.previewMediaObjectUrl){URL.revokeObjectURL(window.previewMediaObjectUrl);window.previewMediaObjectUrl='';}
+    const token=window.__klyroPostPreviewToken=(window.__klyroPostPreviewToken||0)+1;
+    const oldUrl=window.previewMediaObjectUrl;window.previewMediaObjectUrl='';
+    if(oldUrl){try{URL.revokeObjectURL(oldUrl);}catch(e){}}
+    pv.onloadedmetadata=null;pv.onerror=null;pi.onload=null;pi.onerror=null;
     const editor=document.getElementById('klyroPhotoEditor');if(editor)editor.style.display='none';
-    if(!input.files||!input.files[0]){pb.style.display='none';meta.style.display='none';pv.pause();pv.removeAttribute('src');pi.removeAttribute('src');klyroPhotoImage=null;return;}
-    const file=input.files[0],url=URL.createObjectURL(file);window.previewMediaObjectUrl=url;const videoEditor=document.getElementById("klyroVideoEditor");if(videoEditor)videoEditor.style.display=file.type.startsWith("video/")?"block":"none";if(file.type.startsWith("video/")){klyroTimelineItems=[{file}];renderKlyroTimeline();}
+    const videoEditor=document.getElementById('klyroVideoEditor');
+    pv.pause();pv.removeAttribute('src');pv.load();pi.removeAttribute('src');
+    if(!input.files||!input.files[0]){
+        pb.style.display='none';meta.style.display='none';pv.style.display='none';pi.style.display='none';
+        if(videoEditor)videoEditor.style.display='none';klyroPhotoImage=null;return;
+    }
+    const file=input.files[0],mime=String(file.type||'').toLowerCase();
+    const isImage=mime.startsWith('image/'),isVideo=mime.startsWith('video/');
+    if(!isImage&&!isVideo){input.value='';pb.style.display='none';meta.style.display='none';if(videoEditor)videoEditor.style.display='none';klyroPhotoImage=null;toast('This file format cannot be previewed. Choose a JPG, PNG or supported video.');return;}
+    let url='';
+    try{url=URL.createObjectURL(file);window.previewMediaObjectUrl=url;}
+    catch(e){pb.style.display='none';meta.style.display='none';if(videoEditor)videoEditor.style.display='none';toast('Could not open this media. Choose the file again.');return;}
+    if(videoEditor)videoEditor.style.display=isVideo?'block':'none';
+    if(isVideo){klyroTimelineItems=[{file}];renderKlyroTimeline();}
     const size=(file.size/1048576).toFixed(2)+' MB';pb.style.display='block';meta.style.display='block';
-    if(file.type.startsWith('image/')){
-        pv.pause();pv.removeAttribute('src');pv.style.display='none';pi.src=url;pi.style.display='block';
-        document.getElementById('vType').value='post';meta.innerText='Photo · '+size;
-        pi.onload=()=>{meta.innerText='Photo · '+pi.naturalWidth+' × '+pi.naturalHeight+' · '+size;const editor=document.getElementById('klyroPhotoEditor');if(editor){editor.style.display='block';klyroPhotoImage=new Image();klyroPhotoImage.onload=()=>updateKlyroPhotoPreview();klyroPhotoImage.src=url;klyroPhotoRotation=0;klyroPhotoFlip=false;klyroPhotoFilter='none';resetKlyroPhotoEditor();}};
-    }else if(file.type.startsWith('video/')){
-        pi.removeAttribute('src');pi.style.display='none';pv.src=url;pv.style.display='block';
+    if(isImage){
+        pv.style.display='none';pi.src=url;pi.style.display='block';
+        document.getElementById('vType').value='post';meta.innerText='Loading photo preview · '+size;
+        pi.onload=()=>{
+            if(token!==window.__klyroPostPreviewToken||url!==window.previewMediaObjectUrl)return;
+            meta.innerText='Photo · '+pi.naturalWidth+' × '+pi.naturalHeight+' · '+size;
+            const photoEditor=document.getElementById('klyroPhotoEditor');
+            if(photoEditor){photoEditor.style.display='block';klyroPhotoImage=new Image();klyroPhotoImage.onload=()=>{if(token===window.__klyroPostPreviewToken&&url===window.previewMediaObjectUrl)updateKlyroPhotoPreview();};klyroPhotoImage.onerror=()=>{if(token===window.__klyroPostPreviewToken)toast('Photo editor could not decode this image');};klyroPhotoImage.src=url;klyroPhotoRotation=0;klyroPhotoFlip=false;klyroPhotoFilter='none';resetKlyroPhotoEditor();}
+        };
+        pi.onerror=()=>{if(token!==window.__klyroPostPreviewToken)return;meta.innerText='Photo preview failed · choose another image';pi.style.display='none';toast('Could not preview this image');};
+    }else{
+        pi.style.display='none';pv.src=url;pv.style.display='block';
         if(document.getElementById('vType').value==='post')document.getElementById('vType').value='video';
-        meta.innerText='Video · '+size;
-        pv.onloadedmetadata=()=>{const seconds=Number.isFinite(pv.duration)?pv.duration:0,duration=seconds?Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0'):'Unknown duration';meta.innerText='Video · '+duration+' · '+size;const a=document.getElementById('klyroTrimStart'),b=document.getElementById('klyroTrimEnd');if(a&&b){a.value=0;b.value=seconds.toFixed(1);a.max=seconds;b.max=seconds;}if(klyroTimelineItems[0]&&klyroTimelineItems[0].file===file){klyroTimelineItems[0].start=0;klyroTimelineItems[0].end=seconds;renderKlyroTimeline();}};
-    }else{input.value='';pb.style.display='none';meta.style.display='none';toast('Choose an image or video file');}
+        meta.innerText='Loading video preview · '+size;
+        pv.onloadedmetadata=()=>{
+            if(token!==window.__klyroPostPreviewToken||url!==window.previewMediaObjectUrl)return;
+            const seconds=Number.isFinite(pv.duration)&&pv.duration>0?pv.duration:0;
+            if(!seconds){meta.innerText='Video duration unavailable · try another file';toast('Video metadata could not be read');return;}
+            const duration=Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+            meta.innerText='Video · '+duration+' · '+size;
+            const a=document.getElementById('klyroTrimStart'),b=document.getElementById('klyroTrimEnd');
+            if(a&&b){a.min=0;a.max=seconds;a.value=0;b.min=Math.min(.1,seconds);b.max=seconds;b.value=seconds.toFixed(1);}
+            if(klyroTimelineItems[0]&&klyroTimelineItems[0].file===file){klyroTimelineItems[0].start=0;klyroTimelineItems[0].end=seconds;renderKlyroTimeline();}
+        };
+        pv.onerror=()=>{if(token!==window.__klyroPostPreviewToken||url!==window.previewMediaObjectUrl)return;meta.innerText='Video preview failed · unsupported or damaged file';toast('Could not play this video. Try MP4 or WebM.');};
+    }
 };
 window.suggestUploadMentions=(value)=>{
     const box=document.getElementById('vMentionSuggestions');if(!box)return;
