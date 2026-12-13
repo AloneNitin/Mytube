@@ -654,6 +654,12 @@ body.dark .sheet{background:var(--klyro-surface);border-color:var(--klyro-line)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 
+/* Settings search: compact, sticky-feeling utility row */
+#settingsSheet .klyro-settings-search-wrap{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:10px 13px;border:1px solid var(--klyro-line);border-radius:14px;background:var(--klyro-surface);box-shadow:0 3px 12px rgba(20,35,70,.045)}
+#settingsSheet .klyro-settings-search-wrap>span{font-size:23px;line-height:1;color:var(--klyro-muted)}
+#settingsSheet .klyro-settings-search-wrap input{min-width:0;flex:1;border:0!important;outline:0!important;background:transparent!important;color:var(--klyro-text);font-size:14px;padding:5px 0!important}
+#settingsSheet .klyro-settings-search-wrap button{width:30px;height:30px;border:0;border-radius:9px;background:var(--klyro-surface-2);color:var(--klyro-muted);font-size:14px}
+body.dark #settingsSheet .klyro-settings-search-wrap{background:var(--klyro-surface);border-color:var(--klyro-line)}
 /* ===== KLYRO DESIGN SYSTEM PASS 02: creation, viewing and full-screen flows ===== */
 .full-page{background:var(--klyro-bg);color:var(--klyro-text);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .page-topbar{min-height:60px;padding:10px 16px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--klyro-line);box-shadow:0 2px 12px rgba(20,35,70,.035);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
@@ -1630,6 +1636,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 </div>
 
 <div class="sheet" id="settingsSheet"><div class="sheet-header">Settings and activity <span class="sheet-close" onclick="closeSettings()">✕</span></div><div class="sheet-content insta-settings">
+<div class="klyro-settings-search-wrap"><span aria-hidden="true">⌕</span><input id="klyroSettingsSearch" type="search" placeholder="Search settings" aria-label="Search settings" oninput="filterKlyroSettings(this.value)"><button type="button" onclick="clearKlyroSettingsSearch()" aria-label="Clear settings search">✕</button></div>
 <div class="settings-section-title">Your account</div>
 <div class="settings-row" onclick="openEditProfile();closeSettings()"><span class="ico">✏️</span><span class="settings-label">Edit profile</span><span class="settings-chevron">›</span></div>
 <div class="settings-row" onclick="showInvitePopup();closeSettings()"><span class="ico">🎁</span><span class="settings-label">Invite friends and earn</span><span class="settings-chevron">›</span></div>
@@ -9140,5 +9147,28 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 #cameraStudio .klyro-camera-stage-actions button[aria-pressed="true"]{background:#fff!important;color:#101827!important;border-color:#fff!important;box-shadow:0 4px 14px rgba(0,0,0,.22)!important}
 #cameraStudio #cameraRecordButton[aria-label="Stop recording"]{background:#fff!important;border-radius:17px!important;transform:scale(.82)}
 #cameraStudio #cameraRecordButton:disabled,#cameraStudio #klyroCapturePhotoButton:disabled{opacity:.55;cursor:wait}
-</style></body>
+</style><script>
+window.filterKlyroSettings=function(query){
+ const root=document.querySelector('#settingsSheet .insta-settings');if(!root)return;
+ const q=String(query||'').trim().toLocaleLowerCase();
+ const headings=[...root.querySelectorAll('.settings-section-title')];
+ headings.forEach(heading=>{
+  let node=heading.nextElementSibling,visible=false;
+  while(node&&!node.classList.contains('settings-section-title')){
+   if(node.classList.contains('settings-row')){
+    const match=!q||node.textContent.toLocaleLowerCase().includes(q);
+    node.hidden=!match;if(match)visible=true;
+   }else if(node.id==='languageNote'){node.hidden=!!q&&!node.textContent.toLocaleLowerCase().includes(q);}
+   node=node.nextElementSibling;
+  }
+  heading.hidden=!!q&&!visible;
+ });
+};
+window.clearKlyroSettingsSearch=function(){
+ const input=document.getElementById('klyroSettingsSearch');if(!input)return;
+ input.value='';window.filterKlyroSettings('');
+ input.focus();
+};
+</script>
+</body>
 </html>
