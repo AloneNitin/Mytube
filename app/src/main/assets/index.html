@@ -3129,10 +3129,17 @@ onAuthStateChanged(auth,async(u)=>{
         document.getElementById('navDefaultIcon').style.display='none';
         document.getElementById('authBtn').style.display='none';
         document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('mainFeed').classList.remove('hidden');
-        const snap=await getDocs(query(collection(db,"users"),where("uid","==",u.uid)));
+        let snap=null;
+        let legacyProfileReadFailed=false;
+        try{
+            snap=await getDocs(query(collection(db,"users"),where("uid","==",u.uid)));
+        }catch(profileReadError){
+            legacyProfileReadFailed=true;
+            console.warn("Legacy account profile read unavailable; using the public profile without creating a duplicate",profileReadError);
+        }
         // A UID must map to exactly one legacy profile. Never silently attach a session to an arbitrary duplicate.
-        if(snap.size>1){alert("Account profile conflict detected. Please contact Klyro support before continuing.");await signOut(auth);return;}
-        if(!snap.empty){
+        if(snap&&snap.size>1){alert("Account profile conflict detected. Please contact Klyro support before continuing.");await signOut(auth);return;}
+        if(snap&&!snap.empty){
             currentUserDocId=snap.docs[0].id;
             let d=snap.docs[0].data();
             if(d.isBlocked){alert("🚫 Tera account block hai!");signOut(auth);return;}
@@ -3142,6 +3149,26 @@ onAuthStateChanged(auth,async(u)=>{
             if(d.name)currentName=d.name;
             if(d.pic)currentPic=d.pic;
             coins=typeof d.coins==='number'?d.coins:0;
+            document.getElementById('coinBal').innerText=coins;
+        }else if(legacyProfileReadFailed){
+            // A denied/unavailable legacy read is not proof that the account has no profile.
+            // Read only the UID-keyed public record and never create a second users document.
+            try{
+                const publicProfile=await getDoc(doc(db,"public_profiles",u.uid));
+                if(publicProfile.exists()){
+                    const d=publicProfile.data();
+                    currentUsername=d.username||currentName;
+                    currentBio=d.bio||"";
+                    isPrivateAccount=d.isPrivate===true;updatePrivateAccountUI();
+                    if(d.name)currentName=d.name;
+                    if(typeof d.pic==="string"&&d.pic.trim())currentPic=d.pic.trim();
+                }else{
+                    console.warn("Public profile is not available; continuing with Firebase Auth identity only.");
+                }
+            }catch(publicProfileError){
+                console.warn("Public profile fallback read failed; continuing with Firebase Auth identity only.",publicProfileError);
+            }
+            coins=0;
             document.getElementById('coinBal').innerText=coins;
         }else{
             await addDoc(collection(db,"users"),{
