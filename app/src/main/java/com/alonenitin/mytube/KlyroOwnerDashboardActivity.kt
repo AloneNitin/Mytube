@@ -333,7 +333,7 @@ private fun KlyroOwnerDashboard() {
                                     Text("Reason: ${report["reason"] ?: "Not provided"}")
                                     Text("Reporter UID: ${report["reporterUid"] ?: "Unknown"}", style = MaterialTheme.typography.bodySmall)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        listOf("resolved" to "Resolve", "dismissed" to "Dismiss").forEach { (decision, label) ->
+                                        listOf("reviewed" to "Mark reviewed", "resolved" to "Resolve", "dismissed" to "Dismiss").forEach { (decision, label) ->
                                             Button(onClick = {
                                                 val selectedReportId = report["id"]?.toString().orEmpty()
                                                 confirmationTitle = "$label this report?"
