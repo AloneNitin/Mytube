@@ -7085,7 +7085,7 @@ window.renderBusinessOrders=async()=>{
  const box=document.getElementById("businessOrdersList");if(!box||!currentUser)return;
  try{
   const snap=await getDocs(query(collection(db,"store_orders"),where("sellerUid","==",currentUser.uid),limit(60)));
-  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>normalizeKlyroCreated(b.createdAt)-normalizeKlyroCreated(a.createdAt));
   if(!rows.length){box.innerHTML='<p style="font-size:13px;color:#888">No order records yet. Create one from a product enquiry after agreeing details.</p>';return;}
   const statuses=[["pending_confirmation","Pending confirmation"],["confirmed","Confirmed"],["processing","Processing"],["shipped","Shipped"],["completed","Completed"],["cancelled","Cancelled"]];
   box.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px"><input id="klyroOrderSearch" type="search" placeholder="Search product, SKU, customer or tracking" aria-label="Search orders" style="flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--mt-line,#ddd);border-radius:10px;background:var(--surface,#fff);color:inherit"><select id="klyroOrderFilter" aria-label="Filter orders by status" style="padding:10px;border:1px solid var(--mt-line,#ddd);border-radius:10px;background:var(--surface,#fff);color:inherit"><option value="all">All statuses</option>'+statuses.map(v=>'<option value="'+v[0]+'">'+v[1]+'</option>').join("")+'</select></div><div id="klyroOrderSummary" style="font-size:12px;color:var(--muted,#888);margin-bottom:8px"></div><div id="klyroOrderResults"></div>';
