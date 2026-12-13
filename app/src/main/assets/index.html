@@ -5499,10 +5499,14 @@ window.uploadVideo=async()=>{
     let mentions=(document.getElementById('vMentions')?.value||'').trim();
     let hashtags=(document.getElementById('vHashtags')?.value||'').trim();
     let musicFile=document.getElementById('vMusicFile')?.files?.[0]||null;
-    const mediaKind=file?.type?.startsWith('image/')?'image':'video';
+    const fileMime=String(file?.type||'').toLowerCase();
+    const mediaKind=fileMime.startsWith('image/')?'image':fileMime.startsWith('video/')?'video':'';
+    if(!file||!file.size||!mediaKind)return toast('Choose a valid photo or video file first');
     if(mediaKind==='image'&&type!=='post')return toast('Choose Photo post for an image');
     if(mediaKind==='video'&&type==='post')return toast('Choose a video format for a video file');
     let coverFile=document.getElementById('vCoverFile')?.files?.[0]||null;
+    if(coverFile&&(!coverFile.size||!String(coverFile.type||'').toLowerCase().startsWith('image/')))return toast('Cover image is not a valid image file');
+    if(musicFile&&(!musicFile.size||!String(musicFile.type||'').toLowerCase().startsWith('audio/')))return toast('Audio track is not a valid audio file');
     if(!title&&!caption)return toast("Add a title or caption first!");
     if(!title)title=caption.slice(0,80);
 
@@ -5560,8 +5564,8 @@ window.uploadVideo=async()=>{
         closeUpload();
         document.getElementById('vTitle').value='';
         document.getElementById('vCaption').value='';document.getElementById('vMentions').value='';document.getElementById('vHashtags').value='';
-        document.getElementById('vMusicFile').value='';clearCreatorAudioPreview();document.getElementById('vCoverFile').value='';document.getElementById('storyVisibility').value='public';document.getElementById('vFile').value='';
-        document.getElementById('previewBox').style.display='none';document.getElementById('previewMeta').style.display='none';document.getElementById('previewImg').style.display='none';document.getElementById('previewVid').style.display='none';if(window.previewMediaObjectUrl){URL.revokeObjectURL(window.previewMediaObjectUrl);window.previewMediaObjectUrl='';}
+        document.getElementById('vMusicFile').value='';clearCreatorAudioPreview();document.getElementById('vCoverFile').value='';document.getElementById('storyVisibility').value='public';
+        const mediaInput=document.getElementById('vFile');mediaInput.value='';window.previewVideo(mediaInput);
         loadVideos();
     }catch(e){
         window.finishKlyroUploadNotification?.(false,'');
