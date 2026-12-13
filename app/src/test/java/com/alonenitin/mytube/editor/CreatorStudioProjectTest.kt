@@ -657,10 +657,21 @@ class CreatorStudioProjectTest {
         assertNull(rotateStudioClip(clip(), Float.POSITIVE_INFINITY))
     }
 
-    @Test fun partialOpacityIsPreviewOnlyAndRejectedByCurrentExporters() {
-        assertTrue(studioClipsHaveExportableOpacity(listOf(clip())))
-        assertTrue(!studioClipsHaveExportableOpacity(listOf(clip(), clip().copy(id = "transparent", opacity = 0.5f))))
-        assertTrue(!studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = Float.NaN))))
+    @Test fun partialOpacityIsValidAndResolvedForVideoComposition() {
+        val base = clip().copy(id = "base", trackId = "base", sourceEndMs = 5_000L)
+        val translucent = clip().copy(
+            id = "translucent", trackId = "overlay", timelineStartMs = 1_000L,
+            sourceStartMs = 1_000L, sourceEndMs = 3_000L, opacity = 0.5f
+        )
+        val project = StudioProject("p", "Opacity export", tracks = listOf(
+            StudioTrack("base", StudioTrackKind.VIDEO, "Base", clips = listOf(base)),
+            StudioTrack("overlay", StudioTrackKind.OVERLAY, "Overlay", clips = listOf(translucent))
+        ))
+
+        assertTrue(project.validationErrors().isEmpty())
+        assertEquals(1f, studioVisualTrackAlphaAt(project, "base", 1_500L), 0.001f)
+        assertEquals(0.5f, studioVisualTrackAlphaAt(project, "overlay", 1_500L), 0.001f)
+        assertEquals(0f, studioVisualTrackAlphaAt(project, "overlay", 3_000L), 0.001f)
     }
 
     @Test fun rippleDeleteClosesGapOnlyOnTheSameTrack() {
