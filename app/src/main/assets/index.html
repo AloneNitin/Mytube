@@ -2452,10 +2452,17 @@ function getThumb(v) {
 }
 async function fillThumbnails() {
     if(getKlyroDataSaver()||navigator.onLine===false||window.klyroOfflineMode)return;
-    for (let v of allVideos.slice(0, 8)) {
+    // Shorts need poster frames even when ordinary feed posts are newer.
+    const prioritized=[...allVideos.filter(v=>v.type==='short'),...allVideos.filter(v=>v.type!=='short')];
+    const candidates=prioritized.filter(v=>v&&v.id).slice(0,12);
+    for (const v of candidates) {
         if (!v.id) continue;
         let thumb = getThumb(v);
-        if (thumb) { thumbCache[v.id] = thumb; continue; }
+        if (thumb) {
+            thumbCache[v.id] = thumb;
+            document.querySelectorAll(`video[data-vid="${v.id}"]`).forEach(el => { if(!el.poster)el.poster=thumb; });
+            continue;
+        }
         if (thumbCache[v.id]) continue;
         let captured = await captureFrame(v.url);
         thumbCache[v.id] = captured || makePlaceholderThumb(v.title);
