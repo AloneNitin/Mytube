@@ -61,6 +61,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -1082,39 +1083,51 @@ private fun NativeKlyroRoot(
                                     }
                                     profileSaving = true
                                     profileMessage = null
-                                    val updates = mapOf<String, Any>(
-                                        "name" to profileName.trim(),
-                                        "username" to profileUsername.trim(),
-                                        "bio" to profileBio.trim(),
-                                        "isPrivate" to profilePrivate,
-                                        "updatedAt" to System.currentTimeMillis()
-                                    )
-                                    firestore.collection("users").whereEqualTo("uid", uid).get()
-                                        .addOnSuccessListener { userDocs ->
+                                    coroutineScope.launch {
+                                        try {
+                                            val userDocs = firestore.collection("users")
+                                                .whereEqualTo("uid", uid).get().await()
                                             // Never fan a profile edit out to ambiguous legacy identities.
-                                            // A trusted migration must resolve duplicate UID documents first.
                                             if (userDocs.size() != 1) {
                                                 profileMessage = if (userDocs.isEmpty) {
                                                     "Your account profile could not be found. Please sign in again."
                                                 } else {
                                                     "Your account has duplicate profile records. Profile changes are paused until the records are safely resolved."
                                                 }
-                                                profileSaving = false
-                                                return@addOnSuccessListener
+                                                return@launch
                                             }
+
+                                            // Username ownership is reserved atomically by the trusted callable.
+                                            val claimResult = FirebaseFunctions.getInstance()
+                                                .getHttpsCallable("claimKlyroUsername")
+                                                .call(mapOf("username" to profileUsername.trim()))
+                                                .await()
+                                            val canonicalUsername = (claimResult.data as? Map<*, *>)
+                                                ?.get("username") as? String
+                                                ?: throw IllegalStateException("The username service returned an invalid response.")
+
+                                            val timestamp = System.currentTimeMillis()
+                                            val publicUpdates = mapOf<String, Any>(
+                                                "name" to profileName.trim(),
+                                                "bio" to profileBio.trim(),
+                                                "isPrivate" to profilePrivate,
+                                                "updatedAt" to timestamp
+                                            )
+                                            val legacyUpdates = publicUpdates + mapOf(
+                                                "username" to canonicalUsername
+                                            )
                                             val batch = firestore.batch()
-                                            batch.update(firestore.collection("public_profiles").document(uid), updates)
-                                            batch.update(userDocs.documents.single().reference, updates)
-                                            batch.commit().addOnSuccessListener {
-                                                profileMessage = "Profile saved."
-                                            }.addOnFailureListener { exception ->
-                                                profileMessage = exception.localizedMessage ?: "Could not save profile."
-                                            }.addOnCompleteListener { profileSaving = false }
-                                        }
-                                        .addOnFailureListener { exception ->
-                                            profileMessage = exception.localizedMessage ?: "Could not verify your account profile."
+                                            batch.update(firestore.collection("public_profiles").document(uid), publicUpdates)
+                                            batch.update(userDocs.documents.single().reference, legacyUpdates)
+                                            batch.commit().await()
+                                            profileUsername = canonicalUsername
+                                            profileMessage = "Profile saved."
+                                        } catch (exception: Exception) {
+                                            profileMessage = exception.localizedMessage ?: "Could not save profile."
+                                        } finally {
                                             profileSaving = false
                                         }
+                                    }
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text(if (profileSaving) "Saving…" else "Save profile") }
