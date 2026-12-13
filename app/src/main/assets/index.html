@@ -4438,18 +4438,56 @@ window.openStoryUpload=()=>{
     document.getElementById('storyUpload').classList.add('open');
 };
 window.storyPreviewObjectUrl='';
+window.__klyroStoryPreviewToken=0;
 window.previewStoryMedia=(input)=>{
-    const status=document.getElementById('storyUploadStatus');if(status){status.hidden=true;status.textContent='';status.classList.remove('is-error');}
-    const submit=document.getElementById('storyUploadBtn');if(submit&&!submit.disabled)submit.innerText='Share Story';
-    const box=document.getElementById('sPreviewBox'),img=document.getElementById('sPreviewImg'),video=document.getElementById('sPreviewVid'),meta=document.getElementById('sPreviewMeta');
+    const token=++window.__klyroStoryPreviewToken;
+    const status=document.getElementById('storyUploadStatus');
+    if(status){status.hidden=true;status.textContent='';status.classList.remove('is-error');}
+    const submit=document.getElementById('storyUploadBtn');
+    if(submit&&!submit.disabled)submit.innerText='Share Story';
+    const box=document.getElementById('sPreviewBox');
+    const img=document.getElementById('sPreviewImg');
+    const video=document.getElementById('sPreviewVid');
+    const meta=document.getElementById('sPreviewMeta');
+    if(!box||!img||!video||!meta)return;
     if(window.storyPreviewObjectUrl){URL.revokeObjectURL(window.storyPreviewObjectUrl);window.storyPreviewObjectUrl='';}
-    img.removeAttribute('src');video.pause();video.removeAttribute('src');
-    const file=input?.files?.[0];if(!file){box.style.display='none';return;}
-    if(!file.type.startsWith('image/')&&!file.type.startsWith('video/')){input.value='';box.style.display='none';return toast('Choose an image or video for your Story');}
-    window.storyPreviewObjectUrl=URL.createObjectURL(file);box.style.display='block';
+    img.onload=null;img.onerror=null;video.onloadedmetadata=null;video.onerror=null;
+    img.removeAttribute('src');video.pause();video.removeAttribute('src');video.load();
+    img.style.display='none';video.style.display='none';
+    const file=input?.files?.[0];
+    if(!file){box.style.display='none';return;}
+    const mime=String(file.type||'').toLowerCase();
+    if(!mime.startsWith('image/')&&!mime.startsWith('video/')){
+        input.value='';box.style.display='none';toast('Choose an image or video for your Story');return;
+    }
+    try{window.storyPreviewObjectUrl=URL.createObjectURL(file);}
+    catch(error){box.style.display='none';toast('Could not preview this media. Choose another file.');return;}
+    const url=window.storyPreviewObjectUrl;
     const size=(file.size/1048576).toFixed(2)+' MB';
-    if(file.type.startsWith('image/')){img.src=window.storyPreviewObjectUrl;img.style.display='block';video.style.display='none';meta.innerText='Photo · '+size;img.onload=()=>{meta.innerText='Photo · '+img.naturalWidth+' × '+img.naturalHeight+' · '+size;};}
-    else{video.src=window.storyPreviewObjectUrl;video.style.display='block';img.style.display='none';meta.innerText='Video · '+size;video.onloadedmetadata=()=>{const duration=Number.isFinite(video.duration)?Math.floor(video.duration/60)+':'+String(Math.floor(video.duration%60)).padStart(2,'0'):'Unknown duration';meta.innerText='Video · '+duration+' · '+size;};}
+    box.style.display='block';
+    meta.textContent=(mime.startsWith('image/')?'Photo':'Video')+' · '+size;
+    if(mime.startsWith('image/')){
+        img.style.display='block';img.src=url;
+        img.onload=()=>{
+            if(token!==window.__klyroStoryPreviewToken||url!==window.storyPreviewObjectUrl)return;
+            meta.textContent='Photo · '+img.naturalWidth+' × '+img.naturalHeight+' · '+size;
+        };
+        img.onerror=()=>{
+            if(token!==window.__klyroStoryPreviewToken)return;
+            meta.textContent='Preview unavailable · '+size;
+        };
+    }else{
+        video.style.display='block';video.src=url;
+        video.onloadedmetadata=()=>{
+            if(token!==window.__klyroStoryPreviewToken||url!==window.storyPreviewObjectUrl)return;
+            const duration=Number.isFinite(video.duration)?Math.floor(video.duration/60)+':'+String(Math.floor(video.duration%60)).padStart(2,'0'):'Unknown duration';
+            meta.textContent='Video · '+duration+' · '+size;
+        };
+        video.onerror=()=>{
+            if(token!==window.__klyroStoryPreviewToken)return;
+            meta.textContent='Video preview unavailable · '+size;
+        };
+    }
 };
 window.clearStoryMediaPreview=()=>{const img=document.getElementById('sPreviewImg'),video=document.getElementById('sPreviewVid'),box=document.getElementById('sPreviewBox');if(img){img.removeAttribute('src');img.style.display='none';}if(video){video.pause();video.removeAttribute('src');video.load();video.style.display='none';}if(box)box.style.display='none';if(window.storyPreviewObjectUrl){URL.revokeObjectURL(window.storyPreviewObjectUrl);window.storyPreviewObjectUrl='';}};
 window.closeStoryUpload=()=>{clearStoryMediaPreview();document.getElementById('storyUpload').classList.remove('open');};
