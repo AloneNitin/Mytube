@@ -1067,7 +1067,7 @@ private fun NativeKlyroRoot(
                                 }
                             }
                             OutlinedTextField(value = profileName, onValueChange = { profileName = it.take(120) }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = profileUsername, onValueChange = { profileUsername = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '.' }.take(40) }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(value = profileUsername, onValueChange = { profileUsername = it.lowercase().filter { ch -> ch.isLetterOrDigit() || ch == '_' || ch == '.' }.take(30) }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                             OutlinedTextField(value = profileBio, onValueChange = { profileBio = it.take(500) }, label = { Text("Bio") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                             androidx.compose.material3.Switch(checked = profilePrivate, onCheckedChange = { profilePrivate = it })
                             Text("Private account", style = MaterialTheme.typography.labelLarge)
