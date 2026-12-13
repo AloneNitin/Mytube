@@ -3243,9 +3243,12 @@ async function loadPublicDirectory(){
     const snap=await getDocs(query(collection(db,"public_profiles"),limit(100)));
     return snap.docs.map(d=>{
         const p=d.data()||{};
-        const uid=String(p.uid||"");
-        // Require the document key and stored UID to agree; never merge mismatched identities.
-        if(!uid||uid!==d.id)return null;
+        const storedUid=typeof p.uid==="string"?p.uid.trim():"";
+        // UID-keyed legacy records may not contain the duplicated uid field.
+        // Use the document ID as canonical identity, but reject any conflicting stored UID.
+        if(storedUid&&storedUid!==d.id)return null;
+        const uid=d.id;
+        if(!uid)return null;
         return {
             id:uid,uid,
             name:typeof p.name==="string"?p.name:"",
