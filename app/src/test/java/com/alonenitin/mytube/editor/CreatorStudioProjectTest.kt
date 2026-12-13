@@ -781,4 +781,19 @@ class CreatorStudioProjectTest {
         ))
     }
 
+    @Test fun exportableOpacityAcceptsValidPartialAndTransparentAlpha() {
+        assertTrue(studioClipsHaveExportableOpacity(listOf(
+            clip().copy(opacity = 1f),
+            clip().copy(id = "half", opacity = 0.5f),
+            clip().copy(id = "transparent", opacity = 0f)
+        )))
+    }
+
+    @Test fun exportableOpacityRejectsNonFiniteAndOutOfRangeAlpha() {
+        listOf(Float.NaN, Float.POSITIVE_INFINITY, -0.01f, 1.01f).forEach { opacity ->
+            assertTrue(!studioClipsHaveExportableOpacity(listOf(clip().copy(opacity = opacity))))
+        }
+        assertTrue(studioClipsHaveExportableOpacity(emptyList()))
+    }
+
 }
