@@ -354,10 +354,12 @@ private fun NativeKlyroRoot(
         loading = true
         error = null
         coroutineScope.launch {
+            var feedStage = "public creator list"
             try {
                 val creatorProfiles = firestore.collection("public_profiles")
                     .whereEqualTo("isPrivate", false).limit(30).get().await()
                 val creatorIds = creatorProfiles.documents.mapNotNull { it.getString("uid") }.toMutableSet()
+                feedStage = "follow list"
                 val followedIds = if (viewerUid != null) {
                     firestore.collection("follows").whereEqualTo("follower", viewerUid).get().await()
                         .documents.mapNotNull { it.getString("following") }.toSet()
@@ -368,6 +370,7 @@ private fun NativeKlyroRoot(
 
                 val loaded = mutableListOf<NativeKlyroPost>()
                 creatorIds.forEach { creatorUid ->
+                    feedStage = "posts for creator"
                     val queries = if (creatorUid == viewerUid) {
                         listOf(
                             firestore.collection("videos").whereEqualTo("ownerUid", creatorUid)
@@ -465,7 +468,14 @@ private fun NativeKlyroRoot(
                     storyLoadError = exception.localizedMessage ?: "Stories could not be loaded. Check your connection and retry."
                 }
             } catch (exception: Exception) {
-                error = exception.localizedMessage ?: "Could not load your feed."
+                android.util.Log.e("KlyroFeed", "Feed load failed during $feedStage", exception)
+                val denied = exception is com.google.firebase.firestore.FirebaseFirestoreException &&
+                    exception.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+                error = if (denied) {
+                    "Access was denied while loading the $feedStage. Check your account access and retry."
+                } else {
+                    exception.localizedMessage ?: "Could not load your feed. Check your connection and retry."
+                }
                 posts = emptyList()
             } finally {
                 loading = false
@@ -923,9 +933,27 @@ private fun NativeKlyroRoot(
         }
     }
 
+    DisposableEffect(auth) {
+        val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            val nextUid = firebaseAuth.currentUser?.uid
+            if (signedInUid != nextUid) {
+                signedInUid = nextUid
+                showProfile = false
+                if (nextUid == null) {
+                    notifications = emptyList()
+                    showNotifications = false
+                    showDirectMessages = false
+                } else {
+                    refreshNotifications()
+                }
+                loadFeed()
+            }
+        }
+        auth.addAuthStateListener(authListener)
+        onDispose { auth.removeAuthStateListener(authListener) }
+    }
+
     LaunchedEffect(Unit) {
-        loadFeed()
-        if (auth.currentUser != null) refreshNotifications()
         savedStudioDrafts = withContext(Dispatchers.IO) { CreatorStudioDraftStore.list(context) }
     }
 
@@ -1422,7 +1450,10 @@ private fun NativeKlyroRoot(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Feed couldn't load", fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
-                        Text(error.orEmpty(), color = Color.Gray)
+                        Text(
+                            error.orEmpty(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Button(onClick = { loadFeed() }) { Text("Try again") }
                     }
                 }
