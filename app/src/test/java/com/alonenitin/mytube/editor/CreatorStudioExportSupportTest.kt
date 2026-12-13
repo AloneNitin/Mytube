@@ -22,6 +22,35 @@ class CreatorStudioExportSupportTest {
         overlayPositionY = y
     )
 
+    private fun videoTrack(vararg clips: StudioClip) = StudioTrack(
+        id = "video-1",
+        kind = StudioTrackKind.VIDEO,
+        name = "Video",
+        clips = clips.toList()
+    )
+
+    @Test fun allowsVideoTrackWithLeadingAndInternalTimelineGaps() {
+        val first = clip().copy(timelineStartMs = 500L, sourceEndMs = 2_000L)
+        val second = clip().copy(id = "clip-2", timelineStartMs = 3_000L, sourceEndMs = 2_000L)
+        assertTrue(studioVideoTrackCanBeComposed(videoTrack(first, second), 5_000L))
+    }
+
+    @Test fun allowsContiguousVideoTrackAndRejectsOverlaps() {
+        val first = clip().copy(sourceEndMs = 2_000L)
+        val second = clip().copy(id = "clip-2", timelineStartMs = 2_000L, sourceEndMs = 2_000L)
+        assertTrue(studioVideoTrackCanBeComposed(videoTrack(first, second), 4_000L))
+        assertFalse(studioVideoTrackCanBeComposed(
+            videoTrack(first, second.copy(timelineStartMs = 1_500L)), 3_500L
+        ))
+    }
+
+    @Test fun rejectsInvalidVideoTrackGapExportRequests() {
+        val valid = clip().copy(timelineStartMs = 500L)
+        assertFalse(studioVideoTrackCanBeComposed(videoTrack(valid), 4_000L))
+        assertFalse(studioVideoTrackCanBeComposed(videoTrack(valid.copy(trackId = "other")), 5_500L))
+        assertFalse(studioVideoTrackCanBeComposed(videoTrack(valid.copy(mediaType = "image/png")), 5_500L))
+    }
+
     @Test fun allowsNoOverlayAndDefaultBottomCenterOverlay() {
         assertTrue(studioVideoOverlaysHaveExportablePosition(listOf(clip())))
         assertTrue(studioVideoOverlaysHaveExportablePosition(listOf(clip("Klyro"))))
