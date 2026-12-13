@@ -2661,3 +2661,57 @@ describe("Klyro server-authoritative reward accounting", () => {
     }
   });
 });
+
+describe("Klyro private-account audience hardening", () => {
+  it("does not expose a public-labelled video from a private account to non-followers", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "users/aliceDoc"), {
+        uid: "alice", name: "Alice", isPrivate: true,
+        coins: 1, isAdmin: false, isBlocked: false, verified: false
+      });
+      await setDoc(doc(db, "videos/privateOwnerPublicLabel"), {
+        ownerUid: "alice", visibility: "public", title: "Private creator post",
+        url: "https://example.invalid/post.mp4", type: "video", created: Date.now()
+      });
+    });
+
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bob, "videos/privateOwnerPublicLabel")));
+
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "follows/bob_alice"), {
+        follower: "bob", following: "alice", created: Date.now()
+      });
+    });
+    await assertSucceeds(getDoc(doc(bob, "videos/privateOwnerPublicLabel")));
+  });
+
+  it("requires both Close Friends membership and follower approval for a private account story", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "users/aliceDoc"), {
+        uid: "alice", name: "Alice", isPrivate: true,
+        coins: 1, isAdmin: false, isBlocked: false, verified: false
+      });
+      await setDoc(doc(db, "stories/privateCloseFriends"), {
+        ownerUid: "alice", visibility: "closeFriends", owner: "Alice",
+        ownerPic: "", url: "https://example.invalid/close.jpg",
+        type: "image", created: Date.now()
+      });
+      await setDoc(doc(db, "close_friends/alice/members/bob"), {
+        uid: "bob", created: Date.now()
+      });
+    });
+
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bob, "stories/privateCloseFriends")));
+
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "follows/bob_alice"), {
+        follower: "bob", following: "alice", created: Date.now()
+      });
+    });
+    await assertSucceeds(getDoc(doc(bob, "stories/privateCloseFriends")));
+  });
+});
