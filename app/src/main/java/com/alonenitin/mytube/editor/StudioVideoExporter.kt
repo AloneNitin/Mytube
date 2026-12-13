@@ -44,13 +44,20 @@ import kotlinx.coroutines.withContext
 /**
  * Exports one or more contiguous video clips from a single video track.
  * Applies per-clip trim, speed, gain and rotation, plus the project canvas crop.
- * Separate music and voiceover tracks are composed with generated silence for timeline gaps.
- * Text overlays support preview-matched positioning; transitions, visual track composition and video-track gaps remain unsupported.
+ * Photo tracks are composed as synchronized visual sequences; music and voiceover tracks
+ * use generated silence for timeline gaps. Separate overlay/caption/graphic tracks,
+ * transitions and video-track gaps remain unsupported.
  */
 
 /** Creates a tiny black still used to preserve empty timeline ranges in photo sequences. */
-private fun createStudioBlackGapImage(context: Context, durationMs: Long, temporaryFiles: MutableList<File>): EditedMediaItem {
+private fun createStudioBlackGapImage(
+    context: Context,
+    durationMs: Long,
+    frameRate: Int,
+    temporaryFiles: MutableList<File>
+): EditedMediaItem {
     require(durationMs > 0L) { "Photo timeline gap must be positive." }
+    require(frameRate in 1..60) { "Photo gap frame rate must be between 1 and 60 fps." }
     val file = File.createTempFile("klyro_photo_gap_", ".png", context.cacheDir)
     try {
         val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
@@ -69,7 +76,7 @@ private fun createStudioBlackGapImage(context: Context, durationMs: Long, tempor
             .setUri(Uri.fromFile(file))
             .setImageDurationMs(durationMs)
             .build()
-        return EditedMediaItem.Builder(mediaItem).setFrameRate(30).build()
+        return EditedMediaItem.Builder(mediaItem).setFrameRate(frameRate).build()
     } catch (exception: Exception) {
         runCatching { file.delete() }
         throw exception
@@ -93,7 +100,7 @@ private fun buildStudioPhotoSequence(
     var cursorMs = 0L
     track.clips.sortedBy { it.timelineStartMs }.forEach { clip ->
         if (clip.timelineStartMs > cursorMs) {
-            items += createStudioBlackGapImage(context, clip.timelineStartMs - cursorMs, temporaryFiles)
+            items += createStudioBlackGapImage(context, clip.timelineStartMs - cursorMs, project.frameRate, temporaryFiles)
         }
         val mediaItem = MediaItem.Builder()
             .setUri(Uri.parse(clip.sourceUri))
@@ -137,7 +144,7 @@ private fun buildStudioPhotoSequence(
         cursorMs = clip.timelineEndMs
     }
     if (cursorMs < exportDurationMs) {
-        items += createStudioBlackGapImage(context, exportDurationMs - cursorMs, temporaryFiles)
+        items += createStudioBlackGapImage(context, exportDurationMs - cursorMs, project.frameRate, temporaryFiles)
     }
     @Suppress("DEPRECATION")
     return EditedMediaItemSequence(items)
@@ -309,22 +316,27 @@ object StudioVideoExporter {
             cleanupStudioAudioTemporaryFiles(temporaryAudioFiles)
             throw exception
         }
-        val visualTrackIds = studioVisualTrackIdsForComposition(project)
-        require(visualTrackIds.firstOrNull() == track.id) {
-            "The base video track must be the first populated visual track."
-        }
-        val photoTracks = visualTrackIds.drop(1).map { id ->
-            project.tracks.single { it.id == id }.also { photoTrack ->
-                require(photoTrack.kind == StudioTrackKind.PHOTO &&
-                    studioPhotoTrackCanBeComposed(photoTrack, ordered.last().timelineEndMs)) {
-                    "Photo tracks must contain non-overlapping image clips fully inside the video export range."
+        val composition = try {
+            // Build and validate every visual sequence inside the cleanup boundary:
+            // photo-gap PNGs may already exist if a later photo track is rejected.
+            val visualTrackIds = studioVisualTrackIdsForComposition(project)
+            require(visualTrackIds.firstOrNull() == track.id) {
+                "The base video track must be the first populated visual track."
+            }
+            val photoTracks = visualTrackIds.drop(1).map { id ->
+                project.tracks.single { it.id == id }.also { photoTrack ->
+                    require(photoTrack.kind == StudioTrackKind.PHOTO &&
+                        studioPhotoTrackCanBeComposed(photoTrack, ordered.last().timelineEndMs)) {
+                        "Photo tracks must contain non-overlapping image clips fully inside the video export range."
+                    }
                 }
             }
-        }
-        val visualSequences = listOf(sequence) + photoTracks.map { photoTrack ->
-            buildStudioPhotoSequence(context, photoTrack, ordered.last().timelineEndMs, project, targetAspectRatio, temporaryAudioFiles)
-        }
-        val composition = try {
+            val visualSequences = listOf(sequence) + photoTracks.map { photoTrack ->
+                buildStudioPhotoSequence(
+                    context, photoTrack, ordered.last().timelineEndMs, project,
+                    targetAspectRatio, temporaryAudioFiles
+                )
+            }
             Composition.Builder(visualSequences + audioSequences)
                 .setVideoCompositorSettings(StudioVideoCompositorSettings(project, visualTrackIds))
                 .build()
