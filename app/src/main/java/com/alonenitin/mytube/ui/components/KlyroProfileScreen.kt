@@ -79,7 +79,7 @@ fun KlyroProfileScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(profile.handle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(profile.handle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
@@ -116,8 +116,13 @@ fun KlyroProfileScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Text(profile.displayName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
-            if (profile.isVerified) Text("✓", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+            Text(profile.displayName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (profile.isVerified) Text(
+                "✓",
+                modifier = Modifier.semantics { contentDescription = "Verified account" },
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.Bold
+            )
         }
         if (profile.biography.isNotBlank()) {
             Text(profile.biography, modifier = Modifier.padding(horizontal = 18.dp),
