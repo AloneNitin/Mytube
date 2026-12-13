@@ -576,7 +576,7 @@ fun CreatorStudioScreen(
                     ) { Text("Graphic +") }
                 }
             }
-            if (selectedTrack?.kind in setOf(StudioTrackKind.OVERLAY, StudioTrackKind.CAPTION, StudioTrackKind.GRAPHIC)) {
+            if (selectedTrack?.kind == StudioTrackKind.OVERLAY || selectedTrack?.kind == StudioTrackKind.CAPTION || selectedTrack?.kind == StudioTrackKind.GRAPHIC) {
                 Text("Layer duration: ${formatStudioTime(selectedClip.timelineDurationMs)}",
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.horizontalScroll(rememberScrollState()),
