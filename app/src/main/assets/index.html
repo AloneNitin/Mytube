@@ -2033,7 +2033,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     </div>
 </div>
 
-<div id="klyroQrSheet" role="dialog" aria-modal="true" aria-label="Klyro QR code and scanner"><div id="klyroQrCard"><button type="button" onclick="closeKlyroQrSheet()" style="float:right;background:#f1f4f8;color:#243047" aria-label="Close QR">✕</button><div style="font-size:22px;font-weight:850;letter-spacing:-.7px;background:linear-gradient(110deg,#00bcd4,#356bff 55%,#a43be5);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Klyro</div><h2 style="font-size:19px;margin:8px 0 4px">Connect on Klyro</h2><p style="font-size:13px;color:#64748b;margin:0 0 16px">Your profile QR and scanner in one place</p><div style="display:flex;gap:8px;background:#f1f4f8;padding:5px;border-radius:14px;margin-bottom:14px"><button id="klyroQrTabMine" type="button" class="klyro-qr-primary" style="flex:1" onclick="showKlyroQrTab('mine')">My QR</button><button id="klyroQrTabScan" type="button" class="klyro-qr-secondary" style="flex:1" onclick="showKlyroQrTab('scan')">Scan QR</button></div><section id="klyroQrMinePanel"><p id="klyroQrSubtitle" style="font-size:13px;color:#64748b;margin:4px 0">Scan this code to find and follow your profile</p><img id="klyroQrImage" alt="Klyro profile QR code"><b id="klyroQrUsername" style="display:block;font-size:15px"></b><button type="button" class="klyro-qr-secondary" style="width:100%;margin-top:14px" onclick="shareKlyroQr()">Share my QR</button></section><section id="klyroQrScanPanel" style="display:none;padding:18px 8px 10px"><div style="width:112px;height:112px;margin:0 auto 14px;border:2px dashed #9aa9bd;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:54px;color:#356bff">⌗</div><h3 style="font-size:16px;margin:0 0 7px">Scan a QR code</h3><p style="font-size:13px;color:#64748b;margin:0 0 16px">Scan Klyro profiles to connect, or scan other QR codes to open links and read text</p><button type="button" class="klyro-qr-primary" style="width:100%" onclick="startKlyroQrScan()">Open camera scanner</button></section><button type="button" class="klyro-qr-secondary" style="width:100%;margin-top:14px" onclick="closeKlyroQrSheet()">Done</button></div></div><div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<div id="klyroQrSheet" role="dialog" aria-modal="true" aria-label="Klyro QR code and scanner"><div id="klyroQrCard"><button type="button" onclick="closeKlyroQrSheet()" style="float:right;background:#f1f4f8;color:#243047" aria-label="Close QR">✕</button><div style="font-size:22px;font-weight:850;letter-spacing:-.7px;background:linear-gradient(110deg,#00bcd4,#356bff 55%,#a43be5);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Klyro</div><h2 id="klyroQrTitle" style="font-size:19px;margin:8px 0 4px">Connect on Klyro</h2><p style="font-size:13px;color:#64748b;margin:0 0 16px">Your profile QR and scanner in one place</p><div style="display:flex;gap:8px;background:#f1f4f8;padding:5px;border-radius:14px;margin-bottom:14px"><button id="klyroQrTabMine" type="button" class="klyro-qr-primary" style="flex:1" onclick="showKlyroQrTab('mine')">My QR</button><button id="klyroQrTabScan" type="button" class="klyro-qr-secondary" style="flex:1" onclick="showKlyroQrTab('scan')">Scan QR</button></div><section id="klyroQrMinePanel"><p id="klyroQrSubtitle" style="font-size:13px;color:#64748b;margin:4px 0">Scan this code to find and follow your profile</p><img id="klyroQrImage" alt="Klyro profile QR code"><b id="klyroQrUsername" style="display:block;font-size:15px"></b><button type="button" class="klyro-qr-secondary" style="width:100%;margin-top:14px" onclick="shareKlyroQr()">Share my QR</button></section><section id="klyroQrScanPanel" style="display:none;padding:18px 8px 10px"><div style="width:112px;height:112px;margin:0 auto 14px;border:2px dashed #9aa9bd;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:54px;color:#356bff">⌗</div><h3 style="font-size:16px;margin:0 0 7px">Scan a QR code</h3><p style="font-size:13px;color:#64748b;margin:0 0 16px">Scan Klyro profiles to connect, or scan other QR codes to open links and read text</p><button type="button" class="klyro-qr-primary" style="width:100%" onclick="startKlyroQrScan()">Open camera scanner</button></section><button type="button" class="klyro-qr-secondary" style="width:100%;margin-top:14px" onclick="closeKlyroQrSheet()">Done</button></div></div><div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile,GoogleAuthProvider,signInWithRedirect,getRedirectResult,signInWithPhoneNumber,RecaptchaVerifier} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -8339,6 +8339,115 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 @media(prefers-reduced-motion:reduce){
  #uploadChoice *,#fileUpload *,#cameraStudio *,#storyViewer *,#shortsPlayer *{animation:none!important;transition:none!important}
 }
+
+/* KLYRO ANDROID UI/UX REBUILD — full-screen, consistent creator surfaces */
+#uploadChoice.open,#fileUpload.open,#settingsSheet.open,#editProfileSheet.open{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ max-height:100dvh!important;min-height:100dvh!important;margin:0!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;
+ background:var(--klyro-bg,#f7f8fc)!important;z-index:7000!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important
+}
+#uploadChoice .sheet-header,#fileUpload .sheet-header,#settingsSheet .sheet-header,#editProfileSheet>div:first-child{
+ flex:0 0 58px!important;min-height:58px!important;position:relative!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ padding:10px 58px!important;background:var(--klyro-surface,#fff)!important;
+ color:var(--klyro-text,#172033)!important;border-bottom:1px solid var(--klyro-line)!important;
+ font-size:16px!important;font-weight:850!important;letter-spacing:-.35px!important;
+ box-shadow:0 3px 14px rgba(20,35,70,.035)
+}
+#uploadChoice .sheet-close,#fileUpload .sheet-close,#settingsSheet .sheet-close,#editProfileSheet .sheet-close{
+ position:absolute!important;right:14px!important;top:50%!important;transform:translateY(-50%)!important;
+ width:38px!important;height:38px!important;display:grid!important;place-items:center!important;
+ border:1px solid var(--klyro-line)!important;border-radius:13px!important;
+ background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;font-size:18px!important
+}
+#uploadChoice .sheet-content,#fileUpload .sheet-content,#settingsSheet .sheet-content,#editProfileSheet .sheet-content{
+ flex:1 1 auto!important;min-height:0!important;width:100%!important;max-width:760px!important;
+ margin:0 auto!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+ padding:22px 18px calc(32px + env(safe-area-inset-bottom))!important;
+ background:var(--klyro-bg,#f7f8fc)!important;color:var(--klyro-text,#172033)!important
+}
+#uploadChoice .klyro-create-intro{padding:8px 2px 18px!important}
+#uploadChoice .klyro-create-intro .klyro-eyebrow,#fileUpload .klyro-studio-intro .klyro-eyebrow{
+ color:var(--klyro-primary,#536dfe)!important;font-size:10px!important;font-weight:900!important;letter-spacing:1.5px!important
+}
+#uploadChoice .klyro-create-intro h3,#fileUpload .klyro-studio-intro h3{
+ margin:8px 0!important;color:var(--klyro-text)!important;font-size:clamp(23px,6vw,30px)!important;
+ line-height:1.15!important;letter-spacing:-.9px!important;font-weight:900!important
+}
+#uploadChoice .klyro-create-intro p,#fileUpload .klyro-studio-intro p{
+ color:var(--klyro-muted)!important;font-size:13px!important;line-height:1.6!important;max-width:520px
+}
+#uploadChoice .klyro-create-grid{display:grid!important;grid-template-columns:1fr!important;gap:11px!important;margin-top:12px!important}
+#uploadChoice .klyro-create-option{
+ display:flex!important;flex-direction:row!important;align-items:center!important;gap:14px!important;
+ width:100%!important;min-height:88px!important;padding:15px!important;text-align:left!important;
+ border:1px solid var(--klyro-line)!important;border-radius:19px!important;
+ background:var(--klyro-surface,#fff)!important;color:var(--klyro-text)!important;
+ box-shadow:0 5px 18px rgba(26,42,82,.045)!important
+}
+#uploadChoice .klyro-create-option:before{display:none!important}
+#uploadChoice .klyro-create-icon{
+ flex:0 0 50px!important;width:50px!important;height:50px!important;display:grid!important;place-items:center!important;
+ border-radius:16px!important;background:#edf1ff!important;color:#4f68dc!important;font-size:22px!important;font-weight:900!important
+}
+#uploadChoice .klyro-create-copy{display:flex!important;flex:1!important;min-width:0!important;flex-direction:column!important;gap:5px!important}
+#uploadChoice .klyro-create-copy b{font-size:15px!important;font-weight:850!important;letter-spacing:-.2px}
+#uploadChoice .klyro-create-copy small{font-size:12px!important;line-height:1.45!important;color:var(--klyro-muted)!important}
+#uploadChoice .klyro-create-arrow{font-size:22px!important;color:var(--klyro-muted)!important}
+#fileUpload .klyro-studio-intro{padding:4px 2px 14px!important}
+#fileUpload .klyro-studio-steps{gap:8px!important;margin:16px 0!important;padding:11px 12px!important;border:1px solid var(--klyro-line)!important;border-radius:13px!important;background:var(--klyro-surface)!important}
+#fileUpload input:not([type=file]):not([type=range]):not([type=checkbox]),#fileUpload textarea,#fileUpload select{
+ box-sizing:border-box!important;width:100%!important;min-height:46px!important;padding:12px 13px!important;
+ border:1px solid var(--klyro-line)!important;border-radius:13px!important;
+ background:var(--klyro-surface)!important;color:var(--klyro-text)!important;font-size:14px!important
+}
+#fileUpload textarea{min-height:100px!important;line-height:1.5!important}
+#fileUpload .klyro-upload-content>label:has(input[type=file]){
+ display:block!important;min-height:112px!important;padding:24px 16px!important;
+ border:1.5px dashed #8495ef!important;border-radius:18px!important;
+ background:var(--klyro-surface)!important;text-align:center!important
+}
+#fileUpload #uploadBtn{width:100%!important;min-height:52px!important;margin:12px 0 6px!important;
+ border:0!important;border-radius:15px!important;background:linear-gradient(110deg,#536dfe,#7658e8)!important;
+ color:#fff!important;font-size:15px!important;font-weight:850!important;box-shadow:0 8px 22px rgba(83,109,254,.2)!important}
+#settingsSheet .insta-settings{padding-top:14px!important}
+#settingsSheet .settings-section-title{margin:20px 4px 8px!important;color:var(--klyro-muted)!important;font-size:11px!important;font-weight:900!important;letter-spacing:1px!important;text-transform:uppercase}
+#settingsSheet .settings-row{min-height:58px!important;margin:5px 0!important;padding:10px 13px!important;
+ border:1px solid var(--klyro-line)!important;border-radius:14px!important;background:var(--klyro-surface)!important;
+ color:var(--klyro-text)!important;box-shadow:0 3px 12px rgba(26,42,82,.025)}
+#settingsSheet .settings-row .ico{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;border-radius:11px!important;background:var(--klyro-surface-2)!important}
+#editProfileSheet .sheet-content{padding-top:22px!important}
+#editProfileSheet #newPicPreview{width:112px!important;height:112px!important;border-radius:50%!important;object-fit:cover!important}
+#editProfileSheet .sheet-content>label:not([for=editPicFile]){margin:14px 0 5px!important;color:var(--klyro-text)!important;font-size:12px!important;font-weight:800!important}
+#editProfileSheet #editName,#editProfileSheet #editUsername,#editProfileSheet #editBio,
+#editProfileSheet .sheet-content input:not([type=checkbox]):not([type=file]){
+ box-sizing:border-box!important;width:100%!important;min-height:46px!important;padding:12px 13px!important;
+ border:1px solid var(--klyro-line)!important;border-radius:13px!important;
+ background:var(--klyro-surface)!important;color:var(--klyro-text)!important
+}
+#editProfileSheet #editBio{min-height:112px!important}
+#editProfileSheet .sheet-content>button[onclick="saveProfile()"]{min-height:52px!important;border-radius:15px!important;font-size:15px!important;font-weight:850!important}
+#msgPage{background:var(--klyro-bg,#f7f8fc)!important;color:var(--klyro-text)!important}
+#msgPage .msg-list-header{position:sticky!important;top:0!important;z-index:4!important;min-height:62px!important;
+ padding:12px 16px!important;background:var(--klyro-surface)!important;border-bottom:1px solid var(--klyro-line)!important}
+#msgPage .msg-search{min-height:44px!important;margin:12px!important;padding:0 14px!important;border-radius:14px!important;
+ background:var(--klyro-surface-2)!important;border:1px solid var(--klyro-line)!important;color:var(--klyro-text)!important}
+#coinPage:not(.hidden){position:fixed!important;inset:0!important;z-index:7000!important;overflow-y:auto!important;
+ padding:calc(18px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))!important;
+ background:var(--klyro-bg,#f7f8fc)!important;color:var(--klyro-text)!important}
+#coinPage>div:first-child{max-width:680px!important;margin:0 auto 18px!important;padding:13px 15px!important;
+ border:1px solid var(--klyro-line)!important;border-radius:16px!important;background:var(--klyro-surface)!important}
+#coinPage>div:nth-child(2){max-width:680px!important;margin:0 auto 20px!important;border-radius:22px!important;
+ background:linear-gradient(120deg,#536dfe,#7658e8)!important;box-shadow:0 12px 30px rgba(83,109,254,.2)}
+#coinPage>h3,#coinPage>p,#coinPage>div:not(:first-child){max-width:680px!important;margin-left:auto!important;margin-right:auto!important}
+#coinPage>div button{min-height:42px!important;border-radius:12px!important}
+#klyroQrTitle{display:block!important;color:var(--klyro-text)!important}
+@media(min-width:700px){#uploadChoice .sheet-content,#fileUpload .sheet-content,#settingsSheet .sheet-content,#editProfileSheet .sheet-content{padding-left:28px!important;padding-right:28px!important}}
+@media(max-width:380px){#uploadChoice .sheet-content,#fileUpload .sheet-content,#settingsSheet .sheet-content,#editProfileSheet .sheet-content{padding-left:13px!important;padding-right:13px!important}}
+
 </style>
 
 </body>
