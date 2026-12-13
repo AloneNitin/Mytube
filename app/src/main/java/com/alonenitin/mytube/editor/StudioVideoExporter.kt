@@ -137,8 +137,8 @@ private fun renderStudioTextClip(
             val canvas = Canvas(bitmap)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = clip.overlayColorArgb
-                alpha = (Color.alpha(clip.overlayColorArgb) * clip.opacity.coerceIn(0f, 1f))
-                    .toInt().coerceIn(0, 255)
+                // Opacity and fade alpha are applied once by StudioVideoCompositorSettings.
+                alpha = Color.alpha(clip.overlayColorArgb)
                 textAlign = Paint.Align.CENTER
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 textSize = (height * 0.045f * clip.overlayScale).coerceIn(24f, 180f)
@@ -235,7 +235,8 @@ private fun renderStudioGraphicClip(
                 centerX + drawWidth / 2f, centerY + drawHeight / 2f
             )
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                alpha = (255 * clip.opacity.coerceIn(0f, 1f)).toInt()
+                // Opacity and fade alpha are applied once by StudioVideoCompositorSettings.
+                alpha = 255
             }
             canvas.drawBitmap(source, null, destination, paint)
             FileOutputStream(file).use { output ->
