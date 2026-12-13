@@ -165,6 +165,23 @@ class CreatorStudioProjectTest {
         assertTrue(!studioVisualTrackMappingIsValid(project, listOf("overlay")))
     }
 
+    @OptIn(androidx.media3.common.util.UnstableApi::class)
+    @Test fun media3CompositorHidesMutedVisualTrack() {
+        val base = clip().copy(id = "base", trackId = "base", sourceEndMs = 8_000L)
+        val overlay = clip().copy(
+            id = "overlay", trackId = "overlay", sourceEndMs = 8_000L, opacity = 0.8f
+        )
+        val project = StudioProject("p", "Muted layer", tracks = listOf(
+            StudioTrack("base", StudioTrackKind.VIDEO, "Base", clips = listOf(base)),
+            StudioTrack("overlay", StudioTrackKind.OVERLAY, "Overlay",
+                muted = true, clips = listOf(overlay))
+        ))
+        val settings = StudioVideoCompositorSettings(project, listOf("base", "overlay"))
+
+        assertEquals(1f, settings.getOverlaySettings(0, 1_000_000L).alphaScale, 0.001f)
+        assertEquals(0f, settings.getOverlaySettings(1, 1_000_000L).alphaScale, 0.001f)
+    }
+
     @Test fun acceptsAValidMultiTrackProject() {
         val video = StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(clip()))
         val music = StudioTrack("music-1", StudioTrackKind.AUDIO, "Music")
