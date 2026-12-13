@@ -1112,6 +1112,67 @@ body.dark #profilePage #profileContactLinks a{background:#24334c;border-color:#3
 .klyro-google-auth{background:#fff!important;color:#202536!important;border:1px solid #dce0e9!important;box-shadow:0 4px 14px rgba(15,20,40,.07)!important}
 #klyroOtpPanel[hidden]{display:none!important}
 #klyroRecaptcha{height:0;overflow:hidden}
+
+/* KLYRO DM POLISH — full-height inbox and conversation */
+#msgPage{height:100dvh!important;min-height:100dvh!important;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:#f6f8fc!important;color:#172033}
+#msgPage #msgListView{background:#f6f8fc;overscroll-behavior:contain}
+#msgPage .msg-list-header{min-height:62px;padding:12px 18px;background:#fff;border-bottom:1px solid #edf0f5;position:sticky;top:0;z-index:6}
+#msgPage .msg-list-header h2{font-size:21px;letter-spacing:-.55px;color:#172033}
+#msgPage .msg-list-header>button:first-child{width:38px;height:38px;border-radius:12px;background:#f3f6fb;color:#27364b}
+#msgPage .msg-list-header>div button{min-height:36px;padding:0 12px!important;border-radius:11px;background:#f2f6ff}
+#msgPage #dmPrimaryTab,#msgPage #dmRequestsTab{min-height:42px;border-radius:12px!important;font-size:13px;transition:background .18s ease}
+#msgPage #msgSearch{height:44px;margin:12px 16px 10px;width:calc(100% - 32px);border:1px solid #e8edf4;background:#fff;border-radius:13px;padding:0 15px;color:#172033;box-shadow:0 2px 8px rgba(25,45,80,.035)}
+#msgPage #msgListContainer{padding:4px 10px 18px;max-width:820px;width:100%;margin:0 auto}
+#msgPage .msg-user{padding:13px 12px;margin:3px 0;border:1px solid transparent;border-radius:15px;min-height:78px}
+#msgPage .msg-user:active{background:#f0f5ff}
+#msgPage .msg-user-avatar img{width:52px;height:52px;border:2px solid #fff;box-shadow:0 1px 5px rgba(20,35,60,.12)}
+#msgPage .msg-user-info b{font-size:14px;color:#172033;letter-spacing:.05px}
+#msgPage .msg-user-info .msg-preview{font-size:12.5px;color:#7b8798;margin-top:4px}
+#msgPage .msg-user-time{font-size:11px;color:#8b96a6}
+#msgPage #msgChatView{background:#f7f9fc!important;padding-bottom:env(safe-area-inset-bottom)}
+#msgPage .msg-chat-header{min-height:64px;padding:9px 14px;background:rgba(255,255,255,.97);border-bottom:1px solid #e9edf3;box-shadow:0 2px 10px rgba(20,35,60,.035);gap:11px}
+#msgPage .msg-chat-header>button:first-child{width:36px;height:36px;border-radius:11px;background:#f2f5fa}
+#msgPage .msg-chat-header .chat-avatar{width:40px;height:40px;border:2px solid #fff;box-shadow:0 1px 5px rgba(20,35,60,.12)}
+#msgPage .msg-chat-header .chat-info b{font-size:14px;color:#172033}
+#msgPage .msg-chat-header .chat-info small{display:block;margin-top:3px;color:#8a96a7}
+#msgPage .msg-chat-header .call-actions{gap:3px}
+#msgPage .msg-chat-header .call-actions button{width:35px;height:35px;padding:0;border-radius:11px;background:#f5f7fb;color:#34445b;font-size:15px}
+#msgPage .msg-chat{background:#f7f9fc!important;padding:18px max(14px,calc((100% - 720px)/2));gap:3px;overscroll-behavior:contain}
+#msgPage .msg-bubble{max-width:min(78%,520px);padding:11px 15px;border-radius:18px;font-size:14px;box-shadow:0 1px 2px rgba(20,35,60,.06)}
+#msgPage .msg-me .msg-bubble{background:linear-gradient(135deg,#287cf0,#1768df);border-bottom-right-radius:6px}
+#msgPage .msg-other .msg-bubble{background:#fff;border:1px solid #edf0f4;border-bottom-left-radius:6px;color:#253247}
+#msgPage .msg-time{font-size:10px;color:#98a2b1}
+#msgPage .msg-day-sep{color:#8b96a6;font-size:10px;letter-spacing:.3px}
+#msgPage .msg-input-bar{min-height:66px;padding:9px 12px calc(9px + env(safe-area-inset-bottom));gap:7px;background:#fff;border-top:1px solid #e9edf3;box-shadow:0 -3px 12px rgba(20,35,60,.035)}
+#msgPage .msg-input-bar .msg-emoji-btn{width:38px;height:38px;padding:0;border-radius:12px;background:#f3f6fb;font-size:19px;flex-shrink:0}
+#msgPage .msg-input-bar input{height:42px;min-width:0;background:#f5f7fb;border:1px solid #edf0f4;padding:0 15px;font-size:14px}
+#msgPage .msg-input-bar .send-btn{min-width:42px;height:40px;border-radius:12px;background:#eaf2ff;color:#1769e0;padding:0 12px}
+#msgPage .msg-empty{margin:auto;max-width:300px;padding:45px 20px}
+#msgPage .msg-empty .msg-empty-icon{font-size:52px}
+#msgPage .msg-empty b{color:#27364b}
+#msgPage #replyBar{background:#f2f6ff!important;border-top:1px solid #e3ebfa!important}
+#msgPage #dmChatSearchBar{background:#fff!important;border-color:#e9edf3!important}
+#msgPage #dmChatSearchInput{background:#f6f8fc;border-color:#e7ebf2!important}
+body.dark #msgPage,body.dark #msgPage #msgListView,body.dark #msgPage #msgChatView{background:#0e1118!important;color:#edf2fa}
+body.dark #msgPage .msg-list-header,body.dark #msgPage .msg-chat-header,body.dark #msgPage .msg-input-bar{background:#151a24!important;border-color:#293140!important}
+body.dark #msgPage .msg-list-header h2,body.dark #msgPage .msg-user-info b,body.dark #msgPage .msg-chat-header .chat-info b{color:#edf2fa!important}
+body.dark #msgPage .msg-list-header>button:first-child,body.dark #msgPage .msg-list-header>div button,body.dark #msgPage .msg-chat-header .call-actions button,body.dark #msgPage .msg-chat-header>button:first-child,body.dark #msgPage .msg-input-bar .msg-emoji-btn{background:#222b39!important;color:#e8eef8!important}
+body.dark #msgPage #msgSearch,body.dark #msgPage .msg-input-bar input{background:#202735!important;border-color:#303b4c!important;color:#f4f7fb!important}
+body.dark #msgPage .msg-chat{background:#0e1118!important}
+body.dark #msgPage .msg-other .msg-bubble{background:#202735!important;border-color:#303b4c!important;color:#f4f7fb!important}
+body.dark #msgPage #replyBar,body.dark #msgPage #dmChatSearchBar{background:#171e2a!important;border-color:#303b4c!important}
+@media(min-width:760px){
+ #msgPage{left:50%!important;right:auto!important;width:min(100%,900px);transform:translateX(-50%);border-left:1px solid #e7ebf2;border-right:1px solid #e7ebf2;box-shadow:0 0 35px rgba(20,35,60,.08)}
+ #msgPage #msgListContainer{padding-left:18px;padding-right:18px}
+}
+@media(max-width:380px){
+ #msgPage .msg-chat-header{gap:6px;padding-left:9px;padding-right:9px}
+ #msgPage .msg-chat-header .call-actions{gap:1px}
+ #msgPage .msg-chat-header .call-actions button{width:30px;height:32px}
+ #msgPage .msg-input-bar{gap:4px;padding-left:7px;padding-right:7px}
+ #msgPage .msg-input-bar .msg-emoji-btn{width:33px;height:36px}
+}
+
 </style>
 <style id="klyro-professional-studio-styles">
 #cameraStudio{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);height:100dvh;overflow:hidden}
