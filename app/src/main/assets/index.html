@@ -4995,7 +4995,8 @@ window.exportKlyroVideoEdit=async function(){
  let cues=[];
  if(burn&&subtitleInput?.files?.[0]){try{const raw=await subtitleInput.files[0].text();const stamp=t=>{const m=String(t).trim().replace(',','.').match(/(\d+):(\d{2}):(\d{2})\.(\d{1,3})/);return m?Number(m[1])*3600+Number(m[2])*60+Number(m[3])+Number(('0.'+m[4])):NaN;};const blocks=raw.replace(/\r/g,'').split(/\n\s*\n/);for(const block of blocks){const lines=block.split('\n'),ti=lines.findIndex(x=>x.includes('-->'));if(ti<0)continue;const parts=lines[ti].split('-->');const a=stamp(parts[0]),b=stamp(parts[1]);const text=lines.slice(ti+1).join(' ').replace(/<[^>]*>/g,'').trim();if(Number.isFinite(a)&&Number.isFinite(b)&&text)cues.push({start:a,end:b,text});}}catch(e){return toast('Could not read the subtitle file');}}
  button.disabled=true;button.textContent='Rendering…';status.textContent='Preparing video layers and audio… keep Klyro open.';
- let stream=null,recorder=null,raf=0,audioContext=null,videoSource=null,musicSource=null,musicElement=null;const chunks=[];
+ const sourceFile=input.files[0],previewToken=window.__klyroPostPreviewToken||0;
+ let stream=null,recorder=null,raf=0,audioContext=null,videoSource=null,musicSource=null,musicElement=null,renderTimeout=0,timeUpdateHandler=null;const chunks=[];
  const canvas=document.createElement('canvas'),outputAspect=document.getElementById('klyroVideoAspect')?.value||'original';if(outputAspect==='9:16'){canvas.width=720;canvas.height=1280;}else if(outputAspect==='1:1'){canvas.width=1080;canvas.height=1080;}else if(outputAspect==='4:5'){canvas.width=864;canvas.height=1080;}else{canvas.width=1280;canvas.height=720;}const ctx=canvas.getContext('2d');
  try{
   video.pause();video.playbackRate=speed;
@@ -5008,12 +5009,13 @@ window.exportKlyroVideoEdit=async function(){
   }raf=requestAnimationFrame(draw);};
   recorder.start(250);raf=requestAnimationFrame(draw);if(musicElement&&audioContext?.state==='suspended')await audioContext.resume();
   await video.play();status.textContent='Rendering trim, overlay'+(cues.length?' and subtitles':'')+'…';
-  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{video.pause();if(recorder.state!=='inactive')recorder.stop();reject(new Error('Render timed out'));},Math.max(20000,(end-start)/speed*3000));const check=()=>{if(video.currentTime>=end||video.ended){clearTimeout(timeout);video.pause();if(recorder.state!=='inactive')recorder.stop();resolve();}};video.addEventListener('timeupdate',check);recorder.addEventListener('stop',()=>{video.removeEventListener('timeupdate',check);clearTimeout(timeout);},{once:true});});
+  await new Promise((resolve,reject)=>{renderTimeout=setTimeout(()=>{video.pause();if(recorder.state!=='inactive')recorder.stop();reject(new Error('Render timed out'));},Math.max(20000,(end-start)/speed*3000));timeUpdateHandler=()=>{if(video.currentTime>=end||video.ended){clearTimeout(renderTimeout);renderTimeout=0;video.pause();if(recorder.state!=='inactive')recorder.stop();resolve();}};video.addEventListener('timeupdate',timeUpdateHandler);});
   await finished;const blob=new Blob(chunks,{type:mime});if(!blob.size)throw new Error('Rendered clip is empty');
-  const original=input.files[0],file=new File([blob],original.name.replace(/\.[^.]+$/,'')+'-edited.webm',{type:'video/webm',lastModified:Date.now()}),dt=new DataTransfer();dt.items.add(file);input.files=dt.files;video.playbackRate=1;window.previewVideo(input);
-  status.textContent='Edited video ready · '+(blob.size/1048576).toFixed(1)+' MB. Review before upload.';toast('Video edit exported successfully');
- }catch(e){console.error('Klyro video render',e);status.textContent='Could not render: '+(e.message||'unsupported format');toast('Video editing could not finish on this device');video.playbackRate=1;}
- finally{cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(musicElement){musicElement.pause();if(musicElement.src.startsWith('blob:'))URL.revokeObjectURL(musicElement.src);}video.pause();if(audioContext)try{await audioContext.close();}catch(e){}button.disabled=false;button.textContent='Render trimmed video';}
+  if(input.files[0]!==sourceFile||(window.__klyroPostPreviewToken||0)!==previewToken)throw new Error('Selected media changed during export; original file was kept');
+  const file=new File([blob],sourceFile.name.replace(/\\.[^.]+$/,'')+'-edited.webm',{type:'video/webm',lastModified:Date.now()}),dt=new DataTransfer();dt.items.add(file);input.files=dt.files;video.playbackRate=1;window.previewVideo(input);
+  status.textContent='Edited video ready · '+(blob.size/1048576).toFixed(1)+' MB. Review above, then upload.';toast('Edited video ready to publish');
+ }catch(e){console.error('Klyro video render',e);status.textContent='Could not render: '+(e.message||'unsupported media');toast('Video editing could not finish on this device');video.playbackRate=1;}
+ finally{if(renderTimeout)clearTimeout(renderTimeout);if(timeUpdateHandler)video.removeEventListener('timeupdate',timeUpdateHandler);cancelAnimationFrame(raf);if(recorder&&recorder.state!=='inactive')try{recorder.stop();}catch(e){}if(stream)stream.getTracks().forEach(t=>t.stop());if(musicElement){musicElement.pause();if(musicElement.src.startsWith('blob:'))URL.revokeObjectURL(musicElement.src);}video.pause();if(audioContext)try{await audioContext.close();}catch(e){}button.disabled=false;button.textContent='Render trimmed video';}
 }
 /* Microphone voice-over recording for the multi-clip editor */
 let klyroVoiceRecorder=null,klyroVoiceChunks=[],klyroVoiceStream=null,klyroVoiceRecording=false;
