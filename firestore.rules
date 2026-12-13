@@ -885,7 +885,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasAll([
           'status', 'reviewedAt', 'reviewedBy'
         ])
-        && request.resource.data.status in ['reviewed', 'resolved']
+        && request.resource.data.status in ['reviewed', 'resolved', 'dismissed']
         && request.resource.data.reviewedAt is number
         && request.resource.data.reviewedAt >= resource.data.createdAt
         && request.resource.data.reviewedBy == request.auth.uid;
