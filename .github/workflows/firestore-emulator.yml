@@ -47,6 +47,8 @@ jobs:
         run: npm --prefix functions install --no-audit --no-fund
       - name: Compile Cloud Functions TypeScript
         run: npm --prefix functions run build
+      - name: Test Klyro staff permission matrix
+        run: npm --prefix functions run test:staff-access
       - name: Run Firestore Emulator rules tests
         run: npm run test:all:rules
       - name: Run Cloud Functions Emulator integration tests
