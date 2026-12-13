@@ -1336,7 +1336,7 @@ private fun NativeKlyroRoot(
                                 captionIdeas.forEach { idea ->
                                     TextButton(
                                         onClick = {
-                                            mediaCaption = (mediaCaption.trimEnd() + "\\n" + idea).trim().take(5000)
+                                            mediaCaption = (mediaCaption.trimEnd() + "\n" + idea).trim().take(5000)
                                             captionIdeas = emptyList()
                                         },
                                         modifier = Modifier.fillMaxWidth()
