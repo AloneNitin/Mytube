@@ -437,6 +437,22 @@ class CreatorStudioProjectTest {
         assertNull(mergeAdjacentStudioClips(project, "first", "second"))
     }
 
+    @Test fun customTextOverlayPositionsAreExportableAndMapToPreviewMatchedNdc() {
+        val clips = listOf(
+            clip().copy(overlayText = "Top", overlayPositionX = 0f, overlayPositionY = -0.72f),
+            clip().copy(id = "right", overlayText = "Right", overlayPositionX = 1f, overlayPositionY = 0f),
+            clip().copy(id = "bottom", overlayText = "Bottom", overlayPositionX = 0f, overlayPositionY = 0.72f)
+        )
+        assertTrue(studioVideoOverlaysHaveExportablePosition(clips))
+        assertEquals(0f, studioOverlayPositionToNdc(0f), 0f)
+        assertEquals(-0.648f, studioOverlayPositionToNdc(0.72f), 0.0001f)
+        assertEquals(0.648f, studioOverlayPositionToNdc(-0.72f), 0.0001f)
+        assertEquals(-0.9f, studioOverlayPositionToNdc(1f), 0.0001f)
+        assertTrue(!studioVideoOverlaysHaveExportablePosition(
+            listOf(clip().copy(overlayText = "Invalid", overlayPositionX = Float.NaN))
+        ))
+    }
+
     @Test fun validatesCaptionAndStickerOverlayProperties() {
         val valid = clip().copy(
             overlayText = "Klyro creator",
