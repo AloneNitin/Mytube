@@ -43,12 +43,14 @@ internal fun NativeKlyroSettingsDialog(
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var isOwner by remember { mutableStateOf(false) }
+    var isOwner by remember { mutableStateOf(false) }\n    var canUseSupport by remember { mutableStateOf(false) }
 
     LaunchedEffect(uid) {
         loading = true
         try {
-            isOwner = auth.currentUser?.getIdToken(true)?.await()?.claims?.get("klyroRole") == "owner"
+            val role = auth.currentUser?.getIdToken(true)?.await()?.claims?.get("klyroRole")
+            isOwner = role == "owner"
+            canUseSupport = role == "owner" || role == "support"
             isPrivate = firestore.collection("public_profiles").document(uid).get().await()
                 .getBoolean("isPrivate") == true
         } catch (e: Exception) {
@@ -67,6 +69,11 @@ internal fun NativeKlyroSettingsDialog(
                     Button(onClick = {
                         context.startActivity(Intent(context, KlyroOwnerDashboardActivity::class.java))
                     }, modifier = Modifier.fillMaxWidth()) { Text("Owner Dashboard") }
+                }
+                if (canUseSupport) {
+                    Button(onClick = {
+                        context.startActivity(Intent(context, KlyroSupportDashboardActivity::class.java))
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Support Dashboard") }
                 }
                 Text("Account privacy", style = MaterialTheme.typography.titleMedium)
                 Row(
