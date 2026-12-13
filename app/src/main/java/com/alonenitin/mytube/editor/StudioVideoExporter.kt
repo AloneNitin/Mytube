@@ -50,8 +50,8 @@ import kotlinx.coroutines.withContext
  * Exports one or more contiguous video clips from a single video track.
  * Applies per-clip trim, speed, gain and rotation, plus the project canvas crop.
  * Photo, timed text, caption and graphic tracks are composed as synchronized visual sequences;
- * music and voiceover tracks use generated silence for timeline gaps. Transitions and
- * video-track gaps remain unsupported.
+ * music and voiceover tracks use generated silence for timeline gaps. Per-clip fade alpha and
+ * video-track gaps are supported; overlapping clips and clip-to-clip cross-dissolves are not.
  */
 
 /** Creates a tiny black still used to preserve empty timeline ranges in photo sequences. */
