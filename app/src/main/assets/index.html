@@ -1468,6 +1468,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 #storyViewer #svReplyBar{position:relative!important;z-index:22!important;flex:0 0 auto!important;align-items:center!important;padding:10px 14px calc(12px + env(safe-area-inset-bottom))!important;background:linear-gradient(0deg,rgba(0,0,0,.88),rgba(0,0,0,.24))!important}
 #storyViewer #svReplyInput{min-width:0!important;min-height:44px!important;border:1px solid rgba(255,255,255,.55)!important;background:rgba(20,20,24,.5)!important;backdrop-filter:blur(12px)!important;font-size:14px!important}
 #storyViewer #svReplyBar button{min-width:52px!important;min-height:42px!important;padding:0 12px!important;border-radius:22px!important;background:#fff!important;color:#151923!important;font-weight:850!important}
+#storyViewer #svReplyBar button:disabled{opacity:.62!important;cursor:wait!important;transform:none!important}#storyViewer #svReplyInput:disabled{opacity:.72!important}
 #storyViewer>div[onclick="prevStory()"],#storyViewer>div[onclick="nextStory()"]{top:17%!important;bottom:17%!important;z-index:16!important}
 @keyframes klyroStoryPhotoProgress{from{width:0}to{width:100%}}
 @media(max-width:380px){#storyViewer>div:nth-child(2){gap:6px!important;padding-left:10px!important;padding-right:10px!important}#storyViewer #svOwnerName{max-width:27vw!important}#storyViewer #svReplyBar{padding-left:10px!important;padding-right:10px!important}}
@@ -2173,7 +2174,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <div style="position:absolute; right:0; top:15%; bottom:15%; width:70%; z-index:15;" onclick="nextStory()"></div>
     <div id="svReplyBar" style="padding:10px 14px 20px; display:flex; gap:10px; z-index:20;">
         <input type="text" id="svReplyInput" placeholder="Send message..." aria-label="Reply to this Story" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendStoryReply();}" style="flex:1; border:1px solid #555; background:rgba(0,0,0,0.5); color:#fff; padding:12px 16px; border-radius:24px; outline:none;">
-        <button type="button" onclick="sendStoryReply()" aria-label="Send Story reply" style="color:#0095f6; font-weight:600; font-size:16px;">Send</button>
+        <button id="svReplySendButton" type="button" onclick="sendStoryReply()" aria-label="Send Story reply" style="color:#0095f6; font-weight:600; font-size:16px;">Send</button>
     </div>
     <div id="svViewsPanel" style="display:none;position:absolute;inset:0;z-index:40;background:#f7f8fc;color:#111;flex-direction:column;">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;background:#fff;border-bottom:1px solid #e5e7eb;">
@@ -4301,18 +4302,6 @@ window.deleteCurrentStory=async()=>{
         toast("Story deleted");
     }catch(e){toast("Error: "+e.message);}
 };
-window.sendStoryReply=async()=>{
-    if(!currentUser)return toast("Login karo!");
-    let text=document.getElementById('svReplyInput').value.trim();
-    if(!text)return;
-    let g=storyGroups[currentGroupIdx];
-    if(!g||!g.ownerUid)return;
-    try{
-        await addDoc(collection(db,"notifications"),{to:g.ownerUid,from:currentName,fromUid:currentUser.uid,type:'story_reply',message:text,read:false,created:Date.now()});
-        document.getElementById('svReplyInput').value='';
-        toast("Reply bhej ditta! 💬");
-    }catch(e){toast("Error: "+e.message);}
-};
 let closeFriendsDraft=[];
 window.openCloseFriends=async()=>{if(!currentUser)return toast('Login first');const me=allUsers.find(u=>u.uid===currentUser.uid)||{};closeFriendsDraft=Array.isArray(me.closeFriendsUids)?[...me.closeFriendsUids]:[];try{if(currentUserDocId){const ownSnap=await getDoc(doc(db,'users',currentUserDocId));if(ownSnap.exists()){const ownData=ownSnap.data()||{};closeFriendsDraft=Array.isArray(ownData.closeFriendsUids)?ownData.closeFriendsUids:[];me.closeFriendsUids=closeFriendsDraft;}}}catch(e){console.warn('Could not reload Close Friends list',e);}const box=document.getElementById('closeFriendsList');const people=allUsers.filter(u=>u.uid&&u.uid!==currentUser.uid);box.innerHTML=people.length?people.map(u=>{const uid=String(u.uid).replace(/&/g,'&amp;').replace(/"/g,'&quot;');return '<label style="display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border-radius:12px;margin-bottom:8px"><img src="'+esc(u.pic||'https://i.pravatar.cc/100')+'" alt="Profile picture of '+esc(u.name||u.username||'user')+'" style="width:42px;height:42px;border-radius:50%;object-fit:cover"><span style="flex:1;font-weight:600">'+esc(u.name||u.username||'User')+'</span><input type="checkbox" aria-label="Add '+esc(u.name||u.username||'user')+' to Close Friends" data-close-friend="'+uid+'" '+(closeFriendsDraft.includes(u.uid)?'checked':'')+' style="width:20px;height:20px;accent-color:#16a34a"></label>';}).join(''):'<p style="padding:20px;text-align:center;color:#777">No other users are available yet.</p>';document.getElementById('closeFriendsPanel').style.display='block';};
 window.closeCloseFriends=()=>document.getElementById('closeFriendsPanel').style.display='none';
@@ -6131,14 +6120,33 @@ function autoHideCallUI(){
         let uid=currentProfileUid;$('profilePage').classList.add('hidden');openPage();openChat(uid);
     };
     // Story reply -> goes to the STORY OWNER's DM (Instagram style)
+    let storyReplySending=false;
     window.sendStoryReply=async()=>{
+        if(storyReplySending)return;
         if(!currentUser)return toast('Login karo!');
-        let inp=$('svReplyInput'),t=inp.value.trim();if(!t)return;
-        let g=storyGroups[currentGroupIdx];if(!g||!g.ownerUid)return;
+        const inp=$('svReplyInput'),btn=$('svReplySendButton');
+        if(!inp)return;
+        const t=inp.value.trim();
+        if(!t)return;
+        const g=storyGroups[currentGroupIdx];
+        if(!g||!g.ownerUid)return toast('Story unavailable. Try again.');
         if(g.ownerUid===currentUser.uid)return toast('Apni story te reply nahi!');
-        let st=g.stories[currentStoryIdx]||{};
-        try{await push(g.ownerUid,{type:'story_reply',text:t,share:{url:st.url||'',type:st.type||'image'}});inp.value='';toast('Reply bhej ditta! 📩');}
-        catch(e){toast('Error: '+e.message);}
+        const st=g.stories[currentStoryIdx]||{};
+        storyReplySending=true;
+        if(btn){btn.disabled=true;btn.textContent='Sending…';btn.setAttribute('aria-busy','true');}
+        inp.disabled=true;
+        try{
+            await push(g.ownerUid,{type:'story_reply',text:t,share:{url:st.url||'',type:st.type||'image'}});
+            inp.value='';
+            toast('Reply sent! 📩');
+        }catch(e){
+            toast('Reply send nahi hoya. Text safe hai — dubara try karo.');
+            console.warn('Story reply failed',e);
+        }finally{
+            storyReplySending=false;
+            inp.disabled=false;
+            if(btn){btn.disabled=false;btn.textContent='Send';btn.removeAttribute('aria-busy');}
+        }
     };
     console.log('✅ Instagram-style DM system loaded');
 })();
