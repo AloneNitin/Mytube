@@ -3084,6 +3084,25 @@ window.openKlyroNotificationPost=async(postId)=>{if(!postId)return;window.closeN
 window.openNotifications=()=>{document.getElementById('notifSheet').classList.add('open');loadNotifications(true);};
 window.closeNotifications=()=>document.getElementById('notifSheet').classList.remove('open');
 
+function syncCurrentUserAvatar(){
+    const fallback=currentUser?.photoURL||"https://i.pravatar.cc/100";
+    const raw=typeof currentPic==="string"?currentPic.trim():"";
+    const safePic=/^(https:\/\/|data:image\/)/i.test(raw)?raw:fallback;
+    currentPic=safePic||"https://i.pravatar.cc/100";
+    ["navPic","tweetComposerPic","headerPic","newPicPreview"].forEach(id=>{
+        const image=document.getElementById(id);
+        if(!image)return;
+        image.onerror=()=>{
+            image.onerror=null;
+            const safeFallback=currentUser?.photoURL||"https://i.pravatar.cc/100";
+            if(image.src!==safeFallback)image.src=safeFallback;
+        };
+        image.src=currentPic;
+        if(id==="navPic")image.style.display="block";
+        if(id==="headerPic")image.style.display="none";
+    });
+}
+
 function checkDailyReward(){
     // Daily reward prompts stay hidden until server-verified claims are available.
     const popup=document.getElementById('dailyRewardPopup');
@@ -3145,12 +3164,17 @@ onAuthStateChanged(auth,async(u)=>{
                 document.getElementById('coinBal').innerText=coins;
             }
         }
+        // Re-apply the canonical Firestore profile photo after loading the user document.
+        // The initial auth photo may be stale or absent; updating only the variable leaves
+        // the already-rendered navigation/composer images showing the wrong account photo.
+        syncCurrentUserAvatar();
         try{await setDoc(doc(db,"public_profiles",u.uid),{uid:u.uid,name:currentName,username:currentUsername,pic:currentPic,bio:currentBio,isPrivate:isPrivateAccount===true,updatedAt:Date.now()},{merge:true});}catch(e){console.warn("Public profile migration write deferred",e);}
 await loadUsers();await loadMyFollowing();await migrateOwnLegacyVisibility();await loadVideos();loadStories();checkDailyReward();loadNotifications();
         notifUnsubscribe=onSnapshot(query(collection(db,"notifications"),where("to","==",u.uid)),()=>loadNotifications());
     }else{
         try{window.klyroLockPrivateVault?.();window.klyroLockHiddenChats?.();window.KlyroNative?.postMessage(JSON.stringify({version:1,action:"vault.screenProtection",enabled:false}));}catch(e){console.warn("Private surface cleanup deferred",e);}
-        currentUser=null;currentUserDocId=null;
+        currentUser=null;currentUserDocId=null;currentPic="https://i.pravatar.cc/100";
+        document.getElementById('tweetComposerPic').src=currentPic;
         document.getElementById('headerPic').style.display='none';document.getElementById('authBtn').style.display='block';document.getElementById('navPic').style.display='none';
         document.getElementById('navDefaultIcon').style.display='block';
         document.getElementById('authBtn').innerText='Login'; document.getElementById('authBtn').onclick=()=>toggleAuth();document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');
