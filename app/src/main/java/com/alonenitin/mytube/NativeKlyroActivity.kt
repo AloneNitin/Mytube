@@ -289,6 +289,7 @@ private fun NativeKlyroRoot(
     var mediaUploadProgress by remember { mutableStateOf(0f) }
     var mediaMessage by remember { mutableStateOf<String?>(null) }
     var mediaCaption by remember { mutableStateOf("") }
+    var captionIdeas by remember { mutableStateOf<List<String>>(emptyList()) }
     var selectedMediaUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var selectedMediaMime by remember { mutableStateOf("") }
     var showCreatorStudio by remember { mutableStateOf(false) }
@@ -1322,6 +1323,29 @@ private fun NativeKlyroRoot(
                             },
                             enabled = mediaCaption.isNotBlank() && mediaCaption.length < 5000
                         ) { Text("Suggest hashtags") }
+                        TextButton(
+                            onClick = {
+                                captionIdeas = if (captionIdeas.isEmpty()) {
+                                    KlyroAiFeatures.suggestCaptionIdeas(mediaCaption)
+                                } else emptyList()
+                            },
+                            enabled = mediaCaption.isNotBlank()
+                        ) { Text(if (captionIdeas.isEmpty()) "Caption ideas" else "Hide caption ideas") }
+                        if (captionIdeas.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                captionIdeas.forEach { idea ->
+                                    TextButton(
+                                        onClick = {
+                                            mediaCaption = (mediaCaption.trimEnd() + "\\n" + idea).trim().take(5000)
+                                            captionIdeas = emptyList()
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(idea, modifier = Modifier.fillMaxWidth())
+                                    }
+                                }
+                            }
+                        }
                         if (mediaCaption.isNotBlank() && KlyroAiFeatures.inspectContent(mediaCaption).suspicious) {
                             Text(
                                 "Please review this caption for possible spam signals before publishing.",
