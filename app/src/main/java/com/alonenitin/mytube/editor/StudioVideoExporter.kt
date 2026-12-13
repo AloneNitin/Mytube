@@ -53,6 +53,9 @@ object StudioVideoExporter {
         require(studioClipsHaveExportableOpacity(clips)) {
             "Video export does not support partial clip opacity yet. Set preview opacity to 100% before exporting."
         }
+        require(studioVideoOverlaysHaveExportablePosition(clips)) {
+            "Video export currently supports the default bottom-center text position only. Reset text position before exporting."
+        }
         val videoTracks = project.tracks.filter { it.kind == StudioTrackKind.VIDEO }
         val unsupportedTracks = project.tracks.filter {
             it.clips.isNotEmpty() && it.kind !in setOf(
