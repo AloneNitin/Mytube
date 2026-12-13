@@ -2897,7 +2897,7 @@ window.publishKlyroPoll=async()=>{if(!currentUser)return toast('Please sign in t
 window.voteKlyroPoll=async(postId,index)=>{if(!currentUser)return toast('Sign in to vote.');const post=allVideos.find(v=>String(v.id)===String(postId));if(!post?.poll)return;const votes=Array.isArray(post.poll.votes)?post.poll.votes:[];if(votes.some(v=>v.uid===currentUser.uid))return toast('You have already voted.');if(index<0||index>=post.poll.options.length)return;const vote={uid:currentUser.uid,optionIndex:index,created:Date.now()};try{await setDoc(doc(db,'videos',postId,'poll_votes',currentUser.uid),vote);pollVoteCache[postId]=[...(pollVoteCache[postId]||votes).filter(v=>v.uid!==currentUser.uid),vote];post.poll.votes=pollVoteCache[postId];renderFeed();toast('Vote submitted.');}catch(e){console.error(e);toast(e?.code==='permission-denied'?'You may have already voted or cannot vote on this post.':'Could not submit your vote.');}};
 window.renderKlyroPoll=function(v,id){if(!v.poll||!Array.isArray(v.poll.options))return '';const votes=Array.isArray(v.poll.votes)?v.poll.votes:[],mine=votes.find(x=>x.uid===currentUser?.uid),total=votes.length;let html='<div style="margin:0 12px 12px;padding:12px;border:1px solid var(--klyro-line,#e2e8f0);border-radius:14px;background:var(--surface,#f8fafc)"><b style="display:block;margin-bottom:8px;font-size:13px">Community poll</b>';v.poll.options.forEach((opt,i)=>{const count=votes.filter(x=>x.optionIndex===i).length,pct=total?Math.round(count/total*100):0;html+='<button type="button" '+(mine?'disabled':'onclick="voteKlyroPoll(\''+escAttrJs(id)+'\','+i+')"')+' style="display:flex;width:100%;justify-content:space-between;padding:10px;margin:5px 0;border:1px solid #cfd8ea;border-radius:10px;background:var(--card,#fff);color:var(--text,#243047);text-align:left"><span>'+esc(opt)+'</span><b>'+(mine?pct+'%':'Vote')+'</b></button>';});html+='<small style="color:var(--muted,#778197)">'+total+' vote(s)'+(mine?' · Your vote is recorded':' · Choose one option')+'</small></div>';return html;};
 document.addEventListener("input",e=>{if(e.target?.id==="klyroTweetText"){const c=document.getElementById("klyroTweetCount");if(c)c.textContent=e.target.value.length+"/280";}});
-async function loadNotifications(){
+async function loadNotifications(markRead=false){
     if(!currentUser)return;
     const el=document.getElementById('notifList');
     if(el)el.innerHTML='<p style="text-align:center;color:#888;padding:28px">Loading activity…</p>';
@@ -2950,8 +2950,16 @@ async function loadNotifications(){
           const verb=labels[type]||'sent you an update';
           return '<article class="klyro-notif-item'+(n.read?'':' is-unread')+'"'+action+'><div class="klyro-notif-avatar-wrap">'+avatar+'<span class="klyro-notif-type-icon type-'+escAttrJs(type)+'">'+icon+'</span></div><div class="klyro-notif-copy"><div class="klyro-notif-message"><b>'+safeName+'</b> '+verb+'</div><time>'+esc(time)+'</time>'+(n.postId?'<span class="klyro-notif-view">View post <span aria-hidden="true">→</span></span>':'')+'</div>'+(n.postId?'<span class="klyro-notif-post-preview">Post</span>':'')+(!n.read?'<span class="klyro-notif-unread-dot" aria-label="Unread"></span>':'')+'</article>';
         }).join('');
-        for(const n of list){if(!n.read){updateDoc(doc(db,"notifications",n.id),{read:true}).catch(error=>console.warn('Could not mark notification read',error));}}
-        list.forEach(n=>n.read=true);
+        if(markRead){
+          const unreadItems=list.filter(n=>!n.read);
+          await Promise.all(unreadItems.map(n=>updateDoc(doc(db,"notifications",n.id),{read:true}).catch(error=>{console.warn('Could not mark notification read',error);return null;})));
+          if(unreadItems.length){
+            el.querySelectorAll('.klyro-notif-item.is-unread').forEach(card=>card.classList.remove('is-unread'));
+            el.querySelectorAll('.klyro-notif-unread-dot').forEach(dot=>dot.remove());
+            const bell=document.querySelector('button[onclick="openNotifications()"]');
+            bell?.querySelector('.notif-badge')?.remove();
+          }
+        }
     }catch(e){
         console.error('Could not load notifications',e);
         if(el)el.innerHTML='<div class="klyro-notif-empty"><span>!</span><b>Couldn’t load activity</b><small>Check your connection and try again.</small><button type="button" onclick="loadNotifications()">Try again</button></div>';
@@ -2971,7 +2979,7 @@ window.openKlyroNotificationActor=async(uid)=>{
  }catch(e){console.warn('Could not open notification profile',e);toast('Could not open this profile. Try again.');}
 };
 window.openKlyroNotificationPost=async(postId)=>{if(!postId)return;window.closeNotifications();try{let post=allVideos.find(v=>String(v.id)===String(postId));if(!post){await loadVideos();post=allVideos.find(v=>String(v.id)===String(postId));}if(!post){toast('This post is no longer available.');return;}const feed=document.getElementById('mainFeed');if(feed)feed.classList.remove('hidden');renderFeed(allVideos);setTimeout(()=>{const card=Array.from(document.querySelectorAll('[data-pid]')).find(el=>el.dataset.pid===String(postId));if(card){card.scrollIntoView({behavior:'smooth',block:'start'});card.style.outline='2px solid #168cff';card.style.outlineOffset='3px';setTimeout(()=>{card.style.outline='';card.style.outlineOffset='';},2200);}else toast('This post is not visible to your account.');},120);}catch(e){console.warn('Could not open notification post',e);toast('Could not open this post. Try again.');}};
-window.openNotifications=()=>{document.getElementById('notifSheet').classList.add('open');loadNotifications();};
+window.openNotifications=()=>{document.getElementById('notifSheet').classList.add('open');loadNotifications(true);};
 window.closeNotifications=()=>document.getElementById('notifSheet').classList.remove('open');
 
 function checkDailyReward(){
