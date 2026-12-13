@@ -50,6 +50,7 @@ private fun KlyroOwnerDashboard() {
     var message by remember { mutableStateOf<String?>(null) }
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
+    var targetUid by remember { mutableStateOf("") }
     var audience by remember { mutableStateOf("all") }
     var flags by remember { mutableStateOf(mapOf(
         "maintenanceMode" to false,
@@ -163,6 +164,43 @@ private fun KlyroOwnerDashboard() {
                     }
                 }
             }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("User moderation", style = MaterialTheme.typography.titleMedium)
+                        Text("Enter the exact Firebase Auth UID. Confirm the account identity before applying an action.")
+                        OutlinedTextField(
+                            value = targetUid,
+                            onValueChange = { targetUid = it.trim() },
+                            label = { Text("Target user UID") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        val moderationActions = listOf(
+                            "suspend" to "Suspend",
+                            "restore" to "Restore",
+                            "verify" to "Verify",
+                            "unverify" to "Remove verification"
+                        )
+                        moderationActions.forEach { (action, label) ->
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        message = null
+                                        try {
+                                            functions.getHttpsCallable("setKlyroUserModeration")
+                                                .call(mapOf("uid" to targetUid, "action" to action)).await()
+                                            message = "User action completed: $label"
+                                        } catch (e: Exception) {
+                                            message = e.localizedMessage ?: "User action failed."
+                                        } finally { busy = false }
+                                    }
+                                },
+                                enabled = !busy && targetUid.length in 1..128
+                            ) { Text(label) }
+                        }
+                    }
+                }
             Spacer(Modifier.height(12.dp))
             Button(onClick = { (auth.signOut()); message = "Signed out."; authorized = false }, enabled = authorized) {
                 Text("Sign out")
