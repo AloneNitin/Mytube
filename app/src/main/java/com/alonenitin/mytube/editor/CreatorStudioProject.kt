@@ -50,6 +50,30 @@ fun studioVisualLayersForComposition(project: StudioProject): List<StudioVisualL
             .map { clip -> StudioVisualLayer(track.id, track.kind, index, clip) }
     }.flatten()
 
+/**
+ * Returns populated visual track IDs in deterministic back-to-front project order.
+ * Audio and empty tracks are omitted; the first populated video track is the base layer.
+ */
+fun studioVisualTrackIdsForComposition(project: StudioProject): List<String> =
+    project.tracks
+        .filter { track ->
+            track.clips.isNotEmpty() && track.kind in setOf(
+                StudioTrackKind.VIDEO,
+                StudioTrackKind.PHOTO,
+                StudioTrackKind.OVERLAY,
+                StudioTrackKind.GRAPHIC,
+                StudioTrackKind.CAPTION
+            )
+        }
+        .map { it.id }
+
+/** Validates a compositor mapping against the project's exact populated visual-track order. */
+fun studioVisualTrackMappingIsValid(project: StudioProject, trackIds: List<String>): Boolean =
+    trackIds.isNotEmpty() &&
+        trackIds.distinct().size == trackIds.size &&
+        trackIds == studioVisualTrackIdsForComposition(project) &&
+        project.tracks.firstOrNull { it.id == trackIds.first() }?.kind == StudioTrackKind.VIDEO
+
 data class StudioProject(
     val id: String, val title: String, val aspectRatio: String = "9:16",
     val frameRate: Int = 30, val tracks: List<StudioTrack> = emptyList(),
