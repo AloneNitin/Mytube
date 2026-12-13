@@ -3036,8 +3036,8 @@ async function loadNotifications(markRead=false){
             : actorUid
               ? ' onclick="openKlyroNotificationActor(\''+actorUid+'\')" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openKlyroNotificationActor(\''+actorUid+'\')}"'
               : '';
-          const created=Number(n.created)||0;
-          const time=created?new Date(created).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+          const created=normalizeKlyroCreated(n.created);
+          const time=created?formatKlyroDate(created,'')+' · '+new Date(created).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
           const verb=labels[type]||'sent you an update';
           return '<article class="klyro-notif-item'+(n.read?'':' is-unread')+'"'+action+'><div class="klyro-notif-avatar-wrap">'+avatar+'<span class="klyro-notif-type-icon type-'+escAttrJs(type)+'">'+icon+'</span></div><div class="klyro-notif-copy"><div class="klyro-notif-message"><b>'+safeName+'</b> '+verb+'</div><time>'+esc(time)+'</time>'+(n.postId?'<span class="klyro-notif-view">View post <span aria-hidden="true">→</span></span>':'')+'</div>'+(n.postId?'<span class="klyro-notif-post-preview">Post</span>':'')+(!n.read?'<span class="klyro-notif-unread-dot" aria-label="Unread"></span>':'')+'</article>';
         }).join('');
@@ -4140,9 +4140,9 @@ async function loadStories(){
             }
         }
         const snaps=await Promise.all(reads),byId=new Map();
-        snaps.forEach(s=>s.docs.forEach(d=>byId.set(d.id,{id:d.id,...d.data()})));
+        snaps.forEach(s=>s.docs.forEach(d=>{const raw=d.data()||{};byId.set(d.id,{id:d.id,...raw,created:normalizeKlyroCreated(raw.created??raw.createdAt??raw.created_at??raw.timestamp)});}));
         const storyExpiryCutoff=Date.now()-24*60*60*1000;
-        let stories=[...byId.values()].filter(st=>st.archived!==true&&Number(st.created)>storyExpiryCutoff&&Number(st.created)<=Date.now()+5*60*1000&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{
+        let stories=[...byId.values()].filter(st=>st.archived!==true&&normalizeKlyroCreated(st.created)>storyExpiryCutoff&&normalizeKlyroCreated(st.created)<=Date.now()+5*60*1000&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{
             const owner=allUsers.find(u=>u.uid===st.ownerUid);
             const isOwner=!!currentUser&&st.ownerUid===currentUser.uid;
             const follows=isOwner||(!owner||owner.isPrivate!==true)||myFollowingIds.includes(st.ownerUid);
@@ -4156,7 +4156,7 @@ async function loadStories(){
             if(!groups[key])groups[key]={owner:st.owner,ownerUid:st.ownerUid,ownerPic:st.ownerPic,stories:[]};
             groups[key].stories.push(st);
         });
-        storyGroups=Object.values(groups).map(g=>{g.stories.sort((a,b)=>(a.created||0)-(b.created||0));return g;});
+        storyGroups=Object.values(groups).map(g=>{g.stories.sort((a,b)=>normalizeKlyroCreated(a.created)-normalizeKlyroCreated(b.created));return g;});
         renderStories();
         renderProfileHighlights();
     }catch(e){console.log("Stories load error:",e);}
@@ -4359,7 +4359,9 @@ function renderStoryViewer(){
     ownerName.innerText=g.owner||'User';
     ownerPic.onclick=openStoryCreatorProfile;ownerName.onclick=openStoryCreatorProfile;
     ownerPic.title='View creator profile';ownerName.title='View creator profile';
-    let timeAgo=st.created?Math.round((Date.now()-st.created)/3600000)+'h':'now';
+    const storyCreated=normalizeKlyroCreated(st.created);
+    const storyAgeHours=storyCreated?Math.max(0,Math.floor((Date.now()-storyCreated)/3600000)):0;
+    let timeAgo=!storyCreated?'now':storyAgeHours<1?'now':storyAgeHours<24?storyAgeHours+'h':formatKlyroDate(storyCreated,'Recently');
     document.getElementById('svTime').innerText=timeAgo;
     let pb=document.getElementById('svProgressBars');
     pb.innerHTML=g.stories.map((_,i)=>{
@@ -4532,7 +4534,7 @@ window.openCurrentStoryViews=async()=>{
             })
         ]);
         const viewers=snapshot.docs.map(d=>({id:d.id,...d.data()}))
-            .sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
+            .sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created));
         const likedBy=new Set((reactionSnapshot?.docs||[]).map(d=>d.id));
         const likeCount=likedBy.size;
         const count=viewers.length;
@@ -5921,9 +5923,9 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         });
         return messageRef;
     };
-    function ago(ts){let s=(Date.now()-ts)/1000;if(s<60)return 'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d';}
-    const tod=ts=>new Date(ts||0).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-    function dayLbl(ts){let d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return 'Today';let y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{day:'numeric',month:'short'});}
+    function ago(ts){const ms=normalizeKlyroCreated(ts);if(!ms)return 'recently';let s=Math.max(0,(Date.now()-ms)/1000);if(s<60)return 'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d';}
+    const tod=ts=>{const ms=normalizeKlyroCreated(ts);return ms?new Date(ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';};
+    function dayLbl(ts){const ms=normalizeKlyroCreated(ts);if(!ms)return 'Earlier';let d=new Date(ms),n=new Date();if(d.toDateString()===n.toDateString())return 'Today';let y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{day:'numeric',month:'short'}); }
     const fmtDur=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
     const linkify=t=>esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">$1</a>');
     function preview(m){const me=m.from===ME();if(m.type==='request_accepted')return 'You accepted the message request';let t=m.type==='image'?'📷 Photo':m.type==='voice'?'🎙️ Voice message':m.type==='video_share'?'🎬 Shared a video':m.type==='story_reply'?'↩️ Replied to a story':m.text||'';return (me?'You: ':'')+t;}
@@ -5987,7 +5989,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         const groups=requestGroups();
         const requests=groups.filter(e=>e.incoming&&!e.accepted&&!e.ignored&&!e.messages.some(m=>m.from===ME()&&!['request_accepted','request_ignored'].includes(m.type)));
         $('dmRequestsCount').innerText=requests.length?'('+requests.length+')':'';
-        let lockedIds=readLocked();let chats=groups.filter(e=>!e.ignored&&!requests.some(r=>r.uid===e.uid)).filter(e=>lockedView?lockedIds.includes(e.uid):!lockedIds.includes(e.uid)).map(e=>({...e,unread:e.messages.filter(m=>m.from===e.uid&&!m.read&&!['request_accepted','request_ignored'].includes(m.type)).length})).filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)).sort((x,y)=>(y.last.created||0)-(x.last.created||0));
+        let lockedIds=readLocked();let chats=groups.filter(e=>!e.ignored&&!requests.some(r=>r.uid===e.uid)).filter(e=>lockedView?lockedIds.includes(e.uid):!lockedIds.includes(e.uid)).map(e=>({...e,unread:e.messages.filter(m=>m.from===e.uid&&!m.read&&!['request_accepted','request_ignored'].includes(m.type)).length})).filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)).sort((x,y)=>normalizeKlyroCreated(y.last.created)-normalizeKlyroCreated(x.last.created));
         let rows=inboxMode==='requests'?requests.filter(e=>!q||((e.u.name||'')+(e.u.username||'')).toLowerCase().includes(q)):chats;
         if(!rows.length){c.innerHTML=lockedView?'<div class="msg-empty"><div class="msg-empty-icon">🔐</div><b>No locked chats</b><p>Lock a conversation from its chat header to hide it here</p></div>':inboxMode==='requests'?'<div class="msg-empty"><div class="msg-empty-icon">📨</div><b>No message requests</b><p>Messages from new people will appear here</p></div>':'<div class="msg-empty"><div class="msg-empty-icon">💬</div><b>No messages yet</b><p>Tap <b>New</b> or visit a profile to start chatting</p></div>';return;}
         c.innerHTML=rows.map(e=>{
