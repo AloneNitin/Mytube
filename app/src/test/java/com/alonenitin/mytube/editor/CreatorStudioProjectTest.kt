@@ -98,6 +98,29 @@ class CreatorStudioProjectTest {
         assertTrue(studioVisualCompositionSegments(project).isEmpty())
     }
 
+    @OptIn(androidx.media3.common.util.UnstableApi::class)
+    @Test fun media3CompositorUsesTimelineOpacityAndClearsTrackGaps() {
+        val base = clip().copy(id = "base", trackId = "base", sourceEndMs = 10_000L)
+        val overlay = clip().copy(
+            id = "overlay", trackId = "overlay", timelineStartMs = 2_000L,
+            sourceEndMs = 5_000L, opacity = 0.4f
+        )
+        val project = StudioProject("p", "Compositor", tracks = listOf(
+            StudioTrack("base", StudioTrackKind.VIDEO, "Base", clips = listOf(base)),
+            StudioTrack("overlay", StudioTrackKind.OVERLAY, "Overlay", clips = listOf(overlay))
+        ))
+        val settings = StudioVideoCompositorSettings(project, listOf("base", "overlay"))
+
+        fun alpha(inputId: Int, timeUs: Long) =
+            settings.getOverlaySettings(inputId, timeUs).alphaScale
+
+        assertEquals(1f, alpha(0, 0L), 0.001f)
+        assertEquals(0f, alpha(1, 0L), 0.001f)
+        assertEquals(0.4f, alpha(1, 2_500_000L), 0.001f)
+        assertEquals(0f, alpha(1, 5_000_000L), 0.001f)
+        assertEquals(0f, alpha(99, 2_500_000L), 0.001f)
+    }
+
     @Test fun acceptsAValidMultiTrackProject() {
         val video = StudioTrack("video-1", StudioTrackKind.VIDEO, "Video", clips = listOf(clip()))
         val music = StudioTrack("music-1", StudioTrackKind.AUDIO, "Music")
