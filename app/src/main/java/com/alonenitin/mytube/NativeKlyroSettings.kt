@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
@@ -35,15 +37,18 @@ internal fun NativeKlyroSettingsDialog(
     onSignedOut: () -> Unit
 ) {
     val uid = auth.currentUser?.uid ?: return
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isPrivate by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var isOwner by remember { mutableStateOf(false) }
 
     LaunchedEffect(uid) {
         loading = true
         try {
+            isOwner = auth.currentUser?.getIdToken(true)?.await()?.claims?.get("klyroRole") == "owner"
             isPrivate = firestore.collection("public_profiles").document(uid).get().await()
                 .getBoolean("isPrivate") == true
         } catch (e: Exception) {
@@ -58,6 +63,11 @@ internal fun NativeKlyroSettingsDialog(
         title = { Text("Settings") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (isOwner) {
+                    Button(onClick = {
+                        context.startActivity(Intent(context, KlyroOwnerDashboardActivity::class.java))
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Owner Dashboard") }
+                }
                 Text("Account privacy", style = MaterialTheme.typography.titleMedium)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
