@@ -6618,9 +6618,7 @@ window.startCameraStudio=async function(){
   studioStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:studioFacing},width:{ideal:1920},height:{ideal:1080}}});
   const preview=document.getElementById('studioVideo');preview.srcObject=studioStream;await preview.play().catch(()=>{});
   studioFilter='none';preview.style.filter='none';window.setKlyroCameraMode?.(window.klyroCameraMode||'photo');
-  const track=studioStream.getVideoTracks()[0],caps=track?.getCapabilities?.(),zoom=document.getElementById('klyroCameraZoom');
-  if(zoom&&caps?.zoom){zoom.min=caps.zoom.min;zoom.max=Math.min(caps.zoom.max,4);zoom.value=1;zoom.disabled=false;}else if(zoom)zoom.disabled=true;
-  const flash=document.getElementById('klyroTorchButton');if(flash)flash.disabled=!caps?.torch;
+  const track=studioStream.getVideoTracks()[0];window.syncKlyroCameraCapabilities(track,true);
  }catch(e){
   if(studioStream)studioStream.getTracks().forEach(t=>t.stop());studioStream=null;el.style.display='none';
   const message=e?.name==='NotAllowedError'?'Allow camera permission in Android settings, then try again.':e?.name==='NotFoundError'?'No camera was found on this device.':'Camera could not start. Check permission and close other apps using the camera.';
@@ -6646,14 +6644,28 @@ window.captureKlyroPhoto=async function(){
  const canvas=document.createElement('canvas'),sourceW=video.videoWidth||1280,sourceH=video.videoHeight||720,ratio=window.klyroCameraRatio||'full';const outputSize=klyroCameraOutputSize(sourceW,sourceH,ratio),targetW=outputSize.width,targetH=outputSize.height;canvas.width=targetW;canvas.height=targetH;const ctx=canvas.getContext('2d');ctx.filter=STUDIO_FILTERS[studioFilter]||'none';const sx=(sourceW-targetW)/2,sy=(sourceH-targetH)/2;ctx.drawImage(video,sx,sy,targetW,targetH,0,0,targetW,targetH);
  canvas.toBlob(blob=>{klyroPhotoBusy=false;if(button)button.disabled=false;if(!blob)return toast('Photo capture failed');const file=new File([blob],'klyro-camera-'+Date.now()+'.jpg',{type:'image/jpeg'});window.handoffKlyroCameraMedia(file,'image');},'image/jpeg',.94);
 };
+window.syncKlyroCameraCapabilities=function(track,reset=false){
+ const caps=track?.getCapabilities?.()||{},zoom=document.getElementById('klyroCameraZoom'),readout=document.getElementById('klyroCameraZoomValue'),flash=document.getElementById('klyroTorchButton');
+ if(zoom){
+  if(caps.zoom){const min=Number(caps.zoom.min)||1,max=Math.min(Number(caps.zoom.max)||4,4);zoom.min=String(min);zoom.max=String(Math.max(min,max));if(reset)zoom.value=String(Math.max(min,Math.min(max,1)));zoom.disabled=false;if(readout)readout.textContent=(Number(zoom.value)||min).toFixed(1).replace(/\\.0$/,'')+'×';}
+  else{zoom.disabled=true;zoom.value='1';if(readout)readout.textContent='1×';}
+ }
+ if(flash){flash.disabled=!caps.torch;flash.dataset.on='0';flash.textContent='⚡ Flash';}
+};
 window.setKlyroCameraZoom=function(value){
  const track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.(),slider=document.getElementById('klyroCameraZoom'),readout=document.getElementById('klyroCameraZoomValue');
- const zoom=Number(value)||1;if(readout)readout.textContent=zoom.toFixed(1).replace(/\\.0$/,'')+'×';
- if(!track||!caps?.zoom){if(slider)slider.disabled=true;return;}
- const safeZoom=Math.max(caps.zoom.min,Math.min(caps.zoom.max,zoom));
- track.applyConstraints({advanced:[{zoom:safeZoom}]}).catch(()=>{if(slider)slider.disabled=true;toast('Hardware zoom is unavailable on this camera');});
+ if(!track||!caps?.zoom){if(slider)slider.disabled=true;if(readout)readout.textContent='Unavailable';return;}
+ const min=Number(caps.zoom.min)||1,max=Math.min(Number(caps.zoom.max)||4,4),zoom=Math.max(min,Math.min(max,Number(value)||min));
+ if(slider&&String(slider.value)!==String(zoom))slider.value=String(zoom);
+ if(readout)readout.textContent=zoom.toFixed(1).replace(/\\.0$/,'')+'×';
+ track.applyConstraints({advanced:[{zoom}]}).catch(()=>{if(slider)slider.disabled=true;if(readout)readout.textContent='Unavailable';toast('Hardware zoom is unavailable on this camera');});
 };
-window.toggleKlyroTorch=function(){const track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.();if(!track||!caps?.torch)return toast('Flash is not supported by this camera');const button=document.getElementById('klyroTorchButton'),on=button?.dataset.on!=='1';track.applyConstraints({advanced:[{torch:on}]}).then(()=>{if(button){button.dataset.on=on?'1':'0';button.textContent=on?'⚡ Flash on':'⚡ Flash';}}).catch(()=>toast('Could not change flash setting'));};
+window.toggleKlyroTorch=function(){
+ const track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.(),button=document.getElementById('klyroTorchButton');
+ if(!track||!caps?.torch){if(button){button.disabled=true;button.textContent='⚡ No flash';}return toast('Flash is not supported by this camera');}
+ const on=button?.dataset.on!=='1';
+ track.applyConstraints({advanced:[{torch:on}]}).then(()=>{if(button){button.dataset.on=on?'1':'0';button.textContent=on?'⚡ Flash on':'⚡ Flash';}}).catch(()=>toast('Could not change flash setting'));
+};
 window.changeCameraFilter=function(name,button){
  if(!Object.prototype.hasOwnProperty.call(STUDIO_FILTERS,name))name='none';
  studioFilter=name;const v=document.getElementById('studioVideo');if(v)v.style.filter=STUDIO_FILTERS[name];
@@ -6662,10 +6674,20 @@ window.changeCameraFilter=function(name,button){
 window.flipCamera=async function(){
  const wasRecording=studioRecorder&&studioRecorder.state==='recording';
  if(wasRecording)return toast('Stop recording before switching camera');
+ const previousFacing=studioFacing,nextFacing=studioFacing==='user'?'environment':'user';
  if(studioStream)studioStream.getTracks().forEach(t=>t.stop());
- studioFacing=studioFacing==='user'?'environment':'user';
- try{studioStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:studioFacing,width:{ideal:1920},height:{ideal:1080}}});const preview=document.getElementById('studioVideo');preview.srcObject=studioStream;await preview.play().catch(()=>{});const track=studioStream.getVideoTracks()[0],caps=track?.getCapabilities?.(),zoom=document.getElementById('klyroCameraZoom');if(zoom){zoom.disabled=!caps?.zoom;if(caps?.zoom){zoom.min=caps.zoom.min;zoom.max=Math.min(caps.zoom.max,4);zoom.value=1;}}}
- catch(e){toast('Could not switch camera');}
+ studioStream=null;const preview=document.getElementById('studioVideo');if(preview)preview.srcObject=null;
+ try{
+  const nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:nextFacing},width:{ideal:1920},height:{ideal:1080}}});
+  studioStream=nextStream;studioFacing=nextFacing;if(preview){preview.srcObject=nextStream;await preview.play().catch(()=>{});}
+  window.syncKlyroCameraCapabilities(nextStream.getVideoTracks()[0],true);
+ }catch(e){
+  studioFacing=previousFacing;studioStream=null;
+  const zoom=document.getElementById('klyroCameraZoom'),flash=document.getElementById('klyroTorchButton');
+  if(zoom)zoom.disabled=true;if(flash){flash.disabled=true;flash.dataset.on='0';flash.textContent='⚡ Flash';}
+  toast(e?.name==='OverconstrainedError'?'This camera is not available on this device':'Could not switch camera. Reopen Camera Studio to retry.');
+  console.warn('Klyro camera switch failed:',e);
+ }
 };
 function drawStudioFrame(){
  if(!studioStream||!studioCanvas)return;
