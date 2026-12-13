@@ -4208,6 +4208,8 @@ window.openStoryUpload=()=>{
 };
 window.storyPreviewObjectUrl='';
 window.previewStoryMedia=(input)=>{
+    const status=document.getElementById('storyUploadStatus');if(status){status.hidden=true;status.textContent='';status.classList.remove('is-error');}
+    const submit=document.getElementById('storyUploadBtn');if(submit&&!submit.disabled)submit.innerText='Share Story';
     const box=document.getElementById('sPreviewBox'),img=document.getElementById('sPreviewImg'),video=document.getElementById('sPreviewVid'),meta=document.getElementById('sPreviewMeta');
     if(window.storyPreviewObjectUrl){URL.revokeObjectURL(window.storyPreviewObjectUrl);window.storyPreviewObjectUrl='';}
     img.removeAttribute('src');video.pause();video.removeAttribute('src');
@@ -4232,6 +4234,7 @@ window.uploadStory=async()=>{
     const btn=document.getElementById('storyUploadBtn');
     if(btn?.disabled)return;
     if(btn){btn.disabled=true;btn.innerText='Preparing Story…';}
+    if(input)input.disabled=true;
     const status=document.getElementById('storyUploadStatus');
     const setStatus=(message,isError=false)=>{if(status){status.hidden=!message;status.textContent=message;status.classList.toggle('is-error',!!isError);}};
     const pendingKey='klyro_pending_story_'+currentUser.uid;
@@ -4282,6 +4285,7 @@ window.uploadStory=async()=>{
         console.warn('Story upload failed; retry token retained',e);
     }finally{
         if(btn){btn.disabled=false;if(btn.innerText==='Preparing Story…'||btn.innerText==='Uploading Story…')btn.innerText='Share Story';}
+        if(input)input.disabled=false;
         resetUploadProgress('story');
     }
 };
