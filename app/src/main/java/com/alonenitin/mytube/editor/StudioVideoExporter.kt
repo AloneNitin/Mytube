@@ -14,6 +14,7 @@ import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.TextOverlay
 import androidx.media3.effect.ScaleAndRotateTransformation
@@ -40,7 +41,7 @@ import kotlinx.coroutines.withContext
  * Exports one or more contiguous video clips from a single video track.
  * Applies per-clip trim, speed, gain and rotation, plus the project canvas crop.
  * Separate music and voiceover tracks are composed with generated silence for timeline gaps.
- * Visual overlays, transitions and gaps in the video track remain unsupported.
+ * Text overlays support preview-matched positioning; transitions, visual track composition and video-track gaps remain unsupported.
  */
 @OptIn(UnstableApi::class)
 object StudioVideoExporter {
@@ -54,7 +55,7 @@ object StudioVideoExporter {
             "Video export does not support partial clip opacity yet. Set preview opacity to 100% before exporting."
         }
         require(studioVideoOverlaysHaveExportablePosition(clips)) {
-            "Video export currently supports the default bottom-center text position only. Reset text position before exporting."
+            "Video export received an invalid text position. Reset the overlay position before exporting."
         }
         val videoTracks = project.tracks.filter { it.kind == StudioTrackKind.VIDEO }
         val unsupportedTracks = project.tracks.filter {
@@ -175,8 +176,15 @@ object StudioVideoExporter {
                     styledText.length,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
+                val overlaySettings = StaticOverlaySettings.Builder()
+                    .setBackgroundFrameAnchor(
+                        studioOverlayPositionToNdc(clip.overlayPositionX),
+                        studioOverlayPositionToNdc(clip.overlayPositionY)
+                    )
+                    .setOverlayFrameAnchor(0f, 0f)
+                    .build()
                 videoEffects += OverlayEffect(
-                    listOf(TextOverlay.createStaticTextOverlay(styledText))
+                    listOf(TextOverlay.createStaticTextOverlay(styledText, overlaySettings))
                 )
             }
             EditedMediaItem.Builder(mediaItem)
