@@ -107,3 +107,54 @@ export const getKlyroOwnerOverview = onCall(async (request) => {
     openReportCountSample: reports.size
   };
 });
+
+
+/**
+ * Owner-only account moderation. Targets the canonical UID-keyed user record;
+ * fails closed if legacy data contains zero or multiple matching profiles.
+ * This never reads or exposes passwords, private messages, or call content.
+ */
+export const setKlyroUserModeration = onCall(async (request) => {
+  const actorUid = requireOwner(request);
+  const targetUid = request.data?.uid;
+  const action = request.data?.action;
+  if (typeof targetUid !== "string" || targetUid.trim().length < 1 || targetUid.length > 128) {
+    throw new HttpsError("invalid-argument", "A valid user UID is required.");
+  }
+  if (!["suspend", "restore", "verify", "unverify"].includes(action)) {
+    throw new HttpsError("invalid-argument", "Unsupported moderation action.");
+  }
+  if (targetUid === actorUid) {
+    throw new HttpsError("failed-precondition", "The owner account cannot moderate itself.");
+  }
+
+  const db = getFirestore();
+  const auth = await import("firebase-admin/auth").then((module) => module.getAuth());
+  try {
+    await auth.getUser(targetUid);
+  } catch {
+    throw new HttpsError("not-found", "The target account does not exist.");
+  }
+
+  const matches = await db.collection("users").where("uid", "==", targetUid).limit(2).get();
+  if (matches.size !== 1) {
+    throw new HttpsError(
+      "failed-precondition",
+      "A unique legacy user profile is required; no profile was changed."
+    );
+  }
+
+  const field = action === "suspend" || action === "restore" ? "isBlocked" : "verified";
+  const value = action === "suspend" || action === "verify";
+  const profile = matches.docs[0];
+  await profile.ref.update({ [field]: value });
+  await db.collection("owner_audit_logs").add({
+    actorUid,
+    targetUid,
+    action: "user_" + action,
+    changedField: field,
+    value,
+    createdAt: FieldValue.serverTimestamp()
+  });
+  return { uid: targetUid, action, [field]: value };
+});
