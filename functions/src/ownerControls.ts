@@ -195,6 +195,7 @@ export const reviewKlyroReport = onCall(async (request) => {
 
   const db = getFirestore();
   const ref = db.doc(`reports/${reportId}`);
+  const auditRef = db.collection("owner_audit_logs").doc();
   await db.runTransaction(async (tx) => {
     const report = await tx.get(ref);
     if (!report.exists) throw new HttpsError("not-found", "Report not found.");
@@ -206,12 +207,39 @@ export const reviewKlyroReport = onCall(async (request) => {
       reviewedAt: Date.now(),
       reviewedBy: actorUid
     });
-  });
-  await db.collection("owner_audit_logs").add({
-    actorUid,
-    reportId,
-    action: "report_" + decision,
-    createdAt: FieldValue.serverTimestamp()
+    // Keep the moderation decision and its audit record atomic.
+    tx.create(auditRef, {
+      actorUid,
+      reportId,
+      action: "report_" + decision,
+      createdAt: FieldValue.serverTimestamp()
+    });
   });
   return { reportId, status: decision };
+});
+
+
+/** Owner-only, bounded audit history. Returns action metadata, never private content. */
+export const getKlyroOwnerAuditHistory = onCall(async (request) => {
+  requireOwner(request);
+  const db = getFirestore();
+  const snapshot = await db.collection("owner_audit_logs")
+    .orderBy("createdAt", "desc")
+    .limit(40)
+    .get();
+  const entries = snapshot.docs.map((doc) => {
+    const data = doc.data();
+    const createdAt = data.createdAt;
+    return {
+      id: doc.id,
+      actorUid: typeof data.actorUid === "string" ? data.actorUid : null,
+      targetUid: typeof data.targetUid === "string" ? data.targetUid : null,
+      action: typeof data.action === "string" ? data.action : "unknown",
+      role: typeof data.role === "string" ? data.role : null,
+      reportId: typeof data.reportId === "string" ? data.reportId : null,
+      announcementId: typeof data.announcementId === "string" ? data.announcementId : null,
+      createdAt: createdAt && typeof createdAt.toMillis === "function" ? createdAt.toMillis() : null
+    };
+  });
+  return { entries };
 });
