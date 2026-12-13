@@ -166,11 +166,9 @@ export const getKlyroOwnerReportQueue = onCall(async (request) => {
   const db = getFirestore();
   const snapshot = await db.collection("reports")
     .where("status", "==", "open")
-    .orderBy("createdAt", "asc")
     .limit(50)
     .get();
-  return {
-    reports: snapshot.docs.map((doc) => ({
+  const reports = snapshot.docs.map((doc) => ({
       id: doc.id,
       targetType: doc.get("targetType"),
       targetId: doc.get("targetId"),
@@ -179,8 +177,8 @@ export const getKlyroOwnerReportQueue = onCall(async (request) => {
       reason: doc.get("reason"),
       reporterUid: doc.get("reporterUid"),
       createdAt: typeof doc.get("createdAt") === "number" ? doc.get("createdAt") : null
-    }))
-  };
+    })).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+  return { reports };
 });
 
 /** Owner-only report decision. Client writes remain denied; every decision is audited. */
