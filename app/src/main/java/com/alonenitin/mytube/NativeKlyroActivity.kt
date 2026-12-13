@@ -1067,7 +1067,7 @@ private fun NativeKlyroRoot(
                     Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(20.dp)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (profilePic.isNotBlank()) AsyncImage(model = profilePic, contentDescription = "Your profile photo", modifier = Modifier.size(72.dp).clip(CircleShape))
+                                if (profilePic.isNotBlank()) AsyncImage(model = profilePic, contentDescription = "Your profile photo", modifier = Modifier.size(72.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                                 else Box(Modifier.size(72.dp).clip(CircleShape).background(Color(0xFFECEFF1)), contentAlignment = Alignment.Center) { Text(profileName.take(1).uppercase(), fontWeight = FontWeight.Bold) }
                                 Column {
                                     Text(profileName.ifBlank { "Your profile" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -1650,7 +1650,7 @@ private fun NativeKlyroRoot(
                     LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(relationshipUsers, key = { it.uid }) { user ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                if (user.pic.isNotBlank()) AsyncImage(model = user.pic, contentDescription = "Profile photo", modifier = Modifier.size(40.dp).clip(CircleShape))
+                                if (user.pic.isNotBlank()) AsyncImage(model = user.pic, contentDescription = "Profile photo", modifier = Modifier.size(40.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                                     Text(user.name, fontWeight = FontWeight.SemiBold)
                                     if (user.username.isNotBlank()) Text("@${user.username}", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
@@ -1670,7 +1670,7 @@ private fun NativeKlyroRoot(
             title = { Text(creatorDialogName.ifBlank { "Creator profile" }) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (creatorDialogPic.isNotBlank()) AsyncImage(model = creatorDialogPic, contentDescription = "Creator profile photo", modifier = Modifier.size(72.dp).clip(CircleShape))
+                    if (creatorDialogPic.isNotBlank()) AsyncImage(model = creatorDialogPic, contentDescription = "Creator profile photo", modifier = Modifier.size(72.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                     if (creatorDialogUsername.isNotBlank()) Text("@${creatorDialogUsername}", color = Color.Gray)
                     if (creatorDialogBio.isNotBlank()) Text(creatorDialogBio)
                     Text(if (creatorDialogPrivate) "Private account" else "Public account", color = Color.Gray)
