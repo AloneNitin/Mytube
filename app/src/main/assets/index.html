@@ -3440,11 +3440,37 @@ function refreshPost(id){
         const l=p.querySelector('.post-likes');if(l)l.textContent=(v.likes||0)+' likes';
     });
 }
-// Video load error -> retry once with cache-buster, then tell the user
+// Video load error -> one safe retry. Preserve signed/query-string media URLs:
+ // appending cache-busters can invalidate Cloudinary or CDN signatures.
 document.addEventListener('error',e=>{
     const v=e.target;if(!v||v.tagName!=='VIDEO')return;
-    if(!v.dataset.retry){v.dataset.retry='1';const s=v.currentSrc||v.getAttribute('src');if(s){v.src=s+(s.includes('?')?'&':'?')+'r='+Date.now();v.load();}return;}
-    if(!v.dataset.failed){v.dataset.failed='1';toast('Video load nahi hoyi — link check karo');}
+    if(!v.dataset.retry){
+        v.dataset.retry='1';
+        const source=v.getAttribute('src')||v.currentSrc||'';
+        if(source){
+            try{
+                const parsed=new URL(source,document.baseURI);
+                if(!parsed.search&&!parsed.hash)parsed.searchParams.set('klyro_retry',String(Date.now()));
+                v.src=parsed.href;
+                v.load();
+            }catch(error){v.load();}
+        }
+        return;
+    }
+    if(!v.dataset.failed){
+        v.dataset.failed='1';
+        v.setAttribute('aria-label','Video could not be loaded. Check your connection or try again later.');
+        const card=v.closest('.post-video-wrap,.klyro-reel-card,.saved-thumb');
+        if(card&&!card.querySelector('.klyro-media-error')){
+            const note=document.createElement('div');
+            note.className='klyro-media-error';
+            note.setAttribute('role','status');
+            note.textContent='Video load nahi hoyi. Link ya internet connection check karo.';
+            note.style.cssText='padding:12px;color:#fff;background:#242424;font-size:12px;text-align:center';
+            card.appendChild(note);
+        }
+        toast('Video load nahi hoyi — link check karo');
+    }
 },true);
 
 window.repostKlyroPost=async function(postId){if(!currentUser)return toast('Please sign in to repost.');const source=allVideos.find(v=>String(v.id)===String(postId));if(!source)return toast('This post is unavailable.');if(source.ownerUid===currentUser.uid)return toast('This is already your post.');if(navigator.onLine===false||window.klyroOfflineMode)return toast('Connect to the internet to repost.');try{const ref=await addDoc(collection(db,'videos'),{title:source.title||'',caption:source.caption||'',mentions:source.mentions||'',hashtags:source.hashtags||'',url:source.url||'',thumb:source.thumb||'',mediaKind:source.mediaKind||'text',type:source.type||'post',category:source.category||'General',owner:currentName,ownerUid:currentUser.uid,ownerPic:currentPic,likes:0,views:0,created:Date.now(),repostOf:source.id,repostOwner:source.owner||'Creator',repostOwnerUid:source.ownerUid||'',visibility:(isPrivateAccount===true||source.visibility==='followers')?'followers':'public'});await notifyFollowersOfNewPost(ref.id,source.type==='short'?'reel':'post');toast('Reposted to your profile and feed.');await loadVideos();}catch(e){console.error('Repost failed',e);toast('Could not repost this post.');}};
