@@ -1102,7 +1102,7 @@ private fun NativeKlyroRoot(
                                                 .getHttpsCallable("claimKlyroUsername")
                                                 .call(mapOf("username" to profileUsername.trim()))
                                                 .await()
-                                            val canonicalUsername = (claimResult.data as? Map<*, *>)
+                                            val canonicalUsername = (claimResult.getData() as? Map<*, *>)
                                                 ?.get("username") as? String
                                                 ?: throw IllegalStateException("The username service returned an invalid response.")
 
