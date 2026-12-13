@@ -2,7 +2,7 @@ name: Klyro Firestore Emulator Tests
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'cloud-ai/creator-studio-complete' ]
     paths:
       - 'firestore.rules'
       - 'firestore.rules.candidate'
