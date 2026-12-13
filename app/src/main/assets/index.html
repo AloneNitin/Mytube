@@ -1473,6 +1473,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 @media(max-width:380px){#storyViewer>div:nth-child(2){gap:6px!important;padding-left:10px!important;padding-right:10px!important}#storyViewer #svOwnerName{max-width:27vw!important}#storyViewer #svReplyBar{padding-left:10px!important;padding-right:10px!important}}
 </style>
 
+<style id="klyro-story-gesture-states">#storyViewer.sv-paused #svProgressBars>div>div{animation-play-state:paused!important}#storyViewer.sv-paused #storyViewerContent{filter:brightness(.92)}#storyViewer.sv-paused:after{content:"Ⅱ";position:absolute;z-index:35;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.48);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:23px;pointer-events:none;backdrop-filter:blur(8px)}#storyViewer{touch-action:pan-y}</style>
 </head>
 <body>
 
@@ -3974,6 +3975,71 @@ async function recordStoryView(story){
     }
 }
 
+
+/* Klyro Story Viewer gestures: hold to pause, swipe to navigate. */
+(()=>{
+    if(window.__klyroStoryGestureBound)return;
+    window.__klyroStoryGestureBound=true;
+    let holdTimer=null,holdActive=false,pointerStart=null,photoRemaining=5000,photoStartedAt=0,photoPaused=false;
+    const viewer=document.getElementById('storyViewer');
+    if(!viewer)return;
+    const isControl=target=>!!target?.closest('button,input,textarea,a,[role="button"],#svReplyBar,#svViewsPanel');
+    const activeVideo=()=>document.getElementById('svVideo');
+    const pauseStory=()=>{
+        if(!viewer.classList.contains('open')||document.getElementById('svViewsPanel')?.style.display==='flex')return;
+        holdActive=true;
+        if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}
+        const video=activeVideo();
+        if(video&&!video.paused){video.dataset.klyroPausedByHold='1';video.pause();}
+        else if(!video&&!photoPaused){photoRemaining=Math.max(0,photoRemaining-(Date.now()-photoStartedAt));photoPaused=true;}
+        viewer.classList.add('sv-paused');
+    };
+    const resumeStory=()=>{
+        if(!holdActive)return;
+        holdActive=false;
+        viewer.classList.remove('sv-paused');
+        const video=activeVideo();
+        if(video&&video.dataset.klyroPausedByHold==='1'){
+            delete video.dataset.klyroPausedByHold;
+            video.play().catch(()=>{});
+        }else if(!video&&photoPaused){
+            photoPaused=false;
+            const token=window.__klyroStoryRenderToken;
+            photoStartedAt=Date.now();
+            const fill=document.getElementById('svProg'+currentStoryIdx);
+            if(fill){fill.style.animation='none';fill.style.width=Math.max(0,100-(photoRemaining/5000*100))+'%';requestAnimationFrame(()=>{fill.style.transition='width '+photoRemaining+'ms linear';fill.style.width='100%';});}
+            storyTimer=setTimeout(()=>{if(token===window.__klyroStoryRenderToken&&viewer.classList.contains('open'))nextStory();},photoRemaining);
+        }
+    };
+    viewer.addEventListener('pointerdown',e=>{
+        if(!viewer.classList.contains('open')||isControl(e.target))return;
+        pointerStart={x:e.clientX,y:e.clientY,id:e.pointerId};
+        holdActive=false;
+        clearTimeout(holdTimer);
+        holdTimer=setTimeout(()=>pauseStory(),230);
+    },{passive:true});
+    viewer.addEventListener('pointerup',e=>{
+        clearTimeout(holdTimer);
+        if(!pointerStart)return;
+        const start=pointerStart;pointerStart=null;
+        const dx=e.clientX-start.x,dy=e.clientY-start.y;
+        if(holdActive){resumeStory();e.preventDefault();return;}
+        if(isControl(e.target))return;
+        if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.15){
+            e.preventDefault();if(dx<0)nextStory();else prevStory();
+        }else if(dy>85&&dy>Math.abs(dx)*1.2){
+            e.preventDefault();closeStoryViewer();
+        }
+    },{passive:false});
+    ['pointercancel','pointerleave'].forEach(name=>viewer.addEventListener(name,()=>{clearTimeout(holdTimer);if(holdActive)resumeStory();pointerStart=null;},{passive:true}));
+    viewer.addEventListener('click',e=>{if(holdActive){e.preventDefault();e.stopPropagation();resumeStory();}},{capture:true});
+    const priorRender=window.klyroStoryGesturePrepare;
+    window.klyroStoryGesturePrepare=()=>{
+        clearTimeout(holdTimer);holdActive=false;photoRemaining=5000;photoStartedAt=Date.now();photoPaused=false;viewer.classList.remove('sv-paused');
+    };
+    window.klyroStoryGesturePause= pauseStory;
+})();
+
 function renderStoryViewer(){
     let g=storyGroups[currentGroupIdx];
     if(!g||!g.stories[currentStoryIdx]){closeStoryViewer();return;}
@@ -4019,6 +4085,7 @@ function renderStoryViewer(){
     const ab=document.getElementById('svArchiveBtn');if(ab){ab.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';ab.innerText=st.archived===true?'↩️':'📦';ab.title=st.archived===true?'Restore story':'Archive story';}
     const hb=document.getElementById('svHighlightBtn');if(hb){hb.style.display=(currentUser&&st.ownerUid===currentUser.uid)?'block':'none';hb.innerText=st.highlighted===true?'★':'☆';hb.title=st.highlighted===true?'Remove from Highlights':'Add to Highlights';}
     if(storyTimer)clearTimeout(storyTimer);
+    window.klyroStoryGesturePrepare?.();
     let vid=document.getElementById('svVideo');
     if(vid){
         vid.ontimeupdate=()=>{
@@ -4029,7 +4096,7 @@ function renderStoryViewer(){
         vid.onended=()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))nextStory();};
         vid.onerror=()=>{if(renderToken!==window.__klyroStoryRenderToken||!document.getElementById('storyViewer').classList.contains('open'))return;toast('This Story could not be played. Skipping…');if(storyTimer)clearTimeout(storyTimer);storyTimer=setTimeout(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))nextStory();},1800);};
         vid.play().catch(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))toast('Tap the Story video to start playback.',{type:'info'});});
-    } else { storyTimer=setTimeout(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))nextStory();}, 5000); }
+    } else { photoRemaining=5000;photoStartedAt=Date.now();storyTimer=setTimeout(()=>{if(renderToken===window.__klyroStoryRenderToken&&document.getElementById('storyViewer').classList.contains('open'))nextStory();}, 5000); }
 }
 let nativeAdContentCount=0;
 function countNativeAdContent(){
