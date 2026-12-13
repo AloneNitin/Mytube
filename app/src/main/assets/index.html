@@ -4282,16 +4282,25 @@ window.openCurrentStoryViews=async()=>{
     panel.style.display='flex';
     list.innerHTML='<p style="text-align:center;color:#777;padding:28px 8px;">Loading viewers…</p>';
     try{
-        const snapshot=await getDocs(collection(db,'stories',story.id,'views'));
+        const [snapshot,reactionSnapshot]=await Promise.all([
+            getDocs(collection(db,'stories',story.id,'views')),
+            getDocs(collection(db,'stories',story.id,'reactions')).catch(error=>{
+                console.warn('Story reactions unavailable in owner viewer panel',error?.code||error?.message||error);
+                return null;
+            })
+        ]);
         const viewers=snapshot.docs.map(d=>({id:d.id,...d.data()}))
             .sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0));
+        const likedBy=new Set((reactionSnapshot?.docs||[]).map(d=>d.id));
+        const likeCount=likedBy.size;
         const count=viewers.length;
         const countLabel=document.getElementById('svViewsCount');
         if(countLabel)countLabel.innerText=String(count);
-        if(subtitle)subtitle.innerText=count+' '+(count===1?'view':'views');
+        if(subtitle)subtitle.innerText=count+' '+(count===1?'view':'views')+' · '+likeCount+' '+(likeCount===1?'like':'likes');
         story.viewCount=count;
+        story.reactionCount=likeCount;
         if(!viewers.length){
-            list.innerHTML='<div style="text-align:center;padding:42px 14px;color:#777;"><div style="font-size:32px;margin-bottom:10px;">👀</div><b style="color:#222;">No viewers yet</b><p style="font-size:13px;margin-top:6px;">Viewer names will appear here after people watch your Story.</p></div>';
+            list.innerHTML='<div style="text-align:center;padding:42px 14px;color:#777;"><div style="font-size:32px;margin-bottom:10px;">👀</div><b style="color:#222;">No viewers yet</b><p style="font-size:13px;margin-top:6px;">Viewer names will appear here after people watch your Story.</p>'+(likeCount?'<p style="font-size:13px;margin-top:8px;color:#e1306c;">♥ '+likeCount+' likes</p>':'')+'</div>';
             return;
         }
         list.innerHTML=viewers.map(view=>{
@@ -4300,11 +4309,13 @@ window.openCurrentStoryViews=async()=>{
             const handle=user.username?'@'+esc(user.username):'';
             const pic=esc(user.pic||'https://i.pravatar.cc/100');
             const viewedAt=Number(view.created)>0?new Date(Number(view.created)).toLocaleString():'Viewed';
+            const liked=likedBy.has(view.viewerUid||view.id);
             return '<div style="display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #e8eaf0;">'+
                 '<img src="'+pic+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;background:#e5e7eb;">'+
                 '<div style="min-width:0;flex:1;"><b style="display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+name+'</b>'+
                 (handle?'<small style="display:block;color:#777;margin-top:2px;">'+handle+'</small>':'')+
-                '</div><small style="color:#888;font-size:11px;text-align:right;">'+esc(viewedAt)+'</small></div>';
+                '</div>'+(liked?'<span aria-label="Liked this Story" title="Liked this Story" style="color:#e1306c;font-size:19px;font-weight:900;padding:0 5px;">♥</span>':'')+
+                '<small style="color:#888;font-size:11px;text-align:right;">'+esc(viewedAt)+'</small></div>';
         }).join('');
     }catch(error){
         console.warn('Could not load Story viewers',error?.code||error?.message||error);
