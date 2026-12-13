@@ -391,9 +391,14 @@ private fun NativeKlyroRoot(
         coroutineScope.launch {
             var feedStage = "public creator list"
             try {
-                val creatorProfiles = firestore.collection("public_profiles")
-                    .whereEqualTo("isPrivate", false).limit(30).get().await()
-                val creatorIds = creatorProfiles.documents.mapNotNull { profile -> resolveKlyroPublicProfileUid(profile.id, profile.getString("uid")) }.toMutableSet()
+                // Legacy public profile documents may omit isPrivate. Read a bounded public
+                // projection page and exclude only records explicitly marked private.
+                val creatorProfiles = firestore.collection("public_profiles").limit(100).get().await()
+                val creatorIds = creatorProfiles.documents
+                    .filter { it.getBoolean("isPrivate") != true }
+                    .mapNotNull { profile -> resolveKlyroPublicProfileUid(profile.id, profile.getString("uid")) }
+                    .take(30)
+                    .toMutableSet()
                 feedStage = "follow list"
                 val followedIds = if (viewerUid != null) {
                     firestore.collection("follows").whereEqualTo("follower", viewerUid).get().await()
