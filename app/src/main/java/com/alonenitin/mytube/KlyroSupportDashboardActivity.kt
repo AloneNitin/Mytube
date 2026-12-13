@@ -48,6 +48,7 @@ private fun KlyroSupportDashboard(onClose: () -> Unit) {
     var uid by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var summary by remember { mutableStateOf<Map<*, *>?>(null) }
+    var lookedUpUid by remember { mutableStateOf<String?>(null) }
     var category by remember { mutableStateOf("login_access") }
     var outcome by remember { mutableStateOf("guidance_provided") }
 
@@ -79,8 +80,11 @@ private fun KlyroSupportDashboard(onClose: () -> Unit) {
                     .call(mapOf("uid" to target)).await()
                 @Suppress("UNCHECKED_CAST")
                 summary = result.data as? Map<*, *>
+                lookedUpUid = if (summary == null) null else target
                 message = if (summary == null) "No account summary was returned." else "Account summary loaded. This lookup is audit-logged."
             } catch (e: Exception) {
+                summary = null
+                lookedUpUid = null
                 message = e.localizedMessage ?: "Account lookup failed."
             } finally {
                 busy = false
@@ -92,6 +96,10 @@ private fun KlyroSupportDashboard(onClose: () -> Unit) {
         val target = uid.trim()
         if (target.isBlank() || target.length > 128) {
             message = "Enter the exact account UID first."
+            return
+        }
+        if (lookedUpUid != target) {
+            message = "Look up this exact account UID before recording an outcome."
             return
         }
         busy = true
@@ -134,7 +142,7 @@ private fun KlyroSupportDashboard(onClose: () -> Unit) {
                 )
                 OutlinedTextField(
                     value = uid,
-                    onValueChange = { uid = it; summary = null },
+                    onValueChange = { uid = it; summary = null; lookedUpUid = null },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Account UID") },
                     singleLine = true
@@ -179,7 +187,7 @@ private fun KlyroSupportDashboard(onClose: () -> Unit) {
                         }
                     }
                 }
-                Button(onClick = { recordOutcome() }, enabled = !busy && uid.isNotBlank()) {
+                Button(onClick = { recordOutcome() }, enabled = !busy && uid.isNotBlank() && lookedUpUid == uid.trim()) {
                     Text("Record support outcome")
                 }
                 message?.let { Text(it, color = if (it.contains("failed", true) || it.contains("denied", true)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
