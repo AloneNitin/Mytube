@@ -135,6 +135,8 @@ private fun renderStudioTextClip(
             val canvas = Canvas(bitmap)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = clip.overlayColorArgb
+                alpha = (Color.alpha(clip.overlayColorArgb) * clip.opacity.coerceIn(0f, 1f))
+                    .toInt().coerceIn(0, 255)
                 textAlign = Paint.Align.CENTER
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                 textSize = (height * 0.045f * clip.overlayScale).coerceIn(24f, 180f)
@@ -273,7 +275,14 @@ private fun buildStudioPhotoSequence(
         if (clip.overlayText.isNotBlank()) {
             val styledText = SpannableString(clip.overlayText)
             styledText.setSpan(
-                ForegroundColorSpan(clip.overlayColorArgb), 0, styledText.length,
+                ForegroundColorSpan(
+                    Color.argb(
+                        (Color.alpha(clip.overlayColorArgb) * clip.opacity.coerceIn(0f, 1f)).toInt(),
+                        Color.red(clip.overlayColorArgb),
+                        Color.green(clip.overlayColorArgb),
+                        Color.blue(clip.overlayColorArgb)
+                    )
+                ), 0, styledText.length,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
             styledText.setSpan(
@@ -422,7 +431,14 @@ object StudioVideoExporter {
             if (clip.overlayText.isNotBlank()) {
                 val styledText = SpannableString(clip.overlayText)
                 styledText.setSpan(
-                    ForegroundColorSpan(clip.overlayColorArgb),
+                    ForegroundColorSpan(
+                    Color.argb(
+                        (Color.alpha(clip.overlayColorArgb) * clip.opacity.coerceIn(0f, 1f)).toInt(),
+                        Color.red(clip.overlayColorArgb),
+                        Color.green(clip.overlayColorArgb),
+                        Color.blue(clip.overlayColorArgb)
+                    )
+                ),
                     0,
                     styledText.length,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
