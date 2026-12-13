@@ -3101,6 +3101,16 @@ document.addEventListener('error',event=>{
     image.dataset.klyroFallbackApplied='1';
     image.src=KLYRO_DEFAULT_AVATAR;
 },true);
+window.klyroImageLoadFailed=(image)=>{
+    if(!image||image.dataset.klyroFailureHandled==='1')return;
+    image.dataset.klyroFailureHandled='1';
+    const fallback=document.createElement('div');
+    fallback.className='klyro-media-fallback';
+    fallback.textContent=(image.alt||'Media')+' unavailable';
+    fallback.setAttribute('role','status');
+    fallback.style.cssText='display:flex;align-items:center;justify-content:center;min-height:110px;width:100%;padding:16px;box-sizing:border-box;background:#e8edf5;color:#526174;font-size:13px;text-align:center;';
+    image.replaceWith(fallback);
+};
 function syncCurrentUserAvatar(){
     const fallback=currentUser?.photoURL||KLYRO_DEFAULT_AVATAR;
     const raw=typeof currentPic==="string"?currentPic.trim():"";
@@ -3904,7 +3914,7 @@ function renderProfileGrid(name){
     else if(currentProfileTab==='tagged')filtered=[];
     document.getElementById('pVideosCount').innerText=allMine.length;
     if(filtered.length===0){document.getElementById('pVideosGrid').innerHTML=`<p style="grid-column:span 3;text-align:center;color:#666;padding:20px">${currentProfileTab==='tagged'?'No tagged videos':'Koi video nahi'}</p>`;return;}
-    document.getElementById('pVideosGrid').innerHTML=filtered.map(v=>{let vUid=videoOwnerUid(v);let isOwn=(currentUser&&vUid===currentUser.uid)||(!vUid&&v.owner===currentName);let idJs=escAttrJs(v.id||'');let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||'');return`<div class="profile-video-cell" onclick="openVideoViewer('${idJs}')">${v.mediaKind==='image'?'<img src="'+urlH+'" alt="Photo post" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':`<video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" muted data-vid="${idJs}"></video>`}${isOwn?`<button type="button" class="pv-del" onclick="event.stopPropagation();deleteVideo('${idJs}')">🗑️</button>`:''}</div>`;}).join('');
+    document.getElementById('pVideosGrid').innerHTML=filtered.map(v=>{let vUid=videoOwnerUid(v);let isOwn=(currentUser&&vUid===currentUser.uid)||(!vUid&&v.owner===currentName);let idJs=escAttrJs(v.id||'');let th=getThumb(v);let thH=esc(th||''),urlH=esc(v.url||'');return`<div class="profile-video-cell" onclick="openVideoViewer('${idJs}')">${v.mediaKind==='image'?'<img src="'+urlH+'" alt="Photo post" loading="lazy" onerror="window.klyroImageLoadFailed(this)" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">':`<video src="${urlH}" ${thH?`poster="${thH}"`:''} preload="none" muted data-vid="${idJs}"></video>`}${isOwn?`<button type="button" class="pv-del" onclick="event.stopPropagation();deleteVideo('${idJs}')">🗑️</button>`:''}</div>`;}).join('');
 }
 // ===== VIDEO VIEWER =====
 window.openVideoViewer=(id)=>{
@@ -4387,7 +4397,7 @@ function renderStoryViewer(){
     if(isVid){
         content.innerHTML=`<video id="svVideo" src="${urlH}" autoplay playsinline controls ${storyMuted?'muted':''} aria-label="Story video playback controls" style="max-width:100%;max-height:100%;object-fit:contain"></video>`;
     } else {
-        content.innerHTML=`<img src="${urlH}" style="max-width:100%;max-height:100%;object-fit:contain" alt="Post photo">`;
+        content.innerHTML=`<img src="${urlH}" onerror="window.klyroImageLoadFailed(this)" style="max-width:100%;max-height:100%;object-fit:contain" alt="Post photo">`;
     }
     if(st.caption){content.insertAdjacentHTML('beforeend',`<div class="sv-caption" style="position:absolute;left:16px;right:16px;bottom:24px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.48);color:#fff;font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere">${esc(st.caption)}</div>`);}
     document.getElementById('svDeleteBtn').style.display=(currentUser && st.ownerUid===currentUser.uid)?'block':'none';
@@ -4616,7 +4626,7 @@ function renderProfileHighlights(){
     if(!entries.length)return;
     const html=entries.map(({gi,si,st})=>{
         const url=esc(st.url||'');const label=esc((st.title||'Story').slice(0,24));
-        return `<button type="button" onclick="openHighlightedStory(${gi},${si})" style="border:0;background:transparent;padding:0;width:72px;text-align:center;color:inherit;flex:0 0 72px"><span style="display:block;width:66px;height:66px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#ff8a00,#e1306c,#833ab4);margin:auto"><span style="display:block;width:100%;height:100%;border:2px solid var(--card-bg,#fff);border-radius:50%;overflow:hidden;background:#ddd"><img src="${url}" style="width:100%;height:100%;object-fit:cover" alt="Post photo"></span></span><small style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px">${label}</small></button>`;
+        return `<button type="button" onclick="openHighlightedStory(${gi},${si})" style="border:0;background:transparent;padding:0;width:72px;text-align:center;color:inherit;flex:0 0 72px"><span style="display:block;width:66px;height:66px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#ff8a00,#e1306c,#833ab4);margin:auto"><span style="display:block;width:100%;height:100%;border:2px solid var(--card-bg,#fff);border-radius:50%;overflow:hidden;background:#ddd"><img src="${url}" onerror="window.klyroImageLoadFailed(this)" style="width:100%;height:100%;object-fit:cover" alt="Post photo"></span></span><small style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px">${label}</small></button>`;
     }).join('');
     grid.insertAdjacentHTML('beforebegin',`<section id="profileHighlights" style="margin:10px 0 18px;padding:12px 0;border-bottom:1px solid var(--border-color,#e5e7eb)"><b style="display:block;font-size:14px;margin:0 0 10px 4px">✨ Story Highlights</b><div style="display:flex;gap:12px;overflow-x:auto;padding:2px 4px 8px">${html}</div></section>`);
 }
@@ -4635,7 +4645,7 @@ window.openStoryArchive=async()=>{
         const items=snap.docs.map(d=>({id:d.id,...d.data()})).filter(st=>st.archived===true).sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created));
         window.storyArchiveItems=items;
         if(!items.length){list.innerHTML='<p style="grid-column:1/-1;text-align:center;padding:40px;color:#777">No archived stories yet. Open one of your stories and tap 📦 to archive it.</p>';return;}
-        list.innerHTML=items.map((st,i)=>{const u=esc(st.url||'');const date=formatKlyroDate(st.created,'Saved');const media=st.type==='video'?'<video src="'+u+'" muted playsinline preload="none" style="width:100%;height:150px;object-fit:cover;background:#111"></video>':'<img src="'+u+'" alt="Archived story" loading="lazy" style="width:100%;height:150px;object-fit:cover;background:#ddd">';return `<div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e5e7eb);border-radius:14px;overflow:hidden"><div style="position:relative">${media}<span style="position:absolute;top:8px;right:8px;padding:4px 7px;border-radius:20px;background:#0009;color:#fff;font-size:11px">${st.type==='video'?'VIDEO':'PHOTO'}</span></div><div style="padding:10px"><small style="color:var(--muted,#777)">${esc(date)}</small>${st.caption?`<p style="font-size:12px;margin:6px 0;line-height:1.4">${esc(st.caption)}</p>`:''}<div style="display:flex;gap:6px;margin-top:7px"><button type="button" onclick="viewArchivedStory(${i})" style="flex:1;background:#eef2ff;color:#4338ca;border-radius:8px;padding:8px">View</button><button type="button" onclick="restoreArchivedStory(${i})" style="flex:1;background:#ecfdf5;color:#047857;border-radius:8px;padding:8px">Restore</button></div></div></div>`;}).join('');
+        list.innerHTML=items.map((st,i)=>{const u=esc(st.url||'');const date=formatKlyroDate(st.created,'Saved');const media=st.type==='video'?'<video src="'+u+'" muted playsinline preload="none" style="width:100%;height:150px;object-fit:cover;background:#111"></video>':'<img src="'+u+'" alt="Archived story" loading="lazy" onerror="window.klyroImageLoadFailed(this)" style="width:100%;height:150px;object-fit:cover;background:#ddd">';return `<div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e5e7eb);border-radius:14px;overflow:hidden"><div style="position:relative">${media}<span style="position:absolute;top:8px;right:8px;padding:4px 7px;border-radius:20px;background:#0009;color:#fff;font-size:11px">${st.type==='video'?'VIDEO':'PHOTO'}</span></div><div style="padding:10px"><small style="color:var(--muted,#777)">${esc(date)}</small>${st.caption?`<p style="font-size:12px;margin:6px 0;line-height:1.4">${esc(st.caption)}</p>`:''}<div style="display:flex;gap:6px;margin-top:7px"><button type="button" onclick="viewArchivedStory(${i})" style="flex:1;background:#eef2ff;color:#4338ca;border-radius:8px;padding:8px">View</button><button type="button" onclick="restoreArchivedStory(${i})" style="flex:1;background:#ecfdf5;color:#047857;border-radius:8px;padding:8px">Restore</button></div></div></div>`;}).join('');
     }catch(e){list.innerHTML='<p style="grid-column:1/-1;color:#b91c1c">Could not load archive: '+esc(e.message)+'</p>';}
 };
 window.closeStoryArchive=()=>{document.getElementById('storyArchivePanel').style.display='none';};
