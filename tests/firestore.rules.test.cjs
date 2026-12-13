@@ -703,6 +703,36 @@ describe("Klyro audience read enforcement", () => {
     await assertSucceeds(getDoc(doc(aliceDb, "users/aliceDoc")));
   });
 
+  it("restricts owner audit logs to the verified owner custom claim", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "owner_audit_logs/role-change-1"), {
+        actorUid: "owner", targetUid: "staff", action: "staff_role_assigned",
+        role: "moderator", createdAt: 123
+      });
+    });
+    const ownerDb = testEnv.authenticatedContext("owner", {klyroRole: "owner", admin: true}).firestore();
+    const adminDb = testEnv.authenticatedContext("staff", {klyroRole: "admin", admin: true}).firestore();
+    const userDb = testEnv.authenticatedContext("ordinary-user").firestore();
+
+    await assertSucceeds(getDoc(doc(ownerDb, "owner_audit_logs/role-change-1")));
+    await assertFails(getDoc(doc(adminDb, "owner_audit_logs/role-change-1")));
+    await assertFails(getDoc(doc(userDb, "owner_audit_logs/role-change-1")));
+    await assertFails(setDoc(doc(ownerDb, "owner_audit_logs/forged"), {action: "forged"}));
+    await assertFails(deleteDoc(doc(ownerDb, "owner_audit_logs/role-change-1")));
+  });
+
+  it("does not treat an admin claim or editable profile flag as owner authority", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "owner_audit_logs/private"), {action: "private"});
+      await setDoc(doc(context.firestore(), "users/adminDoc"), {
+        uid: "admin-user", name: "Admin", coins: 1,
+        isAdmin: true, isBlocked: false, verified: false
+      });
+    });
+    const adminDb = testEnv.authenticatedContext("admin-user", {admin: true}).firestore();
+    await assertFails(getDoc(doc(adminDb, "owner_audit_logs/private")));
+  });
+
   it("allows a trusted admin claim to read account documents", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "users/aliceDoc"), {
