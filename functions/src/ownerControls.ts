@@ -103,10 +103,13 @@ export const publishKlyroAnnouncement = onCall(async (request) => {
 export const getKlyroOwnerOverview = onCall(async (request) => {
   requireOwner(request);
   const db = getFirestore();
-  const [config, announcements, reports] = await Promise.all([
+  const [config, announcements, reports, usersCount, videosCount, commentsCount] = await Promise.all([
     db.doc("platform_config/public").get(),
     db.collection("announcements").orderBy("createdAt", "desc").limit(10).get(),
-    db.collection("reports").where("status", "==", "open").limit(100).get()
+    db.collection("reports").where("status", "==", "open").limit(100).get(),
+    db.collection("users").count().get(),
+    db.collection("videos").count().get(),
+    db.collection("comments").count().get()
   ]);
   return {
     flags: config.exists ? config.data() : {},
@@ -117,7 +120,12 @@ export const getKlyroOwnerOverview = onCall(async (request) => {
       published: doc.get("published"),
       createdAt: doc.get("createdAt")?.toMillis?.() ?? null
     })),
-    openReportCountSample: reports.size
+    openReportCountSample: reports.size,
+    contentCounts: {
+      users: usersCount.data().count,
+      videos: videosCount.data().count,
+      comments: commentsCount.data().count
+    }
   };
 });
 
