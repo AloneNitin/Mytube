@@ -1,43 +1,46 @@
 # Klyro Staff Permission Matrix
 
-This document defines least-privilege staff access for the Klyro Owner Console. It is a product/security specification, not proof that each permission is already enforced in production.
+This document distinguishes permissions currently implemented in callable backend code from future permissions that are not enabled. Client-side screen visibility is not an authorization boundary.
 
-## Role hierarchy
-
-- **Owner**: one bootstrap-provisioned account; full platform administration. Owner identity cannot be changed by staff tools.
-- **Admin**: operational platform controls explicitly granted by the Owner; cannot grant Owner access, change ownership, or edit Owner security settings.
-- **Moderator**: review user-submitted reports and take only approved moderation actions. No staff management, billing, exports, or global settings.
-- **Support**: view limited account-support metadata and record support outcomes. No content removal, account suspension, private message/call access, or role management.
-- **User**: ordinary product access; no console access.
-
-## Permission matrix
+## Implemented server-side permissions
 
 | Capability | Owner | Admin | Moderator | Support |
-|---|---:|---:|---:|---:|
-| View platform health aggregates | Yes | Yes, if granted | No | No |
-| Read moderation queue | Yes | Yes, if granted | Yes | No |
-| Resolve/dismiss reports | Yes | Yes, if granted | Yes | No |
-| Suspend/restore accounts | Yes | Yes, if granted | No by default | No |
+| --- | --- | --- | --- | --- |
+| Platform flags and announcements | Yes | No | No | No |
+| Owner overview and audit history | Yes | No | No | No |
+| Read/review report queue | Yes | No | Yes | No |
+| Suspend/restore account profile | Yes | Yes | No | No |
+| Verify/unverify account profile | Yes | No | No | No |
+| Exact-UID support account status lookup | Yes | No | No | Yes |
+| Record structured support outcome | Yes | No | No | Yes |
 | Assign/remove staff roles | Yes | No | No | No |
-| Change global feature flags | Yes | Allowlisted only | No | No |
-| Publish platform announcements | Yes | If granted | No | No |
-| View audit history | Full | Own actions only, if granted | Own actions only, if granted | Own actions only, if granted |
-| View private messages, calls, passwords, or authentication secrets | No | No | No | No |
-| Change Owner identity or bootstrap | No self-service | No | No | No |
+| Read private messages/call content, passwords, or auth secrets | No | No | No | No |
 
-## Enforcement requirements
+## Support tool privacy limits
 
-1. Enforce every permission in callable/server-side code; hiding Android controls is not authorization.
-2. Derive actor UID and role from verified Firebase Auth claims on the server. Never accept actor UID or role from client payloads.
-3. Use explicit allowlists per callable action. Default deny unknown roles, actions, and malformed inputs.
-4. Keep Owner bootstrap separate from normal staff-role management. Never allow Admin, Moderator, or Support to grant Owner.
-5. Record actor UID, action, target UID/report ID, timestamp, outcome, and a request correlation ID in append-only audit records. Do not log message bodies, call contents, passwords, tokens, or unnecessary personal data.
-6. Require a reason for account-impacting moderation actions. Prefer confirmation and reversible suspension over permanent deletion.
-7. Apply rate limits and idempotency to sensitive callables; prevent self-suspension and self-role escalation.
-8. Test each callable with Owner, Admin, Moderator, Support, ordinary user, unauthenticated caller, and forged client claims.
-9. Firestore rules must deny direct client writes to staff roles and audit records. Admin SDK writes must be guarded by callable authorization.
-10. Deploy only after emulator tests and review of the actual deployed Firebase project and Owner UID.
+- Support lookup requires an exact Firebase Auth UID; there is no unrestricted user directory search.
+- Returned fields are limited to UID, Auth-disabled state, active/suspended status, whether a unique profile exists, and verification state.
+- Email address, phone number, display name, private profile fields, messages, calls, passwords, tokens, and payment details are not returned.
+- Every lookup is audit logged with actor UID, target UID, and role.
+- Support outcomes use fixed categories and outcomes. No free-text note is accepted, reducing accidental storage of sensitive user information.
+- Support cases and their audit entries are created atomically. Support cannot suspend, verify, or remove content.
 
-## Release gate
+## Current role enforcement
 
-The console is not production-ready until server-side enforcement, emulator tests, Android UI gating, audit integrity, and a verified Owner bootstrap have all been checked. A passing Android build alone does not prove backend authorization.
+1. Owner-only callables validate the Firebase Auth `klyroRole=owner` custom claim on the server.
+2. Admin account moderation is limited to `suspend` and `restore`; verification remains Owner-only.
+3. Moderator access is limited to report queue and report decisions.
+4. Support access is limited to exact-UID account status lookup and structured support-case recording.
+5. Unknown roles and unauthenticated requests fail closed in the shared role policy.
+6. Role assignment remains Owner-only. No staff role can grant Owner.
+7. Report decisions and support-case outcomes write audit records with actor UID and role.
+8. Firebase Admin SDK callables bypass Firestore client rules, so authorization must remain inside every callable.
+
+## Important rollout notes
+
+- These changes are committed to the GitHub branch; they are not proof of deployment to the production Firebase project.
+- Firestore rules still contain legacy admin access paths. Do not interpret this callable matrix as a complete audit of every legacy Firestore read rule.
+- Account suspend/restore currently updates the profile `isBlocked` field. It does not disable the Firebase Authentication account; app enforcement must also honor that profile state.
+- Add more staff capabilities only with an explicit action allowlist, server-side authorization, audit logging, and allow/deny tests for every role.
+- Never grant support or moderator access to private messages, calls, passwords, tokens, or payout data.
+- Production rollout requires a verified Owner bootstrap, review of the intended Firebase project, emulator tests, and an explicit deployment decision.
