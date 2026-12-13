@@ -2743,3 +2743,41 @@ describe("Klyro private-account audience hardening", () => {
     await assertSucceeds(getDoc(doc(bob, "stories/privateCloseFriends")));
   });
 });
+
+
+describe("Klyro owner-managed public configuration", () => {
+  it("allows signed-in clients to read public platform flags but never write them", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "platform_config/public"), {
+        reelsEnabled: true, maintenanceMode: false
+      });
+      await setDoc(doc(context.firestore(), "platform_config/owner"), {
+        ownerUid: "founder_uid"
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(getDoc(doc(db, "platform_config/public")));
+    await assertFails(updateDoc(doc(db, "platform_config/public"), { reelsEnabled: false }));
+    await assertFails(getDoc(doc(db, "platform_config/owner")));
+    const anonymousDb = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anonymousDb, "platform_config/public")));
+  });
+
+  it("allows users to read published announcements but denies drafts and client writes", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      await setDoc(doc(db, "announcements/live"), {
+        title: "Welcome", body: "Welcome to Klyro.", audience: "all", published: true
+      });
+      await setDoc(doc(db, "announcements/draft"), {
+        title: "Internal", body: "Not published.", audience: "all", published: false
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(getDoc(doc(db, "announcements/live")));
+    await assertFails(getDoc(doc(db, "announcements/draft")));
+    await assertFails(setDoc(doc(db, "announcements/forged"), {
+      title: "Fake", body: "Client-created", audience: "all", published: true
+    }));
+  });
+});
