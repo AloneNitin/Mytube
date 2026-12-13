@@ -8,8 +8,15 @@ service cloud.firestore {
 
     // Admin authority must come from a trusted Firebase Auth custom claim.
     // Never trust users/{randomDocumentId}.isAdmin.
+    function isOwner() {
+      return signedIn() && request.auth.token.klyroRole == 'owner';
+    }
+
     function isAdmin() {
-      return signedIn() && request.auth.token.admin == true;
+      return signedIn() && (
+        request.auth.token.admin == true
+        || request.auth.token.klyroRole in ['owner', 'admin']
+      );
     }
 
     function isParticipant(data) {
@@ -64,6 +71,12 @@ service cloud.firestore {
         && request.resource.data.created is number
         && request.resource.data.created >= 0;
       allow delete: if signedIn() && request.auth.uid == ownerUid;
+    }
+
+    // Owner audit history is private and append-only from trusted server code.
+    match /owner_audit_logs/{logId} {
+      allow read: if isOwner();
+      allow create, update, delete: if false;
     }
 
     match /users/{docId} {
