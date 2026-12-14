@@ -6983,6 +6983,8 @@ window.toggleCameraRecord=async function(){
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)studioChunks.push(e.data);};
   recorder.onerror=e=>{console.error('Klyro recording error:',e);toast('Recording error. Saving any captured video…');try{if(recorder.state!=='inactive')recorder.stop();}catch(stopError){console.error('Klyro recorder recovery failed:',stopError);}};
   recorder.onstop=()=>{
+   // Snapshot audio availability before stopping tracks (stop emits `ended`).
+   const capturedWithAudio=studioRecordingHasAudio;
    cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);studioTimer=null;
    if(timer){timer.style.display='none';timer.textContent='● REC 00:00';}
    if(btn){btn.disabled=false;btn.style.background='#f43f5e';btn.setAttribute('aria-label','Start video recording');btn.setAttribute('aria-pressed','false');btn.title='Start video recording';}
@@ -6992,7 +6994,7 @@ window.toggleCameraRecord=async function(){
    if(studioCancelled){studioCancelled=false;studioChunks=[];if(hint)hint.textContent='Recording cancelled';return;}
    const blob=new Blob(studioChunks,{type:recorder.mimeType||'video/webm'});studioChunks=[];
    if(!blob.size){if(hint)hint.textContent='No video was captured. Try again.';toast('No video was captured');return;}
-   const capturedWithAudio=studioRecordingHasAudio;studioRecordingHasAudio=false;if(hint)hint.textContent=capturedWithAudio?'Video captured — opening editor…':'Video captured without microphone audio — opening editor…';
+   studioRecordingHasAudio=false;if(hint)hint.textContent=capturedWithAudio?'Video captured — opening editor…':'Video captured without microphone audio — opening editor…';
    const outputType=blob.type||recorder.mimeType||'video/webm';
    const extension=outputType.includes('mp4')?'mp4':outputType.includes('ogg')?'ogv':'webm';
    const file=new File([blob],'klyro-camera-'+Date.now()+'.'+extension,{type:outputType});
