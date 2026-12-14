@@ -23,6 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -2325,17 +2327,34 @@ private fun NativeKlyroCameraDialog(
                         }
                     }
                 )
-                Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { if (recordingActive) { recording?.stop(); message = "Finishing video…" } else onDismiss() }) {
-                            Text(if (recordingActive) "Finish" else "✕ Close", color = Color.White)
-                        }
-                        Text("KLYRO CAMERA", color = Color.White, fontWeight = FontWeight.Bold)
-                        TextButton(onClick = {
-                            if (!recordingActive) {
-                                lens = if (lens == androidx.camera.core.CameraSelector.LENS_FACING_BACK) androidx.camera.core.CameraSelector.LENS_FACING_FRONT else androidx.camera.core.CameraSelector.LENS_FACING_BACK
+                Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    androidx.compose.material3.Surface(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color(0xCC101014)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(
+                                onClick = { if (recordingActive) { recording?.stop(); message = "Finishing video…" } else onDismiss() },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text(if (recordingActive) "Finish" else "✕ Close", color = Color.White)
                             }
-                        }, enabled = !recordingActive) { Text("Flip", color = Color.White) }
+                            Text("KLYRO CAMERA", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            TextButton(
+                                onClick = {
+                                    if (!recordingActive) {
+                                        lens = if (lens == androidx.camera.core.CameraSelector.LENS_FACING_BACK) androidx.camera.core.CameraSelector.LENS_FACING_FRONT else androidx.camera.core.CameraSelector.LENS_FACING_BACK
+                                    }
+                                },
+                                enabled = !recordingActive,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) { Text("Flip", color = Color.White) }
+                        }
                     }
                     if (!cameraGranted) {
                         Column(Modifier.fillMaxWidth().background(Color(0xCC171717), RoundedCornerShape(18.dp)).padding(18.dp)) {
