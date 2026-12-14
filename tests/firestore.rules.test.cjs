@@ -2842,3 +2842,17 @@ describe("Klyro relationship projection access", () => {
   });
 });
 
+
+describe("Klyro canonical follow-edge transitional access", () => {
+  it("blocks anonymous follow-graph scraping while preserving signed-in legacy queries", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "follows/alice_bob"), {
+        follower: "alice", following: "bob", created: 100
+      });
+    });
+    const anonymous = testEnv.unauthenticatedContext().firestore();
+    const signedInStranger = testEnv.authenticatedContext("mallory").firestore();
+    await assertFails(getDoc(doc(anonymous, "follows/alice_bob")));
+    await assertSucceeds(getDoc(doc(signedInStranger, "follows/alice_bob")));
+  });
+});
