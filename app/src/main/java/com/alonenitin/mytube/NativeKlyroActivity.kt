@@ -2240,6 +2240,7 @@ private fun NativeKlyroCameraDialog(
     var exposureMax by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var countdown by remember { mutableStateOf(false) }
+    var countdownJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var reviewUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var originalPhotoUri by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -2582,8 +2583,15 @@ private fun NativeKlyroCameraDialog(
                                         androidx.compose.material3.FilterChip(
                                             selected = timer == seconds,
                                             onClick = { timer = seconds },
+                                            enabled = !countdown && !busy,
                                             label = { Text(if (seconds == 0) "Off" else seconds.toString() + "s") }
                                         )
+                                    }
+                                    if (countdown) {
+                                        TextButton(onClick = {
+                                            countdownJob?.cancel()
+                                            message = "Countdown cancelled."
+                                        }) { Text("Cancel", color = Color.White) }
                                     }
                                 }
                             }
@@ -2616,13 +2624,17 @@ private fun NativeKlyroCameraDialog(
                                         } else {
                                             val activeCapture = imageCapture ?: return@FilledIconButton
                                             if (busy || countdown) return@FilledIconButton
-                                            scope.launch {
+                                            countdownJob = scope.launch {
                                                 countdown = true
-                                                for (remaining in timer downTo 1) {
-                                                    message = "Taking photo in " + remaining + "…"
-                                                    kotlinx.coroutines.delay(1000)
+                                                try {
+                                                    for (remaining in timer downTo 1) {
+                                                        message = "Taking photo in " + remaining + "…"
+                                                        kotlinx.coroutines.delay(1000)
+                                                    }
+                                                } finally {
+                                                    countdown = false
+                                                    countdownJob = null
                                                 }
-                                                countdown = false
                                                 busy = true
                                                 val values = android.content.ContentValues().apply {
                                                     put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "Klyro_" + System.currentTimeMillis() + ".jpg")
