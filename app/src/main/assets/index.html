@@ -3698,7 +3698,7 @@ function renderShorts(){
       cont.innerHTML=shortsList.map((v,i)=>{
         const thumb=esc(getThumb(v)||''),url=esc(v.url||''),title=esc(v.title||'Untitled Reel'),owner=esc(v.owner||'Creator'),likes=esc(v.likes||0),views=esc(v.views||0);
         return `<div class="klyro-reel-card" onclick="openShortsPlayer(${i})" style="position:relative;min-width:132px;width:132px;height:224px;border-radius:16px;overflow:hidden;background:#111;flex-shrink:0;cursor:pointer">
-          <video src="${url}" ${thumb?`poster="${thumb}"`:''} muted playsinline preload="none" data-vid="${escAttrJs(v.id||'')}" onerror="window.klyroFeedVideoFailed(this)" style="width:100%;height:100%;object-fit:cover"></video>
+          <img src="${thumb}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
           <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.08),transparent 38%,rgba(0,0,0,.78));pointer-events:none"></div>
           <span style="position:absolute;top:9px;right:9px;color:#fff;font-size:13px;text-shadow:0 1px 5px #000">▶</span>
           <div style="position:absolute;left:9px;right:8px;bottom:10px;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none">
