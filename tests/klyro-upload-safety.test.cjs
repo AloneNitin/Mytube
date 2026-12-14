@@ -29,3 +29,16 @@ test('upload URL validation accepts only HTTPS Cloudinary delivery URLs', () => 
   assert.match(helper, /xhr\.ontimeout=/);
   assert.match(helper, /url\.username\|\|url\.password\|\|url\.port\|\|url\.search\|\|url\.hash/);
 });
+
+test('Story publish retries reuse the Cloudinary URL only for the matching selected file', () => {
+  const storyStart = html.indexOf('window.uploadStory=async()=>{');
+  const storyEnd = html.indexOf('\n};', storyStart);
+  assert.ok(storyStart >= 0 && storyEnd > storyStart, 'Story upload flow must exist');
+  const story = html.slice(storyStart, storyEnd);
+  assert.match(story, /pending\.fingerprint!==fingerprint/);
+  assert.match(story, /const cachedStoryUrl=String\(pending\.mediaUrl\|\|''\)/);
+  assert.match(story, /cachedUrl\.protocol==='https:'&&cachedUrl\.hostname==='res\.cloudinary\.com'/);
+  assert.match(story, /pending=\{\.\.\.pending,fingerprint,mediaUrl:d\.secure_url\}/);
+  assert.match(story, /localStorage\.getItem\(pendingKey\)!==serialized/);
+  assert.ok(story.indexOf('localStorage.removeItem(pendingKey)') > story.indexOf('await setDoc(storyRef'), 'retry cache must clear only after Firestore publish succeeds');
+});
