@@ -2446,6 +2446,23 @@ private fun NativeKlyroCameraDialog(
         }
     }
 
+    androidx.activity.compose.BackHandler(enabled = true) {
+        countdownJob?.cancel()
+        pendingVideoStart = false
+        when {
+            recordingActive -> {
+                recording?.stop()
+                message = "Finishing video…"
+            }
+            reviewUri != null -> {
+                reviewUri = null
+                reviewMime = ""
+                message = "Ready to capture another shot."
+            }
+            else -> onDismiss()
+        }
+    }
+
     androidx.compose.ui.window.Dialog(
         onDismissRequest = {
             if (!recordingActive) {
