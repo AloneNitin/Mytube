@@ -1,14 +1,22 @@
 package com.alonenitin.mytube
 
+import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,9 +29,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import android.content.Intent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
@@ -34,7 +44,8 @@ internal fun NativeKlyroSettingsDialog(
     auth: FirebaseAuth,
     firestore: FirebaseFirestore,
     darkTheme: Boolean,
-    onDarkThemeChange: (Boolean) -> Unit,
+    themeMode: String,
+    onThemeModeChange: (String) -> Unit,
     onDismiss: () -> Unit,
     onSignedOut: () -> Unit
 ) {
@@ -47,6 +58,7 @@ internal fun NativeKlyroSettingsDialog(
     var message by remember { mutableStateOf<String?>(null) }
     var isOwner by remember { mutableStateOf(false) }
     var canUseSupport by remember { mutableStateOf(false) }
+    var showAppearance by remember { mutableStateOf(false) }
 
     LaunchedEffect(uid) {
         loading = true
@@ -69,23 +81,29 @@ internal fun NativeKlyroSettingsDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    modifier = Modifier.fillMaxWidth().clickable { showAppearance = true },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Dark theme", style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            if (darkTheme) "Dark appearance is enabled across the native app."
-                            else "Use the light appearance across the native app.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Theme", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                when (themeMode) {
+                                    "dark" -> "Dark"
+                                    "light" -> "Light"
+                                    else -> "Default · Follow device"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text("Change", color = MaterialTheme.colorScheme.primary)
                     }
-                    Switch(
-                        checked = darkTheme,
-                        onCheckedChange = onDarkThemeChange
-                    )
                 }
                 if (isOwner) {
                     Button(onClick = {
@@ -98,10 +116,7 @@ internal fun NativeKlyroSettingsDialog(
                     }, modifier = Modifier.fillMaxWidth()) { Text("Support Dashboard") }
                 }
                 Text("Account privacy", style = MaterialTheme.typography.titleMedium)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Private account", style = MaterialTheme.typography.bodyLarge)
                         Text(
@@ -168,4 +183,88 @@ internal fun NativeKlyroSettingsDialog(
             }
         }
     )
+
+    if (showAppearance) {
+        Dialog(
+            onDismissRequest = { showAppearance = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { showAppearance = false }) { Text("‹  Settings") }
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            "APPEARANCE",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        "Choose your theme",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        "Select how Klyro should look across the entire app.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    ThemeChoice("Dark", "Always use dark appearance", themeMode == "dark") {
+                        onThemeModeChange("dark")
+                    }
+                    ThemeChoice("Light", "Always use light appearance", themeMode == "light") {
+                        onThemeModeChange("light")
+                    }
+                    ThemeChoice("Default", "Automatically follow your phone's theme", themeMode == "system") {
+                        onThemeModeChange("system")
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Button(onClick = { showAppearance = false }, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                        Text("Done")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeChoice(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+            else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (selected) {
+                Text("✓", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
 }
