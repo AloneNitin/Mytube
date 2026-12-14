@@ -2239,6 +2239,33 @@ describe("Klyro follow request privacy and document integrity", () => {
   });
 });
 
+describe("Klyro chat typing presence privacy", () => {
+  it("allows only the sender and intended chat partner to read typing presence", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "chat_presence/alice/peers/bob"), {
+        senderUid: "alice", recipientUid: "bob", typing: true, typingAt: Date.now()
+      });
+    });
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    const mallory = testEnv.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(alice, "chat_presence/alice/peers/bob")));
+    await assertSucceeds(getDoc(doc(bob, "chat_presence/alice/peers/bob")));
+    await assertFails(getDoc(doc(mallory, "chat_presence/alice/peers/bob")));
+  });
+
+  it("allows only the sender to create or update their typing state", async () => {
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertSucceeds(setDoc(doc(alice, "chat_presence/alice/peers/bob"), {
+      senderUid: "alice", recipientUid: "bob", typing: true, typingAt: Date.now()
+    }));
+    await assertFails(setDoc(doc(bob, "chat_presence/alice/peers/bob"), {
+      senderUid: "alice", recipientUid: "bob", typing: false, typingAt: 0
+    }));
+  });
+});
+
 describe("Klyro private-profile follow edge authorization", () => {
   async function seedProfilesAndRequest() {
     await testEnv.withSecurityRulesDisabled(async context => {
