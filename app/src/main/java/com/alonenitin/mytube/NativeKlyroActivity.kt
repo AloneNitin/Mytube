@@ -2210,9 +2210,16 @@ private fun NativeKlyroCameraDialog(
     val scope = rememberCoroutineScope()
     var cameraGranted by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
     var audioGranted by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
+    var pendingVideoStart by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { cameraGranted = it; permissionDenied = !it }
-    val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { audioGranted = it; if (!it) message = "Microphone permission is needed for video sound." }
+    val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        audioGranted = granted
+        if (!granted) {
+            pendingVideoStart = false
+            message = "Microphone permission is needed for video sound. You can enable it in app settings."
+        }
+    }
     var camera by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
     var imageCapture by remember { mutableStateOf<androidx.camera.core.ImageCapture?>(null) }
     var videoCapture by remember { mutableStateOf<androidx.camera.video.VideoCapture<androidx.camera.video.Recorder>?>(null) }
@@ -2291,7 +2298,12 @@ private fun NativeKlyroCameraDialog(
 
     fun startVideoRecording() {
         val video = videoCapture ?: run { message = "Video camera is still starting."; return }
-        if (!audioGranted) { busy = false; audioPermission.launch(android.Manifest.permission.RECORD_AUDIO); return }
+        if (!audioGranted) {
+            pendingVideoStart = true
+            busy = false
+            audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+            return
+        }
         val values = android.content.ContentValues().apply {
             put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, "Klyro_" + System.currentTimeMillis() + ".mp4")
             put(android.provider.MediaStore.Video.Media.MIME_TYPE, "video/mp4")
@@ -2341,6 +2353,13 @@ private fun NativeKlyroCameraDialog(
             recordingActive = false
             busy = false
             message = e.localizedMessage ?: "Could not start video recording."
+        }
+    }
+
+    LaunchedEffect(audioGranted, pendingVideoStart) {
+        if (audioGranted && pendingVideoStart && !recordingActive && reviewUri == null) {
+            pendingVideoStart = false
+            startVideoRecording()
         }
     }
 
