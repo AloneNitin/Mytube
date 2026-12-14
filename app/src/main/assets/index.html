@@ -5533,11 +5533,15 @@ window.uploadToCloudinary=(file,resource,onProgress)=>new Promise((resolve,rejec
     if(!file||typeof file.size!=='number'||file.size<=0)return reject(new Error('The selected file is empty or unavailable.'));
     if(!allowedResources.includes(resource))return reject(new Error('Unsupported media upload type.'));
     const mime=String(file.type||'').toLowerCase();
+    // MediaRecorder commonly adds codec parameters (for example,
+    // video/webm;codecs=vp8,opus). Validate the MIME essence, not the
+    // optional codec string, so real camera and voice recordings can upload.
+    const mimeType=mime.split(';',1)[0].trim();
     // Allow known media formats only. In particular, do not accept SVG as an image upload.
     const imageTypes=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif','image/heic','image/heif']);
     const videoTypes=new Set(['video/mp4','video/webm','video/quicktime','video/3gpp','video/x-matroska']);
     const audioTypes=new Set(['audio/mpeg','audio/mp4','audio/aac','audio/wav','audio/x-wav','audio/ogg','audio/webm']);
-    const isImage=imageTypes.has(mime),isVideo=videoTypes.has(mime),isAudio=audioTypes.has(mime);
+    const isImage=imageTypes.has(mimeType),isVideo=videoTypes.has(mimeType),isAudio=audioTypes.has(mimeType);
     if((resource==='image'&&!isImage)||(resource==='video'&&!isVideo&&!isAudio)||(resource==='auto'&&!isImage&&!isVideo))return reject(new Error(resource==='image'?'Choose a supported raster image (JPEG, PNG, WebP, GIF, AVIF or HEIC).':resource==='video'?'Choose a supported video or audio file.':'Choose a supported photo or video file.'));
     // Client-side guardrails improve UX; enforce limits in the Cloudinary preset/server too.
     const maxBytes=isImage?20*1024*1024:isAudio?30*1024*1024:150*1024*1024;
