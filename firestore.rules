@@ -444,7 +444,9 @@ service cloud.firestore {
     }
 
     match /follows/{docId} {
-      allow read: if true;
+      // Relationship queries are used by authenticated Klyro screens only.
+      // Block anonymous scraping while the client migrates to projections.
+      allow read: if signedIn();
       // A follower may create their own edge, or the private-account owner may
       // create it while accepting that follower's deterministic pending request.
       allow create: if signedIn()
