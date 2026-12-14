@@ -1053,7 +1053,7 @@ private fun NativeKlyroRoot(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Klyro", fontWeight = FontWeight.Bold)
-                        Text("  •  Native", color = Color(0xFF777777), style = MaterialTheme.typography.labelMedium)
+                        Text("  •  Native", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                     }
                 },
                 actions = {
@@ -1187,11 +1187,11 @@ private fun NativeKlyroRoot(
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 if (profilePic.isNotBlank()) AsyncImage(model = profilePic, contentDescription = "Your profile photo", modifier = Modifier.size(72.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                                else Box(Modifier.size(72.dp).clip(CircleShape).background(Color(0xFFECEFF1)), contentAlignment = Alignment.Center) { Text(profileName.take(1).uppercase(), fontWeight = FontWeight.Bold) }
+                                else Box(Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { Text(profileName.take(1).uppercase(), fontWeight = FontWeight.Bold) }
                                 Column {
                                     Text(profileName.ifBlank { "Your profile" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                    Text("@${profileUsername}", color = Color.Gray)
-                                    Text(if (profilePrivate) "Private account" else "Public account", color = Color.Gray, style = MaterialTheme.typography.labelMedium)
+                                    Text("@${profileUsername}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(if (profilePrivate) "Private account" else "Public account", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                             val myRecentPosts = posts.filter { it.ownerUid == signedInUid }
@@ -1211,15 +1211,15 @@ private fun NativeKlyroRoot(
                                     Text("Creator insights · recent loaded posts", fontWeight = FontWeight.SemiBold)
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Column {
-                                            Text("Posts", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                            Text("Posts", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             Text(myRecentPosts.size.toString(), fontWeight = FontWeight.Bold)
                                         }
                                         Column {
-                                            Text("Recorded views", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                            Text("Recorded views", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             Text(recordedViews.toString(), fontWeight = FontWeight.Bold)
                                         }
                                         Column {
-                                            Text("Likes", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                            Text("Likes", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             Text(recordedLikes.toString(), fontWeight = FontWeight.Bold)
                                         }
                                     }
@@ -1231,7 +1231,7 @@ private fun NativeKlyroRoot(
                                     Text(
                                         "Based only on your recent posts already loaded here; comments and reach are not included.",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color.Gray
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -1394,7 +1394,7 @@ private fun NativeKlyroRoot(
                                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                                     Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text("Video selected", fontWeight = FontWeight.SemiBold)
-                                        Text(selectedMediaMime, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                        Text(selectedMediaMime, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
                             }
@@ -1746,15 +1746,15 @@ private fun NativeKlyroRoot(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (followRequestsLoading) CircularProgressIndicator()
                     followRequestsMessage?.let { Text(it, color = if (it.startsWith("Could not")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
-                    if (!followRequestsLoading && incomingFollowRequests.isEmpty()) Text("No pending follow requests.", color = Color.Gray)
+                    if (!followRequestsLoading && incomingFollowRequests.isEmpty()) Text("No pending follow requests.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(incomingFollowRequests, key = { it.id }) { request ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 if (request.pic.isNotBlank()) AsyncImage(model = request.pic, contentDescription = "Requester profile photo", modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                                else Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFFECEFF1)), contentAlignment = Alignment.Center) { Text(request.name.take(1).uppercase()) }
+                                else Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { Text(request.name.take(1).uppercase()) }
                                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                                     Text(request.name, fontWeight = FontWeight.SemiBold)
-                                    if (request.username.isNotBlank()) Text("@${request.username}", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                    if (request.username.isNotBlank()) Text("@${request.username}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                                 }
                                 TextButton(onClick = { answerIncomingFollowRequest(request, true) }, enabled = followRequestActionId == null) { Text("Accept") }
                                 TextButton(onClick = { answerIncomingFollowRequest(request, false) }, enabled = followRequestActionId == null) { Text("Decline") }
@@ -1775,14 +1775,14 @@ private fun NativeKlyroRoot(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (relationshipLoading) CircularProgressIndicator()
                     relationshipMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    if (!relationshipLoading && relationshipUsers.isEmpty() && relationshipMessage == null) Text("No accounts to show yet.", color = Color.Gray)
+                    if (!relationshipLoading && relationshipUsers.isEmpty() && relationshipMessage == null) Text("No accounts to show yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(relationshipUsers, key = { it.uid }) { user ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 if (user.pic.isNotBlank()) AsyncImage(model = user.pic, contentDescription = "Profile photo", modifier = Modifier.size(40.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                                     Text(user.name, fontWeight = FontWeight.SemiBold)
-                                    if (user.username.isNotBlank()) Text("@${user.username}", color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                    if (user.username.isNotBlank()) Text("@${user.username}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
@@ -1800,9 +1800,9 @@ private fun NativeKlyroRoot(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (creatorDialogPic.isNotBlank()) AsyncImage(model = creatorDialogPic, contentDescription = "Creator profile photo", modifier = Modifier.size(72.dp).clip(CircleShape), contentScale = ContentScale.Crop)
-                    if (creatorDialogUsername.isNotBlank()) Text("@${creatorDialogUsername}", color = Color.Gray)
+                    if (creatorDialogUsername.isNotBlank()) Text("@${creatorDialogUsername}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (creatorDialogBio.isNotBlank()) Text(creatorDialogBio)
-                    Text(if (creatorDialogPrivate) "Private account" else "Public account", color = Color.Gray)
+                    Text(if (creatorDialogPrivate) "Private account" else "Public account", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { openRelationshipList(creatorUid, true) }) { Text("Followers") }
                         TextButton(onClick = { openRelationshipList(creatorUid, false) }) { Text("Following") }
@@ -2905,7 +2905,7 @@ private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Bool
                     )
                 } else {
                     Box(
-                        Modifier.size(40.dp).clip(CircleShape).background(Color(0xFFECEFF1)),
+                        Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) { Text(post.owner.take(1).uppercase(), fontWeight = FontWeight.Bold) }
                 }
@@ -2920,7 +2920,7 @@ private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Bool
                     } else {
                         if (post.type == "short") "Reel" else "Post"
                     }
-                    Text(postAge, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                    Text(postAge, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                 }
             }
             if (post.mediaKind == "image" && post.imageUrl.isNotBlank()) {
@@ -2941,7 +2941,7 @@ private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Bool
                 )
             } else {
                 Box(
-                    Modifier.fillMaxWidth().background(Color(0xFFF2F4F7)).padding(24.dp),
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(post.title.ifBlank { post.caption }, style = MaterialTheme.typography.titleMedium)
@@ -2949,7 +2949,7 @@ private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Bool
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 TextButton(onClick = onLike, enabled = !likeBusy) { Text(if (likeBusy) "Updating…" else if (liked) "♥ Liked" else "♡ Like", color = if (liked) Color(0xFFE54864) else MaterialTheme.colorScheme.onSurface) }
-                Text(post.likes.toString() + " likes", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                Text(post.likes.toString() + " likes", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(onClick = onComment) { Text("Comments") }
             }
             if (post.title.isNotBlank() || post.caption.isNotBlank()) {
