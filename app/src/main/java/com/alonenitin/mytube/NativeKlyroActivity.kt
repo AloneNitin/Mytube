@@ -2272,6 +2272,15 @@ private fun NativeKlyroCameraDialog(
                         .build()
                     val video = androidx.camera.video.VideoCapture.withOutput(recorder)
                     val selector = androidx.camera.core.CameraSelector.Builder().requireLensFacing(lens).build()
+                    if (!provider.hasCamera(selector)) {
+                        camera = null
+                        imageCapture = null
+                        videoCapture = null
+                        message = if (lens == androidx.camera.core.CameraSelector.LENS_FACING_FRONT)
+                            "This device does not have a front camera."
+                        else "This device does not have a rear camera."
+                        return@addListener
+                    }
                     provider.unbindAll()
                     camera = provider.bindToLifecycle(owner, selector, previewUseCase, photo, video)
                     imageCapture = photo
@@ -2416,7 +2425,15 @@ private fun NativeKlyroCameraDialog(
                             TextButton(
                                 onClick = {
                                     if (!recordingActive) {
-                                        lens = if (lens == androidx.camera.core.CameraSelector.LENS_FACING_BACK) androidx.camera.core.CameraSelector.LENS_FACING_FRONT else androidx.camera.core.CameraSelector.LENS_FACING_BACK
+                                        val nextLens = if (lens == androidx.camera.core.CameraSelector.LENS_FACING_BACK) androidx.camera.core.CameraSelector.LENS_FACING_FRONT else androidx.camera.core.CameraSelector.LENS_FACING_BACK
+                                        val selector = androidx.camera.core.CameraSelector.Builder().requireLensFacing(nextLens).build()
+                                        val providerFuture = androidx.camera.lifecycle.ProcessCameraProvider.getInstance(context)
+                                        providerFuture.addListener({
+                                            try {
+                                                if (providerFuture.get().hasCamera(selector)) lens = nextLens
+                                                else message = if (nextLens == androidx.camera.core.CameraSelector.LENS_FACING_FRONT) "Front camera is not available on this device." else "Rear camera is not available on this device."
+                                            } catch (_: Exception) { message = "Could not switch camera. Please try again." }
+                                        }, context.mainExecutor)
                                     }
                                 },
                                 enabled = !recordingActive,
@@ -2452,8 +2469,8 @@ private fun NativeKlyroCameraDialog(
                                         camera?.cameraControl?.enableTorch(flashEnabled && supported)
                                         if (!supported && flashEnabled) message = "Flash is available on the rear camera only."
                                     },
-                                    enabled = !recordingActive,
-                                    label = { Text(if (flashEnabled) "Flash on" else "Flash off") }
+                                    enabled = !recordingActive && lens == androidx.camera.core.CameraSelector.LENS_FACING_BACK,
+                                    label = { Text(if (lens != androidx.camera.core.CameraSelector.LENS_FACING_BACK) "Flash unavailable" else if (flashEnabled) "Flash on" else "Flash off") }
                                 )
                                 Text("Exposure", color = Color.White, style = MaterialTheme.typography.labelMedium)
                                 Text(if (exposureIndex > 0) "+$exposureIndex" else exposureIndex.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall)
