@@ -369,6 +369,7 @@ private fun NativeKlyroRoot(
     var mediaUploadProgress by remember { mutableStateOf(0f) }
     var mediaMessage by remember { mutableStateOf<String?>(null) }
     var mediaCaption by remember { mutableStateOf("") }
+    var creationMode by remember { mutableStateOf("post") }
     var captionIdeas by remember { mutableStateOf<List<String>>(emptyList()) }
     var selectedMediaUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var selectedMediaMime by remember { mutableStateOf("") }
@@ -599,14 +600,17 @@ private fun NativeKlyroRoot(
             }
             val profile = firestore.collection("public_profiles").document(uid).get().await()
             val audience = if (profile.getBoolean("isPrivate") == true) "followers" else "public"
-            val title = if (uploaded.resourceType == "video") "Video post" else "Photo post"
+            val title = when (creationMode) {
+                "reel" -> "Reel"
+                else -> if (uploaded.resourceType == "video") "Video post" else "Photo post"
+            }
             val post = hashMapOf<String, Any>(
                 "title" to title,
                 "caption" to mediaCaption.trim().take(5000),
                 "url" to uploaded.secureUrl,
                 "thumb" to uploaded.thumbnailUrl,
                 "mediaKind" to uploaded.resourceType,
-                "type" to "post",
+                "type" to if (creationMode == "reel") "short" else "post",
                 "category" to "General",
                 "owner" to (profile.getString("name") ?: profile.getString("username") ?: "Creator"),
                 "ownerUid" to uid,
@@ -1308,7 +1312,17 @@ private fun NativeKlyroRoot(
                     shape = RoundedCornerShape(18.dp)
                 ) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Create a post", fontWeight = FontWeight.SemiBold)
+                        Text("Create", fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("post" to "Post", "reel" to "Reel", "story" to "Story").forEach { (mode, label) ->
+                                androidx.compose.material3.FilterChip(
+                                    selected = creationMode == mode,
+                                    onClick = { creationMode = mode },
+                                    enabled = !uploadingMedia,
+                                    label = { Text(label) }
+                                )
+                            }
+                        }
                         if (savedStudioDrafts.isNotEmpty()) {
                             OutlinedButton(
                                 onClick = {
@@ -1408,13 +1422,26 @@ private fun NativeKlyroRoot(
                                     mediaMessage = "Selection cleared."
                                 }, enabled = !uploadingMedia) { Text("Remove") }
                                 Button(
-                                    onClick = { coroutineScope.launch { publishSelectedMedia() } },
-                                    enabled = !uploadingMedia && selectedMediaMime.let { it.startsWith("image/") || it.startsWith("video/") }
-                                ) { Text(if (uploadingMedia) "Uploading…" else "Publish media") }
-                                OutlinedButton(
-                                    onClick = { coroutineScope.launch { publishSelectedStory() } },
-                                    enabled = !uploadingMedia && selectedMediaMime.let { it.startsWith("image/") || it.startsWith("video/") }
-                                ) { Text("Share as Story") }
+                                    onClick = {
+                                        coroutineScope.launch {
+                                            if (creationMode == "story") publishSelectedStory()
+                                            else publishSelectedMedia()
+                                        }
+                                    },
+                                    enabled = !uploadingMedia && selectedMediaMime.let { mime ->
+                                        (mime.startsWith("image/") || mime.startsWith("video/")) &&
+                                            (creationMode != "reel" || mime.startsWith("video/"))
+                                    }
+                                ) {
+                                    Text(
+                                        when {
+                                            uploadingMedia -> "Uploading…"
+                                            creationMode == "story" -> "Share Story"
+                                            creationMode == "reel" -> "Publish Reel"
+                                            else -> "Publish Post"
+                                        }
+                                    )
+                                }
                             }
                         }
                         if (uploadingMedia) {
