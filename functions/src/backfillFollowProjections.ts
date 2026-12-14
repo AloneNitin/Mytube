@@ -64,7 +64,15 @@ async function main() {
         if (!currentSnapshot.exists) return false;
         const current = validEdge(snapshot.id, currentSnapshot.data() as Edge);
         if (!current || current.follower !== edge.follower || current.following !== edge.following) return false;
-        const common = { created: current.created, projectedAt: FieldValue.serverTimestamp() };
+        // Match the live trigger's generation marker so a delayed delete
+        // event can distinguish this edge from a rapid re-follow, even when
+        // both generations reuse the same client-provided created timestamp.
+        const generation = currentSnapshot.createTime?.toMillis() ?? current.created;
+        const common = {
+          created: current.created,
+          generation,
+          projectedAt: FieldValue.serverTimestamp()
+        };
         tx.set(followerProjection, { uid: current.follower, ...common }, { merge: true });
         tx.set(followingProjection, { uid: current.following, ...common }, { merge: true });
         return true;
