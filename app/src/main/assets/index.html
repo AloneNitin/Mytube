@@ -4795,10 +4795,11 @@ window.uploadStory=async()=>{
     const pendingKey='klyro_pending_story_'+currentUser.uid;
     const fingerprint=[f.name,f.size,f.lastModified,f.type].join('|');
     let pending={};
-    try{pending=JSON.parse(localStorage.getItem(pendingKey)||'{}')||{};}catch(e){}
+    try{pending=JSON.parse(localStorage.getItem(pendingKey)||'{}')||{};}catch(e){pending={};}
     if(pending.fingerprint!==fingerprint||!/^[A-Za-z0-9_-]{16,80}$/.test(String(pending.id||''))){
         pending={id:(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)),fingerprint};
-        try{localStorage.setItem(pendingKey,JSON.stringify(pending));}catch(e){}
+        try{localStorage.setItem(pendingKey,JSON.stringify(pending));if(localStorage.getItem(pendingKey)!==JSON.stringify(pending))throw new Error('Story retry token could not be verified.');}
+        catch(storageError){if(btn){btn.disabled=false;btn.innerText='Share Story';}if(input)input.disabled=false;throw new Error('Secure Story retry protection is unavailable on this device. Free up browser storage and try again; no upload was started.');}
     }
     const storyRef=doc(db,'stories',pending.id);
     try{
