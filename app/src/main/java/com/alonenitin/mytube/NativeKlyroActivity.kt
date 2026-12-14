@@ -2221,6 +2221,7 @@ private fun NativeKlyroCameraDialog(
         ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     }
+    var message by remember { mutableStateOf<String?>(null) }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         cameraGranted = granted
         permissionDenied = !granted
@@ -2284,7 +2285,6 @@ private fun NativeKlyroCameraDialog(
     var busy by remember { mutableStateOf(false) }
     var countdown by remember { mutableStateOf(false) }
     var countdownJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
     var reviewUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var originalPhotoUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var reviewMime by remember { mutableStateOf("") }
