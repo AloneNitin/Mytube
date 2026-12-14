@@ -357,6 +357,7 @@ private fun NativeKlyroRoot(
     var selectedMediaUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var selectedMediaMime by remember { mutableStateOf("") }
     var showCreatorStudio by remember { mutableStateOf(false) }
+    var showNativeCamera by remember { mutableStateOf(false) }
     var studioProject by remember { mutableStateOf<StudioProject?>(null) }
     var savedStudioDrafts by remember { mutableStateOf<List<CreatorStudioDraftStore.DraftInfo>>(emptyList()) }
     var editedMediaExport by remember { mutableStateOf<File?>(null) }
@@ -1309,11 +1310,14 @@ private fun NativeKlyroRoot(
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("Open latest saved draft") }
                         }
-                        androidx.compose.material3.OutlinedButton(
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { showNativeCamera = true }, modifier = Modifier.weight(1f), enabled = !uploadingMedia) { Text("Open camera") }
+                            androidx.compose.material3.OutlinedButton(
                             onClick = { mediaPicker.launch(arrayOf("image/*", "video/*")) },
                             enabled = !uploadingMedia,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (selectedMediaUri == null) "Choose photo or video" else "Change selected media") }
+                        ) { Text(if (selectedMediaUri == null) "Choose from gallery" else "Change media") }
+                        }
                         selectedMediaUri?.let { uri ->
                             OutlinedButton(
                                 onClick = {
@@ -1994,6 +1998,18 @@ private fun NativeKlyroRoot(
                 }
             },
             dismissButton = { TextButton(onClick = { showNotifications = false }) { Text("Close") } }
+        )
+    }
+
+    if (showNativeCamera) {
+        NativeKlyroCameraDialog(
+            onDismiss = { showNativeCamera = false },
+            onCaptured = { uri ->
+                selectedMediaUri = uri
+                selectedMediaMime = "image/jpeg"
+                mediaMessage = "Photo captured. Add a caption and publish, or edit in Creator Studio."
+                showNativeCamera = false
+            }
         )
     }
 
