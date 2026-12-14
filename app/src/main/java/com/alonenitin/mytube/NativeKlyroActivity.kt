@@ -2213,20 +2213,56 @@ private fun NativeKlyroCameraDialog(
     var pendingVideoStart by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
     var cameraSettingsRequired by remember { mutableStateOf(false) }
+    var audioPermissionDenied by remember { mutableStateOf(false) }
+    var audioSettingsRequired by remember { mutableStateOf(false) }
+    fun openKlyroAppSettings() {
+        val intent = android.content.Intent(
+            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            android.net.Uri.parse("package:" + context.packageName)
+        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+    }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         cameraGranted = granted
         permissionDenied = !granted
-        cameraSettingsRequired = !granted && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(
-            context as? android.app.Activity ?: return@rememberLauncherForActivityResult
-            , android.Manifest.permission.CAMERA
-        )
+        val activity = context as? android.app.Activity
+        cameraSettingsRequired = !granted && activity != null &&
+            !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.CAMERA)
     }
     val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         audioGranted = granted
+        audioPermissionDenied = !granted
+        val activity = context as? android.app.Activity
+        audioSettingsRequired = !granted && activity != null &&
+            !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, android.Manifest.permission.RECORD_AUDIO)
         if (!granted) {
             pendingVideoStart = false
-            message = "Microphone permission is needed for video sound. You can enable it in app settings."
+            message = if (audioSettingsRequired)
+                "Microphone access is blocked. Enable it in app settings to record video with sound."
+            else "Microphone permission is needed for video sound. You can try again."
+        } else {
+            message = "Microphone access granted. Tap record to start video."
         }
+    }
+    DisposableEffect(owner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                val cameraNow = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                val audioNow = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                cameraGranted = cameraNow
+                audioGranted = audioNow
+                if (cameraNow) {
+                    permissionDenied = false
+                    cameraSettingsRequired = false
+                }
+                if (audioNow) {
+                    audioPermissionDenied = false
+                    audioSettingsRequired = false
+                }
+            }
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
     }
     var camera by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
     var imageCapture by remember { mutableStateOf<androidx.camera.core.ImageCapture?>(null) }
@@ -2325,9 +2361,14 @@ private fun NativeKlyroCameraDialog(
     fun startVideoRecording() {
         val video = videoCapture ?: run { message = "Video camera is still starting."; return }
         if (!audioGranted) {
-            pendingVideoStart = true
+            pendingVideoStart = false
             busy = false
-            audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+            if (audioSettingsRequired) {
+                message = "Enable microphone permission in app settings, then return to Klyro."
+                openKlyroAppSettings()
+            } else {
+                audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+            }
             return
         }
         val values = android.content.ContentValues().apply {
@@ -2500,11 +2541,7 @@ private fun NativeKlyroCameraDialog(
                             )
                             Button(onClick = {
                                 if (cameraSettingsRequired) {
-                                    val settingsIntent = android.content.Intent(
-                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        android.net.Uri.parse("package:" + context.packageName)
-                                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    context.startActivity(settingsIntent)
+                                    openKlyroAppSettings()
                                 } else {
                                     cameraPermission.launch(android.Manifest.permission.CAMERA)
                                 }
