@@ -2230,6 +2230,7 @@ private fun NativeKlyroCameraDialog(
     var videoQuality by remember { mutableStateOf("HD") }
     var lens by remember { mutableIntStateOf(androidx.camera.core.CameraSelector.LENS_FACING_BACK) }
     var zoom by remember { mutableFloatStateOf(1f) }
+    var switchingLens by remember { mutableStateOf(false) }
     var timer by remember { mutableIntStateOf(0) }
     var photoFilter by remember { mutableStateOf("Original") }
     var flashEnabled by remember { mutableStateOf(false) }
@@ -2384,7 +2385,8 @@ private fun NativeKlyroCameraDialog(
                         detectTransformGestures { _, _, zoomChange, _ ->
                             val zoomState = camera?.cameraInfo?.zoomState?.value
                             if (zoomState != null && !recordingActive) {
-                                zoom = (zoom * zoomChange).coerceIn(zoomState.minZoomRatio, zoomState.maxZoomRatio)
+                                val maxUiZoom = minOf(zoomState.maxZoomRatio, 3f)
+                                zoom = (zoom * zoomChange).coerceIn(zoomState.minZoomRatio, maxUiZoom)
                                 camera?.cameraControl?.setZoomRatio(zoom)
                             }
                         }
@@ -2436,21 +2438,25 @@ private fun NativeKlyroCameraDialog(
                             Text("KLYRO CAMERA", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                             TextButton(
                                 onClick = {
-                                    if (!recordingActive) {
+                                    if (!recordingActive && !switchingLens) {
+                                        switchingLens = true
                                         val nextLens = if (lens == androidx.camera.core.CameraSelector.LENS_FACING_BACK) androidx.camera.core.CameraSelector.LENS_FACING_FRONT else androidx.camera.core.CameraSelector.LENS_FACING_BACK
                                         val selector = androidx.camera.core.CameraSelector.Builder().requireLensFacing(nextLens).build()
                                         val providerFuture = androidx.camera.lifecycle.ProcessCameraProvider.getInstance(context)
                                         providerFuture.addListener({
                                             try {
-                                                if (providerFuture.get().hasCamera(selector)) lens = nextLens
-                                                else message = if (nextLens == androidx.camera.core.CameraSelector.LENS_FACING_FRONT) "Front camera is not available on this device." else "Rear camera is not available on this device."
+                                                if (providerFuture.get().hasCamera(selector)) {
+                                                    lens = nextLens
+                                                    zoom = 1f
+                                                } else message = if (nextLens == androidx.camera.core.CameraSelector.LENS_FACING_FRONT) "Front camera is not available on this device." else "Rear camera is not available on this device."
                                             } catch (_: Exception) { message = "Could not switch camera. Please try again." }
+                                            finally { switchingLens = false }
                                         }, context.mainExecutor)
                                     }
                                 },
-                                enabled = !recordingActive,
+                                enabled = !recordingActive && !switchingLens,
                                 modifier = Modifier.heightIn(min = 48.dp)
-                            ) { Text("Flip", color = Color.White) }
+                            ) { Text(if (switchingLens) "Switching…" else "Flip", color = Color.White) }
                         }
                     }
                     if (!cameraGranted) {
