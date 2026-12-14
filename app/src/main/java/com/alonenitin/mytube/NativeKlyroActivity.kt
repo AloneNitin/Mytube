@@ -2390,6 +2390,18 @@ private fun NativeKlyroCameraDialog(
                         }
                     }
                 )
+                if (reviewUri == null && !videoMode) {
+                    val previewTint = when (photoFilter) {
+                        "Warm" -> Color(0x22FF9A45)
+                        "Cool" -> Color(0x223F9DFF)
+                        "Mono" -> Color(0x18000000)
+                        "Fade" -> Color(0x20E8DCC8)
+                        else -> Color.Transparent
+                    }
+                    if (previewTint != Color.Transparent) {
+                        Box(Modifier.fillMaxSize().background(previewTint))
+                    }
+                }
                 if (showCompositionGrid && reviewUri == null) {
                     Canvas(Modifier.fillMaxSize()) {
                         val gridColor = Color.White.copy(alpha = 0.55f)
@@ -2487,7 +2499,7 @@ private fun NativeKlyroCameraDialog(
                                 )
                             }
                             if (!videoMode) {
-                                Text("Photo look", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                Text("Photo look · preview tint; final look applied on capture", color = Color.White, style = MaterialTheme.typography.labelSmall)
                                 Row(
                                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
