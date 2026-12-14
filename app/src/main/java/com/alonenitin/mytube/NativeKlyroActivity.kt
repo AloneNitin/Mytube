@@ -309,9 +309,9 @@ class NativeKlyroActivity : ComponentActivity() {
                     primary = Color(0xFF6750A4),
                     onPrimary = Color.White,
                     secondary = Color(0xFF625B71),
-                    background = Color(0xFFFFFBFE),
+                    background = Color.White,
                     surface = Color.White,
-                    surfaceVariant = Color(0xFFF2EFF7),
+                    surfaceVariant = Color(0xFFF4F4F7),
                     onSurface = Color(0xFF1C1B1F),
                     onSurfaceVariant = Color(0xFF49454F),
                     error = Color(0xFFB3261E)
@@ -1040,6 +1040,8 @@ private fun NativeKlyroRoot(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = {
@@ -1321,12 +1323,16 @@ private fun NativeKlyroRoot(
                             ) { Text("Open latest saved draft") }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { showNativeCamera = true }, modifier = Modifier.weight(1f), enabled = !uploadingMedia) { Text("Open camera") }
+                            Button(
+                                onClick = { showNativeCamera = true },
+                                modifier = Modifier.weight(1f),
+                                enabled = !uploadingMedia
+                            ) { Text("Camera") }
                             androidx.compose.material3.OutlinedButton(
-                            onClick = { mediaPicker.launch(arrayOf("image/*", "video/*")) },
-                            enabled = !uploadingMedia,
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (selectedMediaUri == null) "Choose from gallery" else "Change media") }
+                                onClick = { mediaPicker.launch(arrayOf("image/*", "video/*")) },
+                                enabled = !uploadingMedia,
+                                modifier = Modifier.weight(1f)
+                            ) { Text(if (selectedMediaUri == null) "Gallery" else "Change media") }
                         }
                         selectedMediaUri?.let { uri ->
                             OutlinedButton(
@@ -2277,6 +2283,7 @@ private fun NativeKlyroCameraDialog(
     var switchingLens by remember { mutableStateOf(false) }
     var timer by remember { mutableIntStateOf(0) }
     var photoFilter by remember { mutableStateOf("Original") }
+    var showAdvancedCameraControls by remember { mutableStateOf(false) }
     var flashEnabled by remember { mutableStateOf(false) }
     var showCompositionGrid by remember { mutableStateOf(false) }
     var exposureIndex by remember { mutableIntStateOf(0) }
@@ -2552,6 +2559,7 @@ private fun NativeKlyroCameraDialog(
                             }
                         }
                     } else {
+                        if (showAdvancedCameraControls) {
                         Column(
                             Modifier.fillMaxWidth()
                                 .heightIn(max = 440.dp)
@@ -2680,6 +2688,18 @@ private fun NativeKlyroCameraDialog(
                                         }) { Text("Cancel", color = Color.White) }
                                     }
                                 }
+                            }
+                        }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                            TextButton(
+                                onClick = { showAdvancedCameraControls = !showAdvancedCameraControls },
+                                enabled = !recordingActive
+                            ) {
+                                Text(
+                                    if (showAdvancedCameraControls) "Hide camera controls" else "Camera controls",
+                                    color = Color.White
+                                )
                             }
                         }
                         Column(
