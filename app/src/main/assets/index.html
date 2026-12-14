@@ -5743,17 +5743,34 @@ window.uploadVideo=async()=>{
         }
         setUploadProgress('post','Uploading '+(mediaKind==='image'?'photo':'video')+'…',0);
         let uploadResource=mediaKind==='image'?'image':'video';
-        let d=await uploadToCloudinary(file,uploadResource,pct=>setUploadProgress('post','Uploading '+(mediaKind==='image'?'photo':'video')+'…',pct));
+        let d=null;
+        const cachedPrimary=cachedPostUrl(pendingPost.mediaUrl);
+        if(cachedPrimary)d={secure_url:cachedPrimary};
+        else{
+            d=await uploadToCloudinary(file,uploadResource,pct=>setUploadProgress('post','Uploading '+(mediaKind==='image'?'photo':'video')+'…',pct));
+            pendingPost.mediaUrl=d.secure_url;
+            try{savePostRetry();}catch(e){throw new Error('Media uploaded but its retry URL could not be saved. Retry may upload this media again.');}
+        }
         let finalTitle=title;
         if(hashtags)finalTitle+=' '+hashtags;
         if(cat && cat!=='General' && !finalTitle.includes('#'+cat)){finalTitle+=' #'+cat;}
         let musicUrl='';
         if(musicFile){
-            const md=await uploadToCloudinary(musicFile,'video',pct=>setUploadProgress('post','Uploading creator audio…',pct));musicUrl=md.secure_url;
+            musicUrl=cachedPostUrl(pendingPost.musicUrl);
+            if(!musicUrl){
+                const md=await uploadToCloudinary(musicFile,'video',pct=>setUploadProgress('post','Uploading creator audio…',pct));musicUrl=md.secure_url;
+                pendingPost.musicUrl=musicUrl;
+                try{savePostRetry();}catch(e){throw new Error('Creator audio uploaded but its retry URL could not be saved. Retry may upload it again.');}
+            }
         }
         let coverUrl='';
         if(coverFile){
-            const cd=await uploadToCloudinary(coverFile,'image',pct=>setUploadProgress('post','Uploading cover image…',pct));coverUrl=cd.secure_url;
+            coverUrl=cachedPostUrl(pendingPost.coverUrl);
+            if(!coverUrl){
+                const cd=await uploadToCloudinary(coverFile,'image',pct=>setUploadProgress('post','Uploading cover image…',pct));coverUrl=cd.secure_url;
+                pendingPost.coverUrl=coverUrl;
+                try{savePostRetry();}catch(e){throw new Error('Cover image uploaded but its retry URL could not be saved. Retry may upload it again.');}
+            }
         }
         await setDoc(doc(db,"videos",postId),{
             title:finalTitle,caption,mentions,hashtags,
