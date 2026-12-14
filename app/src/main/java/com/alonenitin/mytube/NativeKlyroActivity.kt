@@ -2216,6 +2216,7 @@ private fun NativeKlyroCameraDialog(
     var videoCapture by remember { mutableStateOf<androidx.camera.video.VideoCapture<androidx.camera.video.Recorder>?>(null) }
     var recording by remember { mutableStateOf<androidx.camera.video.Recording?>(null) }
     var recordingActive by remember { mutableStateOf(false) }
+    var recordingDurationSeconds by remember { mutableIntStateOf(0) }
     var videoMode by remember { mutableStateOf(false) }
     var lens by remember { mutableIntStateOf(androidx.camera.core.CameraSelector.LENS_FACING_BACK) }
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -2288,8 +2289,11 @@ private fun NativeKlyroCameraDialog(
                 .withAudioEnabled()
                 .start(context.mainExecutor) { event ->
                     if (event is androidx.camera.video.VideoRecordEvent.Start) {
+                        recordingDurationSeconds = 0
                         recordingActive = true
-                        message = "Recording… tap the red button to stop."
+                        message = "Recording in progress"
+                    } else if (event is androidx.camera.video.VideoRecordEvent.Status) {
+                        recordingDurationSeconds = (event.recordingStats.recordedDurationNanos / 1_000_000_000L).toInt()
                     } else if (event is androidx.camera.video.VideoRecordEvent.Finalize) {
                         recordingActive = false
                         recording = null
@@ -2445,6 +2449,14 @@ private fun NativeKlyroCameraDialog(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            if (recordingActive) {
+                                Text(
+                                    "●  %02d:%02d".format(recordingDurationSeconds / 60, recordingDurationSeconds % 60),
+                                    color = Color.Red,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
                                 androidx.compose.material3.FilterChip(selected = !videoMode, onClick = { if (!recordingActive) videoMode = false }, enabled = !recordingActive, label = { Text("PHOTO") })
                                 androidx.compose.material3.FilledIconButton(
@@ -2510,7 +2522,11 @@ private fun NativeKlyroCameraDialog(
                                     enabled = !busy && !countdown && (if (videoMode) videoCapture != null else imageCapture != null),
                                     modifier = Modifier.size(76.dp)
                                 ) {
-                                    Box(Modifier.size(54.dp).clip(CircleShape).background(if (videoMode) Color.Red else Color.White))
+                                    Box(
+                                        Modifier.size(if (recordingActive) 30.dp else 54.dp)
+                                            .clip(if (recordingActive) RoundedCornerShape(8.dp) else CircleShape)
+                                            .background(if (videoMode) Color.Red else Color.White)
+                                    )
                                 }
                                 androidx.compose.material3.FilterChip(
                                     selected = videoMode,
