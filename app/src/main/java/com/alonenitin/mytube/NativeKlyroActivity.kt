@@ -2234,6 +2234,7 @@ private fun NativeKlyroCameraDialog(
     var countdown by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var reviewUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var originalPhotoUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var reviewMime by remember { mutableStateOf("") }
     val preview = remember { androidx.camera.view.PreviewView(context).apply {
         scaleType = androidx.camera.view.PreviewView.ScaleType.FILL_CENTER
@@ -2566,14 +2567,16 @@ private fun NativeKlyroCameraDialog(
                                                                 message = if (photoFilter == "Original") "Photo saved." else "Applying $photoFilter look…"
                                                                 try {
                                                                     val filtered = applyKlyroPhotoFilter(context, uri, photoFilter)
+                                                                    originalPhotoUri = if (filtered != uri) uri else null
                                                                     busy = false
                                                                     reviewUri = filtered
-                                                                     reviewMime = "image/jpeg"
+                                                                    reviewMime = "image/jpeg"
                                                                 } catch (e: Exception) {
                                                                     busy = false
                                                                     message = e.localizedMessage ?: "Filter could not be applied; original photo is ready."
+                                                                    originalPhotoUri = null
                                                                     reviewUri = uri
-                                                                     reviewMime = "image/jpeg"
+                                                                    reviewMime = "image/jpeg"
                                                                 }
                                                             }
                                                         } else {
@@ -2647,6 +2650,12 @@ private fun NativeKlyroCameraDialog(
                                 OutlinedButton(
                                     onClick = {
                                         try { context.contentResolver.delete(previewUri, null, null) } catch (_: Exception) {}
+                                        originalPhotoUri?.let { original ->
+                                            if (original != previewUri) {
+                                                try { context.contentResolver.delete(original, null, null) } catch (_: Exception) {}
+                                            }
+                                        }
+                                        originalPhotoUri = null
                                         reviewUri = null
                                         reviewMime = ""
                                         message = "Ready for another capture."
@@ -2656,6 +2665,12 @@ private fun NativeKlyroCameraDialog(
                                 Button(
                                     onClick = {
                                         onCaptured(previewUri, reviewMime)
+                                        originalPhotoUri?.let { original ->
+                                            if (original != previewUri) {
+                                                try { context.contentResolver.delete(original, null, null) } catch (_: Exception) {}
+                                            }
+                                        }
+                                        originalPhotoUri = null
                                         onDismiss()
                                     },
                                     modifier = Modifier.weight(1f)
