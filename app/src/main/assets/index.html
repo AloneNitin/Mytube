@@ -4064,7 +4064,14 @@ function renderShort(){
     if(retry)retry.hidden=true;
     const progress=document.getElementById('spProgress');if(progress)progress.style.width='0%';
     let vid=document.createElement('video');
-    vid.src=v.url;
+    const reelUrl=String(v.url||'').trim();
+    if(!reelUrl){
+      if(state){state.hidden=false;state.classList.add('failed');}
+      if(message)message.textContent='This Reel has no playable media URL.';
+      if(retry)retry.hidden=false;
+      return;
+    }
+    vid.src=reelUrl;
     vid.muted=spMuted;
     vid.playsInline=true;
     vid.loop=true;
@@ -4083,7 +4090,17 @@ function renderShort(){
 
     vid.onpause=()=>{if(!isActiveReel())return;const p=document.getElementById('spPauseIndicator');if(p){p.innerHTML='<span>▶</span>';p.classList.add('visible');}};
     wrap.appendChild(vid);
-    vid.play().catch(()=>{});
+    const startPlayback=()=>{
+      if(!isActiveReel())return;
+      const attempt=vid.play();
+      if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{
+        if(!isActiveReel()||!vid.paused)return;
+        if(state){state.hidden=false;state.classList.add('failed');}
+        if(message)message.textContent='Tap retry to start this Reel.';
+        if(retry)retry.hidden=false;
+      });
+    };
+    startPlayback();
     vid.addEventListener('timeupdate',()=>{
         if(vid.duration&&progress){let pct=(vid.currentTime/vid.duration)*100;progress.style.width=pct+'%';const bar=progress.parentElement;if(bar)bar.setAttribute('aria-valuenow',String(Math.floor(vid.currentTime)));}
     });
