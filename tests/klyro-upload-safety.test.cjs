@@ -23,7 +23,8 @@ test('Cloudinary uploads reject empty, unsupported and oversized media before se
 test('upload URL validation accepts only HTTPS Cloudinary delivery URLs', () => {
   assert.match(helper, /url\.protocol!=='https:'/);
   assert.match(helper, /url\.hostname!=='res\.cloudinary\.com'/);
-  assert.match(helper, /const estimatedTransferMs=Math\.ceil\(file\.size\/\(256\*1024\)\*1000\)/);\n  assert.match(helper, /xhr\.timeout=Math\.min\(15\*60\*1000,Math\.max\(2\*60\*1000,estimatedTransferMs\+2\*60\*1000\)\)/);
+  assert.match(helper, /const estimatedTransferMs=Math\.ceil\(file\.size\/\(256\*1024\)\*1000\)/);
+  assert.match(helper, /xhr\.timeout=Math\.min\(15\*60\*1000,Math\.max\(2\*60\*1000,estimatedTransferMs\+2\*60\*1000\)\)/);
   assert.match(helper, /xhr\.withCredentials=false/);
   assert.match(helper, /xhr\.ontimeout=/);
   assert.match(helper, /url\.username\|\|url\.password\|\|url\.port\|\|url\.search\|\|url\.hash/);
