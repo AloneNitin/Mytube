@@ -752,7 +752,10 @@ describe("Klyro audience read enforcement", () => {
     });
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertSucceeds(updateDoc(doc(aliceDb, "public_profiles/alice"), {
-      lastActive: Date.now(), typingTo: "bob", typingAt: Date.now()
+      lastActive: Date.now()
+    }));
+    await assertFails(updateDoc(doc(aliceDb, "public_profiles/alice"), {
+      typingTo: "bob", typingAt: Date.now()
     }));
   });
 
