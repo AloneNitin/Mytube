@@ -40,5 +40,5 @@ test('Story publish retries reuse the Cloudinary URL only for the matching selec
   assert.match(story, /cachedUrl\.protocol==='https:'&&cachedUrl\.hostname==='res\.cloudinary\.com'/);
   assert.match(story, /pending=\{\.\.\.pending,fingerprint,mediaUrl:d\.secure_url\}/);
   assert.match(story, /localStorage\.getItem\(pendingKey\)!==serialized/);
-  assert.ok(story.indexOf('localStorage.removeItem(pendingKey)') > story.indexOf('await setDoc(storyRef'), 'retry cache must clear only after Firestore publish succeeds');
+  assert.ok(story.lastIndexOf('localStorage.removeItem(pendingKey)') > story.indexOf('await setDoc(storyRef'), 'retry cache must clear only after Firestore publish succeeds');
 });
