@@ -2027,6 +2027,111 @@ private fun NativeKlyroRoot(
     }
 }
 
+
+@Composable
+private fun NativeKlyroCameraDialog(onDismiss: () -> Unit, onCaptured: (android.net.Uri) -> Unit) {
+    val context = LocalContext.current
+    val owner = context as? androidx.lifecycle.LifecycleOwner
+    val scope = rememberCoroutineScope()
+    var granted by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
+    var denied by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it; denied = !it }
+    var camera by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
+    var capture by remember { mutableStateOf<androidx.camera.core.ImageCapture?>(null) }
+    var lens by remember { mutableIntStateOf(androidx.camera.core.CameraSelector.LENS_FACING_BACK) }
+    var zoom by remember { mutableFloatStateOf(1f) }
+    var timer by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    var countdown by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val preview = remember { androidx.camera.view.PreviewView(context).apply {
+        scaleType = androidx.camera.view.PreviewView.ScaleType.FILL_CENTER
+        implementationMode = androidx.camera.view.PreviewView.ImplementationMode.COMPATIBLE
+    } }
+    LaunchedEffect(Unit) { if (!granted) permissionLauncher.launch(android.Manifest.permission.CAMERA) }
+    DisposableEffect(granted, lens, owner) {
+        if (granted && owner != null) {
+            val future = androidx.camera.lifecycle.ProcessCameraProvider.getInstance(context)
+            future.addListener({
+                try {
+                    val provider = future.get()
+                    val previewUseCase = androidx.camera.core.Preview.Builder().build().also { it.setSurfaceProvider(preview.surfaceProvider) }
+                    val photo = androidx.camera.core.ImageCapture.Builder().setCaptureMode(androidx.camera.core.ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
+                    val selector = androidx.camera.core.CameraSelector.Builder().requireLensFacing(lens).build()
+                    provider.unbindAll()
+                    camera = provider.bindToLifecycle(owner, selector, previewUseCase, photo)
+                    capture = photo
+                    camera?.cameraControl?.setZoomRatio(zoom)
+                } catch (e: Exception) { message = e.localizedMessage ?: "Camera could not start." }
+            }, context.mainExecutor)
+            onDispose { try { if (future.isDone) future.get().unbindAll() } catch (_: Exception) {} }
+        } else onDispose { }
+    }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = Color.Black) {
+            Box(Modifier.fillMaxSize()) {
+                AndroidView(factory = { preview }, modifier = Modifier.fillMaxSize())
+                Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onDismiss) { Text("✕ Close", color = Color.White) }
+                        Text("KLYRO CAMERA", color = Color.White, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { lens = if (lens == androidx.camera.core.CameraSelector.LENS_FACING_BACK) androidx.camera.core.CameraSelector.LENS_FACING_FRONT else androidx.camera.core.CameraSelector.LENS_FACING_BACK }) { Text("Flip", color = Color.White) }
+                    }
+                    if (!granted) {
+                        Column(Modifier.fillMaxWidth().background(Color(0xCC171717), RoundedCornerShape(18.dp)).padding(18.dp)) {
+                            Text(if (denied) "Camera permission is required." else "Allow camera access to continue.", color = Color.White)
+                            Button(onClick = { permissionLauncher.launch(android.Manifest.permission.CAMERA) }) { Text("Allow camera") }
+                        }
+                    } else Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(1f, 1.5f, 2f, 3f).forEach { factor ->
+                                androidx.compose.material3.FilterChip(selected = zoom == factor, onClick = { zoom = factor; camera?.cameraControl?.setZoomRatio(factor) }, label = { Text(factor.toString() + "x") })
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Timer", color = Color.White)
+                            listOf(0, 3, 5, 10).forEach { seconds ->
+                                androidx.compose.material3.FilterChip(selected = timer == seconds, onClick = { timer = seconds }, label = { Text(if (seconds == 0) "Off" else seconds.toString() + "s") })
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Text("PHOTO", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 20.dp))
+                            androidx.compose.material3.FilledIconButton(onClick = {
+                                val activeCapture = capture ?: return@FilledIconButton
+                                if (busy || countdown) return@FilledIconButton
+                                scope.launch {
+                                    countdown = true
+                                    for (remaining in timer downTo 1) { message = "Taking photo in " + remaining + "…"; kotlinx.coroutines.delay(1000) }
+                                    countdown = false
+                                    busy = true
+                                    val values = android.content.ContentValues().apply {
+                                        put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "Klyro_" + System.currentTimeMillis() + ".jpg")
+                                        put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                                        if (android.os.Build.VERSION.SDK_INT >= 29) put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Klyro")
+                                    }
+                                    val output = androidx.camera.core.ImageCapture.OutputFileOptions.Builder(context.contentResolver, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values).build()
+                                    activeCapture.takePicture(output, context.mainExecutor, object : androidx.camera.core.ImageCapture.OnImageSavedCallback {
+                                        override fun onImageSaved(result: androidx.camera.core.ImageCapture.OutputFileResults) {
+                                            busy = false
+                                            val uri = result.savedUri
+                                            if (uri != null) onCaptured(uri) else message = "Photo saved, but media location was unavailable."
+                                        }
+                                        override fun onError(exception: androidx.camera.core.ImageCaptureException) { busy = false; message = exception.localizedMessage ?: "Photo capture failed." }
+                                    })
+                                }
+                            }, enabled = !busy && !countdown && capture != null, modifier = Modifier.size(76.dp)) {
+                                Box(Modifier.size(54.dp).clip(CircleShape).background(Color.White))
+                            }
+                            Text("Photo", color = Color.White, modifier = Modifier.padding(start = 20.dp))
+                        }
+                        message?.let { Text(it, color = Color.White, style = MaterialTheme.typography.labelMedium) }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun NativePostCard(post: NativeKlyroPost, liked: Boolean, likeBusy: Boolean, onLike: () -> Unit, onComment: () -> Unit, onOpenProfile: () -> Unit) {
     Card(
