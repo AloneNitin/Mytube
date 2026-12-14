@@ -1942,67 +1942,169 @@ private fun NativeKlyroRoot(
     }
 
     if (showNotifications) {
-        AlertDialog(
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = { showNotifications = false },
-            title = { Text("Notifications") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (notificationsLoading) CircularProgressIndicator()
-                    notificationsMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { unreadNotificationsOnly = false }) {
-                            Text(if (!unreadNotificationsOnly) "All • ${notifications.size}" else "All")
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Notifications", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                "${notifications.count { !it.read }} unread updates",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                        TextButton(onClick = { unreadNotificationsOnly = true }) {
-                            val unreadCount = notifications.count { !it.read }
-                            Text(if (unreadNotificationsOnly) "Unread • $unreadCount" else "Unread ($unreadCount)")
+                        TextButton(onClick = { showNotifications = false }) { Text("Close") }
+                    }
+                    HorizontalDivider()
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.material3.FilterChip(
+                                selected = !unreadNotificationsOnly,
+                                onClick = { unreadNotificationsOnly = false },
+                                label = { Text("All · ${notifications.size}") }
+                            )
+                            androidx.compose.material3.FilterChip(
+                                selected = unreadNotificationsOnly,
+                                onClick = { unreadNotificationsOnly = true },
+                                label = { Text("Unread · ${notifications.count { !it.read }}") }
+                            )
+                        }
+                        TextButton(onClick = { refreshNotifications() }, enabled = !notificationsLoading) {
+                            Text(if (notificationsLoading) "Loading…" else "Refresh")
                         }
                     }
-                    val visibleNotifications = filterKlyroNotifications(notifications, unreadNotificationsOnly)
-                    if (!notificationsLoading && visibleNotifications.isEmpty() && notificationsMessage == null) {
-                        Text(
-                            if (unreadNotificationsOnly) "No unread notifications." else "You're all caught up. New activity will appear here.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    if (notifications.any { !it.read }) {
+                        TextButton(
+                            onClick = { markAllNotificationsRead() },
+                            modifier = Modifier.align(Alignment.End).padding(end = 16.dp),
+                            enabled = notificationActionId == null
+                        ) {
+                            Text(if (notificationActionId == "__all__") "Saving…" else "Mark all as read")
+                        }
                     }
-                    LazyColumn(Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(visibleNotifications, key = { it.id }) { item ->
-                            Card(
-                                modifier = Modifier.fillMaxWidth().clickable { markNotificationRead(item) },
-                                colors = CardDefaults.cardColors(containerColor = if (item.read) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.secondaryContainer)
+                    notificationsMessage?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp))
+                    }
+                    if (notificationsLoading && notifications.isEmpty()) {
+                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    } else {
+                        val visibleNotifications = filterKlyroNotifications(notifications, unreadNotificationsOnly)
+                        if (visibleNotifications.isEmpty() && notificationsMessage == null) {
+                            Box(Modifier.fillMaxWidth().weight(1f).padding(28.dp), contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("♡", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary)
+                                    Text(
+                                        if (unreadNotificationsOnly) "You're all caught up" else "No notifications yet",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        "When people follow, like, or comment, updates will appear here.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
+                        } else {
+                            LazyColumn(
+                                Modifier.weight(1f).fillMaxWidth(),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Text(item.from, fontWeight = FontWeight.SemiBold)
-                                        if (!item.read) Text("NEW", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                                    }
-                                    Text(when (item.type) {
+                                items(visibleNotifications, key = { it.id }) { item ->
+                                    val activity = when (item.type) {
                                         "story_reply" -> "replied to your Story"
                                         "follow_request" -> "sent you a follow request"
                                         "follow" -> "started following you"
                                         "like" -> "liked your content"
                                         "comment" -> "commented on your content"
                                         else -> item.type.replace('_', ' ')
-                                    }, style = MaterialTheme.typography.bodySmall)
-                                    if (item.message.isNotBlank()) Text(item.message)
-                                    if (item.created > 0L) Text(android.text.format.DateUtils.getRelativeTimeSpanString(item.created, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(), color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    val symbol = when (item.type) {
+                                        "follow", "follow_request" -> "＋"
+                                        "like" -> "♥"
+                                        "comment", "story_reply" -> "▤"
+                                        else -> "•"
+                                    }
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth().clickable { markNotificationRead(item) },
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = if (item.read) MaterialTheme.colorScheme.surface
+                                            else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.62f)
+                                        )
+                                    ) {
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Box(
+                                                Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(item.from.take(1).uppercase().ifBlank { "K" }, fontWeight = FontWeight.Bold)
+                                                Box(
+                                                    Modifier.align(Alignment.BottomEnd).size(18.dp).clip(CircleShape)
+                                                        .background(MaterialTheme.colorScheme.primary),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(symbol, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall)
+                                                }
+                                            }
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Text(
+                                                    buildString {
+                                                        append(item.from.ifBlank { "Someone" })
+                                                        append(" ")
+                                                        append(activity)
+                                                    },
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = if (item.read) FontWeight.Normal else FontWeight.SemiBold
+                                                )
+                                                if (item.message.isNotBlank()) {
+                                                    Text(item.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                                if (item.created > 0L) {
+                                                    Text(
+                                                        android.text.format.DateUtils.getRelativeTimeSpanString(
+                                                            item.created, System.currentTimeMillis(),
+                                                            android.text.format.DateUtils.MINUTE_IN_MILLIS
+                                                        ).toString(),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                            if (!item.read) {
+                                                Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(
-                        onClick = { markAllNotificationsRead() },
-                        enabled = notificationActionId == null && notifications.any { !it.read }
-                    ) { Text(if (notificationActionId == "__all__") "Saving…" else "Mark all read") }
-                    TextButton(onClick = { refreshNotifications() }, enabled = !notificationsLoading) { Text("Refresh") }
-                }
-            },
-            dismissButton = { TextButton(onClick = { showNotifications = false }) { Text("Close") } }
-        )
+            }
+        }
     }
 
     if (showNativeCamera) {
