@@ -3361,7 +3361,7 @@ function klyroLocalScope(){return currentUser?.uid||'guest';}
 function klyroScopedKey(base){return base+'_'+klyroLocalScope();}
 function saveKlyroOfflineFeed(items){
     try{
-        const safe=(items||[]).filter(v=>v&&v.id&&v.url).slice(0,24).map(v=>({
+        const safe=(items||[]).filter(v=>v&&v.id&&v.url&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo(v)).slice(0,24).map(v=>({
             id:String(v.id),title:String(v.title||'').slice(0,180),caption:String(v.caption||'').slice(0,1200),
             url:String(v.url||''),thumb:String(v.thumb||'').slice(0,1200),mediaKind:v.mediaKind==='image'?'image':'video',
             type:String(v.type||'post'),owner:String(v.owner||'').slice(0,80),ownerUid:String(v.ownerUid||''),
@@ -3373,7 +3373,11 @@ function saveKlyroOfflineFeed(items){
     }catch(e){console.warn('Klyro offline feed cache unavailable',e);}
 }
 function loadKlyroOfflineFeed(){
-    try{const data=JSON.parse(localStorage.getItem(klyroScopedKey(KLYRO_OFFLINE_FEED_KEY))||'null');return data&&Array.isArray(data.items)&&Date.now()-(Number(data.savedAt)||0)<7*24*60*60*1000?data.items:[];}catch(e){return[];}
+    try{
+        const data=JSON.parse(localStorage.getItem(klyroScopedKey(KLYRO_OFFLINE_FEED_KEY))||'null');
+        if(!data||!Array.isArray(data.items)||Date.now()-(Number(data.savedAt)||0)>=24*60*60*1000)return[];
+        return data.items.filter(v=>v&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo(v));
+    }catch(e){return[];}
 }
 window.setKlyroOfflineMode=(enabled)=>{
     klyroOfflineMode=!!enabled;
