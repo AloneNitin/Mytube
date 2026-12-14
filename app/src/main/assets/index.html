@@ -6214,7 +6214,7 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         if(t.length>2000)return toast('Message is too long. Maximum 2,000 characters');
         sendInProgress=true;
         inp.value='';let rt=replyTo;cancelReply();onInput();
-        if(currentUserDocId)updateDoc(doc(db,'users',currentUserDocId),{typingTo:null}).catch(()=>{});if(currentUser)updateDoc(doc(db,'public_profiles',currentUser.uid),{typingTo:null,typingAt:0}).catch(()=>{});
+        if(peer)setChatTypingState(peer,false);
         try{await push(targetUid,{text:t,replyTo:rt?{id:rt.id,text:rt.type==='image'?'📷 Photo':rt.text||'',from:rt.from}:null});}
         catch(e){toast('Send fail: '+e.message);if(session===chatSessionToken&&peer===targetUid){inp.value=t;onInput();}}
         finally{if(session===chatSessionToken&&peer===targetUid)sendInProgress=false;}
