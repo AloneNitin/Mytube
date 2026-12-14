@@ -284,8 +284,7 @@ service cloud.firestore {
         && (!('publicPhone' in data) || (data.publicPhone is string && data.publicPhone.size() <= 30))
         && (!('updatedAt' in data) || (data.updatedAt is number && data.updatedAt >= 0))
         && (!('lastActive' in data) || (data.lastActive is number && data.lastActive >= 0))
-        && (!('typingTo' in data) || data.typingTo == null || (data.typingTo is string && data.typingTo.size() <= 160))
-        && (!('typingAt' in data) || (data.typingAt is number && data.typingAt >= 0));
+        && (!('lastActive' in data) || (data.lastActive is number && data.lastActive >= 0));
     }
 
     // Public profile projection: excludes private account data and balances.
@@ -298,7 +297,7 @@ service cloud.firestore {
           'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified',
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x',
           'linkedin', 'publicEmail', 'publicPhone', 'updatedAt',
-          'lastActive', 'typingTo', 'typingAt'
+          'lastActive'
         ])
         && validPublicProfile(request.resource.data);
       allow update: if signedIn()
@@ -309,16 +308,41 @@ service cloud.firestore {
           'name', 'pic', 'bio', 'isPrivate', 'website',
           'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin',
           'publicEmail', 'publicPhone', 'updatedAt',
-          'lastActive', 'typingTo', 'typingAt'
+          'lastActive'
         ])
         && request.resource.data.keys().hasOnly([
           'uid', 'name', 'username', 'pic', 'bio', 'isPrivate', 'verified',
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x',
           'linkedin', 'publicEmail', 'publicPhone', 'updatedAt',
-          'lastActive', 'typingTo', 'typingAt'
+          'lastActive'
         ])
         && validPublicProfile(request.resource.data);
       allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Per-conversation typing presence is readable only by the two chat participants.
+    // Never put recipient-specific typing state on the public profile projection.
+    match /chat_presence/{senderUid}/peers/{recipientUid} {
+      allow read: if signedIn()
+        && (request.auth.uid == senderUid || request.auth.uid == recipientUid);
+      allow create: if signedIn()
+        && request.auth.uid == senderUid
+        && request.resource.data.keys().hasOnly(['senderUid', 'recipientUid', 'typing', 'typingAt'])
+        && request.resource.data.senderUid == senderUid
+        && request.resource.data.recipientUid == recipientUid
+        && request.resource.data.typing is bool
+        && request.resource.data.typingAt is number
+        && request.resource.data.typingAt >= 0;
+      allow update: if signedIn()
+        && request.auth.uid == senderUid
+        && resource.data.senderUid == senderUid
+        && request.resource.data.keys().hasOnly(['senderUid', 'recipientUid', 'typing', 'typingAt'])
+        && request.resource.data.senderUid == senderUid
+        && request.resource.data.recipientUid == recipientUid
+        && request.resource.data.typing is bool
+        && request.resource.data.typingAt is number
+        && request.resource.data.typingAt >= 0;
+      allow delete: if signedIn() && request.auth.uid == senderUid;
     }
 
     function validPrivateProfile(data) {
