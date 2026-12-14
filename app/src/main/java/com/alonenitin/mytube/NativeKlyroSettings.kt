@@ -33,6 +33,8 @@ import kotlinx.coroutines.tasks.await
 internal fun NativeKlyroSettingsDialog(
     auth: FirebaseAuth,
     firestore: FirebaseFirestore,
+    darkTheme: Boolean,
+    onDarkThemeChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSignedOut: () -> Unit
 ) {
@@ -66,6 +68,25 @@ internal fun NativeKlyroSettingsDialog(
         title = { Text("Settings") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Appearance", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Dark theme", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            if (darkTheme) "Dark appearance is enabled across the native app."
+                            else "Use the light appearance across the native app.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = darkTheme,
+                        onCheckedChange = onDarkThemeChange
+                    )
+                }
                 if (isOwner) {
                     Button(onClick = {
                         context.startActivity(Intent(context, KlyroOwnerDashboardActivity::class.java))
