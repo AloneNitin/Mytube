@@ -3451,6 +3451,7 @@ function formatKlyroDate(value,fallback){
 let _fbVids=[];
 async function loadVideos(){
     document.getElementById('postsContainer').innerHTML='<p style="text-align:center;padding:20px">Loading...</p>';
+    let feedFetchSucceeded=false;
     try{
         // Keep every query scoped to a creator so Firestore can evaluate that creator's
         // private-account and accepted-follow policy before returning media documents.
@@ -3489,6 +3490,7 @@ async function loadVideos(){
         }));
         _fbVids=[...byId.values()].filter(v=>v.mediaKind==='text'||!!v.url)
             .sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created)).slice(0,30);
+        feedFetchSucceeded=true;
         await Promise.all(_fbVids.filter(v=>v.poll&&Array.isArray(v.poll.options)).map(async post=>{try{const voteSnap=await getDocs(collection(db,'videos',post.id,'poll_votes'));const records=voteSnap.docs.map(d=>({id:d.id,...d.data()}));pollVoteCache[post.id]=records;post.poll.votes=records;}catch(e){console.warn('Poll votes unavailable for',post.id,e);post.poll.votes=[];}}));
     }catch(e){
         console.error(e);
@@ -3500,7 +3502,8 @@ async function loadVideos(){
             updateKlyroNetworkNotice();
         }else _fbVids=[];
     }
-    if(_fbVids.length)saveKlyroOfflineFeed(_fbVids);
+    // Refresh cache only after a successful server fetch; offline fallback must not extend stale-cache TTL.
+    if(feedFetchSucceeded)saveKlyroOfflineFeed(_fbVids);
     allVideos=mergeVideos(_fbVids,allVideos.filter(v=>v.fromBot));
     renderFeed();renderShorts();renderCategories();renderTopicDiscovery();renderTrendingStrip();
     setTimeout(()=>{renderSuggested();fillThumbnails();},800);
