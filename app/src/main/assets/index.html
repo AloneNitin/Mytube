@@ -3364,7 +3364,7 @@ function saveKlyroOfflineFeed(items){
         const safe=(items||[]).filter(v=>v&&v.id&&v.url&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo(v)).slice(0,24).map(v=>({
             id:String(v.id),title:String(v.title||'').slice(0,180),caption:String(v.caption||'').slice(0,1200),
             url:String(v.url||''),thumb:String(v.thumb||'').slice(0,1200),mediaKind:v.mediaKind==='image'?'image':'video',
-            type:String(v.type||'post'),owner:String(v.owner||'').slice(0,80),ownerUid:String(v.ownerUid||''),
+            type:String(v.type||'post'),visibility:v.visibility==='followers'?'followers':'public',owner:String(v.owner||'').slice(0,80),ownerUid:String(v.ownerUid||''),
             ownerPic:String(v.ownerPic||'').slice(0,1200),created:normalizeKlyroCreated(v.created??v.createdAt??v.created_at??v.timestamp),
             category:String(v.category||'').slice(0,50),hashtags:String(v.hashtags||'').slice(0,300),
             likes:Number(v.likes)||0,views:Number(v.views)||0,musicName:String(v.musicName||'').slice(0,80)
