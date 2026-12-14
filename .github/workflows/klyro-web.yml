@@ -10,6 +10,7 @@ on:
       - 'tests/klyro-editor-subtitles.test.cjs'
       - 'tests/klyro-rewards-safety.test.cjs'
       - 'tests/klyro-upload-safety.test.cjs'
+      - 'tests/klyro-offline-cache.test.cjs'
       - 'package.json'
       - '.github/workflows/klyro-web.yml'
   pull_request:
