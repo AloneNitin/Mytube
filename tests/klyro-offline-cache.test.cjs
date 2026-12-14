@@ -31,6 +31,7 @@ test('expired, malformed and unreadable cache entries are removed from the curre
 });
 
 test('cached posts are re-authorized against current visibility rules before display', () => {
+  assert.match(cacheCode, /filter\(v=>v&&v\.id&&v\.url&&v\.ownerUid&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo\(v\)\)/);
   assert.match(cacheCode, /return data\.items\.slice\(0,24\)\.filter\(v=>v&&typeof v==='object'&&v\.id&&v\.url&&v\.ownerUid&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo\(v\)\)/);
 });
 
