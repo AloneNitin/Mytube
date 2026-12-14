@@ -2251,6 +2251,13 @@ private fun NativeKlyroCameraDialog(
     } }
 
     LaunchedEffect(Unit) { if (!cameraGranted) cameraPermission.launch(android.Manifest.permission.CAMERA) }
+    DisposableEffect(Unit) {
+        onDispose {
+            countdownJob?.cancel()
+            pendingVideoStart = false
+            try { recording?.stop() } catch (_: Exception) {}
+        }
+    }
     DisposableEffect(cameraGranted, lens, videoQuality, owner) {
         if (cameraGranted) {
             val future = androidx.camera.lifecycle.ProcessCameraProvider.getInstance(context)
@@ -2375,7 +2382,13 @@ private fun NativeKlyroCameraDialog(
     }
 
     androidx.compose.ui.window.Dialog(
-        onDismissRequest = { if (!recordingActive) onDismiss() },
+        onDismissRequest = {
+            if (!recordingActive) {
+                countdownJob?.cancel()
+                pendingVideoStart = false
+                onDismiss()
+            }
+        },
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
     ) {
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = Color.Black) {
@@ -2431,7 +2444,16 @@ private fun NativeKlyroCameraDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             TextButton(
-                                onClick = { if (recordingActive) { recording?.stop(); message = "Finishing video…" } else onDismiss() },
+                                onClick = {
+                                    if (recordingActive) {
+                                        recording?.stop()
+                                        message = "Finishing video…"
+                                    } else {
+                                        countdownJob?.cancel()
+                                        pendingVideoStart = false
+                                        onDismiss()
+                                    }
+                                },
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Text(if (recordingActive) "Finish" else "✕ Close", color = Color.White)
