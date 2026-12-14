@@ -2342,7 +2342,16 @@ private fun NativeKlyroCameraDialog(
                             Button(onClick = { cameraPermission.launch(android.Manifest.permission.CAMERA) }) { Text("Allow camera") }
                         }
                     } else {
-                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .heightIn(max = 440.dp)
+                                .verticalScroll(rememberScrollState())
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color(0xCC101014))
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 androidx.compose.material3.FilterChip(
                                     selected = flashEnabled,
