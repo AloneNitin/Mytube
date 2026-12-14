@@ -2046,7 +2046,10 @@ private fun NativeKlyroRoot(
                                         else -> "•"
                                     }
                                     Card(
-                                        modifier = Modifier.fillMaxWidth().clickable { markNotificationRead(item) },
+                                        modifier = Modifier.fillMaxWidth().clickable {
+                                            markNotificationRead(item)
+                                            if (item.fromUid.isNotBlank()) openCreatorProfile(item.fromUid)
+                                        },
                                         shape = RoundedCornerShape(16.dp),
                                         colors = CardDefaults.cardColors(
                                             containerColor = if (item.read) MaterialTheme.colorScheme.surface
