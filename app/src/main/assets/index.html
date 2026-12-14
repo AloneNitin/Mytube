@@ -6115,16 +6115,17 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
         $('msgInput').value='';$('replyBar').style.display='none';onInput();
         $('msgListView').style.display='none';$('msgChatView').style.display='flex';
         $('msgChatMessages').innerHTML='<p style="text-align:center;padding:20px;color:#888">Loading...</p>';
-        let a=[],b=[];const r=()=>{if(session!==chatSessionToken||peer!==uid)return;curMsgs=a.concat(b).sort((x,y)=>normalizeKlyroCreated(x.created)-normalizeKlyroCreated(y.created));renderChat();markRead();};
+        let a=[],b=[],presenceData={};const r=()=>{if(session!==chatSessionToken||peer!==uid)return;curMsgs=a.concat(b).sort((x,y)=>normalizeKlyroCreated(x.created)-normalizeKlyroCreated(y.created));renderChat();markRead();};
         const err=e=>{if(session!==chatSessionToken||peer!==uid)return;$('msgChatMessages').innerHTML='<p style="text-align:center;padding:20px;color:#f44">Error: '+esc(e.message)+'</p>';};
         chatUnsubs=[
             onSnapshot(query(collection(db,'messages'),where('from','==',ME()),where('to','==',uid)),s=>{a=docsOf(s);r();},err),
             onSnapshot(query(collection(db,'messages'),where('from','==',uid),where('to','==',ME())),s=>{b=docsOf(s);r();},err),
-            onSnapshot(doc(db,'public_profiles',uid),s=>{if(session!==chatSessionToken||peer!==uid)return;if(s.exists()){peerData=s.data();updateStatus();}})
+            onSnapshot(doc(db,'public_profiles',uid),s=>{if(session!==chatSessionToken||peer!==uid)return;if(s.exists()){peerData=s.data();updateStatus();}}),
+            onSnapshot(doc(db,'chat_presence',uid,'peers',ME()),s=>{if(session!==chatSessionToken||peer!==uid)return;presenceData=s.exists()?s.data():{};updateStatus();})
         ];
         statusTimer=setInterval(()=>{if(session===chatSessionToken&&peer===uid)updateStatus();},3000);
     }
-    const isTyping=()=>!!peerData&&peerData.typingTo===ME()&&Date.now()-(peerData.typingAt||0)<5000;
+    const isTyping=()=>!!presenceData&&presenceData.typing===true&&Date.now()-(presenceData.typingAt||0)<5000;
     function updateStatus(){
         let d=peerData||{},la=d.lastActive||0,t=isTyping();
         $('msgChatStatus').innerText=t?'typing…':(Date.now()-la<100000?'Active now':(la?'Active '+ago(la)+' ago':''));
@@ -6192,25 +6193,18 @@ if(!firebaseConfig.apiKey || firebaseConfig.apiKey.includes('YOUR_')){
     }
 
     // ---------- SEND ----------
+    function setChatTypingState(target,typing){
+        if(!currentUser||!target)return;
+        const presenceRef=doc(db,'chat_presence',currentUser.uid,'peers',target);
+        setDoc(presenceRef,{senderUid:currentUser.uid,recipientUid:target,typing:!!typing,typingAt:typing?Date.now():0},{merge:true}).catch(error=>console.warn('Chat typing presence could not be saved',error));
+    }
     function onInput(){
         let v=$('msgInput').value.trim();$('msgSendBtn').innerText=v?'Send':'❤️';
         clearTimeout(typingStopTimer);
-        if(!v){
-            if(currentUserDocId)updateDoc(doc(db,'users',currentUserDocId),{typingTo:null,typingAt:0}).catch(()=>{});
-            if(currentUser)updateDoc(doc(db,'public_profiles',currentUser.uid),{typingTo:null,typingAt:0}).catch(()=>{});
-            return;
-        }
-        if(v&&peer&&currentUserDocId&&Date.now()-lastTyping>2500){
-            lastTyping=Date.now();const target=peer,now=Date.now();
-            updateDoc(doc(db,'users',currentUserDocId),{typingTo:target,typingAt:now}).catch(()=>{});
-            if(currentUser)updateDoc(doc(db,'public_profiles',currentUser.uid),{typingTo:target,typingAt:now}).catch(()=>{});
-        }
+        if(!v){if(peer)setChatTypingState(peer,false);return;}
+        if(v&&peer&&Date.now()-lastTyping>2500){lastTyping=Date.now();setChatTypingState(peer,true);}
         const target=peer;
-        typingStopTimer=setTimeout(()=>{
-            if(peer!==target)return;
-            if(currentUserDocId)updateDoc(doc(db,'users',currentUserDocId),{typingTo:null,typingAt:0}).catch(()=>{});
-            if(currentUser)updateDoc(doc(db,'public_profiles',currentUser.uid),{typingTo:null,typingAt:0}).catch(()=>{});
-        },4500);
+        typingStopTimer=setTimeout(()=>{if(peer!==target)return;setChatTypingState(target,false);},4500);
     }
     let sendInProgress=false;
     async function send(){
