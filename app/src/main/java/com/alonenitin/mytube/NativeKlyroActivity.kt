@@ -2212,7 +2212,15 @@ private fun NativeKlyroCameraDialog(
     var audioGranted by remember { mutableStateOf(androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) }
     var pendingVideoStart by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
-    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { cameraGranted = it; permissionDenied = !it }
+    var cameraSettingsRequired by remember { mutableStateOf(false) }
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        cameraGranted = granted
+        permissionDenied = !granted
+        cameraSettingsRequired = !granted && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(
+            context as? android.app.Activity ?: return@rememberLauncherForActivityResult
+            , android.Manifest.permission.CAMERA
+        )
+    }
     val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         audioGranted = granted
         if (!granted) {
@@ -2484,8 +2492,25 @@ private fun NativeKlyroCameraDialog(
                     }
                     if (!cameraGranted) {
                         Column(Modifier.fillMaxWidth().background(Color(0xCC171717), RoundedCornerShape(18.dp)).padding(18.dp)) {
-                            Text(if (permissionDenied) "Camera permission is required." else "Allow camera access to continue.", color = Color.White)
-                            Button(onClick = { cameraPermission.launch(android.Manifest.permission.CAMERA) }) { Text("Allow camera") }
+                            Text(
+                                if (cameraSettingsRequired) "Camera access is blocked. Enable it in app settings to take photos and videos."
+                                else if (permissionDenied) "Camera permission was denied. Allow access to continue."
+                                else "Allow camera access to take photos and record videos.",
+                                color = Color.White
+                            )
+                            Button(onClick = {
+                                if (cameraSettingsRequired) {
+                                    val settingsIntent = android.content.Intent(
+                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        android.net.Uri.parse("package:" + context.packageName)
+                                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    context.startActivity(settingsIntent)
+                                } else {
+                                    cameraPermission.launch(android.Manifest.permission.CAMERA)
+                                }
+                            }) {
+                                Text(if (cameraSettingsRequired) "Open app settings" else "Allow camera")
+                            }
                         }
                     } else {
                         Column(
