@@ -424,6 +424,25 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/follow_requests/$(follower + '_' + following)).data.status == 'pending';
     }
 
+    // Public follower/following projections are server-maintained. They expose
+    // lists only for public profiles; private profiles expose lists to the owner
+    // and approved followers. Canonical edges remain the authorization source.
+    match /public_relationships/{profileUid}/followers/{followerUid} {
+      allow read: if signedIn()
+        && (request.auth.uid == profileUid
+          || !isPrivateOwner(profileUid)
+          || isFollowingOwner(profileUid));
+      allow create, update, delete: if false;
+    }
+
+    match /public_relationships/{profileUid}/following/{followingUid} {
+      allow read: if signedIn()
+        && (request.auth.uid == profileUid
+          || !isPrivateOwner(profileUid)
+          || isFollowingOwner(profileUid));
+      allow create, update, delete: if false;
+    }
+
     match /follows/{docId} {
       allow read: if true;
       // A follower may create their own edge, or the private-account owner may
