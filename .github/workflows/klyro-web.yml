@@ -39,6 +39,8 @@ jobs:
         run: npm run test:rewards
       - name: Test Klyro media upload guardrails
         run: npm run test:uploads
+      - name: Test Klyro offline feed cache isolation
+        run: npm run test:offline-cache
       - name: Validate Klyro web assets
         run: |
           node <<'NODE'
