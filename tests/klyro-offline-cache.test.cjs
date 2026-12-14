@@ -1,0 +1,35 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const html = fs.readFileSync('app/src/main/assets/index.html', 'utf8');
+const start = html.indexOf('function saveKlyroOfflineFeed(items)');
+const end = html.indexOf('window.setKlyroOfflineMode=', start);
+assert.notEqual(start, -1, 'offline feed save function must exist');
+assert.notEqual(end, -1, 'offline feed load function must have a clear boundary');
+const cacheCode = html.slice(start, end);
+
+test('offline feed cache is never written for guest sessions', () => {
+  assert.match(cacheCode, /function saveKlyroOfflineFeed\(items\)\s*\{\s*if\s*\(!currentUser\?\.uid\)\s*return;/);
+});
+
+test('offline cache records a version and the authenticated owner UID', () => {
+  assert.match(cacheCode, /version\s*:\s*2/);
+  assert.match(cacheCode, /ownerUid\s*:\s*String\(currentUser\.uid\)/);
+});
+
+test('offline cache rejects data belonging to another account or an unknown schema', () => {
+  assert.match(cacheCode, /data\.version\s*===\s*2/);
+  assert.match(cacheCode, /data\.ownerUid\s*===\s*String\(currentUser\.uid\)/);
+  assert.match(cacheCode, /if\s*\(!currentUser\?\.uid\)\s*return\s*\[\]/);
+});
+
+test('expired, malformed and unreadable cache entries are removed from the current UID scope', () => {
+  assert.match(cacheCode, /Date\.now\(\)-Number\(data\.savedAt\)>=24\*60\*60\*1000/);
+  assert.match(cacheCode, /localStorage\.removeItem\(key\)/);
+  assert.match(cacheCode, /catch\(e\)\s*\{\s*try\s*\{localStorage\.removeItem\(key\)/);
+});
+
+test('cached posts are re-authorized against current visibility rules before display', () => {
+  assert.match(cacheCode, /data\.items\.filter\(v=>v&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo\(v\)\)/);
+});
