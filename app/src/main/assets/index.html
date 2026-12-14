@@ -3645,15 +3645,27 @@ window.openKlyroDownload=function(id){window.klyroNativeRequest('downloads.play'
 window.removeKlyroDownload=function(id){window.klyroNativeRequest('downloads.remove',{id:String(id)}).then(()=>window.refreshKlyroDownloads()).catch(()=>toast('Could not remove this download.'));};
 window.downloadKlyroMedia=(id)=>{const v=allVideos.find(item=>item.id===id);if(!v||!v.url)return toast('Media is unavailable');if(window.klyroOfflineMode||navigator.onLine===false)return toast('Connect to the internet to download this media');window.klyroNativeRequest('downloads.save',{url:v.url,name:(v.title||'Klyro_media').slice(0,70)}).catch(()=>toast('Downloads are available in the Android app'));};
 window.klyroFeedVideoFailed=(video)=>{
- if(!video||video.dataset.klyroFeedFailed==='1')return;
+ if(!video||video.dataset.klyroFeedFailed==='1'||!video.isConnected)return;
  video.dataset.klyroFeedFailed='1';
  const host=video.parentElement;if(!host)return;
  if(getComputedStyle(host).position==='static')host.style.position='relative';
  const state=document.createElement('div');state.className='klyro-feed-video-error';state.setAttribute('role','status');
  state.style.cssText='display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;min-height:180px;padding:20px;background:#151a23;color:#fff;text-align:center;box-sizing:border-box;';
- const label=document.createElement('span');label.textContent='Video unavailable. Check your connection.';
- const retry=document.createElement('button');retry.type='button';retry.textContent='Try again';retry.style.cssText='padding:8px 16px;border:1px solid #8994a8;border-radius:18px;background:transparent;color:#fff;';
- retry.onclick=()=>{state.remove();video.dataset.klyroFeedFailed='';video.style.display='';video.load();const p=video.play();if(p&&p.catch)p.catch(()=>{});};
+ const label=document.createElement('span');label.textContent=(navigator.onLine===false||window.klyroOfflineMode)?'Connect to the internet to play this video.':'Video unavailable. Check your connection.';
+ const retry=document.createElement('button');retry.type='button';retry.textContent='Try again';retry.disabled=navigator.onLine===false||!!window.klyroOfflineMode;retry.style.cssText='padding:8px 16px;border:1px solid #8994a8;border-radius:18px;background:transparent;color:#fff;';
+ retry.onclick=()=>{
+  if(navigator.onLine===false||window.klyroOfflineMode){label.textContent='Reconnect and resume online before retrying.';return;}
+  if(!video.isConnected){state.remove();return;}
+  retry.disabled=true;retry.textContent='Retrying…';label.textContent='Trying to load video…';
+  video.dataset.klyroFeedFailed='';video.style.display='';video.load();
+  const attempt=video.play();
+  if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{
+   if(!video.isConnected){state.remove();return;}
+   video.dataset.klyroFeedFailed='1';video.style.display='none';
+   label.textContent='Playback did not start. Check your connection and try again.';
+   retry.disabled=navigator.onLine===false||!!window.klyroOfflineMode;retry.textContent='Try again';
+  });
+ };
  state.append(label,retry);video.insertAdjacentElement('afterend',state);video.style.display='none';
 };
 function renderFeed(vidsToRender){
