@@ -2526,12 +2526,33 @@ private fun NativeKlyroCameraDialog(
                                     label = { Text(if (showCompositionGrid) "On" else "Off") }
                                 )
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("Zoom", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                Text(String.format(java.util.Locale.US, "%.1fx", zoom), color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+                            }
+                            androidx.compose.material3.Slider(
+                                value = zoom.coerceIn(1f, 3f),
+                                onValueChange = { value ->
+                                    val limits = camera?.cameraInfo?.zoomState?.value
+                                    val safeZoom = value.coerceIn(limits?.minZoomRatio ?: 1f, minOf(limits?.maxZoomRatio ?: 3f, 3f))
+                                    zoom = safeZoom
+                                    camera?.cameraControl?.setZoomRatio(safeZoom)
+                                },
+                                valueRange = 1f..3f,
+                                steps = 19,
+                                enabled = !recordingActive && camera != null
+                            )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 listOf(1f, 1.5f, 2f, 3f).forEach { factor ->
                                     androidx.compose.material3.FilterChip(
-                                        selected = zoom == factor,
-                                        onClick = { zoom = factor; camera?.cameraControl?.setZoomRatio(factor) },
-                                        enabled = !recordingActive,
+                                        selected = kotlin.math.abs(zoom - factor) < 0.05f,
+                                        onClick = {
+                                            val limits = camera?.cameraInfo?.zoomState?.value
+                                            val safeZoom = factor.coerceIn(limits?.minZoomRatio ?: 1f, limits?.maxZoomRatio ?: factor)
+                                            zoom = safeZoom
+                                            camera?.cameraControl?.setZoomRatio(safeZoom)
+                                        },
+                                        enabled = !recordingActive && camera != null,
                                         label = { Text(factor.toString() + "x") }
                                     )
                                 }
