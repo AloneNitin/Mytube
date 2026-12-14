@@ -6833,13 +6833,22 @@ const STUDIO_FILTERS={none:'none',warm:'saturate(1.15) sepia(.18)',cool:'saturat
 window.startCameraStudio=async function(){
  const el=document.getElementById('cameraStudio');
  if(!navigator.mediaDevices?.getUserMedia){toast('Camera is not supported here. Use Post or Reel to choose a file.');return;}
+ const session=++studioCameraSession;
  el.style.display='flex';
  try{
-  studioStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:studioFacing},width:{ideal:1920},height:{ideal:1080}}});
+  const nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:studioFacing},width:{ideal:1920},height:{ideal:1080}}});
+  // The user may close the studio while the OS permission prompt is visible.
+  if(session!==studioCameraSession||!el.isConnected||el.style.display==='none'){
+   nextStream.getTracks().forEach(t=>t.stop());return;
+  }
+  if(studioStream)studioStream.getTracks().forEach(t=>t.stop());
+  studioStream=nextStream;
   const preview=document.getElementById('studioVideo');preview.srcObject=studioStream;await preview.play().catch(()=>{});
+  if(session!==studioCameraSession){studioStream.getTracks().forEach(t=>t.stop());studioStream=null;preview.srcObject=null;return;}
   studioFilter='none';preview.style.filter='none';window.setKlyroCameraMode?.(window.klyroCameraMode||'photo');
   const track=studioStream.getVideoTracks()[0];window.syncKlyroCameraCapabilities(track,true);
  }catch(e){
+  if(session!==studioCameraSession)return;
   if(studioStream)studioStream.getTracks().forEach(t=>t.stop());studioStream=null;el.style.display='none';
   const message=e?.name==='NotAllowedError'?'Allow camera permission in Android settings, then try again.':e?.name==='NotFoundError'?'No camera was found on this device.':'Camera could not start. Check permission and close other apps using the camera.';
   toast(message);console.error('Klyro camera startup failed:',e);
@@ -6900,19 +6909,29 @@ window.changeCameraFilter=function(name,button){
 };
 window.flipCamera=async function(){
  const wasRecording=studioRecorder&&studioRecorder.state==='recording';
- if(wasRecording)return toast('Stop recording before switching camera');
+ if(wasRecording||studioRecordingStarting)return toast('Stop recording before switching camera');
+ if(!studioStream)return toast('Camera is not ready');
+ const session=studioCameraSession,previousStream=studioStream;
  const previousFacing=studioFacing,nextFacing=studioFacing==='user'?'environment':'user';
- if(studioStream)studioStream.getTracks().forEach(t=>t.stop());
- studioStream=null;const preview=document.getElementById('studioVideo');if(preview)preview.srcObject=null;
  try{
+  // Acquire the replacement first; keep the working camera alive if switching fails.
   const nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:nextFacing},width:{ideal:1920},height:{ideal:1080}}});
-  studioStream=nextStream;studioFacing=nextFacing;if(preview){preview.srcObject=nextStream;await preview.play().catch(()=>{});}
+  if(session!==studioCameraSession||studioStream!==previousStream){
+   nextStream.getTracks().forEach(t=>t.stop());return;
+  }
+  const preview=document.getElementById('studioVideo');
+  if(!preview||!preview.isConnected){nextStream.getTracks().forEach(t=>t.stop());return;}
+  preview.srcObject=nextStream;await preview.play().catch(()=>{});
+  if(session!==studioCameraSession){nextStream.getTracks().forEach(t=>t.stop());preview.srcObject=null;return;}
+  studioStream=nextStream;studioFacing=nextFacing;
+  previousStream.getTracks().forEach(t=>t.stop());
   window.syncKlyroCameraCapabilities(nextStream.getVideoTracks()[0],true);
  }catch(e){
-  studioFacing=previousFacing;studioStream=null;
+  studioFacing=previousFacing;
   const zoom=document.getElementById('klyroCameraZoom'),flash=document.getElementById('klyroTorchButton');
-  if(zoom)zoom.disabled=true;if(flash){flash.disabled=true;flash.dataset.on='0';flash.textContent='⚡ Flash';}
-  toast(e?.name==='OverconstrainedError'?'This camera is not available on this device':'Could not switch camera. Reopen Camera Studio to retry.');
+  if(zoom)zoom.disabled=false;
+  if(flash)flash.disabled=!studioStream?.getVideoTracks?.()[0]?.getCapabilities?.()?.torch;
+  toast(e?.name==='OverconstrainedError'?'This camera is not available on this device':'Could not switch camera. Your current camera is still active.');
   console.warn('Klyro camera switch failed:',e);
  }
 };
