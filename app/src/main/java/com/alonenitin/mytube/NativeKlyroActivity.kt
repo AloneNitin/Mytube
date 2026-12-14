@@ -33,6 +33,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -271,9 +273,29 @@ class NativeKlyroActivity : ComponentActivity() {
                 android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
                     android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         }
+        val uiPreferences = getSharedPreferences("klyro_native_ui", MODE_PRIVATE)
         setContent {
+            var darkTheme by remember { mutableStateOf(uiPreferences.getBoolean("dark_theme", false)) }
+            SideEffect {
+                val systemBarColor = if (darkTheme) android.graphics.Color.rgb(18, 18, 22) else android.graphics.Color.WHITE
+                window.statusBarColor = systemBarColor
+                window.navigationBarColor = systemBarColor
+                window.decorView.systemUiVisibility = if (darkTheme) 0 else
+                    android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                        android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            }
             MaterialTheme(
-                colorScheme = lightColorScheme(
+                colorScheme = if (darkTheme) darkColorScheme(
+                    primary = Color(0xFFB9A5FF),
+                    onPrimary = Color(0xFF25145C),
+                    secondary = Color(0xFFD0C5E8),
+                    background = Color(0xFF121216),
+                    surface = Color(0xFF1B1B21),
+                    surfaceVariant = Color(0xFF292832),
+                    onSurface = Color(0xFFF2F0F7),
+                    onSurfaceVariant = Color(0xFFCAC5D3),
+                    error = Color(0xFFFFB4AB)
+                ) else lightColorScheme(
                     primary = Color(0xFF6750A4),
                     onPrimary = Color.White,
                     secondary = Color(0xFF625B71),
@@ -288,6 +310,11 @@ class NativeKlyroActivity : ComponentActivity() {
                 NativeKlyroRoot(
                     auth = FirebaseAuth.getInstance(),
                     firestore = FirebaseFirestore.getInstance(),
+                    darkTheme = darkTheme,
+                    onDarkThemeChange = { enabled ->
+                        darkTheme = enabled
+                        uiPreferences.edit().putBoolean("dark_theme", enabled).apply()
+                    },
                     onOpenLegacy = {
                         startActivity(Intent(this, MainActivity::class.java))
                     }
@@ -302,6 +329,8 @@ class NativeKlyroActivity : ComponentActivity() {
 private fun NativeKlyroRoot(
     auth: FirebaseAuth,
     firestore: FirebaseFirestore,
+    darkTheme: Boolean,
+    onDarkThemeChange: (Boolean) -> Unit,
     onOpenLegacy: () -> Unit
 ) {
     var posts by remember { mutableStateOf<List<NativeKlyroPost>>(emptyList()) }
@@ -1892,6 +1921,8 @@ private fun NativeKlyroRoot(
         NativeKlyroSettingsDialog(
             auth = auth,
             firestore = firestore,
+            darkTheme = darkTheme,
+            onDarkThemeChange = onDarkThemeChange,
             onDismiss = { showSettings = false },
             onSignedOut = {
                 showSettings = false
