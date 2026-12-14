@@ -25,7 +25,7 @@ test('offline cache rejects data belonging to another account or an unknown sche
 });
 
 test('expired, malformed and unreadable cache entries are removed from the current UID scope', () => {
-  assert.match(cacheCode, /now-savedAt>=24\\*60\\*60\\*1000/);
+  assert.match(cacheCode, /now-savedAt>=24\*60\*60\*1000/);
   assert.match(cacheCode, /localStorage\.removeItem\(key\)/);
   assert.match(cacheCode, /catch\(e\)\s*\{\s*try\s*\{localStorage\.removeItem\(key\)/);
 });
