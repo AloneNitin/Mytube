@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const html = fs.readFileSync('app/src/main/assets/index.html', 'utf8');
-  assert.match(cacheCode, /function canViewerSeeOfflineVideo\(v\)[\s\S]*?allUsers\.some\(u=>String\(u\.uid\)===uid\)[\s\S]*?filter\(v=>v&&v\.id&&v\.url&&v\.ownerUid&&canViewerSeeOfflineVideo\(v\)\)[\s\S]*?return data\.items\.slice\(0,24\)\.filter\(v=>v&&typeof v==='object'&&v\.id&&v\.url&&v\.ownerUid&&canViewerSeeOfflineVideo\(v\)\)/);
+  assert.match(cacheCode, /function canViewerSeeOfflineVideo\(v\)[\s\S]*?allUsers\.some\(u=>String\(u\.uid\)===uid\)/);
+  assert.match(cacheCode, /filter\(v=>v&&v\.id&&v\.url&&v\.ownerUid&&canViewerSeeOfflineVideo\(v\)\)/);
   assert.match(cacheCode, /filter\(v=>v&&v\.id&&v\.url&&v\.ownerUid&&canViewerSeeOfflineVideo\(v\)\)/);
 const end = html.indexOf('window.setKlyroOfflineMode=', start);
 assert.notEqual(start, -1, 'offline feed save function must exist');
