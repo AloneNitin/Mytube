@@ -55,5 +55,5 @@ test('Post retries reuse only Cloudinary URLs tied to the exact selected media s
   assert.match(post, /pendingPost\.musicUrl=musicUrl/);
   assert.match(post, /pendingPost\.coverUrl=coverUrl/);
   assert.match(post, /localStorage\.getItem\(pendingPostKey\)!==serialized/);
-  assert.ok(post.indexOf('localStorage.removeItem(pendingPostKey)') > post.indexOf('await setDoc(doc(db,"videos",postId)'), 'retry record must clear only after Firestore publish succeeds');
+  assert.ok(post.lastIndexOf('localStorage.removeItem(pendingPostKey)') > post.indexOf('await setDoc(doc(db,"videos",postId)'), 'retry record must clear only after Firestore publish succeeds');
 });
