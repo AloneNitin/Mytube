@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -75,11 +78,30 @@ internal fun NativeKlyroSettingsDialog(
         }
     }
 
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        title = { Text("Settings") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Settings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("Close") }
+                }
+                HorizontalDivider()
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                 Text("Appearance", style = MaterialTheme.typography.titleMedium)
                 Surface(
                     modifier = Modifier.fillMaxWidth().clickable { showAppearance = true },
@@ -145,44 +167,48 @@ internal fun NativeKlyroSettingsDialog(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    saving = true
-                    message = null
-                    scope.launch {
-                        try {
-                            val profileRef = firestore.collection("public_profiles").document(uid)
-                            val profile = profileRef.get().await()
-                            if (!profile.exists()) error("Your public profile is not initialized yet.")
-                            val users = firestore.collection("users").whereEqualTo("uid", uid).get().await()
-                            val batch = firestore.batch()
-                            batch.update(profileRef, "isPrivate", isPrivate)
-                            users.documents.forEach { batch.update(it.reference, "isPrivate", isPrivate) }
-                            batch.commit().await()
-                            message = "Privacy setting saved."
-                        } catch (e: Exception) {
-                            message = e.localizedMessage ?: "Could not save privacy setting."
-                        } finally {
-                            saving = false
-                        }
-                    }
-                },
-                enabled = !loading && !saving
-            ) { Text("Save") }
-        },
-        dismissButton = {
-            Row {
-                TextButton(onClick = {
-                    auth.signOut()
-                    onSignedOut()
-                }) { Text("Log out") }
-                TextButton(onClick = onDismiss) { Text("Close") }
+                }
+                HorizontalDividerCompat()
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)
+                        .navigationBarsPadding(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = {
+                        auth.signOut()
+                        onSignedOut()
+                    }) { Text("Log out") }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    Button(
+                        onClick = {
+                            saving = true
+                            message = null
+                            scope.launch {
+                                try {
+                                    val profileRef = firestore.collection("public_profiles").document(uid)
+                                    val profile = profileRef.get().await()
+                                    if (!profile.exists()) error("Your public profile is not initialized yet.")
+                                    val users = firestore.collection("users").whereEqualTo("uid", uid).get().await()
+                                    val batch = firestore.batch()
+                                    batch.update(profileRef, "isPrivate", isPrivate)
+                                    users.documents.forEach { batch.update(it.reference, "isPrivate", isPrivate) }
+                                    batch.commit().await()
+                                    message = "Privacy setting saved."
+                                } catch (e: Exception) {
+                                    message = e.localizedMessage ?: "Could not save privacy setting."
+                                } finally {
+                                    saving = false
+                                }
+                            }
+                        },
+                        enabled = !loading && !saving
+                    ) { Text("Save") }
+                }
             }
         }
-    )
+    }
 
     if (showAppearance) {
         Dialog(
