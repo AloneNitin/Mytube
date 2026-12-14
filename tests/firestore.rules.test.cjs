@@ -2781,3 +2781,64 @@ describe("Klyro owner-managed public configuration", () => {
     }));
   });
 });
+
+describe("Klyro relationship projection access", () => {
+  it("allows signed-in users to read public creator relationship projections", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "public_profiles/alice"), {
+        uid: "alice", name: "Alice", isPrivate: false
+      });
+      await setDoc(doc(context.firestore(), "public_relationships/alice/followers/bob"), {
+        uid: "bob", created: 100
+      });
+      await setDoc(doc(context.firestore(), "public_relationships/alice/following/carol"), {
+        uid: "carol", created: 101
+      });
+    });
+    const stranger = testEnv.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(stranger, "public_relationships/alice/followers/bob")));
+    await assertSucceeds(getDoc(doc(stranger, "public_relationships/alice/following/carol")));
+    const anonymous = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anonymous, "public_relationships/alice/followers/bob")));
+  });
+
+  it("restricts private creator relationship projections to owner and approved followers", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), {
+        uid: "alice", name: "Alice", isPrivate: true
+      });
+      await setDoc(doc(db, "follows/bob_alice"), {
+        follower: "bob", following: "alice", created: 100
+      });
+      await setDoc(doc(db, "public_relationships/alice/followers/bob"), {
+        uid: "bob", created: 100
+      });
+      await setDoc(doc(db, "public_relationships/alice/following/carol"), {
+        uid: "carol", created: 101
+      });
+    });
+    const owner = testEnv.authenticatedContext("alice").firestore();
+    const approvedFollower = testEnv.authenticatedContext("bob").firestore();
+    const stranger = testEnv.authenticatedContext("mallory").firestore();
+    await assertSucceeds(getDoc(doc(owner, "public_relationships/alice/followers/bob")));
+    await assertSucceeds(getDoc(doc(approvedFollower, "public_relationships/alice/followers/bob")));
+    await assertSucceeds(getDoc(doc(approvedFollower, "public_relationships/alice/following/carol")));
+    await assertFails(getDoc(doc(stranger, "public_relationships/alice/followers/bob")));
+    await assertFails(getDoc(doc(stranger, "public_relationships/alice/following/carol")));
+  });
+
+  it("denies clients from forging or editing relationship projections", async () => {
+    const alice = testEnv.authenticatedContext("alice").firestore();
+    const ref = doc(alice, "public_relationships/alice/followers/bob");
+    await assertFails(setDoc(ref, { uid: "bob", created: 100 }));
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "public_relationships/alice/followers/bob"), {
+        uid: "bob", created: 100
+      });
+    });
+    await assertFails(updateDoc(ref, { uid: "mallory" }));
+    await assertFails(deleteDoc(ref));
+  });
+});
+
