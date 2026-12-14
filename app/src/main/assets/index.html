@@ -3363,6 +3363,7 @@ const KLYRO_UPLOAD_DRAFT_KEY='klyro_upload_draft_v1';
 function klyroLocalScope(){return currentUser?.uid||'guest';}
 function klyroScopedKey(base){return base+'_'+klyroLocalScope();}
 function saveKlyroOfflineFeed(items){
+    if(!currentUser?.uid)return;
     try{
         const safe=(items||[]).filter(v=>v&&v.id&&v.url&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo(v)).slice(0,24).map(v=>({
             id:String(v.id),title:String(v.title||'').slice(0,180),caption:String(v.caption||'').slice(0,1200),
@@ -3372,15 +3373,23 @@ function saveKlyroOfflineFeed(items){
             category:String(v.category||'').slice(0,50),hashtags:String(v.hashtags||'').slice(0,300),
             likes:Number(v.likes)||0,views:Number(v.views)||0,musicName:String(v.musicName||'').slice(0,80)
         }));
-        localStorage.setItem(klyroScopedKey(KLYRO_OFFLINE_FEED_KEY),JSON.stringify({savedAt:Date.now(),items:safe}));
+        localStorage.setItem(klyroScopedKey(KLYRO_OFFLINE_FEED_KEY),JSON.stringify({version:2,ownerUid:String(currentUser.uid),savedAt:Date.now(),items:safe}));
     }catch(e){console.warn('Klyro offline feed cache unavailable',e);}
 }
 function loadKlyroOfflineFeed(){
+    if(!currentUser?.uid)return[];
+    const key=klyroScopedKey(KLYRO_OFFLINE_FEED_KEY);
     try{
-        const data=JSON.parse(localStorage.getItem(klyroScopedKey(KLYRO_OFFLINE_FEED_KEY))||'null');
-        if(!data||!Array.isArray(data.items)||Date.now()-(Number(data.savedAt)||0)>=24*60*60*1000)return[];
+        const raw=localStorage.getItem(key);
+        if(!raw)return[];
+        const data=JSON.parse(raw);
+        const valid=data&&data.version===2&&data.ownerUid===String(currentUser.uid)&&Array.isArray(data.items)&&Number.isFinite(Number(data.savedAt))&&Number(data.savedAt)>0;
+        if(!valid||Date.now()-Number(data.savedAt)>=24*60*60*1000){localStorage.removeItem(key);return[];}
         return data.items.filter(v=>v&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo(v));
-    }catch(e){return[];}
+    }catch(e){
+        try{localStorage.removeItem(key);}catch(_){}
+        return[];
+    }
 }
 window.setKlyroOfflineMode=(enabled)=>{
     klyroOfflineMode=!!enabled;
