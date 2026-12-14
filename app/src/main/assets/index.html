@@ -6809,7 +6809,21 @@ window.answerFollowRequest=async function(id,accept){
    const existing=await getDocs(query(collection(db,'follows'),where('follower','==',d.from),where('following','==',d.to)));
    if(existing.empty)await setDoc(doc(db,'follows',d.from+'_'+d.to),{follower:d.from,following:d.to,created:Date.now()});
   }
-  await deleteDoc(ref);await loadMyFollowing();await openFollowRequests();
+  await deleteDoc(ref);
+  // Invalidate both sides so profile counts and relationship screens never
+  // keep showing stale values after a request is accepted or removed.
+  delete followingCache[d.from];
+  delete followingCache[d.to];
+  await loadMyFollowing();
+  if(currentProfileUid===d.from||currentProfileUid===d.to){
+   const counts=await getFollowCounts(currentProfileUid);
+   const followersEl=document.getElementById('pFollowers');
+   const followingEl=document.getElementById('pFollowing');
+   if(followersEl)followersEl.innerText=counts.followers;
+   if(followingEl)followingEl.innerText=counts.following;
+  }
+  if(document.getElementById('relationshipSheet')?.classList.contains('open'))await loadRelationshipRows();
+  await openFollowRequests();
   toast(accept?'Follow request accepted':'Request deleted');
  }catch(e){toast('Could not process request');console.error(e);}
 };
