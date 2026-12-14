@@ -42,3 +42,18 @@ test('Story publish retries reuse the Cloudinary URL only for the matching selec
   assert.match(story, /localStorage\.getItem\(pendingKey\)!==serialized/);
   assert.ok(story.lastIndexOf('localStorage.removeItem(pendingKey)') > story.indexOf('await setDoc(storyRef'), 'retry cache must clear only after Firestore publish succeeds');
 });
+
+test('Post retries reuse only Cloudinary URLs tied to the exact selected media set', () => {
+  const postStart = html.indexOf('window.uploadVideo=async()=>{');
+  const postEnd = html.indexOf('\n};', postStart);
+  assert.ok(postStart >= 0 && postEnd > postStart, 'Post upload flow must exist');
+  const post = html.slice(postStart, postEnd);
+  assert.match(post, /postFingerprint=\[postFileFingerprint\(file\),postFileFingerprint\(musicFile\),postFileFingerprint\(coverFile\)\]/);
+  assert.match(post, /pendingPost\.fingerprint!==postFingerprint/);
+  assert.match(post, /url\.protocol==='https:'&&url\.hostname==='res\.cloudinary\.com'/);
+  assert.match(post, /pendingPost\.mediaUrl=d\.secure_url/);
+  assert.match(post, /pendingPost\.musicUrl=musicUrl/);
+  assert.match(post, /pendingPost\.coverUrl=coverUrl/);
+  assert.match(post, /localStorage\.getItem\(pendingPostKey\)!==serialized/);
+  assert.ok(post.indexOf('localStorage.removeItem(pendingPostKey)') > post.indexOf('await setDoc(doc(db,"videos",postId)'), 'retry record must clear only after Firestore publish succeeds');
+});
