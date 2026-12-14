@@ -4822,7 +4822,28 @@ window.uploadStory=async()=>{
         btn.innerText='Uploading Story…';
         setStatus('Keep this screen open while your Story uploads.');
         setUploadProgress('story','Uploading Story…',0);
-        const d=await uploadToCloudinary(f,'auto',pct=>setUploadProgress('story','Uploading Story…',pct));
+        let d=null;
+        const cachedStoryUrl=String(pending.mediaUrl||'');
+        if(cachedStoryUrl){
+            try{
+                const cachedUrl=new URL(cachedStoryUrl);
+                if(cachedUrl.protocol==='https:'&&cachedUrl.hostname==='res.cloudinary.com')d={secure_url:cachedUrl.href};
+            }catch(cacheError){}
+        }
+        if(!d){
+            d=await uploadToCloudinary(f,'auto',pct=>setUploadProgress('story','Uploading Story…',pct));
+            // Keep a verified Cloudinary URL with this exact file fingerprint so a
+            // Firestore retry can publish without uploading the same media again.
+            pending={...pending,fingerprint,mediaUrl:d.secure_url};
+            try{
+                const serialized=JSON.stringify(pending);
+                localStorage.setItem(pendingKey,serialized);
+                if(localStorage.getItem(pendingKey)!==serialized)throw new Error('Story media retry cache could not be verified.');
+            }catch(cacheError){
+                console.warn('Story media uploaded but retry URL could not be cached',cacheError);
+                throw new Error('Media uploaded, but retry protection could not save its URL. Keep this screen open and try again; a duplicate media upload may occur.');
+            }
+        }
         const type=mime.startsWith('video/')?'video':'image';
         const created=Date.now();
         const visibility=audience==='closeFriends'?'closeFriends':(audience==='followers'||isPrivateAccount===true?'followers':'public');
