@@ -1,6 +1,6 @@
 # Klyro Native Android Roadmap
 
-Last updated: 2026-12-11
+Last updated: 2026-12-13
 
 ## Implemented in the native Kotlin/Compose launcher
 
@@ -172,3 +172,10 @@ The Android release target is full Klyro feature parity, not only the current na
 - AI ranking may only reorder the current viewer's already-authorized feed candidates. It must not broaden Firestore reads or mix follower-only content across accounts.
 - Model files must be optional, downloaded only after user opt-in from a pinned immutable revision, and verified with SHA-256 before loading. No model weights are bundled in the APK.
 - Current truth: native search remains local keyword filtering by creator name, title, and caption. Semantic AI inference is **not yet implemented or enabled**. Existing search remains the safe fallback.
+
+
+## Approved creator-first product advantage roadmap
+
+The approved Android-first product strategy, including Smart Feed AI, Klyro AI Assistant, Safety AI, Creator AI, Creator Passport, Collaboration Posts, Communities, privacy constraints, performance gates, and feature completion criteria is maintained in [KLYRO_PRODUCT_ADVANTAGE_PLAN.md](KLYRO_PRODUCT_ADVANTAGE_PLAN.md).
+
+Rudra AI is explicitly excluded. The plan is additive: do not remove existing working functionality without a security, performance, and migration audit.

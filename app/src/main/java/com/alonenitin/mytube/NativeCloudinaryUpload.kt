@@ -26,17 +26,18 @@ internal object NativeCloudinaryUploader {
     private const val MAX_VIDEO_BYTES = 150L * 1024 * 1024
 
     fun upload(contentResolver: ContentResolver, uri: Uri, mimeType: String, onProgress: (Long, Long) -> Unit = { _, _ -> }): NativeCloudinaryUpload {
+        require(KlyroMediaMimePolicy.isSupported(mimeType)) { "Choose a valid image or video file." }
         val isImage = mimeType.startsWith("image/")
         val isVideo = mimeType.startsWith("video/")
-        require(isImage || isVideo) { "Choose an image or video file." }
         val resource = if (isImage) "image" else "video"
         val maxBytes = if (isImage) MAX_IMAGE_BYTES else MAX_VIDEO_BYTES
+        require(uri.scheme == "content" || uri.scheme == "file") { "Choose media from this device." }
         val size = if (uri.scheme == "file") {
             File(uri.path ?: "").takeIf { it.isFile }?.length() ?: -1L
         } else {
             contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
         }
-        require(size <= 0L || size <= maxBytes) {
+        require(KlyroUploadSizePolicy.isAllowed(size, maxBytes)) {
             "File is too large. Maximum allowed: ${maxBytes / (1024 * 1024)} MB."
         }
 
@@ -68,12 +69,13 @@ internal object NativeCloudinaryUploader {
                 } else {
                     contentResolver.openInputStream(uri)
                 }
-                inputStream?.use { input ->
+                val totalBytes = inputStream?.use { input ->
                     val buffer = ByteArray(64 * 1024)
                     var total = 0L
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break
+                        if (count == 0) continue
                         total += count
                         require(total <= maxBytes) {
                             "File is too large. Maximum allowed: ${maxBytes / (1024 * 1024)} MB."
@@ -81,7 +83,9 @@ internal object NativeCloudinaryUploader {
                         output.write(buffer, 0, count)
                         onProgress(total, size)
                     }
+                    total
                 } ?: throw IllegalStateException("Could not open the selected file.")
+                require(totalBytes > 0L) { "The selected file is empty. Choose a non-empty image or video." }
                 output.write("\r\n--$boundary--\r\n".toByteArray())
             }
 
@@ -94,10 +98,10 @@ internal object NativeCloudinaryUploader {
                 throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "Cloudinary upload failed (HTTP $status).")
             }
             val secureUrl = json.optString("secure_url")
-            val parsed = URL(secureUrl)
-            require(parsed.protocol == "https" && parsed.host == "res.cloudinary.com") {
+            require(CloudinaryDownloadUrlPolicy.isAllowed(secureUrl)) {
                 "Upload service returned an unexpected media URL."
             }
+            val parsed = URL(secureUrl)
             val thumbnailUrl = if (resource == "video") {
                 val path = parsed.path.orEmpty()
                 val transformed = path.replaceFirst("/video/upload/", "/video/upload/so_0,f_jpg/")

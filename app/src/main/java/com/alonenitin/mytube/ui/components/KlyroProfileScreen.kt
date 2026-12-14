@@ -25,18 +25,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import coil.compose.AsyncImage
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 data class KlyroProfilePost(
     val id: String,
     val accessibilityLabel: String,
-    val aspectRatio: Float = 1f
+    val aspectRatio: Float = 1f,
+    val mediaUrl: String? = null
 )
 
 data class KlyroProfileData(
@@ -50,7 +57,8 @@ data class KlyroProfileData(
     val isVerified: Boolean = false,
     val isOwnProfile: Boolean = false,
     val isFollowing: Boolean = false,
-    val posts: List<KlyroProfilePost> = emptyList()
+    val posts: List<KlyroProfilePost> = emptyList(),
+    val avatarUrl: String? = null
 )
 
 /** Native profile presentation. All profile values and post IDs come from the caller's data source. */
@@ -71,9 +79,7 @@ fun KlyroProfileScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(profile.handle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("•••", style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(profile.handle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
@@ -84,14 +90,23 @@ fun KlyroProfileScreen(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                Text(profile.displayName.take(1).uppercase(),
-                    style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                if (!profile.avatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = profile.avatarUrl,
+                        contentDescription = "${profile.displayName} profile photo",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Text(profile.displayName.take(1).uppercase(),
+                        style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                }
             }
             Row(
                 modifier = Modifier.weight(1f).padding(start = 18.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                KlyroProfileCount(profile.postsCount, "Posts", {})
+                KlyroProfileCount(profile.postsCount, "Posts", {}, enabled = false)
                 KlyroProfileCount(profile.followersCount, "Followers", onFollowersClick)
                 KlyroProfileCount(profile.followingCount, "Following", onFollowingClick)
             }
@@ -101,8 +116,13 @@ fun KlyroProfileScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Text(profile.displayName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
-            if (profile.isVerified) Text("✓", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+            Text(profile.displayName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (profile.isVerified) Text(
+                "✓",
+                modifier = Modifier.semantics { contentDescription = "Verified account" },
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.Bold
+            )
         }
         if (profile.biography.isNotBlank()) {
             Text(profile.biography, modifier = Modifier.padding(horizontal = 18.dp),
@@ -155,13 +175,22 @@ fun KlyroProfileScreen(
             ) {
                 items(profile.posts, key = { it.id }) { post ->
                     Surface(
-                        modifier = Modifier.fillMaxWidth().aspectRatio(post.aspectRatio.coerceIn(0.65f, 1.5f))
-                            .clickable { onPostClick(post) },
+                        modifier = Modifier.fillMaxWidth().aspectRatio((post.aspectRatio.takeIf { it.isFinite() && it > 0f } ?: 1f).coerceIn(0.65f, 1.5f))
+                            .clickable(role = Role.Button, onClickLabel = "Open ${post.accessibilityLabel}") { onPostClick(post) },
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text(post.accessibilityLabel, style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                            if (!post.mediaUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = post.mediaUrl,
+                                    contentDescription = post.accessibilityLabel,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Text(post.accessibilityLabel, style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                            }
                         }
                     }
                 }
@@ -171,10 +200,24 @@ fun KlyroProfileScreen(
 }
 
 @Composable
-private fun KlyroProfileCount(value: String, label: String, onClick: () -> Unit) {
+private fun KlyroProfileCount(
+    value: String,
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true
+) {
+    val accessibilityModifier = Modifier.semantics(mergeDescendants = true) {
+        contentDescription = "$value $label"
+        if (enabled) role = Role.Button
+    }
+    val interactionModifier = if (enabled) {
+        Modifier.clickable(role = Role.Button, onClick = onClick)
+    } else {
+        Modifier
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 4.dp)
+        modifier = accessibilityModifier.then(interactionModifier).padding(horizontal = 4.dp)
     ) {
         Text(value, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
         Text(label, style = MaterialTheme.typography.labelSmall,

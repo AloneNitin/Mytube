@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import coil.compose.AsyncImage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +30,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,7 +48,8 @@ data class KlyroStoryFrame(
     val caption: String = "",
     val createdAtLabel: String = "",
     val durationMillis: Long = 5_000L,
-    val isSeen: Boolean = false
+    val isSeen: Boolean = false,
+    val avatarUrl: String? = null
 )
 
 /**
@@ -58,8 +64,10 @@ fun KlyroStoryViewer(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onStorySeen: (KlyroStoryFrame) -> Unit,
-    onReply: (KlyroStoryFrame, String) -> Unit,
+    onReply: (KlyroStoryFrame, String, (Boolean) -> Unit) -> Unit,
     onLike: (KlyroStoryFrame) -> Unit,
+    likedStoryIds: Set<String> = emptySet(),
+    likingStoryIds: Set<String> = emptySet(),
     actionMessage: String? = null,
     mediaContent: @Composable (KlyroStoryFrame) -> Unit,
     modifier: Modifier = Modifier
@@ -69,6 +77,7 @@ fun KlyroStoryViewer(
     val story = stories[index]
     var progress by remember(story.id) { mutableFloatStateOf(0f) }
     var replyText by remember(story.id) { androidx.compose.runtime.mutableStateOf("") }
+    var replySending by remember(story.id) { androidx.compose.runtime.mutableStateOf(false) }
 
     LaunchedEffect(story.id) {
         onStorySeen(story)
@@ -88,8 +97,8 @@ fun KlyroStoryViewer(
 
         // Navigation zones remain behind controls so reply and close actions stay interactive.
         Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index > 0) { onPrevious() })
-            Box(Modifier.weight(1f).fillMaxSize().clickable(enabled = index < stories.lastIndex) { onNext() })
+            Box(Modifier.weight(1f).fillMaxSize().semantics { contentDescription = "Previous story" }.clickable(enabled = index > 0, role = Role.Button) { onPrevious() })
+            Box(Modifier.weight(1f).fillMaxSize().semantics { contentDescription = "Next story" }.clickable(enabled = index < stories.lastIndex, role = Role.Button) { onNext() })
         }
 
         Column(
@@ -117,7 +126,16 @@ fun KlyroStoryViewer(
             ) {
                 Box(Modifier.size(38.dp).background(Color.White.copy(alpha = 0.18f), CircleShape),
                     contentAlignment = Alignment.Center) {
-                    Text(story.ownerName.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                    if (!story.avatarUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = story.avatarUrl,
+                            contentDescription = "${story.ownerName} profile photo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Text(story.ownerName.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                    }
                 }
                 Column(Modifier.weight(1f).padding(start = 9.dp)) {
                     Text(story.ownerName, color = Color.White, fontWeight = FontWeight.SemiBold,
@@ -145,24 +163,39 @@ fun KlyroStoryViewer(
             ) {
                 OutlinedTextField(
                     value = replyText,
-                    onValueChange = { replyText = it.take(500) },
+                    onValueChange = { replyText = it.take(1_000) },
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("Reply to story…", color = Color.White.copy(alpha = 0.7f)) },
                     singleLine = true,
                     shape = RoundedCornerShape(24.dp),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
                 )
-                Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
-                    Text("♥", color = Color.White, modifier = Modifier.clickable { onLike(story) }.padding(12.dp))
+                Surface(shape = CircleShape, color = if (story.id in likedStoryIds) Color(0xFFB3265B).copy(alpha = 0.9f) else Color.White.copy(alpha = 0.16f)) {
+                    Text(
+                        if (story.id in likedStoryIds) "♥" else "♡",
+                        color = Color.White,
+                        modifier = Modifier.semantics {
+                            contentDescription = when {
+                                story.id in likingStoryIds -> "Updating story reaction"
+                                story.id in likedStoryIds -> "Unlike story"
+                                else -> "Like story"
+                            }
+                        }.clickable(enabled = story.id !in likingStoryIds, role = Role.Button) { onLike(story) }.padding(12.dp)
+                    )
                 }
-                Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
-                    Text("➤", color = Color.White, modifier = Modifier.clickable {
-                        val message = replyText.trim()
-                        if (message.isNotEmpty()) {
-                            onReply(story, message)
-                            replyText = ""
-                        }
-                    }.padding(12.dp))
+                Surface(shape = CircleShape, color = Color.White.copy(alpha = if (replySending) 0.08f else 0.16f)) {
+                    Text(if (replySending) "…" else "➤", color = Color.White,
+                        modifier = Modifier.semantics { contentDescription = if (replySending) "Sending story reply" else "Send story reply" }
+                            .clickable(enabled = !replySending, role = Role.Button) {
+                                val message = replyText.trim()
+                                if (message.isNotEmpty()) {
+                                    replySending = true
+                                    onReply(story, message) { sent ->
+                                        replySending = false
+                                        if (sent) replyText = ""
+                                    }
+                                }
+                            }.padding(12.dp))
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {

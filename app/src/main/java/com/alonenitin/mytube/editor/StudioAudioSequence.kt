@@ -52,30 +52,49 @@ internal fun buildStudioAudioSequence(
                 .setRemoveVideo(true)
                 .build()
         }
-        val visibleDurationMs = minOf(clip.timelineDurationMs, videoDurationMs - startMs)
-        if (visibleDurationMs > 0L) {
-            val sourceEndMs = minOf(clip.sourceEndMs, clip.sourceStartMs + visibleDurationMs)
-            val mediaItem = MediaItem.Builder()
-                .setUri(Uri.parse(clip.sourceUri))
-                .setClippingConfiguration(
-                    MediaItem.ClippingConfiguration.Builder()
-                        .setStartPositionMs(clip.sourceStartMs)
-                        .setEndPositionMs(sourceEndMs)
-                        .build()
-                )
-                .build()
-            val gain = if (track.muted || clip.muted) 0f else clip.volume
-            val processors = if (gain == 1f) emptyList() else listOf(createStudioGainProcessor(gain))
-            items += EditedMediaItem.Builder(mediaItem)
-                .setRemoveVideo(true)
-                .setEffects(Effects(processors, emptyList()))
-                .build()
-            cursorMs = startMs + visibleDurationMs
-        }
+        val exportRange = studioAudioExportRange(clip, videoDurationMs)
+            ?: error("Audio clip ${clip.id} has no valid source range inside the export duration.")
+        val mediaItem = MediaItem.Builder()
+            .setUri(Uri.parse(clip.sourceUri))
+            .setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(exportRange.sourceStartMs)
+                    .setEndPositionMs(exportRange.sourceEndMs)
+                    .build()
+            )
+            .build()
+        val gain = if (track.muted || clip.muted) 0f else clip.volume
+        val processors = if (gain == 1f) emptyList() else listOf(createStudioGainProcessor(gain))
+        items += EditedMediaItem.Builder(mediaItem)
+            .setRemoveVideo(true)
+            .setEffects(Effects(processors, emptyList()))
+            .build()
+        cursorMs = startMs + exportRange.timelineDurationMs
     }
     require(items.isNotEmpty()) { "Audio track ${track.name} has no exportable audio." }
     @Suppress("DEPRECATION")
     return EditedMediaItemSequence(items)
+}
+
+/**
+ * Computes a PCM WAV payload size aligned to a complete sample frame.
+ * WAV block alignment is channels * bytesPerSample; an unaligned data chunk can
+ * be rejected by media parsers for otherwise valid timeline gaps.
+ */
+internal fun studioPcmSilenceDataBytes(durationMs: Long): Long {
+    require(durationMs > 0L) { "Audio timeline gap must be positive." }
+    val sampleRate = 44_100L
+    val blockAlign = 2L * 2L
+    val rawBytes = try {
+        Math.multiplyExact(Math.multiplyExact(durationMs, sampleRate), blockAlign) / 1_000L
+    } catch (_: ArithmeticException) {
+        throw IllegalArgumentException("Audio timeline gap is too long to represent as a WAV silence segment.")
+    }
+    val alignedBytes = rawBytes - rawBytes % blockAlign
+    require(alignedBytes in blockAlign..(Int.MAX_VALUE.toLong() - 36L)) {
+        "Audio timeline gap is too long to represent as a WAV silence segment."
+    }
+    return alignedBytes
 }
 
 /** Creates a small-header, sparse PCM silence file for an exact timeline gap. */
@@ -83,39 +102,35 @@ private fun createSilentWav(context: Context, durationMs: Long): File {
     val sampleRate = 44_100
     val channels = 2
     val bytesPerSample = 2
-    val dataBytesLong = try {
-        Math.multiplyExact(
-            Math.multiplyExact(
-                Math.multiplyExact(durationMs, sampleRate.toLong()),
-                channels.toLong()
-            ),
-            bytesPerSample.toLong()
-        ) / 1_000L
-    } catch (_: ArithmeticException) {
-        throw IllegalArgumentException("Audio timeline gap is too long to represent as a WAV silence segment.")
-    }
+    val dataBytesLong = studioPcmSilenceDataBytes(durationMs)
     require(dataBytesLong in 1L..(Int.MAX_VALUE.toLong() - 36L)) {
         "Audio timeline gap is too long to represent as a WAV silence segment."
     }
     val dataBytes = dataBytesLong.toInt()
     val file = File.createTempFile("klyro_silence_", ".wav", context.cacheDir)
-    RandomAccessFile(file, "rw").use { wav ->
-        wav.writeBytes("RIFF")
-        wav.writeIntLE(36 + dataBytes)
-        wav.writeBytes("WAVE")
-        wav.writeBytes("fmt ")
-        wav.writeIntLE(16)
-        wav.writeShortLE(1)
-        wav.writeShortLE(channels)
-        wav.writeIntLE(sampleRate)
-        wav.writeIntLE(sampleRate * channels * bytesPerSample)
-        wav.writeShortLE(channels * bytesPerSample)
-        wav.writeShortLE(bytesPerSample * 8)
-        wav.writeBytes("data")
-        wav.writeIntLE(dataBytes)
-        wav.setLength(44L + dataBytes)
+    try {
+        RandomAccessFile(file, "rw").use { wav ->
+            wav.writeBytes("RIFF")
+            wav.writeIntLE(36 + dataBytes)
+            wav.writeBytes("WAVE")
+            wav.writeBytes("fmt ")
+            wav.writeIntLE(16)
+            wav.writeShortLE(1)
+            wav.writeShortLE(channels)
+            wav.writeIntLE(sampleRate)
+            wav.writeIntLE(sampleRate * channels * bytesPerSample)
+            wav.writeShortLE(channels * bytesPerSample)
+            wav.writeShortLE(bytesPerSample * 8)
+            wav.writeBytes("data")
+            wav.writeIntLE(dataBytes)
+            wav.setLength(44L + dataBytes)
+        }
+        return file
+    } catch (exception: Exception) {
+        // Do not leave a corrupt partial WAV in the cache if header creation or sizing fails.
+        runCatching { file.delete() }
+        throw exception
     }
-    return file
 }
 
 private fun RandomAccessFile.writeIntLE(value: Int) {

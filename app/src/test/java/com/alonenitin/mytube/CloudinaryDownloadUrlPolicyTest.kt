@@ -21,6 +21,12 @@ class CloudinaryDownloadUrlPolicyTest {
         ).forEach { assertFalse(it, CloudinaryDownloadUrlPolicy.isAllowed(it)) }
     }
 
+    @Test fun rejectsOversizedUrlsAndBackslashAmbiguity() {
+        assertFalse(CloudinaryDownloadUrlPolicy.isAllowed("https://res.cloudinary.com/demo/image/upload/" + "a".repeat(4_100) + ".jpg"))
+        assertFalse(CloudinaryDownloadUrlPolicy.isAllowed("https://res.cloudinary.com/demo\\image/upload/photo.jpg"))
+        assertFalse(CloudinaryDownloadUrlPolicy.isAllowed("https://res.cloudinary.com/demo/image/upload/folder\\\\photo.jpg"))
+    }
+
     @Test fun rejectsUnexpectedUrlComponentsAndPaths() {
         listOf(
             "https://res.cloudinary.com/demo/image/upload/photo.jpg?token=abc",

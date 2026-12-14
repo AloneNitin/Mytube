@@ -92,6 +92,7 @@ class MainActivity : FragmentActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermission: PermissionRequest? = null
     private lateinit var rootLayout: FrameLayout
+    private var webLoadErrorOverlay: View? = null
     private var nativeAd: NativeAd? = null
     private var activeNativeAd: NativeAd? = null
     private var adLoading = false
@@ -147,11 +148,46 @@ class MainActivity : FragmentActivity() {
                     "privacy.openAppsSettings" -> openAndroidSettings(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS, "Could not open installed-app settings.")
                     "appLock.openSettings" -> runOnUiThread { showAppLockSettings() }
                     "qr.generate", "qr.scan" -> handleQrMessage(payload, replyProxy)
+                    "share.open" -> handleShareMessage(payload, replyProxy)
                     else -> android.util.Log.w("KlyroBridge", "Ignored unknown native bridge action.")
                 }
             } catch (error: Exception) {
                 android.util.Log.w("KlyroBridge", "Ignored malformed native bridge message.", error)
             }
+        }
+    }
+
+    private fun handleShareMessage(payload: JSONObject, replyProxy: JavaScriptReplyProxy) {
+        val requestId = payload.optString("requestId")
+        if (!requestId.matches(Regex("[0-9]{1,12}"))) return
+        val title = payload.optString("title", "Share with")
+            .filter { it >= ' ' }.take(80).ifBlank { "Share with" }
+        val text = payload.optString("text")
+            .filter { it >= ' ' }.take(1000)
+        val rawUrl = payload.optString("url").take(2048)
+        val safeUrl = try {
+            Uri.parse(rawUrl).takeIf { it.scheme == "https" && !it.host.isNullOrBlank() }
+        } catch (_: Exception) { null }
+        if (text.isBlank() && safeUrl == null) return
+        runOnUiThread {
+            val error = try {
+                if (isFinishing || isDestroyed) throw IllegalStateException("Klyro is not active")
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, listOfNotNull(text, safeUrl?.toString()).joinToString(" "))
+                    else putExtra(Intent.EXTRA_TEXT, safeUrl.toString())
+                }
+                startActivity(Intent.createChooser(sendIntent, title))
+                null
+            } catch (failure: Exception) {
+                android.util.Log.w("KlyroShare", "Could not open Android share chooser.", failure)
+                "Could not open Android sharing."
+            }
+            val response = JSONObject().put("version", 1).put("action", "share.result")
+                .put("requestId", requestId).put("result", if (error == null) "opened" else JSONObject.NULL)
+                .put("error", error ?: JSONObject.NULL).toString()
+            try { replyProxy.postMessage(response) }
+            catch (failure: Exception) { android.util.Log.w("KlyroBridge", "Could not return share response.", failure) }
         }
     }
 
@@ -837,11 +873,12 @@ class MainActivity : FragmentActivity() {
 
     private val filePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data = result.data
-        val uris = when {
-            result.resultCode != Activity.RESULT_OK -> null
-            data?.clipData != null -> (0 until data.clipData!!.itemCount).map { data.clipData!!.getItemAt(it).uri }.toTypedArray()
-            data?.data != null -> arrayOf(data.data!!)
-            else -> null
+        val uris = if (result.resultCode != Activity.RESULT_OK) {
+            null
+        } else {
+            data?.clipData?.let { clip ->
+                Array(clip.itemCount) { index -> clip.getItemAt(index).uri }
+            } ?: data?.data?.let { arrayOf(it) }
         }
         // Clear the reference before invoking Chromium's callback so it can
         // never be delivered twice if callback handling triggers re-entrant work.
@@ -854,9 +891,9 @@ class MainActivity : FragmentActivity() {
         if (result.resultCode == Activity.RESULT_OK) {
             val data = result.data
             val selected = mutableListOf<Uri>()
-            if (data?.clipData != null) {
-                for (index in 0 until data.clipData!!.itemCount) selected.add(data.clipData!!.getItemAt(index).uri)
-            } else data?.data?.let { selected.add(it) }
+            data?.clipData?.let { clip ->
+                for (index in 0 until clip.itemCount) selected.add(clip.getItemAt(index).uri)
+            } ?: data?.data?.let { selected.add(it) }
             selected.forEach { uri ->
                 try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
             }
@@ -870,6 +907,66 @@ class MainActivity : FragmentActivity() {
         val allowed = grants.values.all { it }
         if (allowed) request.grant(request.resources) else request.deny()
         pendingWebPermission = null
+    }
+
+    /**
+     * Replace an otherwise blank WebView after a main-frame load failure with
+     * a clear retry surface. Keep the technical error in Logcat for diagnosis.
+     */
+    private fun showWebLoadError(errorCode: Int, description: String?) {
+        if (isFinishing || isDestroyed || !::rootLayout.isInitialized) return
+        runOnUiThread {
+            if (isFinishing || isDestroyed || webLoadErrorOverlay != null) return@runOnUiThread
+            val panel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(28, 28, 28, 28)
+                setBackgroundColor(Color.WHITE)
+            }
+            val title = TextView(this).apply {
+                text = "Klyro couldn't load"
+                textSize = 22f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.BLACK)
+                gravity = Gravity.CENTER
+            }
+            val detail = TextView(this).apply {
+                text = "Check your internet connection, then try again. (Error $errorCode)"
+                textSize = 14f
+                setTextColor(Color.DKGRAY)
+                gravity = Gravity.CENTER
+                setPadding(0, 12, 0, 20)
+            }
+            val retry = TextView(this).apply {
+                text = "Retry"
+                textSize = 16f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(28, 14, 28, 14)
+                background = GradientDrawable().apply {
+                    setColor(0xFFFF3D00.toInt())
+                    cornerRadius = 28f
+                }
+                setOnClickListener {
+                    webLoadErrorOverlay?.let(rootLayout::removeView)
+                    webLoadErrorOverlay = null
+                    webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+                }
+            }
+            panel.addView(title)
+            panel.addView(detail)
+            panel.addView(retry, LinearLayout.LayoutParams(-2, -2))
+            webLoadErrorOverlay = panel
+            rootLayout.addView(panel, FrameLayout.LayoutParams(-1, -1))
+            android.util.Log.e("KlyroWebView", "Main-frame load failed ($errorCode): ${description.orEmpty()}")
+        }
+    }
+
+    private fun clearWebLoadError() {
+        val overlay = webLoadErrorOverlay ?: return
+        webLoadErrorOverlay = null
+        if (::rootLayout.isInitialized) rootLayout.removeView(overlay)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -913,6 +1010,34 @@ class MainActivity : FragmentActivity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                clearWebLoadError()
+            }
+
+            override fun onPageCommitVisible(view: WebView, url: String) {
+                clearWebLoadError()
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: android.webkit.WebResourceError
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request.isForMainFrame) showWebLoadError(error.errorCode, error.description?.toString())
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView,
+                request: WebResourceRequest,
+                response: android.webkit.WebResourceResponse
+            ) {
+                super.onReceivedHttpError(view, request, response)
+                if (request.isForMainFrame && response.statusCode >= 400) {
+                    showWebLoadError(response.statusCode, response.reasonPhrase)
+                }
+            }
+
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                 assetLoader.shouldInterceptRequest(request.url)
 
@@ -964,6 +1089,16 @@ class MainActivity : FragmentActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: android.webkit.ConsoleMessage): Boolean {
+                if (message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+                    android.util.Log.e(
+                        "KlyroWebConsole",
+                        "${message.message()} at ${message.sourceId()}:${message.lineNumber()}"
+                    )
+                }
+                return true
+            }
+
             override fun onShowFileChooser(
                 webView: WebView,
                 callback: ValueCallback<Array<Uri>>,

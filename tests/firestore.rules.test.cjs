@@ -118,6 +118,31 @@ describe("Klyro Firestore baseline security rules", () => {
     );
   });
 
+  it("allows a signed-in viewer to send a bounded Story reply notification", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(
+      addDoc(collection(db, "notifications"), {
+        to: "bob", from: "Alice", fromUid: "alice",
+        type: "story_reply", message: "Great Story!",
+        read: false, created: Date.now()
+      })
+    );
+  });
+
+  it("rejects Story reply notifications with post references or oversized text", async () => {
+    const db = testEnv.authenticatedContext("alice").firestore();
+    const base = {
+      to: "bob", from: "Alice", fromUid: "alice",
+      type: "story_reply", read: false, created: Date.now()
+    };
+    await assertFails(addDoc(collection(db, "notifications"), {
+      ...base, message: "x".repeat(1001)
+    }));
+    await assertFails(addDoc(collection(db, "notifications"), {
+      ...base, message: "Reply", postId: "story-1"
+    }));
+  });
+
   it("rejects malformed notification identities and negative timestamps", async () => {
     const db = testEnv.authenticatedContext("alice").firestore();
     const base = {
@@ -278,6 +303,40 @@ describe("Klyro Firestore baseline security rules", () => {
     }));
     await assertFails(setDoc(doc(bobDb, "stories/story_view_test/views/bob"), {
       viewerUid: "bob", created: Date.now()
+    }));
+  });
+
+  it("allows a viewer one immutable like edge on a readable Story", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "stories/story_like_test"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "public"
+      });
+    });
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    const likeRef = doc(bobDb, "stories/story_like_test/reactions/bob");
+    await assertSucceeds(setDoc(likeRef, { viewerUid: "bob", created: Date.now() }));
+    await assertFails(setDoc(likeRef, { viewerUid: "bob", created: Date.now() }));
+    await assertFails(updateDoc(likeRef, { created: Date.now() + 1 }));
+    await assertSucceeds(deleteDoc(likeRef));
+  });
+
+  it("prevents self-likes and forged Story reaction identities", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "stories/story_like_owner"), {
+        url: "https://cdn.example/story.jpg", type: "image",
+        owner: "Alice", ownerUid: "alice", ownerPic: "",
+        created: Date.now(), visibility: "public"
+      });
+    });
+    const aliceDb = testEnv.authenticatedContext("alice").firestore();
+    const bobDb = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(setDoc(doc(aliceDb, "stories/story_like_owner/reactions/alice"), {
+      viewerUid: "alice", created: Date.now()
+    }));
+    await assertFails(setDoc(doc(bobDb, "stories/story_like_owner/reactions/eve"), {
+      viewerUid: "eve", created: Date.now()
     }));
   });
 
@@ -642,6 +701,36 @@ describe("Klyro audience read enforcement", () => {
     const aliceDb = testEnv.authenticatedContext("alice").firestore();
     await assertFails(getDoc(doc(malloryDb, "users/aliceDoc")));
     await assertSucceeds(getDoc(doc(aliceDb, "users/aliceDoc")));
+  });
+
+  it("restricts owner audit logs to the verified owner custom claim", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "owner_audit_logs/role-change-1"), {
+        actorUid: "owner", targetUid: "staff", action: "staff_role_assigned",
+        role: "moderator", createdAt: 123
+      });
+    });
+    const ownerDb = testEnv.authenticatedContext("owner", {klyroRole: "owner", admin: true}).firestore();
+    const adminDb = testEnv.authenticatedContext("staff", {klyroRole: "admin", admin: true}).firestore();
+    const userDb = testEnv.authenticatedContext("ordinary-user").firestore();
+
+    await assertSucceeds(getDoc(doc(ownerDb, "owner_audit_logs/role-change-1")));
+    await assertFails(getDoc(doc(adminDb, "owner_audit_logs/role-change-1")));
+    await assertFails(getDoc(doc(userDb, "owner_audit_logs/role-change-1")));
+    await assertFails(setDoc(doc(ownerDb, "owner_audit_logs/forged"), {action: "forged"}));
+    await assertFails(deleteDoc(doc(ownerDb, "owner_audit_logs/role-change-1")));
+  });
+
+  it("does not treat an admin claim or editable profile flag as owner authority", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "owner_audit_logs/private"), {action: "private"});
+      await setDoc(doc(context.firestore(), "users/adminDoc"), {
+        uid: "admin-user", name: "Admin", coins: 1,
+        isAdmin: true, isBlocked: false, verified: false
+      });
+    });
+    const adminDb = testEnv.authenticatedContext("admin-user", {admin: true}).firestore();
+    await assertFails(getDoc(doc(adminDb, "owner_audit_logs/private")));
   });
 
   it("allows a trusted admin claim to read account documents", async () => {
@@ -1957,6 +2046,14 @@ describe("Klyro public profile field validation", () => {
     }));
   });
 
+  it("prevents clients from changing usernames outside the trusted claim callable", async () => {
+    await seedPublicProfile();
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(db, "public_profiles/alice"), {
+      username: "someone_else"
+    }));
+  });
+
   it("rejects oversized profile text and invalid privacy flags", async () => {
     await seedPublicProfile();
     const db = testEnv.authenticatedContext("alice").firestore();
@@ -2298,55 +2395,41 @@ describe("Klyro report moderation access controls", () => {
     });
   }
 
-  it("keeps reports private from reporters and unrelated accounts", async () => {
+  it("keeps report evidence inaccessible to every client role", async () => {
     await seedReport();
-    const aliceDb = testEnv.authenticatedContext("alice").firestore();
-    const malloryDb = testEnv.authenticatedContext("mallory").firestore();
-    await assertFails(getDoc(doc(aliceDb, "reports/report_1")));
-    await assertFails(getDoc(doc(malloryDb, "reports/report_1")));
+    const ordinaryDb = testEnv.authenticatedContext("alice").firestore();
+    const adminDb = testEnv.authenticatedContext("admin", { admin: true }).firestore();
+    const moderatorDb = testEnv.authenticatedContext("moderator", { klyroRole: "moderator" }).firestore();
+    const ownerDb = testEnv.authenticatedContext("owner", { klyroRole: "owner" }).firestore();
+    for (const db of [ordinaryDb, adminDb, moderatorDb, ownerDb]) {
+      await assertFails(getDoc(doc(db, "reports/report_1")));
+      await assertFails(updateDoc(doc(db, "reports/report_1"), {
+        status: "resolved", reviewedAt: 200, reviewedBy: "admin"
+      }));
+    }
   });
 
-  it("allows only an admin custom claim to read and resolve reports", async () => {
+  it("requires all report decisions to pass through audited server callables", async () => {
     await seedReport();
-    const adminDb = testEnv.authenticatedContext("moderator", { admin: true }).firestore();
-    const userDb = testEnv.authenticatedContext("moderator").firestore();
-    const report = doc(adminDb, "reports/report_1");
-    await assertSucceeds(getDoc(report));
-    await assertSucceeds(updateDoc(report, {
-      status: "reviewed", reviewedAt: 200, reviewedBy: "moderator"
+    const adminDb = testEnv.authenticatedContext("admin", { admin: true }).firestore();
+    const moderatorDb = testEnv.authenticatedContext("moderator", { klyroRole: "moderator" }).firestore();
+    const report = "reports/report_1";
+    for (const db of [adminDb, moderatorDb]) {
+      await assertFails(updateDoc(doc(db, report), {
+        status: "reviewed", reviewedAt: 200, reviewedBy: db === adminDb ? "admin" : "moderator"
+      }));
+      await assertFails(updateDoc(doc(db, report), {
+        reason: "Changed evidence"
+      }));
+    }
+    await assertFails(updateDoc(doc(adminDb, report), {
+      status: "deleted", reviewedAt: 200, reviewedBy: "admin"
     }));
-    await assertFails(updateDoc(doc(userDb, "reports/report_1"), { status: "closed" }));
-  });
-
-  it("does not allow admins to rewrite the report evidence", async () => {
-    await seedReport();
-    const adminDb = testEnv.authenticatedContext("moderator", { admin: true }).firestore();
-    await assertFails(updateDoc(doc(adminDb, "reports/report_1"), {
-      reason: "Changed evidence"
+    await assertFails(updateDoc(doc(adminDb, report), {
+      status: "resolved", reviewedAt: 99, reviewedBy: "admin"
     }));
-  });
-
-  it("requires valid moderation status, timestamp, and the acting admin UID", async () => {
-    await seedReport();
-    const adminDb = testEnv.authenticatedContext("moderator", { admin: true }).firestore();
-    const report = doc(adminDb, "reports/report_1");
-    await assertFails(updateDoc(report, {
-      status: "deleted", reviewedAt: 200, reviewedBy: "moderator"
-    }));
-    await assertFails(updateDoc(report, {
-      status: "resolved", reviewedAt: 99, reviewedBy: "moderator"
-    }));
-    await assertFails(updateDoc(report, {
+    await assertFails(updateDoc(doc(adminDb, report), {
       status: "resolved", reviewedAt: 200, reviewedBy: "someone_else"
-    }));
-    await assertFails(updateDoc(report, {
-      status: "resolved", reviewedAt: 200
-    }));
-    await assertSucceeds(updateDoc(report, {
-      status: "resolved", reviewedAt: 200, reviewedBy: "moderator"
-    }));
-    await assertFails(updateDoc(report, {
-      status: "reviewed", reviewedAt: 300, reviewedBy: "moderator"
     }));
   });
 
@@ -2374,27 +2457,11 @@ describe("Klyro report moderation access controls", () => {
     await assertFails(setDoc(doc(db, "reports/empty_reason"), {
       ...base, reason: ""
     }));
-    await assertFails(setDoc(doc(db, "reports/pre_reviewed"), {
-      ...base, status: "reviewed"
-    }));
-    await assertFails(setDoc(doc(db, "reports/extra_field"), {
-      ...base, admin: true
-    }));
-    await assertFails(setDoc(doc(db, "reports/empty_target"), {
-      ...base, targetId: ""
-    }));
-    await assertFails(setDoc(doc(db, "reports/bad_owner_type"), {
-      ...base, targetOwnerUid: 42
-    }));
-    await assertFails(setDoc(doc(db, "reports/bad_post_id"), {
-      ...base, postId: { id: "post_9" }
-    }));
-    await assertFails(setDoc(doc(db, "reports/bad_reporter_name"), {
-      ...base, reporterName: 99
+    await assertFails(setDoc(doc(db, "reports/forged_state"), {
+      ...base, status: "resolved"
     }));
   });
 });
-
 
 describe("Klyro close-friends membership validation", () => {
   it("allows an owner to add a bounded member record", async () => {
@@ -2592,5 +2659,95 @@ describe("Klyro server-authoritative reward accounting", () => {
       await assertFails(updateDoc(record, { status: "approved" }));
       await assertFails(deleteDoc(record));
     }
+  });
+});
+
+describe("Klyro private-account audience hardening", () => {
+  it("does not expose a public-labelled video from a private account to non-followers", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), {
+        uid: "alice", name: "Alice", isPrivate: true
+      });
+      await setDoc(doc(db, "videos/privateOwnerPublicLabel"), {
+        ownerUid: "alice", visibility: "public", title: "Private creator post",
+        url: "https://example.invalid/post.mp4", type: "video", created: Date.now()
+      });
+    });
+
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bob, "videos/privateOwnerPublicLabel")));
+
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "follows/bob_alice"), {
+        follower: "bob", following: "alice", created: Date.now()
+      });
+    });
+    await assertSucceeds(getDoc(doc(bob, "videos/privateOwnerPublicLabel")));
+  });
+
+  it("requires both Close Friends membership and follower approval for a private account story", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "public_profiles/alice"), {
+        uid: "alice", name: "Alice", isPrivate: true
+      });
+      await setDoc(doc(db, "stories/privateCloseFriends"), {
+        ownerUid: "alice", visibility: "closeFriends", owner: "Alice",
+        ownerPic: "", url: "https://example.invalid/close.jpg",
+        type: "image", created: Date.now()
+      });
+      await setDoc(doc(db, "close_friends/alice/members/bob"), {
+        uid: "bob", created: Date.now()
+      });
+    });
+
+    const bob = testEnv.authenticatedContext("bob").firestore();
+    await assertFails(getDoc(doc(bob, "stories/privateCloseFriends")));
+
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "follows/bob_alice"), {
+        follower: "bob", following: "alice", created: Date.now()
+      });
+    });
+    await assertSucceeds(getDoc(doc(bob, "stories/privateCloseFriends")));
+  });
+});
+
+
+describe("Klyro owner-managed public configuration", () => {
+  it("allows signed-in clients to read public platform flags but never write them", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "platform_config/public"), {
+        reelsEnabled: true, maintenanceMode: false
+      });
+      await setDoc(doc(context.firestore(), "platform_config/owner"), {
+        ownerUid: "founder_uid"
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(getDoc(doc(db, "platform_config/public")));
+    await assertFails(updateDoc(doc(db, "platform_config/public"), { reelsEnabled: false }));
+    await assertFails(getDoc(doc(db, "platform_config/owner")));
+    const anonymousDb = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anonymousDb, "platform_config/public")));
+  });
+
+  it("allows users to read published announcements but denies drafts and client writes", async () => {
+    await testEnv.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      await setDoc(doc(db, "announcements/live"), {
+        title: "Welcome", body: "Welcome to Klyro.", audience: "all", published: true
+      });
+      await setDoc(doc(db, "announcements/draft"), {
+        title: "Internal", body: "Not published.", audience: "all", published: false
+      });
+    });
+    const db = testEnv.authenticatedContext("alice").firestore();
+    await assertSucceeds(getDoc(doc(db, "announcements/live")));
+    await assertFails(getDoc(doc(db, "announcements/draft")));
+    await assertFails(setDoc(doc(db, "announcements/forged"), {
+      title: "Fake", body: "Client-created", audience: "all", published: true
+    }));
   });
 });

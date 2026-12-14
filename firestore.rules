@@ -8,8 +8,15 @@ service cloud.firestore {
 
     // Admin authority must come from a trusted Firebase Auth custom claim.
     // Never trust users/{randomDocumentId}.isAdmin.
+    function isOwner() {
+      return signedIn() && request.auth.token.get('klyroRole', '') == 'owner';
+    }
+
     function isAdmin() {
-      return signedIn() && request.auth.token.admin == true;
+      return signedIn() && (
+        request.auth.token.admin == true
+        || request.auth.token.get('klyroRole', '') in ['owner', 'admin']
+      );
     }
 
     function isParticipant(data) {
@@ -66,6 +73,26 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == ownerUid;
     }
 
+    // Client-readable platform switches are server-written only. The owner
+    // registry remains private and is intentionally not covered by this rule.
+    match /platform_config/public {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Published announcements are readable by signed-in users; all writes
+    // must pass through the owner-only callable and trusted Admin SDK.
+    match /announcements/{announcementId} {
+      allow read: if signedIn() && resource.data.published == true;
+      allow create, update, delete: if false;
+    }
+
+    // Owner audit history is private and append-only from trusted server code.
+    match /owner_audit_logs/{logId} {
+      allow read: if isOwner();
+      allow create, update, delete: if false;
+    }
+
     match /users/{docId} {
       // The current app loads a public creator directory after login.
       // Keep reads authenticated; split public profile/private account fields
@@ -96,14 +123,9 @@ service cloud.firestore {
           && (!('closeFriendsUids' in request.resource.data)
             || (request.resource.data.closeFriendsUids is list
               && request.resource.data.closeFriendsUids.size() <= 200)))
-        || (isAdmin()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'verified', 'isBlocked'
-          ]))
       );
 
-      allow delete: if signedIn() &&
-        (resource.data.uid == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     function validEngagementCounterDelta(before, after) {
@@ -284,7 +306,7 @@ service cloud.firestore {
         && resource.data.uid == uid
         && request.resource.data.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'name', 'username', 'pic', 'bio', 'isPrivate', 'website',
+          'name', 'pic', 'bio', 'isPrivate', 'website',
           'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin',
           'publicEmail', 'publicPhone', 'updatedAt',
           'lastActive', 'typingTo', 'typingAt'
@@ -439,7 +461,7 @@ service cloud.firestore {
         && request.resource.data.from is string
         && request.resource.data.from.size() > 0
         && request.resource.data.from.size() <= 120
-        && request.resource.data.type in ['follow_request', 'follow', 'following_post', 'mention', 'like', 'comment', 'reply']
+        && request.resource.data.type in ['follow_request', 'follow', 'following_post', 'mention', 'like', 'comment', 'reply', 'story_reply']
         && request.resource.data.read == false
         && request.resource.data.created is number
         && request.resource.data.created >= 0
@@ -465,7 +487,7 @@ service cloud.firestore {
             && request.resource.data.postId.size() > 0
             && request.resource.data.postId.size() <= 160
             && !('postType' in request.resource.data))
-          || (request.resource.data.type in ['follow_request', 'follow', 'mention', 'like']
+          || (request.resource.data.type in ['follow_request', 'follow', 'mention', 'like', 'story_reply']
             && !('postId' in request.resource.data)
             && !('postType' in request.resource.data))
         );
@@ -558,6 +580,28 @@ service cloud.firestore {
           && request.resource.data.created is number
           && request.resource.data.created >= 0;
         allow update, delete: if false;
+      }
+
+      // One immutable like edge per authenticated viewer and Story.
+      match /reactions/{viewerUid} {
+        function parentStory() {
+          return get(/databases/$(database)/documents/stories/$(docId)).data;
+        }
+        allow read: if signedIn()
+          && canReadAudience(parentStory())
+          && (request.auth.uid == viewerUid
+            || parentStory().ownerUid == request.auth.uid);
+        allow create: if signedIn()
+          && request.auth.uid == viewerUid
+          && viewerUid != parentStory().ownerUid
+          && canReadAudience(parentStory())
+          && request.resource.data.keys().hasOnly(['viewerUid', 'created'])
+          && request.resource.data.viewerUid == request.auth.uid
+          && request.resource.data.created is number
+          && request.resource.data.created >= 0;
+        allow update: if false;
+        allow delete: if signedIn() && request.auth.uid == viewerUid
+          && canReadAudience(parentStory());
       }
     }
 
@@ -827,20 +871,9 @@ service cloud.firestore {
           'targetType', 'targetId', 'targetOwnerUid', 'postId',
           'reporterUid', 'reporterName', 'reason', 'status', 'createdAt'
         ]);
-      allow read: if isAdmin();
-      allow update: if isAdmin()
-        && resource.data.status == 'open'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'reviewedAt', 'reviewedBy'
-        ])
-        && request.resource.data.diff(resource.data).affectedKeys().hasAll([
-          'status', 'reviewedAt', 'reviewedBy'
-        ])
-        && request.resource.data.status in ['reviewed', 'resolved']
-        && request.resource.data.reviewedAt is number
-        && request.resource.data.reviewedAt >= resource.data.createdAt
-        && request.resource.data.reviewedBy == request.auth.uid;
-      allow delete: if isAdmin();
+      // Queue reads and decisions go through audited callable functions.
+      // Admin SDK bypasses rules only after role checks in ownerControls.ts.
+      allow read, update, delete: if false;
     }
 
     // Payment records and monetization entitlements are server-authoritative.

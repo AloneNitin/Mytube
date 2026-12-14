@@ -1,8 +1,13 @@
 name: MyTube Android Build
 on:
   push:
+    branches: [ main, 'cloud-ai/creator-studio-complete' ]
+  pull_request:
     branches: [ main ]
   workflow_dispatch:
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

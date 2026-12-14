@@ -8,7 +8,9 @@
   "scripts": {
     "build": "tsc",
     "clean": "rm -rf lib",
-    "backfill:follow-projections": "npm run build && node lib/backfillFollowProjections.js"
+    "backfill:follow-projections": "npm run build && node lib/backfillFollowProjections.js",
+    "bootstrap:owner": "npm run build && node lib/ownerBootstrap.js",
+    "test:staff-access": "node --test test/staff-access.test.cjs"
   },
   "dependencies": {
     "firebase-admin": "^13.0.0",
