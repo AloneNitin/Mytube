@@ -33,3 +33,15 @@ test('expired, malformed and unreadable cache entries are removed from the curre
 test('cached posts are re-authorized against current visibility rules before display', () => {
   assert.match(cacheCode, /data\.items\.filter\(v=>v&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo\(v\)\)/);
 });
+
+test('offline fallback does not refresh the 24-hour cache timestamp', () => {
+  const loadStart = html.indexOf('async function loadVideos()');
+  const loadEnd = html.indexOf('function refreshPost(', loadStart);
+  assert.notEqual(loadStart, -1, 'loadVideos must exist');
+  assert.notEqual(loadEnd, -1, 'loadVideos boundary must exist');
+  const loadCode = html.slice(loadStart, loadEnd);
+  assert.match(loadCode, /let feedFetchSucceeded=false/);
+  assert.match(loadCode, /feedFetchSucceeded=true/);
+  assert.match(loadCode, /if\s*\(feedFetchSucceeded\)\s*saveKlyroOfflineFeed\(_fbVids\)/);
+  assert.doesNotMatch(loadCode, /if\s*\(_fbVids\.length\)\s*saveKlyroOfflineFeed/);
+});
