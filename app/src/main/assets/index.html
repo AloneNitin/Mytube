@@ -9573,5 +9573,54 @@ window.clearKlyroSettingsSearch=function(){
  input.focus();
 };
 </script>
+
+<style id="klyro-native-layout-and-theme-guard">
+/* Keep the profile image inside its fixed avatar frame. Earlier responsive
+   rules sized the image from viewport width, making it overflow the frame. */
+#profilePage .profile-top-row{min-width:0;align-items:center}
+#profilePage .profile-pic-wrap{
+ box-sizing:border-box!important;position:relative!important;display:block!important;
+ flex:0 0 clamp(78px,23vw,94px)!important;
+ width:clamp(78px,23vw,94px)!important;height:clamp(78px,23vw,94px)!important;
+ min-width:0!important;min-height:0!important;max-width:94px!important;max-height:94px!important;
+ padding:3px!important;overflow:hidden!important;border-radius:50%!important;
+}
+#profilePage .profile-pic-wrap img{
+ position:static!important;display:block!important;box-sizing:border-box!important;
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+ max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;
+ border:2px solid var(--klyro-surface,#fff)!important;border-radius:50%!important;
+ object-fit:cover!important;object-position:center!important;transform:none!important;
+}
+#profilePage .profile-stats-inline{min-width:0}
+#profilePage .profile-stats-inline>div,#profilePage .profile-stats-inline>button{min-width:0}
+
+/* Consistent dark surfaces and readable controls across full-screen sheets. */
+body.dark .sheet,body.dark .sheet-header,body.dark .sheet-content,
+body.dark #profilePage,body.dark #savedPage,body.dark #notificationsPage,
+body.dark #searchPage,body.dark #editProfileSheet{
+ background:var(--klyro-surface)!important;color:var(--klyro-text)!important;
+ border-color:var(--klyro-line)!important;
+}
+body.dark .sheet-header,body.dark .profile-header,body.dark .profile-info-insta,
+body.dark .profile-tabs{color:var(--klyro-text)!important;border-color:var(--klyro-line)!important}
+body.dark .sheet-content input:not([type=file]),
+body.dark .sheet-content textarea,body.dark .sheet-content select,
+body.dark #editProfileSheet input:not([type=file]),
+body.dark #editProfileSheet textarea{
+ background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;
+ border-color:var(--klyro-line)!important;color-scheme:dark;
+}
+body.dark .sheet-content input::placeholder,
+body.dark .sheet-content textarea::placeholder,
+body.dark #editProfileSheet input::placeholder,
+body.dark #editProfileSheet textarea::placeholder{color:var(--klyro-muted)!important;opacity:1}
+body.dark .sheet-content button:not(.auth-btn),
+body.dark #profilePage .profile-header>button{color:var(--klyro-text)}
+body.dark #profilePage .profile-pic-wrap img{border-color:var(--klyro-surface)!important}
+@media(max-width:380px){
+ #profilePage .profile-pic-wrap{flex-basis:78px!important;width:78px!important;height:78px!important}
+}
+</style>
 </body>
 </html>
