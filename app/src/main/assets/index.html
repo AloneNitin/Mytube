@@ -5713,11 +5713,27 @@ window.uploadVideo=async()=>{
     if(btn.disabled)return;
     btn.innerText='Uploading... (wait)';btn.disabled=true;
     const pendingPostKey='klyro_pending_post_'+currentUser.uid;
+    const postFileFingerprint=f=>f?[f.name,f.size,f.lastModified,f.type].join('|'):'';
+    const postFingerprint=[postFileFingerprint(file),postFileFingerprint(musicFile),postFileFingerprint(coverFile)].join('::');
+    let pendingPost={};
     let postId='';
     let uploadSucceeded=false;
+    const savePostRetry=()=>{
+        const serialized=JSON.stringify(pendingPost);
+        localStorage.setItem(pendingPostKey,serialized);
+        if(localStorage.getItem(pendingPostKey)!==serialized)throw new Error('Post retry protection could not be verified.');
+    };
+    const cachedPostUrl=value=>{
+        try{const url=new URL(String(value||''));return url.protocol==='https:'&&url.hostname==='res.cloudinary.com'?url.href:'';}catch(e){return '';}
+    };
     try{
-        postId=localStorage.getItem(pendingPostKey)||'';
-        if(!/^[A-Za-z0-9_-]{16,80}$/.test(postId)){postId=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));try{localStorage.setItem(pendingPostKey,postId);if(localStorage.getItem(pendingPostKey)!==postId)throw new Error('Retry token could not be verified.');}catch(storageError){throw new Error('Secure retry protection is unavailable on this device. Free up browser storage and try again; no upload was started.');}}
+        const storedPost=localStorage.getItem(pendingPostKey)||'';
+        try{pendingPost=JSON.parse(storedPost)||{};}catch(e){pendingPost={id:storedPost};}
+        if(pendingPost.fingerprint!==postFingerprint||!/^[A-Za-z0-9_-]{16,80}$/.test(String(pendingPost.id||''))){
+            pendingPost={id:(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)),fingerprint:postFingerprint};
+            try{savePostRetry();}catch(storageError){throw new Error('Secure retry protection is unavailable on this device. Free up browser storage and try again; no upload was started.');}
+        }
+        postId=pendingPost.id;
         const priorPost=await getDoc(doc(db,"videos",postId));
         if(priorPost.exists()&&priorPost.data()?.ownerUid===currentUser.uid){
             localStorage.removeItem(pendingPostKey);window.clearKlyroUploadDraft?.();
