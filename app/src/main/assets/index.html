@@ -3365,7 +3365,7 @@ function klyroScopedKey(base){return base+'_'+klyroLocalScope();}
 function saveKlyroOfflineFeed(items){
     if(!currentUser?.uid)return;
     try{
-        const safe=(items||[]).filter(v=>v&&v.id&&v.url&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo(v)).slice(0,24).map(v=>({
+        const safe=(items||[]).filter(v=>v&&v.id&&v.url&&v.ownerUid&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo(v)).slice(0,24).map(v=>({
             id:String(v.id),title:String(v.title||'').slice(0,180),caption:String(v.caption||'').slice(0,1200),
             url:String(v.url||''),thumb:String(v.thumb||'').slice(0,1200),mediaKind:v.mediaKind==='image'?'image':'video',
             type:String(v.type||'post'),visibility:v.visibility==='followers'?'followers':'public',owner:String(v.owner||'').slice(0,80),ownerUid:String(v.ownerUid||''),
@@ -3387,7 +3387,7 @@ function loadKlyroOfflineFeed(){
         const savedAt=Number(data?.savedAt);
         const valid=data&&data.version===2&&data.ownerUid===String(currentUser.uid)&&Array.isArray(data.items)&&Number.isFinite(savedAt)&&savedAt>0&&savedAt<=now+5*60*1000;
         if(!valid||now-savedAt>=24*60*60*1000){localStorage.removeItem(key);return[];}
-        return data.items.slice(0,24).filter(v=>v&&typeof v==='object'&&v.id&&v.url&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo(v));
+        return data.items.slice(0,24).filter(v=>v&&typeof v==='object'&&v.id&&v.url&&v.ownerUid&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo(v));
     }catch(e){
         try{localStorage.removeItem(key);}catch(_){}
         return[];
