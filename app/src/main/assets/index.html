@@ -9622,5 +9622,83 @@ body.dark #profilePage .profile-pic-wrap img{border-color:var(--klyro-surface)!i
  #profilePage .profile-pic-wrap{flex-basis:78px!important;width:78px!important;height:78px!important}
 }
 </style>
+
+<style id="klyro-camera-viewport-final-guard">
+/* One predictable flex layout: preview gets the remaining space; the control
+   tray scrolls independently and the shutter stays reachable. */
+#cameraStudio{
+ box-sizing:border-box!important;display:none;flex-direction:column!important;
+ width:100vw!important;height:100dvh!important;min-height:0!important;
+ padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;
+ overflow:hidden!important;overscroll-behavior:none!important;
+}
+#cameraStudio[style*="display: flex"],#cameraStudio[style*="display:flex"]{display:flex!important}
+#cameraStudio>.klyro-camera-topbar{
+ box-sizing:border-box!important;position:relative!important;z-index:5!important;
+ flex:0 0 auto!important;width:100%!important;min-height:58px!important;
+ padding:8px 12px!important;
+}
+#cameraStudio>.klyro-camera-stage{
+ box-sizing:border-box!important;position:relative!important;
+ flex:1 1 0!important;min-width:0!important;min-height:0!important;
+ width:100%!important;height:auto!important;overflow:hidden!important;
+}
+#cameraStudio #studioVideo{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important}
+#cameraStudio>div:last-child{
+ box-sizing:border-box!important;position:relative!important;
+ display:flex!important;flex:0 1 auto!important;flex-direction:column!important;
+ width:100%!important;min-width:0!important;min-height:0!important;
+ max-height:46dvh!important;overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+ padding:9px 12px calc(8px + env(safe-area-inset-bottom))!important;
+}
+#cameraStudio>div:last-child>div:first-child{
+ flex:0 0 auto!important;min-width:0!important;max-width:100%!important;
+ overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;
+}
+#cameraStudio>div:last-child>div:nth-child(2),
+#cameraStudio .klyro-camera-recording-settings{flex:0 0 auto!important;min-width:0!important}
+#cameraStudio>div:last-child>div:nth-child(3){
+ flex:0 0 auto!important;min-width:0!important;align-items:center!important;
+}
+#cameraStudio>div:last-child>div:last-child{
+ position:relative!important;inset:auto!important;flex:0 0 auto!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ flex-wrap:nowrap!important;gap:clamp(8px,3vw,18px)!important;
+ width:100%!important;min-width:0!important;min-height:66px!important;
+ margin:4px 0 0!important;padding:8px 0 calc(5px + env(safe-area-inset-bottom))!important;
+}
+#cameraStudio #cameraRecordButton{flex:0 0 56px!important;width:56px!important;height:56px!important}
+#cameraStudio #klyroCapturePhotoButton{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important}
+#cameraStudio #klyroCameraCaptureHint{flex:0 1 112px!important;min-width:0!important;overflow-wrap:anywhere!important}
+@media(max-width:380px){
+ #cameraStudio>div:last-child{max-height:50dvh!important;padding-left:9px!important;padding-right:9px!important}
+ #cameraStudio>div:last-child>div:nth-child(3){gap:6px!important}
+ #cameraStudio #cameraRecordButton{flex-basis:52px!important;width:52px!important;height:52px!important}
+ #cameraStudio #klyroCapturePhotoButton{padding-inline:9px!important;font-size:11px!important}
+ #cameraStudio #klyroCameraCaptureHint{flex-basis:76px!important;font-size:9px!important}
+}
+@media(max-height:620px) and (orientation:portrait){
+ #cameraStudio>.klyro-camera-topbar{min-height:50px!important;padding-block:4px!important}
+ #cameraStudio>div:last-child{max-height:54dvh!important;padding-top:6px!important}
+ #cameraStudio>div:last-child>div:last-child{min-height:58px!important;padding-block:4px!important}
+ #cameraStudio #cameraRecordButton{flex-basis:48px!important;width:48px!important;height:48px!important}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #cameraStudio{flex-direction:row!important}
+ #cameraStudio>.klyro-camera-topbar{
+  flex:0 0 56px!important;width:56px!important;min-width:56px!important;
+  height:100%!important;min-height:0!important;flex-direction:column!important;
+  justify-content:space-around!important;padding:6px 4px!important;
+ }
+ #cameraStudio>.klyro-camera-stage{flex:1 1 0!important;width:auto!important;height:100%!important}
+ #cameraStudio>div:last-child{
+  flex:0 1 34vw!important;width:min(310px,34vw)!important;max-width:310px!important;
+  height:100%!important;max-height:100%!important;padding:7px!important;
+ }
+ #cameraStudio>div:last-child>div:last-child{flex-wrap:wrap!important;gap:7px!important}
+ #cameraStudio #klyroCameraCaptureHint{flex-basis:100%!important;text-align:center!important}
+}
+</style>
 </body>
 </html>
