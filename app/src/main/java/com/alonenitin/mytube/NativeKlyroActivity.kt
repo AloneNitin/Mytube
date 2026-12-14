@@ -48,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -2145,7 +2147,18 @@ private fun NativeKlyroCameraDialog(
     ) {
         androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = Color.Black) {
             Box(Modifier.fillMaxSize()) {
-                AndroidView(factory = { preview }, modifier = Modifier.fillMaxSize())
+                AndroidView(
+                    factory = { preview },
+                    modifier = Modifier.fillMaxSize().pointerInput(camera) {
+                        detectTransformGestures { _, _, zoomChange, _ ->
+                            val zoomState = camera?.cameraInfo?.zoomState?.value
+                            if (zoomState != null && !recordingActive) {
+                                zoom = (zoom * zoomChange).coerceIn(zoomState.minZoomRatio, zoomState.maxZoomRatio)
+                                camera?.cameraControl?.setZoomRatio(zoom)
+                            }
+                        }
+                    }
+                )
                 Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { if (recordingActive) { recording?.stop(); message = "Finishing video…" } else onDismiss() }) {
