@@ -3240,7 +3240,10 @@ await loadUsers();await loadMyFollowing();await migrateOwnLegacyVisibility();awa
         notifUnsubscribe=onSnapshot(query(collection(db,"notifications"),where("to","==",u.uid)),()=>loadNotifications());
     }else{
         try{window.klyroLockPrivateVault?.();window.klyroLockHiddenChats?.();window.KlyroNative?.postMessage(JSON.stringify({version:1,action:"vault.screenProtection",enabled:false}));}catch(e){console.warn("Private surface cleanup deferred",e);}
+        // Drop account-scoped media from memory on sign-out. Keep the UID-scoped
+        // local offline cache intact so the same account can use it after signing back in.
         currentUser=null;currentUserDocId=null;currentPic=KLYRO_DEFAULT_AVATAR;
+        allVideos=[];allUsers=[];_fbVids=[];pollVoteCache={};
         document.getElementById('tweetComposerPic').src=currentPic;
         document.getElementById('headerPic').style.display='none';document.getElementById('authBtn').style.display='block';document.getElementById('navPic').style.display='none';
         document.getElementById('navDefaultIcon').style.display='block';
