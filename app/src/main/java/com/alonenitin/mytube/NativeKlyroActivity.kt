@@ -2051,6 +2051,10 @@ private fun NativeKlyroCameraDialog(
     var lens by remember { mutableIntStateOf(androidx.camera.core.CameraSelector.LENS_FACING_BACK) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var timer by remember { mutableIntStateOf(0) }
+    var flashEnabled by remember { mutableStateOf(false) }
+    var exposureIndex by remember { mutableIntStateOf(0) }
+    var exposureMin by remember { mutableIntStateOf(0) }
+    var exposureMax by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var countdown by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -2078,6 +2082,16 @@ private fun NativeKlyroCameraDialog(
                     imageCapture = photo
                     videoCapture = video
                     camera?.cameraControl?.setZoomRatio(zoom)
+                    val exposureRange = camera?.cameraInfo?.exposureState?.exposureCompensationRange
+                    if (exposureRange != null) {
+                        exposureMin = exposureRange.lower
+                        exposureMax = exposureRange.upper
+                        exposureIndex = 0.coerceIn(exposureMin, exposureMax)
+                    }
+                    imageCapture?.flashMode = if (flashEnabled && lens == androidx.camera.core.CameraSelector.LENS_FACING_BACK)
+                        androidx.camera.core.ImageCapture.FLASH_MODE_ON
+                    else androidx.camera.core.ImageCapture.FLASH_MODE_OFF
+                    camera?.cameraControl?.enableTorch(flashEnabled && lens == androidx.camera.core.CameraSelector.LENS_FACING_BACK)
                 } catch (e: Exception) { message = e.localizedMessage ?: "Camera could not start on this device." }
             }, context.mainExecutor)
             onDispose {
@@ -2151,6 +2165,35 @@ private fun NativeKlyroCameraDialog(
                         }
                     } else {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.FilterChip(
+                                    selected = flashEnabled,
+                                    onClick = {
+                                        flashEnabled = !flashEnabled
+                                        val supported = lens == androidx.camera.core.CameraSelector.LENS_FACING_BACK
+                                        imageCapture?.flashMode = if (flashEnabled && supported)
+                                            androidx.camera.core.ImageCapture.FLASH_MODE_ON
+                                        else androidx.camera.core.ImageCapture.FLASH_MODE_OFF
+                                        camera?.cameraControl?.enableTorch(flashEnabled && supported)
+                                        if (!supported && flashEnabled) message = "Flash is available on the rear camera only."
+                                    },
+                                    enabled = !recordingActive,
+                                    label = { Text(if (flashEnabled) "Flash on" else "Flash off") }
+                                )
+                                Text("Exposure", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                Text(if (exposureIndex > 0) "+$exposureIndex" else exposureIndex.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                            }
+                            if (exposureMin < exposureMax) {
+                                androidx.compose.material3.Slider(
+                                    value = exposureIndex.toFloat(),
+                                    onValueChange = { value ->
+                                        exposureIndex = value.toInt().coerceIn(exposureMin, exposureMax)
+                                        camera?.cameraControl?.setExposureCompensationIndex(exposureIndex)
+                                    },
+                                    valueRange = exposureMin.toFloat()..exposureMax.toFloat(),
+                                    enabled = !recordingActive
+                                )
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf(1f, 1.5f, 2f, 3f).forEach { factor ->
                                     androidx.compose.material3.FilterChip(
