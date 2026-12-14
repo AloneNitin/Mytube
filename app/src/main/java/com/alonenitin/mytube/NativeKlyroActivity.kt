@@ -2089,7 +2089,7 @@ private fun NativeKlyroCameraDialog(
 
     fun startVideoRecording() {
         val video = videoCapture ?: run { message = "Video camera is still starting."; return }
-        if (!audioGranted) { audioPermission.launch(android.Manifest.permission.RECORD_AUDIO); return }
+        if (!audioGranted) { busy = false; audioPermission.launch(android.Manifest.permission.RECORD_AUDIO); return }
         val values = android.content.ContentValues().apply {
             put(android.provider.MediaStore.Video.Media.DISPLAY_NAME, "Klyro_" + System.currentTimeMillis() + ".mp4")
             put(android.provider.MediaStore.Video.Media.MIME_TYPE, "video/mp4")
