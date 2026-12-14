@@ -2314,11 +2314,24 @@ private fun NativeKlyroCameraDialog(
                         recordingActive = false
                         recording = null
                         busy = false
+                        val outputUri = event.outputResults.outputUri
                         if (event.hasError()) {
-                            message = "Video recording failed: " + event.error
+                            if (outputUri != android.net.Uri.EMPTY) {
+                                try { context.contentResolver.delete(outputUri, null, null) } catch (_: Exception) {}
+                            }
+                            message = when (event.error) {
+                                androidx.camera.video.VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE ->
+                                    "Not enough storage. Free some space and try again."
+                                androidx.camera.video.VideoRecordEvent.Finalize.ERROR_RECORDER_ERROR ->
+                                    "The camera recorder stopped unexpectedly. Please try again."
+                                androidx.camera.video.VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA ->
+                                    "No usable video was created. Please record again."
+                                else -> "Video recording failed. Please try again."
+                            }
+                        } else if (outputUri == android.net.Uri.EMPTY) {
+                            message = "Video finished, but its saved file could not be found."
                         } else {
-                            val uri = event.outputResults.outputUri
-                            reviewUri = uri
+                            reviewUri = outputUri
                             reviewMime = "video/mp4"
                         }
                     }
