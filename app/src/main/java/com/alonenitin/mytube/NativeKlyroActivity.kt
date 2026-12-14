@@ -2182,8 +2182,54 @@ private fun NativeKlyroRoot(
             onCaptured = { uri, mime ->
                 selectedMediaUri = uri
                 selectedMediaMime = mime
-                mediaMessage = (if (mime.startsWith("video/")) "Video recorded." else "Photo captured.") + " Add a caption and publish, or edit in Creator Studio."
+                mediaMessage = (if (mime.startsWith("video/")) "Video recorded." else "Photo captured.") + " Opening Creator Studio…"
                 showNativeCamera = false
+                coroutineScope.launch {
+                    try {
+                        val durationMs = withContext(Dispatchers.IO) {
+                            if (mime.startsWith("image/")) 5_000L else {
+                                val retriever = MediaMetadataRetriever()
+                                try {
+                                    retriever.setDataSource(context, uri)
+                                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                                        ?.toLongOrNull()?.coerceAtLeast(1_000L) ?: 5_000L
+                                } catch (_: Exception) {
+                                    5_000L
+                                } finally {
+                                    retriever.release()
+                                }
+                            }
+                        }
+                        val photo = mime.startsWith("image/")
+                        val trackId = "main_${UUID.randomUUID()}"
+                        val clip = StudioClip(
+                            id = "clip_${UUID.randomUUID()}",
+                            trackId = trackId,
+                            sourceUri = uri.toString(),
+                            mediaType = mime,
+                            timelineStartMs = 0L,
+                            sourceStartMs = 0L,
+                            sourceEndMs = durationMs
+                        )
+                        studioProject = StudioProject(
+                            id = "project_${UUID.randomUUID()}",
+                            title = if (photo) "Photo edit" else "Video edit",
+                            aspectRatio = if (photo) "4:5" else "9:16",
+                            tracks = listOf(
+                                StudioTrack(
+                                    id = trackId,
+                                    kind = if (photo) StudioTrackKind.PHOTO else StudioTrackKind.VIDEO,
+                                    name = if (photo) "Photo" else "Video",
+                                    clips = listOf(clip)
+                                )
+                            )
+                        )
+                        showCreatorStudio = true
+                        mediaMessage = "Media ready in Creator Studio."
+                    } catch (exception: Exception) {
+                        mediaMessage = exception.localizedMessage ?: "Could not open captured media in Creator Studio."
+                    }
+                }
             }
         )
     }
