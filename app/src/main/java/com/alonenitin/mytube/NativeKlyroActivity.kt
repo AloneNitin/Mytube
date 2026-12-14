@@ -2032,6 +2032,61 @@ private fun NativeKlyroRoot(
 
 
 @Composable
+private suspend fun applyKlyroPhotoFilter(
+    context: android.content.Context,
+    source: android.net.Uri,
+    filter: String
+): android.net.Uri = withContext(Dispatchers.IO) {
+    if (filter == "Original") return@withContext source
+    val bitmap = context.contentResolver.openInputStream(source)?.use {
+        android.graphics.BitmapFactory.decodeStream(it)
+    } ?: return@withContext source
+    val matrix = when (filter) {
+        "Mono" -> android.graphics.ColorMatrix().apply { setSaturation(0f) }
+        "Warm" -> android.graphics.ColorMatrix(floatArrayOf(
+            1f, 0f, 0f, 0f, 18f,
+            0f, 1f, 0f, 0f, 5f,
+            0f, 0f, 1f, 0f, -12f,
+            0f, 0f, 0f, 1f, 0f
+        ))
+        "Cool" -> android.graphics.ColorMatrix(floatArrayOf(
+            1f, 0f, 0f, 0f, -8f,
+            0f, 1f, 0f, 0f, 2f,
+            0f, 0f, 1f, 0f, 18f,
+            0f, 0f, 0f, 1f, 0f
+        ))
+        "Fade" -> android.graphics.ColorMatrix(floatArrayOf(
+            .86f, 0f, 0f, 0f, 24f,
+            0f, .86f, 0f, 0f, 24f,
+            0f, 0f, .86f, 0f, 24f,
+            0f, 0f, 0f, 1f, 0f
+        ))
+        else -> android.graphics.ColorMatrix()
+    }
+    val outputBitmap = android.graphics.Bitmap.createBitmap(bitmap.width, bitmap.height, android.graphics.Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(outputBitmap)
+    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        colorFilter = android.graphics.ColorMatrixColorFilter(matrix)
+    }
+    canvas.drawBitmap(bitmap, 0f, 0f, paint)
+    bitmap.recycle()
+    val values = android.content.ContentValues().apply {
+        put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "Klyro_Filtered_" + System.currentTimeMillis() + ".jpg")
+        put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+        if (android.os.Build.VERSION.SDK_INT >= 29) put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Klyro")
+    }
+    val destination = context.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        ?: run { outputBitmap.recycle(); return@withContext source }
+    val saved = context.contentResolver.openOutputStream(destination)?.use {
+        outputBitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 94, it)
+    } ?: false
+    outputBitmap.recycle()
+    if (saved) destination else {
+        context.contentResolver.delete(destination, null, null)
+        source
+    }
+}
+
 private fun NativeKlyroCameraDialog(
     onDismiss: () -> Unit,
     onCaptured: (android.net.Uri, String) -> Unit
@@ -2053,6 +2108,7 @@ private fun NativeKlyroCameraDialog(
     var lens by remember { mutableIntStateOf(androidx.camera.core.CameraSelector.LENS_FACING_BACK) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var timer by remember { mutableIntStateOf(0) }
+    var photoFilter by remember { mutableStateOf("Original") }
     var flashEnabled by remember { mutableStateOf(false) }
     var exposureIndex by remember { mutableIntStateOf(0) }
     var exposureMin by remember { mutableIntStateOf(0) }
@@ -2207,6 +2263,22 @@ private fun NativeKlyroCameraDialog(
                                     enabled = !recordingActive
                                 )
                             }
+                            if (!videoMode) {
+                                Text("Photo look", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    listOf("Original", "Warm", "Cool", "Mono", "Fade").forEach { look ->
+                                        androidx.compose.material3.FilterChip(
+                                            selected = photoFilter == look,
+                                            onClick = { photoFilter = look },
+                                            enabled = !recordingActive,
+                                            label = { Text(look) }
+                                        )
+                                    }
+                                }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf(1f, 1.5f, 2f, 3f).forEach { factor ->
                                     androidx.compose.material3.FilterChip(
@@ -2264,10 +2336,24 @@ private fun NativeKlyroCameraDialog(
                                                 ).build()
                                                 activeCapture.takePicture(output, context.mainExecutor, object : androidx.camera.core.ImageCapture.OnImageSavedCallback {
                                                     override fun onImageSaved(result: androidx.camera.core.ImageCapture.OutputFileResults) {
-                                                        busy = false
                                                         val uri = result.savedUri
-                                                        if (uri != null) onCaptured(uri, "image/jpeg")
-                                                        else message = "Photo saved, but media location was unavailable."
+                                                        if (uri != null) {
+                                                            scope.launch {
+                                                                message = if (photoFilter == "Original") "Photo saved." else "Applying $photoFilter look…"
+                                                                try {
+                                                                    val filtered = applyKlyroPhotoFilter(context, uri, photoFilter)
+                                                                    busy = false
+                                                                    onCaptured(filtered, "image/jpeg")
+                                                                } catch (e: Exception) {
+                                                                    busy = false
+                                                                    message = e.localizedMessage ?: "Filter could not be applied; original photo is ready."
+                                                                    onCaptured(uri, "image/jpeg")
+                                                                }
+                                                            }
+                                                        } else {
+                                                            busy = false
+                                                            message = "Photo saved, but media location was unavailable."
+                                                        }
                                                     }
                                                     override fun onError(exception: androidx.camera.core.ImageCaptureException) {
                                                         busy = false
