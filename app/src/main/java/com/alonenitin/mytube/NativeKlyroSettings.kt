@@ -168,7 +168,7 @@ internal fun NativeKlyroSettingsDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 }
-                HorizontalDividerCompat()
+                HorizontalDivider()
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)
                         .navigationBarsPadding(),
