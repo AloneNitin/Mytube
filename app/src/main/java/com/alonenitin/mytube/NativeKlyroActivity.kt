@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -2224,6 +2225,7 @@ private fun NativeKlyroCameraDialog(
     var timer by remember { mutableIntStateOf(0) }
     var photoFilter by remember { mutableStateOf("Original") }
     var flashEnabled by remember { mutableStateOf(false) }
+    var showCompositionGrid by remember { mutableStateOf(false) }
     var exposureIndex by remember { mutableIntStateOf(0) }
     var exposureMin by remember { mutableIntStateOf(0) }
     var exposureMax by remember { mutableIntStateOf(0) }
@@ -2335,6 +2337,20 @@ private fun NativeKlyroCameraDialog(
                         }
                     }
                 )
+                if (showCompositionGrid && reviewUri == null) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val gridColor = Color.White.copy(alpha = 0.55f)
+                        val lineWidth = 1.dp.toPx()
+                        val verticalOne = size.width / 3f
+                        val verticalTwo = size.width * 2f / 3f
+                        val horizontalOne = size.height / 3f
+                        val horizontalTwo = size.height * 2f / 3f
+                        drawLine(gridColor, androidx.compose.ui.geometry.Offset(verticalOne, 0f), androidx.compose.ui.geometry.Offset(verticalOne, size.height), lineWidth)
+                        drawLine(gridColor, androidx.compose.ui.geometry.Offset(verticalTwo, 0f), androidx.compose.ui.geometry.Offset(verticalTwo, size.height), lineWidth)
+                        drawLine(gridColor, androidx.compose.ui.geometry.Offset(0f, horizontalOne), androidx.compose.ui.geometry.Offset(size.width, horizontalOne), lineWidth)
+                        drawLine(gridColor, androidx.compose.ui.geometry.Offset(0f, horizontalTwo), androidx.compose.ui.geometry.Offset(size.width, horizontalTwo), lineWidth)
+                    }
+                }
                 Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     androidx.compose.material3.Surface(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -2424,6 +2440,15 @@ private fun NativeKlyroCameraDialog(
                                         )
                                     }
                                 }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Composition grid", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                androidx.compose.material3.FilterChip(
+                                    selected = showCompositionGrid,
+                                    onClick = { showCompositionGrid = !showCompositionGrid },
+                                    enabled = !recordingActive,
+                                    label = { Text(if (showCompositionGrid) "On" else "Off") }
+                                )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf(1f, 1.5f, 2f, 3f).forEach { factor ->
