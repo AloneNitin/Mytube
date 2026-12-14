@@ -116,7 +116,7 @@ service cloud.firestore {
         (resource.data.uid == request.auth.uid
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'name', 'pic', 'bio', 'username', 'lastActive', 'typingTo', 'typingAt', 'isPrivate',
+            'name', 'pic', 'bio', 'username', 'lastActive', 'isPrivate',
           'website', 'instagram', 'youtube', 'tiktok', 'facebook', 'x', 'linkedin',
           'publicEmail', 'publicPhone', 'closeFriendsUids'
           ])
