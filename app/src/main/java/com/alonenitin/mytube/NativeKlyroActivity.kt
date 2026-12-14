@@ -2361,7 +2361,7 @@ private fun NativeKlyroCameraDialog(
     fun startVideoRecording() {
         val video = videoCapture ?: run { message = "Video camera is still starting."; return }
         if (!audioGranted) {
-            pendingVideoStart = false
+            pendingVideoStart = true
             busy = false
             if (audioSettingsRequired) {
                 message = "Enable microphone permission in app settings, then return to Klyro."
