@@ -3383,8 +3383,10 @@ function loadKlyroOfflineFeed(){
         const raw=localStorage.getItem(key);
         if(!raw)return[];
         const data=JSON.parse(raw);
-        const valid=data&&data.version===2&&data.ownerUid===String(currentUser.uid)&&Array.isArray(data.items)&&Number.isFinite(Number(data.savedAt))&&Number(data.savedAt)>0;
-        if(!valid||Date.now()-Number(data.savedAt)>=24*60*60*1000){localStorage.removeItem(key);return[];}
+        const now=Date.now();
+        const savedAt=Number(data?.savedAt);
+        const valid=data&&data.version===2&&data.ownerUid===String(currentUser.uid)&&Array.isArray(data.items)&&Number.isFinite(savedAt)&&savedAt>0&&savedAt<=now+5*60*1000;
+        if(!valid||now-savedAt>=24*60*60*1000){localStorage.removeItem(key);return[];}
         return data.items.filter(v=>v&&typeof canViewerSeeVideo==='function'&&canViewerSeeVideo(v));
     }catch(e){
         try{localStorage.removeItem(key);}catch(_){}
