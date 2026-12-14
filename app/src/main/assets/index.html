@@ -6975,7 +6975,9 @@ window.toggleCameraRecord=async function(){
   const mime=mimeCandidates.find(x=>{try{return MediaRecorder.isTypeSupported(x);}catch(_){return false;}});
   studioChunks=[];studioCancelled=false;if(!studioAudioStream)studioRecordingHasAudio=false;
   const pixelsPerSecond=studioCanvas.width*studioCanvas.height*requestedFps;
-  const recorderOptions={videoBitsPerSecond:Math.min(12000000,Math.max(1800000,Math.round(pixelsPerSecond*.085))),audioBitsPerSecond:128000};
+  // Keep a 10-minute camera recording comfortably below the 150 MiB video-upload guard.
+  // Audio adds up to 128 kbps, so cap video at 1.6 Mbps with container headroom.
+  const recorderOptions={videoBitsPerSecond:Math.min(1600000,Math.max(600000,Math.round(pixelsPerSecond*.04))),audioBitsPerSecond:128000};
   if(mime)recorderOptions.mimeType=mime;
   try{studioRecorder=new MediaRecorder(canvasStream,recorderOptions);}
   catch(optionsError){studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);}
