@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -2229,6 +2230,8 @@ private fun NativeKlyroCameraDialog(
     var busy by remember { mutableStateOf(false) }
     var countdown by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var reviewUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var reviewMime by remember { mutableStateOf("") }
     val preview = remember { androidx.camera.view.PreviewView(context).apply {
         scaleType = androidx.camera.view.PreviewView.ScaleType.FILL_CENTER
         implementationMode = androidx.camera.view.PreviewView.ImplementationMode.COMPATIBLE
@@ -2302,7 +2305,8 @@ private fun NativeKlyroCameraDialog(
                             message = "Video recording failed: " + event.error
                         } else {
                             val uri = event.outputResults.outputUri
-                            onCaptured(uri, "video/mp4")
+                            reviewUri = uri
+                            reviewMime = "video/mp4"
                         }
                     }
                 }
@@ -2499,11 +2503,13 @@ private fun NativeKlyroCameraDialog(
                                                                 try {
                                                                     val filtered = applyKlyroPhotoFilter(context, uri, photoFilter)
                                                                     busy = false
-                                                                    onCaptured(filtered, "image/jpeg")
+                                                                    reviewUri = filtered
+                                                                     reviewMime = "image/jpeg"
                                                                 } catch (e: Exception) {
                                                                     busy = false
                                                                     message = e.localizedMessage ?: "Filter could not be applied; original photo is ready."
-                                                                    onCaptured(uri, "image/jpeg")
+                                                                    reviewUri = uri
+                                                                     reviewMime = "image/jpeg"
                                                                 }
                                                             }
                                                         } else {
@@ -2536,6 +2542,61 @@ private fun NativeKlyroCameraDialog(
                                 )
                             }
                             message?.let { Text(it, color = Color.White, style = MaterialTheme.typography.labelMedium) }
+                        }
+                    }
+                    if (reviewUri != null) {
+                        val previewUri = reviewUri!!
+                        val reviewPlayer = remember(previewUri, reviewMime) {
+                            if (reviewMime.startsWith("video/")) {
+                                ExoPlayer.Builder(context).build().apply {
+                                    setMediaItem(MediaItem.fromUri(previewUri))
+                                    prepare()
+                                    playWhenReady = false
+                                }
+                            } else null
+                        }
+                        DisposableEffect(reviewPlayer) {
+                            onDispose { reviewPlayer?.release() }
+                        }
+                        Column(
+                            Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding().padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(if (reviewMime.startsWith("video/")) "Review your video" else "Review your photo", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                                if (reviewPlayer != null) {
+                                    AndroidView(
+                                        factory = { PlayerView(context).apply { player = reviewPlayer; useController = true } },
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    AsyncImage(
+                                        model = previewUri,
+                                        contentDescription = "Captured media preview",
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                OutlinedButton(
+                                    onClick = {
+                                        try { context.contentResolver.delete(previewUri, null, null) } catch (_: Exception) {}
+                                        reviewUri = null
+                                        reviewMime = ""
+                                        message = "Ready for another capture."
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("Retake", color = Color.White) }
+                                Button(
+                                    onClick = {
+                                        onCaptured(previewUri, reviewMime)
+                                        onDismiss()
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("Use media") }
+                            }
                         }
                     }
                 }
