@@ -1405,12 +1405,28 @@ private fun NativeKlyroRoot(
                                     modifier = Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(14.dp))
                                 )
                             } else if (selectedMediaMime.startsWith("video/")) {
-                                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                                    Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("Video selected", fontWeight = FontWeight.SemiBold)
-                                        Text(selectedMediaMime, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                                val uploadPreviewPlayer = remember(uri) {
+                                    ExoPlayer.Builder(context).build().apply {
+                                        setMediaItem(MediaItem.fromUri(uri))
+                                        prepare()
+                                        playWhenReady = false
                                     }
                                 }
+                                DisposableEffect(uploadPreviewPlayer) {
+                                    onDispose { uploadPreviewPlayer.release() }
+                                }
+                                AndroidView(
+                                    factory = { viewContext ->
+                                        PlayerView(viewContext).apply {
+                                            player = uploadPreviewPlayer
+                                            useController = true
+                                            resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                        }
+                                    },
+                                    update = { playerView -> playerView.player = uploadPreviewPlayer },
+                                    modifier = Modifier.fillMaxWidth().height(320.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                )
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = {
