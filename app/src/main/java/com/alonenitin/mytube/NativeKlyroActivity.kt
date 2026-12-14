@@ -2220,6 +2220,7 @@ private fun NativeKlyroCameraDialog(
     var recordingActive by remember { mutableStateOf(false) }
     var recordingDurationSeconds by remember { mutableIntStateOf(0) }
     var videoMode by remember { mutableStateOf(false) }
+    var videoQuality by remember { mutableStateOf("HD") }
     var lens by remember { mutableIntStateOf(androidx.camera.core.CameraSelector.LENS_FACING_BACK) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var timer by remember { mutableIntStateOf(0) }
@@ -2240,7 +2241,7 @@ private fun NativeKlyroCameraDialog(
     } }
 
     LaunchedEffect(Unit) { if (!cameraGranted) cameraPermission.launch(android.Manifest.permission.CAMERA) }
-    DisposableEffect(cameraGranted, lens, owner) {
+    DisposableEffect(cameraGranted, lens, videoQuality, owner) {
         if (cameraGranted) {
             val future = androidx.camera.lifecycle.ProcessCameraProvider.getInstance(context)
             future.addListener({
@@ -2248,8 +2249,18 @@ private fun NativeKlyroCameraDialog(
                     val provider = future.get()
                     val previewUseCase = androidx.camera.core.Preview.Builder().build().also { it.setSurfaceProvider(preview.surfaceProvider) }
                     val photo = androidx.camera.core.ImageCapture.Builder().setCaptureMode(androidx.camera.core.ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
+                    val requestedQuality = when (videoQuality) {
+                        "FHD" -> androidx.camera.video.Quality.FHD
+                        "SD" -> androidx.camera.video.Quality.SD
+                        else -> androidx.camera.video.Quality.HD
+                    }
                     val recorder = androidx.camera.video.Recorder.Builder()
-                        .setQualitySelector(androidx.camera.video.QualitySelector.from(androidx.camera.video.Quality.SD))
+                        .setQualitySelector(
+                            androidx.camera.video.QualitySelector.from(
+                                requestedQuality,
+                                androidx.camera.video.FallbackStrategy.lowerQualityOrHigherThan(androidx.camera.video.Quality.SD)
+                            )
+                        )
                         .build()
                     val video = androidx.camera.video.VideoCapture.withOutput(recorder)
                     val selector = androidx.camera.core.CameraSelector.Builder().requireLensFacing(lens).build()
@@ -2438,6 +2449,21 @@ private fun NativeKlyroCameraDialog(
                                             enabled = !recordingActive,
                                             label = { Text(look) }
                                         )
+                                    }
+                                }
+                            }
+                            if (videoMode) {
+                                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Video quality · device-supported target", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        listOf("SD", "HD", "FHD").forEach { quality ->
+                                            androidx.compose.material3.FilterChip(
+                                                selected = videoQuality == quality,
+                                                onClick = { if (!recordingActive && !busy) videoQuality = quality },
+                                                enabled = !recordingActive && !busy,
+                                                label = { Text(quality) }
+                                            )
+                                        }
                                     }
                                 }
                             }
