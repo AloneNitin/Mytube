@@ -45,3 +45,8 @@ test('offline fallback does not refresh the 24-hour cache timestamp', () => {
   assert.match(loadCode, /if\s*\(feedFetchSucceeded\)\s*saveKlyroOfflineFeed\(_fbVids\)/);
   assert.doesNotMatch(loadCode, /if\s*\(_fbVids\.length\)\s*saveKlyroOfflineFeed/);
 });
+
+test('offline cache rejects timestamps more than five minutes in the future', () => {
+  assert.match(cacheCode, /savedAt<=now\+5\*60\*1000/);
+  assert.match(cacheCode, /const now=Date\.now\(\)/);
+});
