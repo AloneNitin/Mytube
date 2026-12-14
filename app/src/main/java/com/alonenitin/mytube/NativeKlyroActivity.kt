@@ -2548,25 +2548,25 @@ private fun NativeKlyroCameraDialog(
                                 Text("Zoom", color = Color.White, style = MaterialTheme.typography.labelMedium)
                                 Text(String.format(java.util.Locale.US, "%.1fx", zoom), color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
                             }
+                            val zoomUiMax = camera?.cameraInfo?.zoomState?.value
+                                ?.let { minOf(it.maxZoomRatio, 3f) }?.coerceAtLeast(1f) ?: 3f
                             androidx.compose.material3.Slider(
-                                value = zoom.coerceIn(1f, 3f),
+                                value = zoom.coerceIn(1f, zoomUiMax),
                                 onValueChange = { value ->
-                                    val limits = camera?.cameraInfo?.zoomState?.value
-                                    val safeZoom = value.coerceIn(limits?.minZoomRatio ?: 1f, minOf(limits?.maxZoomRatio ?: 3f, 3f))
+                                    val safeZoom = value.coerceIn(1f, zoomUiMax)
                                     zoom = safeZoom
                                     camera?.cameraControl?.setZoomRatio(safeZoom)
                                 },
-                                valueRange = 1f..3f,
-                                steps = 19,
-                                enabled = !recordingActive && camera != null
+                                valueRange = 1f..zoomUiMax,
+                                steps = if (zoomUiMax > 1.05f) 19 else 0,
+                                enabled = !recordingActive && camera != null && zoomUiMax > 1f
                             )
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                listOf(1f, 1.5f, 2f, 3f).forEach { factor ->
+                                listOf(1f, 1.5f, 2f, 3f).filter { it <= zoomUiMax + 0.01f }.forEach { factor ->
                                     androidx.compose.material3.FilterChip(
                                         selected = kotlin.math.abs(zoom - factor) < 0.05f,
                                         onClick = {
-                                            val limits = camera?.cameraInfo?.zoomState?.value
-                                            val safeZoom = factor.coerceIn(limits?.minZoomRatio ?: 1f, limits?.maxZoomRatio ?: factor)
+                                            val safeZoom = factor.coerceIn(1f, zoomUiMax)
                                             zoom = safeZoom
                                             camera?.cameraControl?.setZoomRatio(safeZoom)
                                         },
