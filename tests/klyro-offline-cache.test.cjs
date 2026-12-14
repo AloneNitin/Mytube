@@ -50,3 +50,8 @@ test('offline cache rejects timestamps more than five minutes in the future', ()
   assert.match(cacheCode, /savedAt<=now\+5\*60\*1000/);
   assert.match(cacheCode, /const now=Date\.now\(\)/);
 });
+
+
+test('offline cache reads are capped at 24 valid feed entries', () => {
+  assert.match(cacheCode, /data\.items\.slice\(0,24\)\.filter\(v=>v&&typeof v==='object'&&v\.id&&v\.url/);
+});
