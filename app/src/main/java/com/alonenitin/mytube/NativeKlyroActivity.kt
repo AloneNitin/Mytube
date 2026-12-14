@@ -2420,7 +2420,13 @@ private fun NativeKlyroCameraDialog(
                                     }
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                        }
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Color(0xCC101014)).padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
                                 androidx.compose.material3.FilterChip(selected = !videoMode, onClick = { if (!recordingActive) videoMode = false }, enabled = !recordingActive, label = { Text("PHOTO") })
                                 androidx.compose.material3.FilledIconButton(
                                     onClick = {
