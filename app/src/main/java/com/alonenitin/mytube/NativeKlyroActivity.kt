@@ -43,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -285,7 +286,10 @@ class NativeKlyroActivity : ComponentActivity() {
         }
         val uiPreferences = getSharedPreferences("klyro_native_ui", MODE_PRIVATE)
         setContent {
-            var darkTheme by remember { mutableStateOf(uiPreferences.getBoolean("dark_theme", false)) }
+            val savedMode = uiPreferences.getString("theme_mode", if (uiPreferences.getBoolean("dark_theme", false)) "dark" else "light") ?: "system"
+            var themeMode by remember { mutableStateOf(savedMode) }
+            val systemDarkTheme = isSystemInDarkTheme()
+            val darkTheme = when (themeMode) { "dark" -> true; "light" -> false; else -> systemDarkTheme }
             SideEffect {
                 val systemBarColor = if (darkTheme) android.graphics.Color.rgb(18, 18, 22) else android.graphics.Color.WHITE
                 window.statusBarColor = systemBarColor
@@ -321,9 +325,10 @@ class NativeKlyroActivity : ComponentActivity() {
                     auth = FirebaseAuth.getInstance(),
                     firestore = FirebaseFirestore.getInstance(),
                     darkTheme = darkTheme,
-                    onDarkThemeChange = { enabled ->
-                        darkTheme = enabled
-                        uiPreferences.edit().putBoolean("dark_theme", enabled).apply()
+                    themeMode = themeMode,
+                    onThemeModeChange = { mode ->
+                        themeMode = mode
+                        uiPreferences.edit().putString("theme_mode", mode).putBoolean("dark_theme", mode == "dark").apply()
                     },
                     onOpenLegacy = {
                         startActivity(Intent(this, MainActivity::class.java))
@@ -340,7 +345,8 @@ private fun NativeKlyroRoot(
     auth: FirebaseAuth,
     firestore: FirebaseFirestore,
     darkTheme: Boolean,
-    onDarkThemeChange: (Boolean) -> Unit,
+    themeMode: String,
+    onThemeModeChange: (String) -> Unit,
     onOpenLegacy: () -> Unit
 ) {
     var posts by remember { mutableStateOf<List<NativeKlyroPost>>(emptyList()) }
@@ -1942,7 +1948,8 @@ private fun NativeKlyroRoot(
             auth = auth,
             firestore = firestore,
             darkTheme = darkTheme,
-            onDarkThemeChange = onDarkThemeChange,
+            themeMode = themeMode,
+            onThemeModeChange = onThemeModeChange,
             onDismiss = { showSettings = false },
             onSignedOut = {
                 showSettings = false
