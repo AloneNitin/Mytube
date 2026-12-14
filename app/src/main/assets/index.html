@@ -5693,7 +5693,7 @@ window.uploadVideo=async()=>{
     let uploadSucceeded=false;
     try{
         postId=localStorage.getItem(pendingPostKey)||'';
-        if(!/^[A-Za-z0-9_-]{16,80}$/.test(postId)){postId=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));localStorage.setItem(pendingPostKey,postId);}
+        if(!/^[A-Za-z0-9_-]{16,80}$/.test(postId)){postId=(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));try{localStorage.setItem(pendingPostKey,postId);if(localStorage.getItem(pendingPostKey)!==postId)throw new Error('Retry token could not be verified.');}catch(storageError){throw new Error('Secure retry protection is unavailable on this device. Free up browser storage and try again; no upload was started.');}}
         const priorPost=await getDoc(doc(db,"videos",postId));
         if(priorPost.exists()&&priorPost.data()?.ownerUid===currentUser.uid){
             localStorage.removeItem(pendingPostKey);window.clearKlyroUploadDraft?.();
