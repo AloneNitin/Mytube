@@ -286,7 +286,11 @@ class NativeKlyroActivity : ComponentActivity() {
         }
         val uiPreferences = getSharedPreferences("klyro_native_ui", MODE_PRIVATE)
         setContent {
-            val savedMode = uiPreferences.getString("theme_mode", if (uiPreferences.getBoolean("dark_theme", false)) "dark" else "light") ?: "system"
+            val savedMode = when {
+                uiPreferences.contains("theme_mode") -> uiPreferences.getString("theme_mode", "system") ?: "system"
+                uiPreferences.contains("dark_theme") -> if (uiPreferences.getBoolean("dark_theme", false)) "dark" else "light"
+                else -> "system"
+            }
             var themeMode by remember { mutableStateOf(savedMode) }
             val systemDarkTheme = isSystemInDarkTheme()
             val darkTheme = when (themeMode) { "dark" -> true; "light" -> false; else -> systemDarkTheme }
