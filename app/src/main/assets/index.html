@@ -2745,9 +2745,9 @@ window.drawStatus=()=>{
 };
 window.downloadStatus=()=>{let c=document.getElementById('smCanvas');if(!c)return;let a=document.createElement('a');a.download='mytube-status-'+Date.now()+'.png';a.href=c.toDataURL('image/png');a.click();toast("Downloaded! 🎨");};
 
-window.toggleAuth=()=>{if(currentUser){if(confirm('Logout?'))signOut(auth);}else{document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');document.getElementById('signupBox').classList.add('hidden');}};
-window.showSignupPage=()=>{document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.remove('hidden');};
-window.showLoginPage=()=>{document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');};
+window.toggleAuth=()=>{if(currentUser){if(confirm('Logout?'))signOut(auth);}else{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');document.getElementById('signupBox').classList.add('hidden');}};
+window.showSignupPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.remove('hidden');};
+window.showLoginPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');};
 window.doLogin=async()=>{const e=document.getElementById('loginEmail').value.trim(),p=document.getElementById('loginPassword').value;if(!e||!p)return toast("Email te password chahida!");try{await signInWithEmailAndPassword(auth,e,p);toast("Login ho gaya! 🎉");}catch(err){toast("Login Failed: "+err.message);}};
 
 let klyroPhoneConfirmation=null;
@@ -3168,7 +3168,7 @@ onAuthStateChanged(auth,async(u)=>{
         document.getElementById('navPic').src=currentPic;document.getElementById('navPic').style.display='block';
         document.getElementById('navDefaultIcon').style.display='none';
         document.getElementById('authBtn').style.display='none';
-        document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('mainFeed').classList.remove('hidden');
+        document.body.classList.remove('klyro-auth-open');document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('mainFeed').classList.remove('hidden');
         let snap=null;
         let legacyProfileReadFailed=false;
         try{
@@ -3247,7 +3247,7 @@ await loadUsers();await loadMyFollowing();await migrateOwnLegacyVisibility();awa
         document.getElementById('tweetComposerPic').src=currentPic;
         document.getElementById('headerPic').style.display='none';document.getElementById('authBtn').style.display='block';document.getElementById('navPic').style.display='none';
         document.getElementById('navDefaultIcon').style.display='block';
-        document.getElementById('authBtn').innerText='Login'; document.getElementById('authBtn').onclick=()=>toggleAuth();document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');
+        document.getElementById('authBtn').innerText='Login'; document.getElementById('authBtn').onclick=()=>toggleAuth();document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.remove('hidden');
         coins=0;document.getElementById('coinBal').innerText=0;myFollowingIds=[];
         if(notifUnsubscribe)notifUnsubscribe();
     }
@@ -9850,6 +9850,29 @@ body.dark #profilePage .profile-pic-wrap img{border-color:var(--klyro-surface)!i
  #cameraStudio>div:last-child>div:last-child{flex-wrap:wrap!important;gap:7px!important}
  #cameraStudio #klyroCameraCaptureHint{flex-basis:100%!important;text-align:center!important}
 }
+</style>
+
+<style id="klyro-auth-and-studio-mobile-fix">
+/* Keep authentication as a focused screen: no feed navigation behind the form. */
+body.klyro-auth-open .bottom-nav{display:none!important}
+body.klyro-auth-open #mainFeed{display:none!important}
+body.klyro-auth-open #authBox,body.klyro-auth-open #signupBox{display:block!important;box-sizing:border-box;width:min(100% - 32px,440px);max-width:440px;margin:clamp(20px,6vh,56px) auto calc(28px + env(safe-area-inset-bottom));padding:28px 22px 24px;border:1px solid var(--klyro-line,rgba(125,140,165,.28));border-radius:26px;background:var(--card,#fff);color:var(--text,#182033);box-shadow:0 18px 48px rgba(10,20,40,.14);text-align:center}
+body.klyro-auth-open .auth-logo{font-size:42px;line-height:1.1;margin:2px 0 26px}
+body.klyro-auth-open .auth-input{box-sizing:border-box;width:100%;min-width:0;min-height:54px;margin:0 0 12px;padding:14px 16px;border:1px solid var(--klyro-line,#d8deea);border-radius:14px;background:var(--surface,#f5f7fb);color:var(--text,#182033);font-size:16px}
+body.klyro-auth-open .auth-input::placeholder{color:var(--muted,#778197);opacity:1}
+body.klyro-auth-open .auth-btn{min-height:54px;border-radius:15px;font-size:16px;font-weight:800}
+body.klyro-auth-open .auth-link{display:inline-block;margin-top:18px;padding:8px;color:var(--accent,#536dfe);font-weight:700}
+#fileUpload .klyro-upload-content{box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:18px 16px calc(28px + env(safe-area-inset-bottom));background:var(--card,#fff);color:var(--text,#182033)}
+#fileUpload .klyro-studio-intro{padding:4px 2px 10px}
+#fileUpload .klyro-studio-intro h3{font-size:clamp(20px,5vw,25px);line-height:1.18;letter-spacing:-.6px}
+#fileUpload .klyro-upload-content>input[type=text],#fileUpload .klyro-upload-content>select,#fileUpload .klyro-upload-content label[for="vMusicFile"],#fileUpload .klyro-upload-content label[for="vCoverFile"]{box-sizing:border-box;width:100%;min-height:54px;border:1px solid var(--klyro-line,#d9dfeb)!important;border-radius:15px!important;background:var(--surface,#f5f7fb)!important;color:var(--text,#182033)!important;padding:14px 15px!important;font:inherit}
+#fileUpload .klyro-upload-content input::placeholder{color:var(--muted,#778197);opacity:1}
+#fileUpload .klyro-upload-content input[type=file]{box-sizing:border-box;width:100%;max-width:100%;min-height:48px;padding:9px;border:1px solid var(--klyro-line,#d9dfeb);border-radius:12px;background:var(--surface,#f5f7fb);color:var(--text,#182033);font-size:13px}
+#fileUpload .klyro-upload-content label:has(input[type=file]){box-sizing:border-box;width:100%;padding:16px!important;border:1px dashed var(--klyro-line,#aebbd0)!important;border-radius:17px!important;background:var(--surface,#f5f7fb)!important;color:var(--text,#182033)!important;text-align:left!important}
+#fileUpload .klyro-upload-content .klyro-media-picker-title{display:block;font-weight:800;color:var(--text,#182033)}
+#fileUpload .klyro-upload-content .klyro-media-picker-hint{display:block;margin-top:5px;color:var(--muted,#778197)}
+#fileUpload .klyro-upload-content button.auth-btn{min-height:58px;border-radius:17px;font-size:17px;font-weight:850}
+@media(max-width:380px){body.klyro-auth-open #authBox,body.klyro-auth-open #signupBox{width:calc(100% - 22px);padding:24px 16px;border-radius:22px}#fileUpload .klyro-upload-content{padding-left:12px;padding-right:12px}}
 </style>
 </body>
 </html>
