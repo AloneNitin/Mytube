@@ -3485,7 +3485,13 @@ async function loadVideos(){
                 reads.push(getDocs(query(refs,where('ownerUid','==',uid),where('visibility','==','followers'),orderBy('created','desc'),limit(30))));
             }
         }
-        const snaps=await Promise.all(reads);
+        // A single creator's permission/index failure must not blank the entire feed.
+        // Keep successful creator reads and report individual failures for diagnosis.
+        const settledReads=await Promise.allSettled(reads);
+        const snaps=settledReads.filter(result=>result.status==='fulfilled').map(result=>result.value);
+        const failedReads=settledReads.filter(result=>result.status==='rejected');
+        if(failedReads.length)console.warn('Some creator feeds could not be loaded:',failedReads.map(result=>result.reason?.code||result.reason?.message||'unknown error'));
+        if(!snaps.length&&failedReads.length)throw failedReads[0].reason;
         const byId=new Map();
         snaps.forEach(s=>s.docs.forEach(d=>{
             const raw=d.data()||{};
