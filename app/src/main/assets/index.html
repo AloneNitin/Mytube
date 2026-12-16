@@ -4256,7 +4256,14 @@ async function loadStories(){
                 if(closeFriendOwners.has(uid))reads.push(getDocs(query(refs,where('ownerUid','==',uid),where('visibility','==','closeFriends'),orderBy('created','desc'),limit(20))));
             }
         }
-        const snaps=await Promise.all(reads),byId=new Map();
+        // Do not let one inaccessible creator or a missing composite index hide
+        // every other creator's Stories. Keep successful reads and surface failures.
+        const settledReads=await Promise.allSettled(reads);
+        const snaps=settledReads.filter(result=>result.status==='fulfilled').map(result=>result.value);
+        const failedReads=settledReads.filter(result=>result.status==='rejected');
+        if(failedReads.length)console.warn('Some creator Stories could not be loaded:',failedReads.map(result=>result.reason?.code||result.reason?.message||'unknown error'));
+        if(!snaps.length&&failedReads.length)throw failedReads[0].reason;
+        const byId=new Map();
         snaps.forEach(s=>s.docs.forEach(d=>{const raw=d.data()||{};byId.set(d.id,{id:d.id,...raw,created:normalizeKlyroCreated(raw.created??raw.createdAt??raw.created_at??raw.timestamp)});}));
         const storyExpiryCutoff=Date.now()-24*60*60*1000;
         let stories=[...byId.values()].filter(st=>st.archived!==true&&normalizeKlyroCreated(st.created)>storyExpiryCutoff&&normalizeKlyroCreated(st.created)<=Date.now()+5*60*1000&&!blockedUids.includes(st.ownerUid||'')&&!hiddenCreatorUids.includes(st.ownerUid||'')&&(()=>{
