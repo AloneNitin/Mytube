@@ -2625,7 +2625,12 @@ private fun NativeKlyroCameraDialog(
                             ) {
                                 Text(if (recordingActive) "Finish" else "✕ Close", color = Color.White)
                             }
-                            Text("KLYRO CAMERA", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                if (videoMode) "KLYRO · VIDEO" else "KLYRO · PHOTO",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleSmall
+                            )
                             TextButton(
                                 onClick = {
                                     if (!recordingActive && !switchingLens) {
@@ -2800,15 +2805,22 @@ private fun NativeKlyroCameraDialog(
                             }
                         }
                         }
+                        // Keep the live camera preview clean; advanced tools open only on demand.
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                            TextButton(
-                                onClick = { showAdvancedCameraControls = !showAdvancedCameraControls },
-                                enabled = !recordingActive
+                            androidx.compose.material3.Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color(0xCC101014)
                             ) {
-                                Text(
-                                    if (showAdvancedCameraControls) "Hide camera controls" else "Camera controls",
-                                    color = Color.White
-                                )
+                                TextButton(
+                                    onClick = { showAdvancedCameraControls = !showAdvancedCameraControls },
+                                    enabled = !recordingActive,
+                                    modifier = Modifier.heightIn(min = 44.dp)
+                                ) {
+                                    Text(
+                                        if (showAdvancedCameraControls) "Close tools" else "Edit camera settings",
+                                        color = Color.White
+                                    )
+                                }
                             }
                         }
                         Column(
@@ -2948,23 +2960,13 @@ private fun NativeKlyroCameraDialog(
                                     )
                                 }
                             }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Small bottom-left edit action: opens the shared Creator Studio before publishing.
                                 OutlinedButton(
-                                    onClick = {
-                                        try { context.contentResolver.delete(previewUri, null, null) } catch (_: Exception) {}
-                                        originalPhotoUri?.let { original ->
-                                            if (original != previewUri) {
-                                                try { context.contentResolver.delete(original, null, null) } catch (_: Exception) {}
-                                            }
-                                        }
-                                        originalPhotoUri = null
-                                        reviewUri = null
-                                        reviewMime = ""
-                                        message = "Ready for another capture."
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                ) { Text("Retake", color = Color.White) }
-                                Button(
                                     onClick = {
                                         onCaptured(previewUri, reviewMime)
                                         originalPhotoUri?.let { original ->
@@ -2975,8 +2977,38 @@ private fun NativeKlyroCameraDialog(
                                         originalPhotoUri = null
                                         onDismiss()
                                     },
-                                    modifier = Modifier.weight(1f)
-                                ) { Text("Use media") }
+                                    modifier = Modifier.heightIn(min = 44.dp)
+                                ) { Text("✎ Edit", color = Color.White) }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            try { context.contentResolver.delete(previewUri, null, null) } catch (_: Exception) {}
+                                            originalPhotoUri?.let { original ->
+                                                if (original != previewUri) {
+                                                    try { context.contentResolver.delete(original, null, null) } catch (_: Exception) {}
+                                                }
+                                            }
+                                            originalPhotoUri = null
+                                            reviewUri = null
+                                            reviewMime = ""
+                                            message = "Ready for another capture."
+                                        },
+                                        modifier = Modifier.heightIn(min = 44.dp)
+                                    ) { Text("Retake", color = Color.White) }
+                                    Button(
+                                        onClick = {
+                                            onCaptured(previewUri, reviewMime)
+                                            originalPhotoUri?.let { original ->
+                                                if (original != previewUri) {
+                                                    try { context.contentResolver.delete(original, null, null) } catch (_: Exception) {}
+                                                }
+                                            }
+                                            originalPhotoUri = null
+                                            onDismiss()
+                                        },
+                                        modifier = Modifier.heightIn(min = 44.dp)
+                                    ) { Text("Continue") }
+                                }
                             }
                         }
                     }
