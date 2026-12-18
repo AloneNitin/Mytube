@@ -3947,6 +3947,7 @@ function showProfileData(name,pic,bio,username,isMe,uid){
     if(uid){updateFollowBtn();getFollowCounts(uid).then(c=>{if(currentProfileUid!==uid)return;document.getElementById('pFollowers').innerText=c.followers;document.getElementById('pFollowing').innerText=c.following;});}
     else{document.getElementById('pFollowers').innerText='0';document.getElementById('pFollowing').innerText='0';document.getElementById('followBtn').style.display='none';}
     renderProfileGrid(name);
+    loadProfileVideos(uid,name);
     renderCreatorInsights(uid);
     renderProfileHighlights();
 }
@@ -3989,6 +3990,48 @@ window.openVerificationCenter=function(){
  layer.innerHTML='<div class="sheet-header">Blue Tick verification <span class="sheet-close" onclick="document.getElementById(\'klyroVerificationSheet\').classList.remove(\'open\')">×</span></div><div class="sheet-content" style="padding:20px"><div style="text-align:center;padding:18px 8px 24px"><div style="font-size:54px;color:#1877f2">☑</div><h2 style="margin:8px 0">Klyro Verified</h2><p style="color:#777;line-height:1.5">A badge helps people identify authentic creators, public figures and eligible businesses.</p></div><div style="background:#f5f8ff;border:1px solid #dce8ff;border-radius:14px;padding:15px;margin-bottom:14px"><b>Account status</b><div style="margin-top:8px;color:'+(approved?'#16803c':'#555')+';font-weight:700">'+(approved?'Verified account':'Not verified')+'</div></div><h3 style="font-size:15px;margin:18px 0 8px">Verification requirements</h3><ul style="padding-left:20px;color:#555;line-height:1.7"><li>Authentic personal or registered business identity</li><li>Accurate and complete profile information</li><li>Identity or business checks when requested</li><li>Compliance with Klyro rules and terms</li></ul><p style="font-size:12px;color:#777;line-height:1.5;margin-top:16px">Paid verification is not active yet. No payment is collected here. At launch, price, renewal, eligibility, refund terms and review rules will appear before checkout. Payment will not guarantee approval.</p><button type="button" disabled style="width:100%;padding:14px;border-radius:12px;background:#a8c8f5;color:#fff;font-weight:700;margin-top:18px;opacity:.8">Applications and secure checkout coming soon</button></div>';
  document.body.appendChild(layer);
 };
+async function loadProfileVideos(uid,name){
+    if(!uid||!db)return;
+    const profileUid=uid;
+    const profileUser=allUsers.find(x=>x.uid===profileUid);
+    const isOwn=!!currentUser&&currentUser.uid===profileUid;
+    const isFollowing=!!currentUser&&myFollowingIds.includes(profileUid);
+    if(profileUser?.isPrivate===true&&!isOwn&&!isFollowing)return;
+    const refs=collection(db,'videos');
+    const reads=[];
+    // Query by owner and audience only. Avoid orderBy('created') here so older
+    // documents that use createdAt/timestamp are not silently excluded.
+    if(isOwn){
+        reads.push(getDocs(query(refs,where('ownerUid','==',profileUid))));
+    }else if(profileUser?.isPrivate===true){
+        reads.push(getDocs(query(refs,where('ownerUid','==',profileUid),where('visibility','==','public'))));
+        reads.push(getDocs(query(refs,where('ownerUid','==',profileUid),where('visibility','==','followers'))));
+    }else{
+        reads.push(getDocs(query(refs,where('ownerUid','==',profileUid),where('visibility','==','public'))));
+    }
+    const settled=await Promise.allSettled(reads);
+    if(currentProfileUid!==profileUid)return;
+    const byId=new Map(allVideos.map(v=>[v.id,v]));
+    let received=0;
+    settled.forEach(result=>{
+        if(result.status!=='fulfilled'){
+            console.warn('Profile media query failed:',result.reason?.code||result.reason?.message||'unknown error');
+            return;
+        }
+        result.value.docs.forEach(d=>{
+            const raw=d.data()||{};
+            const url=raw.url||raw.videoUrl||raw.video_url||raw.mediaUrl||raw.src||raw.file_url||'';
+            const thumb=raw.thumb||raw.thumbnail||raw.thumbnailUrl||raw.poster||raw.image||'';
+            const mediaKind=raw.mediaKind||(raw.type==='image'||raw.type==='photo'?'image':(raw.type==='text'?'text':'video'));
+            byId.set(d.id,{id:d.id,...raw,url,thumb,mediaKind,created:normalizeKlyroCreated(raw.created??raw.createdAt??raw.created_at??raw.timestamp)});
+            received++;
+        });
+    });
+    if(received){
+        allVideos=[...byId.values()].sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created));
+        renderProfileGrid(name);
+    }
+}
 function renderProfileGrid(name){
     currentProfileName=name||currentProfileName;
     const profileUser=allUsers.find(x=>x.uid===currentProfileUid);
