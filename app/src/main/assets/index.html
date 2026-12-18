@@ -2743,12 +2743,12 @@ window.drawStatus=()=>{
 };
 window.downloadStatus=()=>{let c=document.getElementById('smCanvas');if(!c)return;let a=document.createElement('a');a.download='mytube-status-'+Date.now()+'.png';a.href=c.toDataURL('image/png');a.click();toast("Downloaded! 🎨");};
 
-window.toggleAuth=()=>{if(currentUser){if(confirm('Logout?'))signOut(auth);}else{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');document.getElementById('signupBox').classList.add('hidden');}};
+window.toggleAuth=()=>{if(currentUser){if(confirm('Logout?'))signOut(auth);}else{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');}};
 let klyroSignupStep=1;
 window.renderKlyroSignupStep=(step)=>{klyroSignupStep=Math.max(1,Math.min(4,step));document.querySelectorAll('.klyro-signup-step').forEach(el=>{el.hidden=Number(el.dataset.signupStep)!==klyroSignupStep;});const label=document.getElementById('signupStepLabel'),bar=document.getElementById('signupStepProgress');if(label)label.textContent='STEP '+klyroSignupStep+' OF 4';if(bar)bar.style.width=(klyroSignupStep*25)+'%';};
 window.nextKlyroSignupStep=()=>{const fields={1:['displayName','Enter your full name.'],2:['usernameId','Choose a username.'],3:['signupEmail','Enter a valid email address.']};const item=fields[klyroSignupStep];if(item){const el=document.getElementById(item[0]);const value=(el?.value||'').trim();if(!value){toast(item[1]);el?.focus();return;}if(klyroSignupStep===3&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)){toast('Enter a valid email address.');el.focus();return;}if(klyroSignupStep===2&&!/^[a-zA-Z0-9._]{3,30}$/.test(value)){toast('Username must be 3–30 characters (letters, numbers, dot or underscore).');el.focus();return;}}renderKlyroSignupStep(klyroSignupStep+1);};
 window.previousKlyroSignupStep=()=>renderKlyroSignupStep(klyroSignupStep-1);
-window.showSignupPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');renderKlyroSignupStep(1);};renderKlyroSignupStep(1);
+window.showSignupPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.remove('hidden');renderKlyroSignupStep(1);};renderKlyroSignupStep(1);
 window.showLoginPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');};
 window.doLogin=async()=>{const e=document.getElementById('loginEmail').value.trim(),p=document.getElementById('loginPassword').value;if(!e||!p)return toast("Email te password chahida!");try{await signInWithEmailAndPassword(auth,e,p);toast("Login ho gaya! 🎉");}catch(err){toast("Login Failed: "+err.message);}};
 
@@ -3249,7 +3249,7 @@ await loadUsers();await loadMyFollowing();await migrateOwnLegacyVisibility();awa
         document.getElementById('tweetComposerPic').src=currentPic;
         document.getElementById('headerPic').style.display='none';document.getElementById('authBtn').style.display='block';document.getElementById('navPic').style.display='none';
         document.getElementById('navDefaultIcon').style.display='block';
-        document.getElementById('authBtn').innerText='Login'; document.getElementById('authBtn').onclick=()=>toggleAuth();document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.remove('hidden');
+        document.getElementById('authBtn').innerText='Login'; document.getElementById('authBtn').onclick=()=>toggleAuth();document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');
         coins=0;document.getElementById('coinBal').innerText=0;myFollowingIds=[];
         if(notifUnsubscribe)notifUnsubscribe();
     }
