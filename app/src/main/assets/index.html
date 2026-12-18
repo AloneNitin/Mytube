@@ -1627,14 +1627,12 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 
 <div id="signupBox" class="auth-container hidden">
     <div class="auth-logo">Klyro</div>
-    <input type="text" id="displayName" class="auth-input" aria-label="Full name" autocomplete="name" placeholder="Full Name">
-    <input type="text" id="usernameId" class="auth-input" aria-label="Username" autocomplete="username" placeholder="Username">
-    <input type="email" id="signupEmail" class="auth-input" aria-label="Email address" autocomplete="email" placeholder="Email">
-    <input type="password" id="signupPassword" class="auth-input" aria-label="Create password" autocomplete="new-password" placeholder="Password">
-    <button type="button" class="auth-btn" onclick="doSignup()">Sign Up</button>
-    <div class="klyro-auth-divider"><span>OR</span></div>
-    <button class="auth-btn klyro-google-auth" type="button" onclick="continueWithKlyroGoogle()">Continue with Google</button>
-    <a href="#" class="auth-link" onclick="showLoginPage()">Have an account? Log in</a>
+    <div class="klyro-signup-progress"><span id="signupStepLabel">STEP 1 OF 4</span><div><i id="signupStepProgress" style="width:25%"></i></div></div>
+    <section class="klyro-signup-step" data-signup-step="1"><h2>Create your account</h2><p>What should we call you?</p><input type="text" id="displayName" class="auth-input" aria-label="Full name" autocomplete="name" placeholder="Full name"><button type="button" class="auth-btn" onclick="nextKlyroSignupStep()">Next</button></section>
+    <section class="klyro-signup-step" data-signup-step="2" hidden><h2>Choose a username</h2><p>This is how people find you on Klyro.</p><input type="text" id="usernameId" class="auth-input" aria-label="Username" autocomplete="username" placeholder="Username"><button type="button" class="auth-btn" onclick="nextKlyroSignupStep()">Next</button><button type="button" class="auth-link klyro-step-back" onclick="previousKlyroSignupStep()">Back</button></section>
+    <section class="klyro-signup-step" data-signup-step="3" hidden><h2>What's your email?</h2><p>We'll use it to secure your account.</p><input type="email" id="signupEmail" class="auth-input" aria-label="Email address" autocomplete="email" placeholder="Email address"><button type="button" class="auth-btn" onclick="nextKlyroSignupStep()">Next</button><button type="button" class="auth-link klyro-step-back" onclick="previousKlyroSignupStep()">Back</button></section>
+    <section class="klyro-signup-step" data-signup-step="4" hidden><h2>Create a password</h2><p>Use at least 6 characters.</p><input type="password" id="signupPassword" class="auth-input" aria-label="Create password" autocomplete="new-password" placeholder="Password"><button type="button" class="auth-btn" onclick="doSignup()">Create account</button><button type="button" class="auth-link klyro-step-back" onclick="previousKlyroSignupStep()">Back</button><div class="klyro-auth-divider"><span>OR</span></div><button class="auth-btn klyro-google-auth" type="button" onclick="continueWithKlyroGoogle()">Continue with Google</button></section>
+    <a href="#" class="auth-link" onclick="showLoginPage()">Already have an account? Log in</a>
 </div>
 
 <div class="feed-container" id="mainFeed" role="main" aria-label="Main feed" tabindex="-1">
@@ -2746,7 +2744,11 @@ window.drawStatus=()=>{
 window.downloadStatus=()=>{let c=document.getElementById('smCanvas');if(!c)return;let a=document.createElement('a');a.download='mytube-status-'+Date.now()+'.png';a.href=c.toDataURL('image/png');a.click();toast("Downloaded! 🎨");};
 
 window.toggleAuth=()=>{if(currentUser){if(confirm('Logout?'))signOut(auth);}else{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');document.getElementById('signupBox').classList.add('hidden');}};
-window.showSignupPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.remove('hidden');};
+let klyroSignupStep=1;
+window.renderKlyroSignupStep=(step)=>{klyroSignupStep=Math.max(1,Math.min(4,step));document.querySelectorAll('.klyro-signup-step').forEach(el=>{el.hidden=Number(el.dataset.signupStep)!==klyroSignupStep;});const label=document.getElementById('signupStepLabel'),bar=document.getElementById('signupStepProgress');if(label)label.textContent='STEP '+klyroSignupStep+' OF 4';if(bar)bar.style.width=(klyroSignupStep*25)+'%';};
+window.nextKlyroSignupStep=()=>{const fields={1:['displayName','Enter your full name.'],2:['usernameId','Choose a username.'],3:['signupEmail','Enter a valid email address.']};const item=fields[klyroSignupStep];if(item){const el=document.getElementById(item[0]);const value=(el?.value||'').trim();if(!value){toast(item[1]);el?.focus();return;}if(klyroSignupStep===3&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)){toast('Enter a valid email address.');el.focus();return;}if(klyroSignupStep===2&&!/^[a-zA-Z0-9._]{3,30}$/.test(value)){toast('Username must be 3–30 characters (letters, numbers, dot or underscore).');el.focus();return;}}renderKlyroSignupStep(klyroSignupStep+1);};
+window.previousKlyroSignupStep=()=>renderKlyroSignupStep(klyroSignupStep-1);
+window.showSignupPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');renderKlyroSignupStep(1);};renderKlyroSignupStep(1);
 window.showLoginPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');};
 window.doLogin=async()=>{const e=document.getElementById('loginEmail').value.trim(),p=document.getElementById('loginPassword').value;if(!e||!p)return toast("Email te password chahida!");try{await signInWithEmailAndPassword(auth,e,p);toast("Login ho gaya! 🎉");}catch(err){toast("Login Failed: "+err.message);}};
 
@@ -9940,7 +9942,15 @@ body.dark #profilePage .profile-pic-wrap img{border-color:var(--klyro-surface)!i
 /* Keep authentication as a focused screen: no feed navigation behind the form. */
 body.klyro-auth-open .bottom-nav{display:none!important}
 body.klyro-auth-open #mainFeed{display:none!important}
-body.klyro-auth-open #authBox,body.klyro-auth-open #signupBox{display:block!important;box-sizing:border-box;width:min(100% - 32px,440px);max-width:440px;margin:clamp(20px,6vh,56px) auto calc(28px + env(safe-area-inset-bottom));padding:28px 22px 24px;border:1px solid var(--klyro-line,rgba(125,140,165,.28));border-radius:26px;background:var(--card,#fff);color:var(--text,#182033);box-shadow:0 18px 48px rgba(10,20,40,.14);text-align:center}
+body.klyro-auth-open .auth-container:not(.hidden){display:block!important;box-sizing:border-box;width:min(100% - 32px,440px);max-width:440px;margin:clamp(20px,6vh,56px) auto calc(28px + env(safe-area-inset-bottom));padding:28px 22px 24px;border:1px solid var(--klyro-line,rgba(125,140,165,.28));border-radius:26px;background:var(--card,#fff);color:var(--text,#182033);box-shadow:0 18px 48px rgba(10,20,40,.14);text-align:center}
+body.klyro-auth-open header,body.klyro-auth-open #klyroSearchTools,body.klyro-auth-open #klyroWebSearchPanel{display:none!important}
+.klyro-signup-progress{margin:0 0 24px;text-align:left;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--muted,#778197)}
+.klyro-signup-progress>div{height:4px;margin-top:9px;border-radius:8px;background:var(--surface,#edf0f6);overflow:hidden}
+.klyro-signup-progress i{display:block;height:100%;border-radius:8px;background:var(--accent,#536dfe);transition:width .2s ease}
+.klyro-signup-step h2{font-size:23px;margin:8px 0;color:var(--text,#182033)}
+.klyro-signup-step p{font-size:14px;color:var(--muted,#778197);margin:0 0 22px}
+.klyro-signup-step[hidden]{display:none!important}
+.klyro-step-back{background:transparent;border:0;cursor:pointer}
 body.klyro-auth-open .auth-logo{font-size:42px;line-height:1.1;margin:2px 0 26px}
 body.klyro-auth-open .auth-input{box-sizing:border-box;width:100%;min-width:0;min-height:54px;margin:0 0 12px;padding:14px 16px;border:1px solid var(--klyro-line,#d8deea);border-radius:14px;background:var(--surface,#f5f7fb);color:var(--text,#182033);font-size:16px}
 body.klyro-auth-open .auth-input::placeholder{color:var(--muted,#778197);opacity:1}
