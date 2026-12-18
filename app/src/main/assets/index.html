@@ -2745,8 +2745,9 @@ window.downloadStatus=()=>{let c=document.getElementById('smCanvas');if(!c)retur
 
 window.toggleAuth=()=>{if(currentUser){if(confirm('Logout?'))signOut(auth);}else{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');}};
 let klyroSignupStep=1;
+const isValidKlyroSignupUsername=(value)=>/^(?=.{3,30}$)[A-Za-z0-9](?!.*\\.\\.)[A-Za-z0-9._]*[A-Za-z0-9]$/.test(value);
 window.renderKlyroSignupStep=(step)=>{klyroSignupStep=Math.max(1,Math.min(4,step));document.querySelectorAll('.klyro-signup-step').forEach(el=>{el.hidden=Number(el.dataset.signupStep)!==klyroSignupStep;});const label=document.getElementById('signupStepLabel'),bar=document.getElementById('signupStepProgress');if(label)label.textContent='STEP '+klyroSignupStep+' OF 4';if(bar)bar.style.width=(klyroSignupStep*25)+'%';};
-window.nextKlyroSignupStep=()=>{const fields={1:['displayName','Enter your full name.'],2:['usernameId','Choose a username.'],3:['signupEmail','Enter a valid email address.']};const item=fields[klyroSignupStep];if(item){const el=document.getElementById(item[0]);const value=(el?.value||'').trim();if(!value){toast(item[1]);el?.focus();return;}if(klyroSignupStep===3&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)){toast('Enter a valid email address.');el.focus();return;}if(klyroSignupStep===2&&!/^[a-zA-Z0-9._]{3,30}$/.test(value)){toast('Username must be 3–30 characters (letters, numbers, dot or underscore).');el.focus();return;}}renderKlyroSignupStep(klyroSignupStep+1);};
+window.nextKlyroSignupStep=()=>{const fields={1:['displayName','Enter your full name.'],2:['usernameId','Choose a username.'],3:['signupEmail','Enter a valid email address.']};const item=fields[klyroSignupStep];if(item){const el=document.getElementById(item[0]);const value=(el?.value||'').trim();if(!value){toast(item[1]);el?.focus();return;}if(klyroSignupStep===3&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)){toast('Enter a valid email address.');el.focus();return;}if(klyroSignupStep===2&&!isValidKlyroSignupUsername(value)){toast('Username must be 3–30 characters (letters, numbers, dot or underscore).');el.focus();return;}}renderKlyroSignupStep(klyroSignupStep+1);};
 window.previousKlyroSignupStep=()=>renderKlyroSignupStep(klyroSignupStep-1);
 window.showSignupPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.remove('hidden');renderKlyroSignupStep(1);};renderKlyroSignupStep(1);
 window.showLoginPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');};
@@ -2800,6 +2801,7 @@ window.verifyKlyroPhoneOtp=async()=>{
 window.doSignup=async()=>{
     const n=document.getElementById('displayName').value.trim(),u=document.getElementById('usernameId').value.trim().replace(/\s/g,''),e=document.getElementById('signupEmail').value.trim(),p=document.getElementById('signupPassword').value;
     if(!n||!u||!e||!p)return toast("Sari details bharo!");
+    if(!isValidKlyroSignupUsername(u))return toast("Username 3–30 characters da hove, start/end letter ya number naal, te double dots na hon.");
     if(p.length<6)return toast("Password 6+ characters da hona chahida!");
     try{
         const c=await createUserWithEmailAndPassword(auth,e,p);
