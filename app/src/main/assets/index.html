@@ -5938,7 +5938,15 @@ window.uploadVideo=async()=>{
         document.getElementById('vCaption').value='';document.getElementById('vMentions').value='';document.getElementById('vHashtags').value='';
         document.getElementById('vMusicFile').value='';clearCreatorAudioPreview();document.getElementById('vCoverFile').value='';document.getElementById('storyVisibility').value='public';
         const mediaInput=document.getElementById('vFile');mediaInput.value='';window.previewVideo(mediaInput);
-        loadVideos();
+        // Refresh the feed first, then reload the signed-in creator's
+        // profile grid if it is still visible. A new post must not depend
+        // on whether it happened to be included in the current feed batch.
+        Promise.resolve().then(()=>loadVideos()).then(()=>{
+            const profilePage=document.getElementById('profilePage');
+            if(currentUser&&currentProfileUid===currentUser.uid&&profilePage&&!profilePage.classList.contains('hidden')){
+                return loadProfileVideos(currentUser.uid,currentName);
+            }
+        }).catch(refreshError=>console.warn('Post published, but the visible profile refresh was deferred:',refreshError));
     }catch(e){
         window.finishKlyroUploadNotification?.(false,'');
         saveKlyroUploadDraft();
