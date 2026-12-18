@@ -3485,7 +3485,7 @@ async function loadVideos(){
         // private-account and accepted-follow policy before returning media documents.
         const refs=collection(db,'videos');
         const reads=[];
-        const following=[...new Set(myFollowingIds)].filter(uid=>uid&&uid!==currentUser?.uid).slice(0,30);
+        const following=[...new Set(myFollowingIds)].filter(uid=>uid&&uid!==currentUser?.uid);
         // Check only this viewer's membership document before querying a creator's
         // Close Friends Stories; no other members' UIDs are exposed to the viewer.
         const closeFriendOwners=new Set();
