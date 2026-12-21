@@ -2692,13 +2692,18 @@ window.toast=(message,options={})=>{
 window.klyroMessage=(message,type='info')=>window.toast(message,{type});
 window.toggleSearch=()=>{let s=document.getElementById('searchInput');s.style.display=s.style.display==='none'?'block':'none';};
 window.setKlyroAppTheme=(theme,notify=true)=>{
- if(!['light','dark','system'].includes(theme))return;
- try{localStorage.setItem('klyro_app_theme',theme);localStorage.setItem('darkMode',theme==='dark'?'1':'0');}catch(e){}
- const dark=theme==='dark'||(theme==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+ if(!['light','dark','system'].includes(theme))return false;
+ const dark=theme==='dark'||(theme==='system'&&!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));
+ try{localStorage.setItem('klyro_app_theme',theme);localStorage.setItem('darkMode',dark?'1':'0');}catch(e){}
+ document.documentElement.classList.toggle('dark',dark);
+ document.documentElement.style.colorScheme=dark?'dark':'light';
  document.body.classList.toggle('dark',dark);
+ document.body.dataset.klyroTheme=dark?'dark':'light';
+ const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',dark?'#10121b':'#f5f7fb');
  const picker=document.getElementById('appThemeSetting');if(picker&&picker.value!==theme)picker.value=theme;
  const button=document.getElementById('homeThemeButton');if(button){button.textContent=dark?'☀️':'🌙';button.title=dark?'Switch to light appearance':'Switch to dark appearance';button.setAttribute('aria-label',button.title);}
  if(notify)toast(theme==='system'?'Using your device theme':dark?'Dark theme enabled':'Light theme enabled');
+ return true;
 };
 window.toggleDark=()=>{const dark=document.body.classList.contains('dark');window.setKlyroAppTheme(dark?'light':'dark');};
 const savedKlyroTheme=(()=>{try{return localStorage.getItem('klyro_app_theme')||'light';}catch(e){return 'light';}})();
@@ -10156,6 +10161,86 @@ body.klyro-auth-open .auth-link{display:inline-block;margin-top:18px;padding:8px
 #fileUpload .klyro-upload-content .klyro-media-picker-hint{display:block;margin-top:5px;color:var(--muted,#778197)}
 #fileUpload .klyro-upload-content button.auth-btn{min-height:58px;border-radius:17px;font-size:17px;font-weight:850}
 @media(max-width:380px){body.klyro-auth-open #authBox,body.klyro-auth-open #signupBox{width:calc(100% - 22px);padding:24px 16px;border-radius:22px}#fileUpload .klyro-upload-content{padding-left:12px;padding-right:12px}}
+</style>
+<style id="klyro-theme-system-fix">
+/* One theme token source for every screen; overrides legacy fixed light/dark colors. */
+:root{
+ color-scheme:light;
+ --klyro-bg:#f5f7fb;--klyro-surface:#fff;--klyro-surface-2:#f0f3f9;
+ --klyro-text:#171b2b;--klyro-muted:#788196;--klyro-line:#e6eaf2;
+ --mt-bg:#f4f5f9;--mt-card:#fff;
+}
+html,body{background:var(--klyro-bg)!important;color:var(--klyro-text)}
+body:not(.dark){color-scheme:light}
+body:not(.dark) header,body:not(.dark) .bottom-nav,body:not(.dark) .main-tabs,
+body:not(.dark) .category-bar,body:not(.dark) .stories-wrap,
+body:not(.dark) .sheet,body:not(.dark) .sheet-header,body:not(.dark) .sheet-content,
+body:not(.dark) .full-page,body:not(.dark) [id$="Page"]{
+ background-color:var(--klyro-surface)!important;color:var(--klyro-text);
+ border-color:var(--klyro-line)!important;
+}
+body.dark{
+ color-scheme:dark;
+ --klyro-bg:#10121b;--klyro-surface:#191c29;--klyro-surface-2:#24283a;
+ --klyro-text:#f2f4ff;--klyro-muted:#a5adc4;--klyro-line:#34394e;
+ --mt-bg:#10121b;--mt-card:#191c29;
+ background:var(--klyro-bg)!important;color:var(--klyro-text)!important;
+}
+html.dark{color-scheme:dark;background:#10121b}
+body.dark header,body.dark .bottom-nav,body.dark .main-tabs,
+body.dark .category-bar,body.dark .stories-wrap,body.dark .feed-container,
+body.dark .mt-post,body.dark .post,body.dark .sheet,body.dark .sheet-header,
+body.dark .sheet-content,body.dark .full-page,body.dark [id$="Page"],
+body.dark .page-topbar,body.dark .profile-header,body.dark .profile-info-insta,
+body.dark .profile-tabs,body.dark .msg-list,body.dark .msg-chat,
+body.dark .msg-chat-header,body.dark .msg-input-bar,body.dark .saved-card,
+body.dark .admin-card,body.dark .settings-card,body.dark .setting-group,
+body.dark .creator-card,body.dark .stat-card,body.dark .empty-state,
+body.dark .search-result-card,body.dark #trendingStrip,body.dark #suggestedWrap,
+body.dark #settingsSheet{
+ background:var(--klyro-surface)!important;color:var(--klyro-text)!important;
+ border-color:var(--klyro-line)!important;
+}
+body.dark .mt-post,body.dark .post,body.dark .settings-row,
+body.dark .profile-header,body.dark .msg-user,body.dark .msg-list-header{
+ box-shadow:0 8px 24px rgba(0,0,0,.22)!important;
+}
+body.dark p,body.dark small,body.dark label,body.dark .muted,
+body.dark .subtitle,body.dark .helper-text,body.dark .post-time,
+body.dark .settings-section-title,body.dark .story-name{
+ color:var(--klyro-muted)!important;
+}
+body.dark h1,body.dark h2,body.dark h3,body.dark b,
+body.dark strong,body.dark .settings-label,body.dark .post-caption,
+body.dark .profile-name-bio,body.dark .msg-user{
+ color:var(--klyro-text)!important;
+}
+body.dark input:not([type=file]),body.dark textarea,body.dark select,
+body.dark .search-bar,body.dark .rel-search,body.dark .msg-input-bar input,
+body.dark .klyro-search-tools{
+ color:var(--klyro-text)!important;background:var(--klyro-surface-2)!important;
+ border-color:var(--klyro-line)!important;
+}
+body.dark input::placeholder,body.dark textarea::placeholder{color:var(--klyro-muted)!important;opacity:1}
+body.dark button:not(.primary):not(.primary-btn):not(.primary-button):not(.btn-primary):not(.auth-btn),
+body.dark .nav-item,body.dark .main-tab{color:var(--klyro-text)}
+body.dark .cat-btn{background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;border-color:var(--klyro-line)!important}
+body.dark .cat-btn.active{background:linear-gradient(120deg,#7968f5,#5d55c9)!important;color:#fff!important}
+body.dark .klyro-settings-search-wrap,body.dark #settingsSheet .settings-row{
+ background:linear-gradient(145deg,#252a3c,#1b1f2e)!important;
+ border-color:var(--klyro-line)!important;color:var(--klyro-text)!important;
+}
+body.dark #settingsSheet .sheet-header{background:var(--klyro-surface)!important;color:var(--klyro-text)!important}
+body.dark .profile-action-btn,body.dark .secondary,body.dark .btn-secondary,
+body.dark .secondary-button{background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;border-color:var(--klyro-line)!important}
+body.dark .sheet-close,body.dark .settings-chevron{color:var(--klyro-muted)!important}
+body.dark .bottom-nav{box-shadow:0 -5px 20px rgba(0,0,0,.2)}
+body.dark .auth-container,body.dark #authBox,body.dark #signupBox,
+body.dark body.klyro-auth-open #authBox,body.dark body.klyro-auth-open #signupBox{
+ background:#fff!important;color:#172033!important;
+}
+body.dark.klyro-auth-open{background:#fff!important;color:#172033!important}
+body.dark.klyro-auth-open .auth-input{background:#fff!important;color:#172033!important}
 </style>
 </body>
 </html>
