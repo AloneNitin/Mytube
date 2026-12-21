@@ -8446,11 +8446,24 @@ function klyroCameraOutputSize(sourceW,sourceH,ratio){
 }
 
 window.klyroCameraRatio=window.klyroCameraRatio||'9:16';
+window.applyKlyroCameraPreviewRatio=function(){
+ const video=document.getElementById('studioVideo');
+ const ratio=window.klyroCameraRatio||'full';
+ if(!video)return;
+ video.style.aspectRatio=ratio==='9:16'?'9 / 16':ratio==='4:5'?'4 / 5':ratio==='1:1'?'1 / 1':'auto';
+ if(ratio==='full'){
+  video.style.width='100%';video.style.height='100%';
+ }else{
+  video.style.width='auto';video.style.height='100%';
+  video.style.maxWidth='100%';video.style.maxHeight='100%';
+ }
+ video.style.objectFit='cover';
+};
 window.setKlyroCameraMode=function(mode){
  if(studioRecorder&&studioRecorder.state==='recording')return toast('Stop recording before changing camera mode.');
  window.klyroCameraMode=mode==='story'?'story':mode==='reel'?'reel':'photo';
  // Reels and Stories start in vertical format; regular Posts use the full sensor.
- window.klyroCameraRatio=window.klyroCameraMode==='photo'?'full':'9:16';
+ window.setKlyroCameraRatio(window.klyroCameraMode==='photo'?'full':'9:16');
  const ratioPicker=document.getElementById('klyroCameraRatio');if(ratioPicker)ratioPicker.value=window.klyroCameraRatio;
  const label=document.getElementById('klyroCameraModeLabel'),hint=document.getElementById('klyroCameraCaptureHint'),type=document.getElementById('vType');
  if(label)label.textContent=window.klyroCameraMode.toUpperCase();
@@ -8469,7 +8482,10 @@ window.toggleKlyroCameraGrid=function(){
  if(!grid)return;const active=!grid.classList.contains('active');grid.classList.toggle('active',active);
  if(button)button.setAttribute('aria-pressed',String(active));
 };
-window.setKlyroCameraRatio=function(value){window.klyroCameraRatio=['9:16','4:5','1:1'].includes(value)?value:'full';};
+window.setKlyroCameraRatio=function(value){
+ window.klyroCameraRatio=['9:16','4:5','1:1'].includes(value)?value:'full';
+ window.applyKlyroCameraPreviewRatio?.();
+};
 window.setKlyroCameraExposure=function(value){
  const track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.();
  if(!track||!caps?.exposureCompensation)return;
