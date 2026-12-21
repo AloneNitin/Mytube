@@ -5916,7 +5916,8 @@ window.setUploadProgress=(kind,label,pct)=>{
     wrap.style.display='block';
     text.textContent=safeLabel;
     number.textContent=percent+'%';
-    bar.style.width=percent+'%';
+    bar.style.setProperty('--klyro-upload-progress',String(percent));
+    bar.style.width='100%';
     bar.setAttribute('role','progressbar');
     bar.setAttribute('aria-label',safeLabel);
     bar.setAttribute('aria-valuemin','0');
@@ -10301,6 +10302,24 @@ body:not(.dark) .settings-row,body:not(.dark) .notification-item,
 body:not(.dark) .comment-item,body:not(.dark) .list-item{
  border-color:var(--klyro-line)!important;
 }
+</style>
+
+<style id="klyro-circular-upload-progress">
+/* Turn only the upload progress tracks into circular rings; keep labels and surrounding UI unchanged. */
+#uploadProgressWrap>div:last-child,#storyUploadProgressWrap>div:last-child{
+ width:76px!important;height:76px!important;margin:10px auto 2px!important;
+ border-radius:50%!important;overflow:hidden!important;position:relative!important;
+ background:#e5e7eb!important;box-shadow:inset 0 1px 3px rgba(15,23,42,.10)!important;
+}
+#uploadProgressBar,#storyUploadProgressBar{
+ display:block!important;width:100%!important;height:100%!important;min-width:100%!important;
+ border-radius:50%!important;transition:none!important;animation:none!important;
+ background:conic-gradient(from -90deg,#06b6d4 0%,#8b5cf6 calc(var(--klyro-upload-progress,0)*1%),transparent 0)!important;
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px))!important;
+ mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px))!important;
+ box-shadow:none!important;
+}
+body.dark #uploadProgressWrap>div:last-child,body.dark #storyUploadProgressWrap>div:last-child{background:#303548!important}
 </style>
 </body>
 </html>
