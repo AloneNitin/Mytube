@@ -10273,6 +10273,34 @@ body.dark #videoViewer .vv-info textarea{
 body.dark .modal-header,body.dark .modal-footer,body.dark .dialog-header{
  border-color:var(--klyro-line)!important;
 }
+
+/* Theme-aware native controls, separators, tables and notification surfaces. */
+body.dark hr,body.dark .divider,body.dark .settings-row,
+body.dark .notification-item,body.dark .comment-item,body.dark .list-item,
+body.dark .table-row,body.dark tr{
+ border-color:var(--klyro-line)!important;
+}
+body.dark .notification-item,body.dark .comment-item,body.dark .list-item,
+body.dark .table-row,body.dark table{
+ background-color:var(--klyro-surface)!important;color:var(--klyro-text)!important;
+}
+body.dark th,body.dark td{border-color:var(--klyro-line)!important;color:var(--klyro-text)}
+body.dark option{background:var(--klyro-surface)!important;color:var(--klyro-text)!important}
+body.dark input[type="checkbox"],body.dark input[type="radio"],
+body.dark input[type="range"]{accent-color:#8b7cff}
+body.dark :disabled{opacity:.58}
+body.dark .settings-row .ico,body.dark .icon-button,
+body.dark .notification-item button,body.dark .comment-item button{
+ color:var(--klyro-text)!important;
+}
+body.dark .settings-row:active,body.dark .icon-button:active{
+ background:var(--klyro-surface-2)!important;
+}
+body:not(.dark) hr,body:not(.dark) .divider,
+body:not(.dark) .settings-row,body:not(.dark) .notification-item,
+body:not(.dark) .comment-item,body:not(.dark) .list-item{
+ border-color:var(--klyro-line)!important;
+}
 </style>
 </body>
 </html>
