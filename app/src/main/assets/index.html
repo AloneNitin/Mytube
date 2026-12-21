@@ -9941,6 +9941,20 @@ body.dark #profilePage .profile-pic-wrap img{border-color:var(--klyro-surface)!i
  #cameraStudio>div:last-child>div:last-child{flex-wrap:wrap!important;gap:7px!important}
  #cameraStudio #klyroCameraCaptureHint{flex-basis:100%!important;text-align:center!important}
 }
+
+/* Authentication is always a clean white/light interface, independent of the app theme. */
+body.klyro-auth-open{min-height:100vh!important;background:#fff!important;color:#172033!important;padding-bottom:env(safe-area-inset-bottom)!important}
+body.klyro-auth-open #authBox,body.klyro-auth-open #signupBox{background:#fff!important;color:#172033!important;border:1px solid #e6eaf0!important;box-shadow:0 12px 36px rgba(15,23,42,.07)!important}
+body.klyro-auth-open .auth-logo{-webkit-text-fill-color:transparent!important;background:linear-gradient(110deg,#00a8cc,#315bea 52%,#8b43d6)!important;-webkit-background-clip:text!important}
+body.klyro-auth-open .auth-input{background:#fff!important;color:#172033!important;border:1px solid #d9e0ea!important;box-shadow:0 1px 2px rgba(15,23,42,.03)!important}
+body.klyro-auth-open .auth-input:focus{outline:none!important;border-color:#4775ed!important;box-shadow:0 0 0 3px rgba(71,117,237,.12)!important}
+body.klyro-auth-open .auth-input::placeholder{color:#8792a4!important}
+body.klyro-auth-open .auth-btn{background:#2864e8!important;color:#fff!important;border:1px solid #2864e8!important}
+body.klyro-auth-open .klyro-auth-secondary,body.klyro-auth-open .klyro-google-auth{background:#fff!important;color:#25324a!important;border:1px solid #d9e0ea!important}
+body.klyro-auth-open .auth-link,body.klyro-auth-open .klyro-step-back{color:#2864e8!important}
+body.klyro-auth-open .klyro-signup-progress,body.klyro-auth-open .klyro-signup-step p,#klyroAuthBootStatus{color:#697589!important}
+body.klyro-auth-open .klyro-signup-progress>div{background:#edf1f7!important}
+body.klyro-auth-open .klyro-signup-step h2{color:#172033!important}
 </style>
 
 <style id="klyro-auth-and-studio-mobile-fix">
