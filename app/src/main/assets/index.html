@@ -7296,7 +7296,8 @@ window.startCameraStudio=async function(){
  }
 };
 window.closeCameraStudio=function(){
- studioCameraSession++;studioCancelled=true;studioRecordingStarting=false;
+ const cancelActiveRecording=studioRecordingStarting||Boolean(studioRecorder&&studioRecorder.state!=='inactive');
+ studioCameraSession++;studioCancelled=cancelActiveRecording;studioRecordingStarting=false;
  if(studioRecorder&&studioRecorder.state!=='inactive'){try{studioRecorder.stop();}catch(e){console.warn('Camera recorder close:',e);}}
  cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);studioTimer=null;
  if(klyroPhotoCountdown){clearInterval(klyroPhotoCountdown);klyroPhotoCountdown=null;}
