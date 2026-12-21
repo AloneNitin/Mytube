@@ -10235,12 +10235,21 @@ body.dark .profile-action-btn,body.dark .secondary,body.dark .btn-secondary,
 body.dark .secondary-button{background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;border-color:var(--klyro-line)!important}
 body.dark .sheet-close,body.dark .settings-chevron{color:var(--klyro-muted)!important}
 body.dark .bottom-nav{box-shadow:0 -5px 20px rgba(0,0,0,.2)}
-body.dark .auth-container,body.dark #authBox,body.dark #signupBox,
-body.dark body.klyro-auth-open #authBox,body.dark body.klyro-auth-open #signupBox{
+/* Keep the requested white authentication experience even when the app theme is dark. */
+body.dark.klyro-auth-open #authBox:not(.hidden),
+body.dark.klyro-auth-open #signupBox:not(.hidden),
+body.dark.klyro-auth-open .auth-container:not(.hidden){
  background:#fff!important;color:#172033!important;
 }
 body.dark.klyro-auth-open{background:#fff!important;color:#172033!important}
-body.dark.klyro-auth-open .auth-input{background:#fff!important;color:#172033!important}
+body.dark.klyro-auth-open .auth-input{
+ background:#fff!important;color:#172033!important;border-color:#d9deea!important;
+}
+body.dark.klyro-auth-open .auth-container:not(.hidden) h1,
+body.dark.klyro-auth-open .auth-container:not(.hidden) p,
+body.dark.klyro-auth-open .auth-container:not(.hidden) label{
+ color:#172033!important;
+}
 </style>
 </body>
 </html>
