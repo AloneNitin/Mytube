@@ -10305,7 +10305,8 @@ body:not(.dark) .comment-item,body:not(.dark) .list-item{
 </style>
 
 <style id="klyro-circular-upload-progress">
-/* Turn only the upload progress tracks into circular rings; keep labels and surrounding UI unchanged. */
+/* Full circular water-flow indicator for video and Story uploads. */
+@keyframes klyroWaterRingFlow{to{transform:rotate(360deg)}}
 #uploadProgressWrap>div:last-child,#storyUploadProgressWrap>div:last-child{
  width:76px!important;height:76px!important;margin:10px auto 2px!important;
  border-radius:50%!important;overflow:hidden!important;position:relative!important;
@@ -10313,13 +10314,15 @@ body:not(.dark) .comment-item,body:not(.dark) .list-item{
 }
 #uploadProgressBar,#storyUploadProgressBar{
  display:block!important;width:100%!important;height:100%!important;min-width:100%!important;
- border-radius:50%!important;transition:none!important;animation:none!important;
- background:conic-gradient(from -90deg,#06b6d4 0%,#8b5cf6 calc(var(--klyro-upload-progress,0)*1%),transparent 0)!important;
+ border-radius:50%!important;transition:none!important;
+ background:conic-gradient(from 0deg,transparent 0deg,#06b6d4 55deg,#67e8f9 125deg,#8b5cf6 205deg,#22d3ee 285deg,transparent 360deg)!important;
  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px))!important;
  mask:radial-gradient(farthest-side,transparent calc(100% - 8px),#000 calc(100% - 7px))!important;
- box-shadow:none!important;
+ box-shadow:0 0 13px rgba(34,211,238,.3)!important;
+ animation:klyroWaterRingFlow 1.35s linear infinite!important;
 }
 body.dark #uploadProgressWrap>div:last-child,body.dark #storyUploadProgressWrap>div:last-child{background:#303548!important}
+@media(prefers-reduced-motion:reduce){#uploadProgressBar,#storyUploadProgressBar{animation:none!important}}
 </style>
 </body>
 </html>
