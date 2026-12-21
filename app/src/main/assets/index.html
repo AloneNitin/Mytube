@@ -7386,7 +7386,7 @@ window.flipCamera=async function(){
   const preview=document.getElementById('studioVideo');
   if(!preview||!preview.isConnected){nextStream.getTracks().forEach(t=>t.stop());return;}
   preview.srcObject=nextStream;await preview.play().catch(()=>{});
-  if(session!==studioCameraSession){nextStream.getTracks().forEach(t=>t.stop());if(preview.srcObject===nextStream)preview.srcObject=null;return;}
+  if(session!==studioCameraSession||studioStream!==previousStream){nextStream.getTracks().forEach(t=>t.stop());if(preview.srcObject===nextStream)preview.srcObject=studioStream||null;return;}
   studioStream=nextStream;studioFacing=nextFacing;
   previousStream.getTracks().forEach(t=>t.stop());
   window.syncKlyroCameraCapabilities(nextStream.getVideoTracks()[0],true);
