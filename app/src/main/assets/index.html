@@ -8445,9 +8445,13 @@ function klyroCameraOutputSize(sourceW,sourceH,ratio){
   :{width:sourceW,height:Math.max(1,Math.round(sourceW/aspect))};
 }
 
+window.klyroCameraRatio=window.klyroCameraRatio||'9:16';
 window.setKlyroCameraMode=function(mode){
  if(studioRecorder&&studioRecorder.state==='recording')return toast('Stop recording before changing camera mode.');
  window.klyroCameraMode=mode==='story'?'story':mode==='reel'?'reel':'photo';
+ // Reels and Stories start in vertical format; regular Posts use the full sensor.
+ window.klyroCameraRatio=window.klyroCameraMode==='photo'?'full':'9:16';
+ const ratioPicker=document.getElementById('klyroCameraRatio');if(ratioPicker)ratioPicker.value=window.klyroCameraRatio;
  const label=document.getElementById('klyroCameraModeLabel'),hint=document.getElementById('klyroCameraCaptureHint'),type=document.getElementById('vType');
  if(label)label.textContent=window.klyroCameraMode.toUpperCase();
  if(hint)hint.textContent=window.klyroCameraMode==='photo'?'Take a photo or record a video':window.klyroCameraMode==='story'?'Capture or record a 24-hour Story':'Capture or record a Reel';
