@@ -7269,7 +7269,7 @@ window.answerFollowRequest=async function(id,accept){
  }catch(e){toast('Could not process request');console.error(e);}
 };
 
-let studioCancelled=false,studioStream=null,studioAudioStream=null,studioRecorder=null,studioChunks=[],studioFacing='user',studioFilter='none',studioCanvas=null,studioDrawFrame=0,studioRecordStarted=0,studioTimer=null,studioRecordingStarting=false,studioCameraSession=0,studioRecordingHasAudio=false;
+let studioCancelledRecorders=new WeakSet(),studioStream=null,studioAudioStream=null,studioRecorder=null,studioChunks=[],studioFacing='user',studioFilter='none',studioCanvas=null,studioDrawFrame=0,studioRecordStarted=0,studioTimer=null,studioRecordingStarting=false,studioCameraSession=0,studioRecordingHasAudio=false;
 const STUDIO_FILTERS={none:'none',warm:'saturate(1.15) sepia(.18)',cool:'saturate(1.1) hue-rotate(12deg)',mono:'grayscale(1) contrast(1.08)',vintage:'sepia(.35) contrast(.92) saturate(.8)',vivid:'saturate(1.55) contrast(1.08)',soft:'brightness(1.08) saturate(.85)'};
 window.startCameraStudio=async function(){
  const el=document.getElementById('cameraStudio');
@@ -7297,7 +7297,7 @@ window.startCameraStudio=async function(){
 };
 window.closeCameraStudio=function(){
  const cancelActiveRecording=studioRecordingStarting||Boolean(studioRecorder&&studioRecorder.state!=='inactive');
- studioCameraSession++;studioCancelled=cancelActiveRecording;studioRecordingStarting=false;
+ studioCameraSession++;if(studioRecorder&&studioRecorder.state!=='inactive')studioCancelledRecorders.add(studioRecorder);studioRecordingStarting=false;
  if(studioRecorder&&studioRecorder.state!=='inactive'){try{studioRecorder.stop();}catch(e){console.warn('Camera recorder close:',e);}}
  cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);studioTimer=null;
  if(klyroPhotoCountdown){clearInterval(klyroPhotoCountdown);klyroPhotoCountdown=null;}
@@ -7419,7 +7419,7 @@ window.toggleCameraRecord=async function(){
   if(session!==studioCameraSession||!studioStream||!document.getElementById('studioVideo')?.isConnected){canvasStream.getTracks().forEach(t=>t.stop());if(recordingAudioStream)recordingAudioStream.getTracks().forEach(t=>t.stop());if(studioAudioStream===recordingAudioStream)studioAudioStream=null;cancelAnimationFrame(studioDrawFrame);if(session===studioCameraSession)studioRecordingStarting=false;return;}
   const mimeCandidates=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   const mime=mimeCandidates.find(x=>{try{return MediaRecorder.isTypeSupported(x);}catch(_){return false;}});
-  studioChunks=[];studioCancelled=false;if(!recordingAudioStream)studioRecordingHasAudio=false;
+  const recordingChunks=[];if(!recordingAudioStream)studioRecordingHasAudio=false;
   const pixelsPerSecond=studioCanvas.width*studioCanvas.height*requestedFps;
   // Keep a 10-minute camera recording comfortably below the 150 MiB video-upload guard.
   // Audio adds up to 128 kbps, so cap video at 1.6 Mbps with container headroom.
@@ -7428,7 +7428,7 @@ window.toggleCameraRecord=async function(){
   try{studioRecorder=new MediaRecorder(canvasStream,recorderOptions);}
   catch(optionsError){studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);}
   const recorder=studioRecorder;
-  recorder.ondataavailable=e=>{if(e.data&&e.data.size)studioChunks.push(e.data);};
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)recordingChunks.push(e.data);};
   recorder.onerror=e=>{console.error('Klyro recording error:',e);toast('Recording error. Saving any captured video…');try{if(recorder.state!=='inactive')recorder.stop();}catch(stopError){console.error('Klyro recorder recovery failed:',stopError);}};
   recorder.onstop=()=>{
    // Snapshot audio availability before stopping tracks (stop emits `ended`).
@@ -7438,9 +7438,11 @@ window.toggleCameraRecord=async function(){
    if(btn){btn.disabled=false;btn.style.background='#f43f5e';btn.setAttribute('aria-label','Start video recording');btn.setAttribute('aria-pressed','false');btn.title='Start video recording';}
    if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());
    if(recordingAudioStream)recordingAudioStream.getTracks().forEach(t=>t.stop());if(studioAudioStream===recordingAudioStream)studioAudioStream=null;
-   studioRecorder=null;studioRecordingStarting=false;
-   if(studioCancelled){studioCancelled=false;studioChunks=[];if(hint)hint.textContent='Recording cancelled';return;}
-   const blob=new Blob(studioChunks,{type:recorder.mimeType||'video/webm'});studioChunks=[];
+   const wasCancelled=studioCancelledRecorders.has(recorder);
+   if(studioRecorder===recorder)studioRecorder=null;
+   if(session===studioCameraSession)studioRecordingStarting=false;
+   if(wasCancelled){if(hint&&session===studioCameraSession)hint.textContent='Recording cancelled';return;}
+   const blob=new Blob(recordingChunks,{type:recorder.mimeType||'video/webm'});
    if(!blob.size){if(hint)hint.textContent='No video was captured. Try again.';toast('No video was captured');return;}
    studioRecordingHasAudio=false;if(hint)hint.textContent=capturedWithAudio?'Video captured — opening editor…':'Video captured without microphone audio — opening editor…';
    const outputType=blob.type||recorder.mimeType||'video/webm';
