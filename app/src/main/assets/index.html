@@ -7339,18 +7339,18 @@ window.syncKlyroCameraCapabilities=function(track,reset=false){
  if(flash){flash.disabled=!caps.torch;flash.dataset.on='0';flash.textContent='⚡ Flash';}
 };
 window.setKlyroCameraZoom=function(value){
- const track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.(),slider=document.getElementById('klyroCameraZoom'),readout=document.getElementById('klyroCameraZoomValue');
+ const session=studioCameraSession,track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.(),slider=document.getElementById('klyroCameraZoom'),readout=document.getElementById('klyroCameraZoomValue');
  if(!track||!caps?.zoom){if(slider)slider.disabled=true;if(readout)readout.textContent='Unavailable';return;}
  const min=Number(caps.zoom.min)||1,max=Math.min(Number(caps.zoom.max)||4,4),zoom=Math.max(min,Math.min(max,Number(value)||min));
  if(slider&&String(slider.value)!==String(zoom))slider.value=String(zoom);
  if(readout)readout.textContent=zoom.toFixed(1).replace(/\\.0$/,'')+'×';
- track.applyConstraints({advanced:[{zoom}]}).catch(()=>{if(slider)slider.disabled=true;if(readout)readout.textContent='Unavailable';toast('Hardware zoom is unavailable on this camera');});
+ track.applyConstraints({advanced:[{zoom}]}).catch(()=>{if(session!==studioCameraSession||studioStream?.getVideoTracks?.()[0]!==track)return;if(slider)slider.disabled=true;if(readout)readout.textContent='Unavailable';toast('Hardware zoom is unavailable on this camera');});
 };
 window.toggleKlyroTorch=function(){
- const track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.(),button=document.getElementById('klyroTorchButton');
+ const session=studioCameraSession,track=studioStream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.(),button=document.getElementById('klyroTorchButton');
  if(!track||!caps?.torch){if(button){button.disabled=true;button.textContent='⚡ No flash';}return toast('Flash is not supported by this camera');}
  const on=button?.dataset.on!=='1';
- track.applyConstraints({advanced:[{torch:on}]}).then(()=>{if(button){button.dataset.on=on?'1':'0';button.textContent=on?'⚡ Flash on':'⚡ Flash';}}).catch(()=>toast('Could not change flash setting'));
+ track.applyConstraints({advanced:[{torch:on}]}).then(()=>{if(session!==studioCameraSession||studioStream?.getVideoTracks?.()[0]!==track)return;if(button){button.dataset.on=on?'1':'0';button.textContent=on?'⚡ Flash on':'⚡ Flash';}}).catch(()=>{if(session===studioCameraSession&&studioStream?.getVideoTracks?.()[0]===track)toast('Could not change flash setting');});
 };
 window.changeCameraFilter=function(name,button){
  if(!Object.prototype.hasOwnProperty.call(STUDIO_FILTERS,name))name='none';
@@ -7372,11 +7372,12 @@ window.flipCamera=async function(){
   const preview=document.getElementById('studioVideo');
   if(!preview||!preview.isConnected){nextStream.getTracks().forEach(t=>t.stop());return;}
   preview.srcObject=nextStream;await preview.play().catch(()=>{});
-  if(session!==studioCameraSession){nextStream.getTracks().forEach(t=>t.stop());preview.srcObject=null;return;}
+  if(session!==studioCameraSession){nextStream.getTracks().forEach(t=>t.stop());if(preview.srcObject===nextStream)preview.srcObject=null;return;}
   studioStream=nextStream;studioFacing=nextFacing;
   previousStream.getTracks().forEach(t=>t.stop());
   window.syncKlyroCameraCapabilities(nextStream.getVideoTracks()[0],true);
  }catch(e){
+  if(session!==studioCameraSession||studioStream!==previousStream)return;
   studioFacing=previousFacing;
   const zoom=document.getElementById('klyroCameraZoom'),flash=document.getElementById('klyroTorchButton');
   if(zoom)zoom.disabled=false;
