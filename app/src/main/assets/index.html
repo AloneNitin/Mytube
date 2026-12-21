@@ -7324,7 +7324,9 @@ window.captureKlyroPhoto=async function(){
 
  const canvas=document.createElement('canvas'),sourceW=video.videoWidth||1280,sourceH=video.videoHeight||720,ratio=window.klyroCameraRatio||'full';const outputSize=klyroCameraOutputSize(sourceW,sourceH,ratio),targetW=outputSize.width,targetH=outputSize.height;canvas.width=targetW;canvas.height=targetH;const ctx=canvas.getContext('2d');ctx.filter=STUDIO_FILTERS[studioFilter]||'none';const sx=(sourceW-targetW)/2,sy=(sourceH-targetH)/2;ctx.drawImage(video,sx,sy,targetW,targetH,0,0,targetW,targetH);
  canvas.toBlob(blob=>{
-  if(captureSession!==studioCameraSession||!studioStream){klyroPhotoBusy=false;return;}
+  // A stale encoder callback must not unlock or otherwise mutate a newer capture session.
+  if(captureSession!==studioCameraSession)return;
+  if(!studioStream){klyroPhotoBusy=false;if(button)button.disabled=false;return;}
   klyroPhotoBusy=false;if(button)button.disabled=false;
   if(!blob){toast('Photo capture failed');return;}
   const file=new File([blob],'klyro-camera-'+Date.now()+'.jpg',{type:'image/jpeg'});
