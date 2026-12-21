@@ -3600,7 +3600,7 @@ async function loadVideos(){
             byId.set(d.id,{id:d.id,...raw,url,thumb,mediaKind,created:normalizeKlyroCreated(raw.created??raw.createdAt??raw.created_at??raw.timestamp)});
         }));
         _fbVids=[...byId.values()].filter(v=>v.mediaKind==='text'||!!v.url)
-            .sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created)).slice(0,30);
+            .sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created)).slice(0,100);
         feedFetchSucceeded=true;
         await Promise.all(_fbVids.filter(v=>v.poll&&Array.isArray(v.poll.options)).map(async post=>{try{const voteSnap=await getDocs(collection(db,'videos',post.id,'poll_votes'));const records=voteSnap.docs.map(d=>({id:d.id,...d.data()}));pollVoteCache[post.id]=records;post.poll.votes=records;}catch(e){console.warn('Poll votes unavailable for',post.id,e);post.poll.votes=[];}}));
     }catch(e){
