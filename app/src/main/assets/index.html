@@ -3568,25 +3568,6 @@ async function loadVideos(){
         // private-account and accepted-follow policy before returning media documents.
         const refs=collection(db,'videos');
         const reads=[];
-        // Fetch public posts directly from the public audience index first. The
-        // creator-directory query below is supplementary: if public_profiles is
-        // temporarily unavailable or incomplete, the Home feed must not become blank.
-        reads.push(async()=>{
-            const constraints=[where('visibility','==','public')];
-            const results=await Promise.allSettled([
-                getDocs(query(refs,...constraints,orderBy('created','desc'),limit(100))),
-                getDocs(query(refs,...constraints,limit(200)))
-            ]);
-            const docsById=new Map();
-            results.forEach(result=>{
-                if(result.status==='fulfilled')result.value.docs.forEach(doc=>docsById.set(doc.id,doc));
-            });
-            if(!docsById.size){
-                const failure=results.find(result=>result.status==='rejected');
-                if(failure)throw failure.reason;
-            }
-            return {docs:[...docsById.values()]};
-        });
         const following=[...new Set(myFollowingIds)].filter(uid=>uid&&uid!==currentUser?.uid);
         // Stories own their Close Friends membership checks. Do not perform those
         // extra reads for the video feed: they were unused here and slowed every refresh.
@@ -3825,7 +3806,7 @@ window.klyroLoadMoreFeed=()=>{
 };
 let klyroFeedRenderItems=[];
 function renderFeed(vidsToRender){
-    let html='';let vids=(vidsToRender||allVideos.filter(v=>v.type==='video'||v.type==='post'||!v.type)).filter(canViewerSeeVideo);
+    let html='';let vids=(vidsToRender||allVideos.filter(v=>!['short','reel'].includes(String(v.type||'').toLowerCase()))).filter(canViewerSeeVideo);
     if(!vidsToRender&&currentFeedTab==='foryou')vids=rankKlyroForYouFeed(vids);
     else if(!vidsToRender&&currentFeedTab==='latest')vids=vids.slice().sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created));
     const listKey=vids.map(v=>String(v.id||'')).join('|');
