@@ -2763,7 +2763,7 @@ window.doLogin=async()=>{
   const showLoginError=(message)=>{if(status){status.textContent=message;status.style.display='block';}toast(message);};
   if(status){status.textContent='';status.style.display='none';}
   if(!email){showLoginError('Please enter your email address.');emailInput?.focus();return;}
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){showLoginError('Please enter a valid email address.');emailInput?.focus();return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showLoginError('Please enter a valid email address.');emailInput?.focus();return;}
   if(!password){showLoginError('Please enter your password.');passwordInput?.focus();return;}
   if(!auth){showLoginError('Login service is still connecting. Please try again.');return;}
   if(button?.disabled)return;
