@@ -3045,7 +3045,7 @@ async function loadNotifications(markRead=false){
     try{
         const snapshot=await getDocs(query(collection(db,"notifications"),where("to","==",currentUser.uid)));
         const list=snapshot.docs.map(d=>({id:d.id,...d.data()}))
-          .sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created)).slice(0,30);
+          .sort((a,b)=>normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created)).slice(0,100);
         const unread=list.filter(n=>!n.read).length;
         const bell=document.querySelector('button[onclick="openNotifications()"]');
         if(bell){const old=bell.querySelector('.notif-badge');if(old)old.remove();if(unread>0){const badge=document.createElement('span');badge.className='notif-badge';badge.innerText=unread>99?'99+':String(unread);bell.appendChild(badge);}}
@@ -3541,17 +3541,23 @@ async function settleKlyroCreatorReads(reads,batchSize=8){
 async function getKlyroCreatorFeedPage(refs,uid,visibility){
     const constraints=[where('ownerUid','==',uid)];
     if(visibility)constraints.push(where('visibility','==',visibility));
-    try{
-        return await getDocs(query(refs,...constraints,orderBy('created','desc'),limit(30)));
-    }catch(primaryError){
-        console.warn('Falling back for legacy creator feed records:',uid,primaryError?.code||primaryError?.message||'query failed');
-        try{
-            return await getDocs(query(refs,...constraints,limit(100)));
-        }catch(fallbackError){
-            fallbackError.klyroPrimaryError=primaryError?.code||primaryError?.message||'ordered query failed';
-            throw fallbackError;
-        }
+    // Old uploads may store their date as createdAt/created_at/timestamp or
+    // omit created entirely. Firestore orderBy('created') silently excludes
+    // those documents even when the query itself succeeds. Merge a bounded
+    // unordered legacy scan with the normal newest-first page.
+    const results=await Promise.allSettled([
+        getDocs(query(refs,...constraints,orderBy('created','desc'),limit(30))),
+        getDocs(query(refs,...constraints,limit(100)))
+    ]);
+    const docsById=new Map();
+    results.forEach(result=>{
+        if(result.status==='fulfilled')result.value.docs.forEach(doc=>docsById.set(doc.id,doc));
+    });
+    if(!docsById.size){
+        const failure=results.find(result=>result.status==='rejected');
+        if(failure)throw failure.reason;
     }
+    return {docs:[...docsById.values()]};
 }
 let _fbVids=[];
 async function loadVideos(){
