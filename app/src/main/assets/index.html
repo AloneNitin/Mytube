@@ -3411,10 +3411,18 @@ async function fetchBotVideos(){
 }
 function mergeVideos(fb,bot){
     const seenId=new Set(),seenUrl=new Set(),out=[];
-    [...fb,...bot].forEach(v=>{
-        v.url=normalizeVideoUrl(v.url);if(!v.url)return;
-        if(seenId.has(v.id)||seenUrl.has(v.url))return;
-        seenId.add(v.id);seenUrl.add(v.url);out.push(v);
+    [...(fb||[]),...(bot||[])].forEach(v=>{
+        if(!v||typeof v!=='object')return;
+        const url=normalizeVideoUrl(v.url||'');
+        const isTextPost=v.mediaKind==='text'||v.type==='text';
+        // Text posts intentionally have no media URL; preserve them during merges.
+        if(!url&&!isTextPost)return;
+        const id=String(v.id||url||'');
+        if(!id||seenId.has(id)||(url&&seenUrl.has(url)))return;
+        const normalized={...v,url};
+        seenId.add(id);
+        if(url)seenUrl.add(url);
+        out.push(normalized);
     });
     out.sort((a,b)=>{let aB=a.boostUntil&&a.boostUntil>Date.now(),bB=b.boostUntil&&b.boostUntil>Date.now();if(aB&&!bB)return-1;if(!aB&&bB)return 1;return normalizeKlyroCreated(b.created)-normalizeKlyroCreated(a.created);});
     return out;
