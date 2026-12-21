@@ -7296,8 +7296,7 @@ window.startCameraStudio=async function(){
  }
 };
 window.closeCameraStudio=function(){
- const cancelActiveRecording=studioRecordingStarting||Boolean(studioRecorder&&studioRecorder.state!=='inactive');
- studioCameraSession++;if(studioRecorder&&studioRecorder.state!=='inactive')studioCancelledRecorders.add(studioRecorder);studioRecordingStarting=false;
+ studioCameraSession++;if(studioRecorder)studioCancelledRecorders.add(studioRecorder);studioRecordingStarting=false;
  if(studioRecorder&&studioRecorder.state!=='inactive'){try{studioRecorder.stop();}catch(e){console.warn('Camera recorder close:',e);}}
  cancelAnimationFrame(studioDrawFrame);clearInterval(studioTimer);studioTimer=null;
  if(klyroPhotoCountdown){clearInterval(klyroPhotoCountdown);klyroPhotoCountdown=null;}
@@ -7441,9 +7440,9 @@ window.toggleCameraRecord=async function(){
    const wasCancelled=studioCancelledRecorders.has(recorder);
    if(studioRecorder===recorder)studioRecorder=null;
    if(session===studioCameraSession)studioRecordingStarting=false;
-   if(wasCancelled){if(hint&&session===studioCameraSession)hint.textContent='Recording cancelled';return;}
+   if(wasCancelled||session!==studioCameraSession){if(hint&&session===studioCameraSession)hint.textContent='Recording cancelled';return;}
    const blob=new Blob(recordingChunks,{type:recorder.mimeType||'video/webm'});
-   if(!blob.size){if(hint)hint.textContent='No video was captured. Try again.';toast('No video was captured');return;}
+   if(!blob.size){if(session===studioCameraSession&&hint)hint.textContent='No video was captured. Try again.';if(session===studioCameraSession)toast('No video was captured');return;}
    if(session===studioCameraSession&&hint)hint.textContent=capturedWithAudio?'Video captured — opening editor…':'Video captured without microphone audio — opening editor…';
    const outputType=blob.type||recorder.mimeType||'video/webm';
    const extension=outputType.includes('mp4')?'mp4':outputType.includes('ogg')?'ogv':'webm';
