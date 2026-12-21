@@ -72,7 +72,7 @@ header{background:#fff;padding:10px 16px;border-bottom:1px solid #dbdbdb;positio
 .auth-container{max-width:350px;margin:40px auto;background:#fff;border:1px solid #dbdbdb;padding:30px 20px;text-align:center}
 .auth-logo{font-size:36px;font-weight:800;margin-bottom:20px;background:linear-gradient(110deg,#00cfe8,#326bff 48%,#bd35e8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .auth-input{width:100%;padding:12px;margin-bottom:10px;border:1px solid #dbdbdb;border-radius:4px;background:#fafafa;font-size:14px}
-.auth-btn{width:100%;padding:12px;background:#0095f6;color:#fff;border-radius:8px;font-weight:600;font-size:14px;margin-top:10px}
+.auth-btn{width:100%;padding:12px;background:#0095f6;color:#fff;border-radius:8px;font-weight:600;font-size:14px;margin-top:10px}.auth-btn:disabled{opacity:.65;cursor:wait}.auth-btn[aria-busy="true"]{pointer-events:none}
 .auth-link{font-size:14px;margin-top:20px;display:block;color:#0095f6}
 .profile-header{display:flex;justify-content:space-between;padding:14px;border-bottom:1px solid #dbdbdb}
 .profile-info-insta{padding:14px}
@@ -1616,7 +1616,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <p id="klyroAuthBootStatus" role="status" aria-live="polite" style="margin:0 0 14px;color:#778197;font-size:13px">Connecting securely to Klyro…</p>
     <input type="email" id="loginEmail" class="auth-input" aria-label="Email address" autocomplete="username" placeholder="Email">
     <input type="password" id="loginPassword" class="auth-input" aria-label="Password" autocomplete="current-password" placeholder="Password">
-    <button type="button" class="auth-btn" onclick="doLogin()">Log In</button>
+    <button type="button" id="klyroLoginButton" class="auth-btn" onclick="doLogin()">Log In</button><p id="klyroLoginStatus" role="status" aria-live="polite" style="display:none;margin:10px 0 0;font-size:13px;color:#b42318"></p>
     <div class="klyro-auth-divider"><span>OR CONTINUE WITH</span></div>
     <input type="tel" id="klyroPhoneNumber" class="auth-input" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" aria-label="Phone number with country code">
     <div id="klyroRecaptcha" aria-hidden="true"></div>
@@ -2753,7 +2753,47 @@ window.nextKlyroSignupStep=()=>{const fields={1:['displayName','Enter your full 
 window.previousKlyroSignupStep=()=>renderKlyroSignupStep(klyroSignupStep-1);
 window.showSignupPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('authBox').classList.add('hidden');document.getElementById('signupBox').classList.remove('hidden');renderKlyroSignupStep(1);};renderKlyroSignupStep(1);
 window.showLoginPage=()=>{document.body.classList.add('klyro-auth-open');document.getElementById('mainFeed').classList.add('hidden');document.getElementById('signupBox').classList.add('hidden');document.getElementById('authBox').classList.remove('hidden');};
-window.doLogin=async()=>{const e=document.getElementById('loginEmail').value.trim(),p=document.getElementById('loginPassword').value;if(!e||!p)return toast("Email te password chahida!");try{await signInWithEmailAndPassword(auth,e,p);toast("Login ho gaya! 🎉");}catch(err){toast("Login Failed: "+err.message);}};
+window.doLogin=async()=>{
+  const emailInput=document.getElementById('loginEmail');
+  const passwordInput=document.getElementById('loginPassword');
+  const button=document.getElementById('klyroLoginButton');
+  const status=document.getElementById('klyroLoginStatus');
+  const email=(emailInput?.value||'').trim();
+  const password=passwordInput?.value||'';
+  const showLoginError=(message)=>{if(status){status.textContent=message;status.style.display='block';}toast(message);};
+  if(status){status.textContent='';status.style.display='none';}
+  if(!email){showLoginError('Please enter your email address.');emailInput?.focus();return;}
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){showLoginError('Please enter a valid email address.');emailInput?.focus();return;}
+  if(!password){showLoginError('Please enter your password.');passwordInput?.focus();return;}
+  if(!auth){showLoginError('Login service is still connecting. Please try again.');return;}
+  if(button?.disabled)return;
+  const originalLabel=button?.textContent||'Log In';
+  if(button){button.disabled=true;button.textContent='Logging in…';button.setAttribute('aria-busy','true');}
+  try{
+    await signInWithEmailAndPassword(auth,email,password);
+    if(status){status.textContent='';status.style.display='none';}
+    toast('Login successful. Welcome to Klyro!');
+  }catch(err){
+    console.error('Klyro email login failed',err);
+    const messages={
+      'auth/invalid-email':'That email address is not valid.',
+      'auth/user-not-found':'No account found with this email. Please sign up first.',
+      'auth/wrong-password':'Incorrect password. Please try again.',
+      'auth/invalid-credential':'Email or password is incorrect. Please try again.',
+      'auth/user-disabled':'This account has been disabled. Contact support.',
+      'auth/too-many-requests':'Too many attempts. Please wait a while and try again.',
+      'auth/network-request-failed':'Network error. Check your internet connection.',
+      'auth/operation-not-allowed':'Email/password login is not enabled for this app.'
+    };
+    showLoginError(messages[err.code]||'Login failed. Please check your details and try again.');
+  }finally{
+    if(button){button.disabled=false;button.textContent=originalLabel;button.removeAttribute('aria-busy');}
+  }
+};
+['loginEmail','loginPassword'].forEach(id=>{
+  const input=document.getElementById(id);
+  input?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();window.doLogin();}});
+});
 
 let klyroPhoneConfirmation=null;
 let klyroPhoneRecaptcha=null;
