@@ -10250,6 +10250,29 @@ body.dark.klyro-auth-open .auth-container:not(.hidden) p,
 body.dark.klyro-auth-open .auth-container:not(.hidden) label{
  color:#172033!important;
 }
+/* Immersive video viewer keeps its video black, but its information panel follows the app theme. */
+body.dark #videoViewer .vv-info,
+body.dark #videoViewer .vv-info .vv-actions,
+body.dark #videoViewer .vv-info .vv-owner,
+body.dark .modal,body.dark .modal-content,body.dark .dialog,
+body.dark .popup-menu,body.dark .chat-container{
+ background:var(--klyro-surface)!important;color:var(--klyro-text)!important;
+ border-color:var(--klyro-line)!important;
+}
+body.dark #videoViewer .vv-info p,
+body.dark #videoViewer .vv-info span,
+body.dark #videoViewer .vv-info b,
+body.dark #videoViewer .vv-info button:not(.primary):not(.primary-btn){
+ color:var(--klyro-text)!important;
+}
+body.dark #videoViewer .vv-info input,
+body.dark #videoViewer .vv-info textarea{
+ background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;
+ border-color:var(--klyro-line)!important;
+}
+body.dark .modal-header,body.dark .modal-footer,body.dark .dialog-header{
+ border-color:var(--klyro-line)!important;
+}
 </style>
 </body>
 </html>
