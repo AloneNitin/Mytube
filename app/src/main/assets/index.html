@@ -7383,11 +7383,11 @@ window.flipCamera=async function(){
   console.warn('Klyro camera switch failed:',e);
  }
 };
-function drawStudioFrame(){
- if(!studioStream||!studioCanvas)return;
+function drawStudioFrame(session){
+ if(session!==studioCameraSession||!studioStream||!studioCanvas)return;
  const v=document.getElementById('studioVideo'),ctx=studioCanvas.getContext('2d');
  if(v.readyState>=2){ctx.filter=STUDIO_FILTERS[studioFilter]||'none';const sw=v.videoWidth||studioCanvas.width,sh=v.videoHeight||studioCanvas.height,scale=Math.max(studioCanvas.width/sw,studioCanvas.height/sh),cw=studioCanvas.width/scale,ch=studioCanvas.height/scale,sx=(sw-cw)/2,sy=(sh-ch)/2;ctx.drawImage(v,sx,sy,cw,ch,0,0,studioCanvas.width,studioCanvas.height);}
- studioDrawFrame=requestAnimationFrame(drawStudioFrame);
+ studioDrawFrame=requestAnimationFrame(()=>drawStudioFrame(session));
 }
 window.toggleCameraRecord=async function(){
  const btn=document.getElementById('cameraRecordButton'),timer=document.getElementById('cameraRecordTimer'),hint=document.getElementById('klyroCameraCaptureHint');
@@ -7406,7 +7406,7 @@ window.toggleCameraRecord=async function(){
   const requestedHeight=Math.max(720,Math.min(1440,Number(document.getElementById('klyroCameraVideoQuality')?.value)||1080));
   const requestedFps=Math.max(24,Math.min(60,Number(document.getElementById('klyroCameraFrameRate')?.value)||30));
   const scale=Math.min(1,requestedHeight/Math.max(outputSize.width,outputSize.height));
-  studioCanvas.width=Math.max(2,Math.round(outputSize.width*scale/2)*2);studioCanvas.height=Math.max(2,Math.round(outputSize.height*scale/2)*2);drawStudioFrame();
+  studioCanvas.width=Math.max(2,Math.round(outputSize.width*scale/2)*2);studioCanvas.height=Math.max(2,Math.round(outputSize.height*scale/2)*2);drawStudioFrame(session);
   canvasStream=studioCanvas.captureStream(requestedFps);
   try{
    recordingAudioStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
