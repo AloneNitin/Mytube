@@ -7428,7 +7428,7 @@ window.toggleCameraRecord=async function(){
   catch(optionsError){studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);}
   const recorder=studioRecorder;
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)recordingChunks.push(e.data);};
-  recorder.onerror=e=>{console.error('Klyro recording error:',e);toast('Recording error. Saving any captured video…');try{if(recorder.state!=='inactive')recorder.stop();}catch(stopError){console.error('Klyro recorder recovery failed:',stopError);}};
+  recorder.onerror=e=>{console.error('Klyro recording error:',e);if(session===studioCameraSession)toast('Recording error. Saving any captured video…');try{if(recorder.state!=='inactive')recorder.stop();}catch(stopError){if(session===studioCameraSession)console.error('Klyro recorder recovery failed:',stopError);}};
   recorder.onstop=()=>{
    // Snapshot audio availability before stopping tracks (stop emits `ended`).
    const capturedWithAudio=recordingHasAudio;
@@ -7455,6 +7455,7 @@ window.toggleCameraRecord=async function(){
   if(timer){timer.style.display='block';timer.textContent='● REC 00:00';timer.setAttribute('aria-label','Recording time 0 minutes 0 seconds');}
   const maxRecordSeconds=600;
   studioTimer=setInterval(()=>{
+   if(session!==studioCameraSession||recorder!==studioRecorder){clearInterval(studioTimer);studioTimer=null;return;}
    const sec=Math.floor((Date.now()-studioRecordStarted)/1000),remaining=Math.max(0,maxRecordSeconds-sec),label='● REC '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
    if(timer){timer.textContent=label;timer.setAttribute('aria-label','Recording time '+Math.floor(sec/60)+' minutes '+(sec%60)+' seconds; maximum 10 minutes');}
    if(sec>=maxRecordSeconds&&recorder.state==='recording'){clearInterval(studioTimer);studioTimer=null;if(hint)hint.textContent='10-minute recording limit reached — saving video…';try{recorder.stop();}catch(stopError){console.error('Klyro maximum duration stop failed:',stopError);}}
