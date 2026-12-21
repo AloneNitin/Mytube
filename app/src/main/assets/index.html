@@ -7289,6 +7289,16 @@ window.startCameraStudio=async function(){
   if(session!==studioCameraSession){cameraStream.getTracks().forEach(t=>t.stop());if(studioStream===cameraStream)studioStream=null;if(preview.srcObject===cameraStream)preview.srcObject=null;return;}
   studioFilter='none';preview.style.filter='none';window.setKlyroCameraMode?.(window.klyroCameraMode||'photo');
   const track=cameraStream.getVideoTracks()[0];window.syncKlyroCameraCapabilities(track,true);
+  track?.addEventListener('ended',()=>{
+   if(session!==studioCameraSession||studioStream!==cameraStream)return;
+   const photoButton=document.getElementById('klyroCapturePhotoButton'),recordButton=document.getElementById('cameraRecordButton'),hint=document.getElementById('klyroCameraCaptureHint'),zoom=document.getElementById('klyroCameraZoom'),flash=document.getElementById('klyroTorchButton');
+   if(photoButton)photoButton.disabled=true;
+   if(recordButton)recordButton.disabled=true;
+   if(zoom)zoom.disabled=true;
+   if(flash)flash.disabled=true;
+   if(hint)hint.textContent='Camera disconnected. Close and reopen the camera to continue.';
+   if(session===studioCameraSession)toast('Camera disconnected. Reopen the camera to continue.');
+  },{once:true});
  }catch(e){
   if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());if(studioStream===cameraStream)studioStream=null;const preview=document.getElementById('studioVideo');if(preview?.srcObject===cameraStream)preview.srcObject=null;}
   if(session!==studioCameraSession)return;
