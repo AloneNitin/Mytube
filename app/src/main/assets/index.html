@@ -7274,23 +7274,25 @@ const STUDIO_FILTERS={none:'none',warm:'saturate(1.15) sepia(.18)',cool:'saturat
 window.startCameraStudio=async function(){
  const el=document.getElementById('cameraStudio');
  if(!navigator.mediaDevices?.getUserMedia){toast('Camera is not supported here. Use Post or Reel to choose a file.');return;}
- const session=++studioCameraSession;
+ const session=++studioCameraSession;let cameraStream=null;
  el.style.display='flex';
  try{
   const nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:studioFacing},width:{ideal:1920},height:{ideal:1080}}});
+  cameraStream=nextStream;
   // The user may close the studio while the OS permission prompt is visible.
   if(session!==studioCameraSession||!el.isConnected||el.style.display==='none'){
    nextStream.getTracks().forEach(t=>t.stop());return;
   }
   if(studioStream)studioStream.getTracks().forEach(t=>t.stop());
-  const cameraStream=nextStream;studioStream=cameraStream;
+  studioStream=cameraStream;
   const preview=document.getElementById('studioVideo');preview.srcObject=cameraStream;await preview.play().catch(()=>{});
   if(session!==studioCameraSession){cameraStream.getTracks().forEach(t=>t.stop());if(studioStream===cameraStream)studioStream=null;if(preview.srcObject===cameraStream)preview.srcObject=null;return;}
   studioFilter='none';preview.style.filter='none';window.setKlyroCameraMode?.(window.klyroCameraMode||'photo');
-  const track=studioStream.getVideoTracks()[0];window.syncKlyroCameraCapabilities(track,true);
+  const track=cameraStream.getVideoTracks()[0];window.syncKlyroCameraCapabilities(track,true);
  }catch(e){
+  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());if(studioStream===cameraStream)studioStream=null;const preview=document.getElementById('studioVideo');if(preview?.srcObject===cameraStream)preview.srcObject=null;}
   if(session!==studioCameraSession)return;
-  if(studioStream)studioStream.getTracks().forEach(t=>t.stop());studioStream=null;el.style.display='none';
+  el.style.display='none';
   const message=e?.name==='NotAllowedError'?'Allow camera permission in Android settings, then try again.':e?.name==='NotFoundError'?'No camera was found on this device.':'Camera could not start. Check permission and close other apps using the camera.';
   toast(message);console.error('Klyro camera startup failed:',e);
  }
