@@ -2109,13 +2109,21 @@ body.dark #settingsSheet #klyroDataSaverPanel,body.dark #settingsSheet #klyroInt
 <div id="uploadChoice" class="sheet klyro-create-sheet">
     <div class="sheet-header">Create <span class="sheet-close" onclick="closeUpload()">✕</span></div>
     <div class="sheet-content klyro-create-content">
-        <div class="klyro-create-intro"><span class="klyro-eyebrow">KLYRO CREATOR</span><h3>What would you like to share?</h3><p>Choose a format. You can preview and refine your media before publishing.</p></div>
-        <div class="klyro-create-grid">
-          <button type="button" class="klyro-create-option klyro-create-camera" onclick="startCameraStudio()"><span class="klyro-create-icon">✦</span><span class="klyro-create-copy"><b>Camera Studio</b><small>Capture and explore filters</small></span><span class="klyro-create-arrow">→</span></button>
-          <button type="button" class="klyro-create-option" onclick="openFileUpload()"><span class="klyro-create-icon">▣</span><span class="klyro-create-copy"><b>Post or Reel</b><small>Photo or video from your device</small></span><span class="klyro-create-arrow">→</span></button>
-          <button type="button" class="klyro-create-option" onclick="openStoryUpload()"><span class="klyro-create-icon">◉</span><span class="klyro-create-copy"><b>Story</b><small>Share a moment for 24 hours</small></span><span class="klyro-create-arrow">→</span></button>
-          <button type="button" class="klyro-create-option" onclick="openStatusMaker()"><span class="klyro-create-icon">Aa</span><span class="klyro-create-copy"><b>Text status</b><small>Create a designed text update</small></span><span class="klyro-create-arrow">→</span></button>
+        <div class="klyro-create-intro"><span class="klyro-eyebrow">KLYRO CREATE</span><h3>Make something worth sharing</h3><p>Choose Post, Reel or Story, then capture with your camera or pick media from your gallery.</p></div>
+        <div class="klyro-create-mode-tabs" role="tablist" aria-label="Choose what to create">
+          <button type="button" class="klyro-create-mode active" data-mode="post" role="tab" aria-selected="true" onclick="setKlyroCreateMode('post')"><span>▧</span>Post</button>
+          <button type="button" class="klyro-create-mode" data-mode="reel" role="tab" aria-selected="false" onclick="setKlyroCreateMode('reel')"><span>▶</span>Reel</button>
+          <button type="button" class="klyro-create-mode" data-mode="story" role="tab" aria-selected="false" onclick="setKlyroCreateMode('story')"><span>◉</span>Story</button>
         </div>
+        <div class="klyro-create-preview-card">
+          <div class="klyro-create-preview-icon" id="klyroCreateModeIcon">▧</div>
+          <div><b id="klyroCreateModeTitle">Create a Post</b><small id="klyroCreateModeHint">Share photos or videos on your profile.</small></div>
+        </div>
+        <div class="klyro-create-actions">
+          <button type="button" class="klyro-create-action-primary" onclick="openKlyroCreateCamera()"><span>◎</span><b>Open camera</b><small>Capture now · Filters · Timer</small></button>
+          <button type="button" class="klyro-create-action-secondary" onclick="openKlyroCreateGallery()"><span>▣</span><b>Choose from gallery</b><small>Upload existing photo or video</small></button>
+        </div>
+        <button type="button" class="klyro-create-text-action" onclick="closeUpload();openStatusMaker()">Aa&nbsp; Create a text status</button>
     </div>
 </div>
 
@@ -5465,17 +5473,46 @@ window.deleteAccount=async()=>{
 };
 
 // ===== UPLOAD =====
+window.klyroCreateMode='post';
+window.setKlyroCreateMode=(mode)=>{
+    window.klyroCreateMode=['post','reel','story'].includes(mode)?mode:'post';
+    const config={
+      post:{icon:'▧',title:'Create a Post',hint:'Share photos or videos on your profile.'},
+      reel:{icon:'▶',title:'Create a Reel',hint:'Make a vertical video with music, edits and a cover.'},
+      story:{icon:'◉',title:'Create a Story',hint:'Share a photo or video that stays for 24 hours.'}
+    }[window.klyroCreateMode];
+    const icon=document.getElementById('klyroCreateModeIcon'),title=document.getElementById('klyroCreateModeTitle'),hint=document.getElementById('klyroCreateModeHint');
+    if(icon)icon.textContent=config.icon;if(title)title.textContent=config.title;if(hint)hint.textContent=config.hint;
+    document.querySelectorAll('.klyro-create-mode').forEach(button=>{
+      const active=button.dataset.mode===window.klyroCreateMode;
+      button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));
+    });
+};
+window.openKlyroCreateCamera=()=>{
+    const mode=window.klyroCreateMode;
+    closeUpload();
+    window.setKlyroCameraMode?.(mode==='story'?'story':mode==='reel'?'reel':'photo');
+    window.startCameraStudio();
+};
+window.openKlyroCreateGallery=()=>{
+    const mode=window.klyroCreateMode;
+    if(mode==='story'){window.openStoryUpload();return;}
+    window.openFileUpload(mode);
+};
 window.showUploadChoice=()=>{
     if(!currentUser)return toast("Login karo!");
+    window.setKlyroCreateMode('post');
     document.getElementById('uploadChoice').classList.add('open');
 };
 window.closeUpload=()=>{
     document.getElementById('uploadChoice').classList.remove('open');
     document.getElementById('fileUpload').classList.remove('open');
 };
-window.openFileUpload=()=>{
+window.openFileUpload=(mode)=>{
     document.getElementById('uploadChoice').classList.remove('open');
     document.getElementById('fileUpload').classList.add('open');
+    const type=document.getElementById('vType');
+    if(type&&['post','reel'].includes(mode))type.value=mode==='reel'?'short':'post';
 };
 window.creatorAudioPreviewUrl='';
 window.previewCreatorAudio=(input)=>{
@@ -10323,6 +10360,28 @@ body:not(.dark) .comment-item,body:not(.dark) .list-item{
 }
 body.dark #uploadProgressWrap>div:last-child,body.dark #storyUploadProgressWrap>div:last-child{background:#303548!important}
 @media(prefers-reduced-motion:reduce){#uploadProgressBar,#storyUploadProgressBar{animation:none!important}}
+</style>
+
+<style id="klyro-unified-create-studio">
+#uploadChoice .klyro-create-content{gap:16px!important}
+#uploadChoice .klyro-create-mode-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:6px;border:1px solid var(--klyro-line);border-radius:16px;background:var(--klyro-surface-2)}
+#uploadChoice .klyro-create-mode{min-height:48px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:12px;color:var(--klyro-muted);font-size:13px;font-weight:800}
+#uploadChoice .klyro-create-mode>span{font-size:17px}
+#uploadChoice .klyro-create-mode.active{background:var(--klyro-surface);border-color:var(--klyro-line);color:var(--klyro-text);box-shadow:0 3px 12px rgba(25,40,80,.09)}
+#uploadChoice .klyro-create-preview-card{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid var(--klyro-line);border-radius:17px;background:var(--klyro-surface)}
+#uploadChoice .klyro-create-preview-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#e5f3ff,#eee8ff);color:#536dfe;font-size:24px;font-weight:900}
+#uploadChoice .klyro-create-preview-card>div:last-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+#uploadChoice .klyro-create-preview-card b{font-size:14px;color:var(--klyro-text)}
+#uploadChoice .klyro-create-preview-card small{font-size:11px;line-height:1.45;color:var(--klyro-muted)}
+#uploadChoice .klyro-create-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#uploadChoice .klyro-create-actions button{min-height:116px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:14px;border-radius:17px;text-align:left}
+#uploadChoice .klyro-create-action-primary{background:linear-gradient(145deg,#2469ed,#7658e8)!important;color:#fff!important;box-shadow:0 9px 22px rgba(69,91,220,.2)}
+#uploadChoice .klyro-create-action-secondary{background:var(--klyro-surface-2)!important;border:1px solid var(--klyro-line)!important;color:var(--klyro-text)!important}
+#uploadChoice .klyro-create-actions button>span{font-size:24px;line-height:1.1}
+#uploadChoice .klyro-create-actions button>b{font-size:13px;font-weight:850}
+#uploadChoice .klyro-create-actions button>small{font-size:10px;line-height:1.4;opacity:.78}
+#uploadChoice .klyro-create-text-action{align-self:center;padding:10px 14px;border:1px solid var(--klyro-line)!important;border-radius:12px!important;background:var(--klyro-surface-2)!important;color:var(--klyro-text)!important;font-size:12px;font-weight:750}
+@media(max-width:360px){#uploadChoice .klyro-create-actions{grid-template-columns:1fr}#uploadChoice .klyro-create-actions button{min-height:82px}}
 </style>
 </body>
 </html>
