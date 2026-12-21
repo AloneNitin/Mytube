@@ -7316,16 +7316,16 @@ window.captureKlyroPhoto=async function(){
  const video=document.getElementById('studioVideo');if(klyroPhotoBusy)return;
  if(!studioStream||!video||video.readyState<2)return toast('Camera is not ready');
  const seconds=Number(document.getElementById('klyroCameraTimer')?.value||0),button=document.getElementById('klyroCapturePhotoButton');
- const captureSession=studioCameraSession;
+ const captureSession=studioCameraSession,captureStream=studioStream;
  klyroPhotoBusy=true;if(button)button.disabled=true;
  if(seconds>0){let left=seconds;if(button)button.textContent='📸 '+left;const hint=document.getElementById('klyroCameraCaptureHint');if(hint)hint.textContent='Photo in '+left+' seconds';const completed=await new Promise(resolve=>{klyroPhotoCountdownResolve=resolve;klyroPhotoCountdown=setInterval(()=>{left--;if(button)button.textContent='📸 '+Math.max(0,left);if(hint)hint.textContent=left>0?'Photo in '+left+' seconds':'Capturing photo…';if(left<=0){clearInterval(klyroPhotoCountdown);klyroPhotoCountdown=null;klyroPhotoCountdownResolve=null;resolve(true);}},1000);});if(button)button.textContent='📸 Take photo';if(!completed){klyroPhotoBusy=false;if(button)button.disabled=false;if(hint)hint.textContent='Take a photo or record a video';return;}}
- if(captureSession!==studioCameraSession){klyroPhotoBusy=false;if(button){button.disabled=false;button.textContent='📸 Take photo';}const hint=document.getElementById('klyroCameraCaptureHint');if(hint)hint.textContent='Take a photo or record a video';return;}
+ if(captureSession!==studioCameraSession||studioStream!==captureStream){klyroPhotoBusy=false;if(button){button.disabled=false;button.textContent='📸 Take photo';}const hint=document.getElementById('klyroCameraCaptureHint');if(hint)hint.textContent='Take a photo or record a video';return;}
  if(!studioStream||!video.isConnected){klyroPhotoBusy=false;if(button)button.disabled=false;return;}
 
  const canvas=document.createElement('canvas'),sourceW=video.videoWidth||1280,sourceH=video.videoHeight||720,ratio=window.klyroCameraRatio||'full';const outputSize=klyroCameraOutputSize(sourceW,sourceH,ratio),targetW=outputSize.width,targetH=outputSize.height;canvas.width=targetW;canvas.height=targetH;const ctx=canvas.getContext('2d');ctx.filter=STUDIO_FILTERS[studioFilter]||'none';const sx=(sourceW-targetW)/2,sy=(sourceH-targetH)/2;ctx.drawImage(video,sx,sy,targetW,targetH,0,0,targetW,targetH);
  canvas.toBlob(blob=>{
   // A stale encoder callback must not unlock or otherwise mutate a newer capture session.
-  if(captureSession!==studioCameraSession)return;
+  if(captureSession!==studioCameraSession||studioStream!==captureStream)return;
   if(!studioStream){klyroPhotoBusy=false;if(button)button.disabled=false;return;}
   klyroPhotoBusy=false;if(button)button.disabled=false;
   if(!blob){toast('Photo capture failed');return;}
