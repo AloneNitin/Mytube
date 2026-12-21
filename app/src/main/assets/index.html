@@ -7283,9 +7283,9 @@ window.startCameraStudio=async function(){
    nextStream.getTracks().forEach(t=>t.stop());return;
   }
   if(studioStream)studioStream.getTracks().forEach(t=>t.stop());
-  studioStream=nextStream;
-  const preview=document.getElementById('studioVideo');preview.srcObject=studioStream;await preview.play().catch(()=>{});
-  if(session!==studioCameraSession){studioStream.getTracks().forEach(t=>t.stop());studioStream=null;preview.srcObject=null;return;}
+  const cameraStream=nextStream;studioStream=cameraStream;
+  const preview=document.getElementById('studioVideo');preview.srcObject=cameraStream;await preview.play().catch(()=>{});
+  if(session!==studioCameraSession){cameraStream.getTracks().forEach(t=>t.stop());if(studioStream===cameraStream)studioStream=null;if(preview.srcObject===cameraStream)preview.srcObject=null;return;}
   studioFilter='none';preview.style.filter='none';window.setKlyroCameraMode?.(window.klyroCameraMode||'photo');
   const track=studioStream.getVideoTracks()[0];window.syncKlyroCameraCapabilities(track,true);
  }catch(e){
