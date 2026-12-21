@@ -7411,15 +7411,15 @@ window.toggleCameraRecord=async function(){
   canvasStream=studioCanvas.captureStream(requestedFps);
   try{
    recordingAudioStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-   if(session!==studioCameraSession){recordingAudioStream.getTracks().forEach(t=>t.stop());return;}
+   if(session!==studioCameraSession){recordingAudioStream.getTracks().forEach(t=>t.stop());if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());return;}
    studioAudioStream=recordingAudioStream;
    const audioTracks=recordingAudioStream.getAudioTracks();studioRecordingHasAudio=audioTracks.length>0&&audioTracks.some(t=>t.readyState==='live'&&t.enabled);
    audioTracks.forEach(t=>{canvasStream.addTrack(t);t.addEventListener('ended',()=>{studioRecordingHasAudio=false;const activeHint=document.getElementById('klyroCameraCaptureHint');if(studioRecorder?.state==='recording'&&activeHint)activeHint.textContent='Microphone disconnected — recording continues without sound';});});
-  }catch(audioError){if(session!==studioCameraSession){if(recordingAudioStream)recordingAudioStream.getTracks().forEach(t=>t.stop());return;}studioAudioStream=null;recordingAudioStream=null;studioRecordingHasAudio=false;toast('Microphone unavailable — recording without sound');}
+  }catch(audioError){if(session!==studioCameraSession){if(recordingAudioStream)recordingAudioStream.getTracks().forEach(t=>t.stop());if(canvasStream)canvasStream.getTracks().forEach(t=>t.stop());return;}studioAudioStream=null;recordingAudioStream=null;studioRecordingHasAudio=false;toast('Microphone unavailable — recording without sound');}
   if(session!==studioCameraSession||!studioStream||!document.getElementById('studioVideo')?.isConnected){canvasStream.getTracks().forEach(t=>t.stop());if(recordingAudioStream)recordingAudioStream.getTracks().forEach(t=>t.stop());if(studioAudioStream===recordingAudioStream)studioAudioStream=null;cancelAnimationFrame(studioDrawFrame);if(session===studioCameraSession)studioRecordingStarting=false;return;}
   const mimeCandidates=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   const mime=mimeCandidates.find(x=>{try{return MediaRecorder.isTypeSupported(x);}catch(_){return false;}});
-  studioChunks=[];studioCancelled=false;if(!studioAudioStream)studioRecordingHasAudio=false;
+  studioChunks=[];studioCancelled=false;if(!recordingAudioStream)studioRecordingHasAudio=false;
   const pixelsPerSecond=studioCanvas.width*studioCanvas.height*requestedFps;
   // Keep a 10-minute camera recording comfortably below the 150 MiB video-upload guard.
   // Audio adds up to 128 kbps, so cap video at 1.6 Mbps with container headroom.
