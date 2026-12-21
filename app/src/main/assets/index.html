@@ -1560,7 +1560,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 @media(max-width:350px){#cameraStudio .klyro-camera-recording-settings{grid-template-columns:1fr}}
 </style>
 </head>
-<body>
+<body class="klyro-auth-open">
 
 <svg style="display:none">
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
@@ -1611,8 +1611,9 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
 <div id="klyroSearchTools" class="klyro-search-tools"><button type="button" id="klyroSearchLocalTab" class="active" onclick="showKlyroSearchMode(&quot;local&quot;)">Klyro</button><button type="button" id="klyroSearchWebTab" onclick="showKlyroSearchMode(&quot;web&quot;)">Internet</button><button type="button" onclick="clearKlyroSearch()">Clear</button></div>
 <div id="klyroWebSearchPanel"><div class="klyro-search-note">Internet results open in your browser, outside Klyro's protected app view. Google Search may apply its own privacy and content policies.</div><button type="button" id="klyroOpenWebSearchButton" onclick="openKlyroWebSearch()" style="display:block;width:100%;padding:14px 16px;border-radius:12px;background:#2563eb;color:#fff;font-weight:750;text-align:center">Open Google Search results ↗</button></div>
 
-<div id="authBox" class="auth-container hidden">
+<div id="authBox" class="auth-container">
     <div class="auth-logo">Klyro</div>
+    <p id="klyroAuthBootStatus" role="status" aria-live="polite" style="margin:0 0 14px;color:#778197;font-size:13px">Connecting securely to Klyro…</p>
     <input type="email" id="loginEmail" class="auth-input" aria-label="Email address" autocomplete="username" placeholder="Email">
     <input type="password" id="loginPassword" class="auth-input" aria-label="Password" autocomplete="current-password" placeholder="Password">
     <button type="button" class="auth-btn" onclick="doLogin()">Log In</button>
@@ -1635,7 +1636,7 @@ body.dark #svViewsPanel,body.dark #svViewsPanel>div:first-child{background:#1719
     <a href="#" class="auth-link" onclick="showLoginPage()">Already have an account? Log in</a>
 </div>
 
-<div class="feed-container" id="mainFeed" role="main" aria-label="Main feed" tabindex="-1">
+<div class="feed-container hidden" id="mainFeed" role="main" aria-label="Main feed" tabindex="-1">
     <div class="main-tabs">
         <button type="button" id="tabForYou" class="main-tab active" onclick="switchFeedTab('foryou')">For You</button>
         <button type="button" id="tabFollowing" class="main-tab" onclick="switchFeedTab('following')">Following</button>
@@ -2302,18 +2303,19 @@ const CLOUD_NAME="cfshiajg", UPLOAD_PRESET="Mytube_preset";
 const RENDER_URL="https://mytube-bot.fadehost.app";
 
 // ===== SECURITY HELPERS =====
+function safeStorageJson(key,fallback){try{const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback;}catch(error){console.warn("Klyro local cache entry ignored:",key,error);return fallback;}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function escAttrJs(s){return String(s??'').replace(/&/g,'&amp;').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'\\n').replace(/\r/g,'\\r');}
 
 let pollVoteCache={};
 let isPrivateAccount=false;
 let currentUser=null,currentUserDocId=null,currentName="User",currentPic="",currentUsername="",currentBio="",isAdmin=false,allVideos=[],allUsers=[],coins=0,storyTimer=null,dmUnsubscribe=null,chatUnsubscribe=null,notifUnsubscribe=null;
-let likedIds=JSON.parse(localStorage.getItem('liked')||'[]');
-let viewedIds=JSON.parse(localStorage.getItem('viewed')||'{}');
-let bookmarkIds=JSON.parse(localStorage.getItem('mytube_bookmarks')||'[]');
-let watchLaterIds=JSON.parse(localStorage.getItem('mytube_watchlater')||'[]');
-let blockedUids=JSON.parse(localStorage.getItem('mytube_blocked_uids')||'[]');
-let hiddenCreatorUids=JSON.parse(localStorage.getItem('klyro_hidden_creators')||'[]');
+let likedIds=safeStorageJson('liked','[]');
+let viewedIds=safeStorageJson('viewed','{}');
+let bookmarkIds=safeStorageJson('mytube_bookmarks','[]');
+let watchLaterIds=safeStorageJson('mytube_watchlater','[]');
+let blockedUids=safeStorageJson('mytube_blocked_uids','[]');
+let hiddenCreatorUids=safeStorageJson('klyro_hidden_creators','[]');
 let hiddenCreatorScopeUid=null;
 function loadHiddenCreatorsForUser(user){
     const uid=user?.uid||'guest';
@@ -2323,7 +2325,7 @@ function loadHiddenCreatorsForUser(user){
         const saved=localStorage.getItem(key);
         if(saved!==null)hiddenCreatorUids=JSON.parse(saved)||[];
         else{
-            const legacy=JSON.parse(localStorage.getItem('klyro_hidden_creators')||'[]');
+            const legacy=safeStorageJson('klyro_hidden_creators','[]');
             hiddenCreatorUids=Array.isArray(legacy)?legacy:[];
             localStorage.setItem(key,JSON.stringify(hiddenCreatorUids));
         }
@@ -3159,6 +3161,7 @@ window.claimDailyReward=async()=>{
 };
 
 onAuthStateChanged(auth,async(u)=>{
+    const bootStatus=document.getElementById('klyroAuthBootStatus');if(bootStatus)bootStatus.hidden=true;
     currentUser=u;
     restoreKlyroUploadDraft();
     loadHiddenCreatorsForUser(u);
@@ -3614,7 +3617,7 @@ let klyroFeedPrefsCache={uid:null,values:{}};
 function getKlyroFeedPrefs(){
     const uid=currentUser?.uid||'guest';
     if(klyroFeedPrefsCache.uid!==uid){
-        let values={};try{values=JSON.parse(localStorage.getItem('klyro_feed_prefs_'+uid)||'{}')||{};}catch(e){}
+        let values={};try{values=safeStorageJson('klyro_feed_prefs_'+uid,'{}')||{};}catch(e){}
         klyroFeedPrefsCache={uid,values};
     }
     return klyroFeedPrefsCache.values;
@@ -4941,7 +4944,7 @@ window.uploadStory=async()=>{
     const pendingKey='klyro_pending_story_'+currentUser.uid;
     const fingerprint=[f.name,f.size,f.lastModified,f.type].join('|');
     let pending={};
-    try{pending=JSON.parse(localStorage.getItem(pendingKey)||'{}')||{};}catch(e){pending={};}
+    try{pending=safeStorageJson(pendingKey,'{}')||{};}catch(e){pending={};}
     if(pending.fingerprint!==fingerprint||!/^[A-Za-z0-9_-]{16,80}$/.test(String(pending.id||''))){
         pending={id:(typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)),fingerprint};
         try{localStorage.setItem(pendingKey,JSON.stringify(pending));if(localStorage.getItem(pendingKey)!==JSON.stringify(pending))throw new Error('Story retry token could not be verified.');}
