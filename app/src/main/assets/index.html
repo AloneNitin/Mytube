@@ -5511,8 +5511,13 @@ window.closeUpload=()=>{
 window.openFileUpload=(mode)=>{
     document.getElementById('uploadChoice').classList.remove('open');
     document.getElementById('fileUpload').classList.add('open');
-    const type=document.getElementById('vType');
-    if(type&&['post','reel'].includes(mode))type.value=mode==='reel'?'short':'post';
+    const selectedMode=['post','reel'].includes(mode)?mode:(window.klyroCreateMode==='reel'?'reel':'post');
+    window.klyroCreateMode=selectedMode;
+    const type=document.getElementById('vType'),input=document.getElementById('vFile'),picker=document.querySelector('#fileUpload .klyro-media-picker-title'),hint=document.querySelector('#fileUpload .klyro-media-picker-hint');
+    if(type)type.value=selectedMode==='reel'?'short':'post';
+    if(input)input.accept=selectedMode==='reel'?'video/*':'image/*,video/*';
+    if(picker)picker.textContent=selectedMode==='reel'?'＋ Choose Reel video':'＋ Choose photo or video';
+    if(hint)hint.textContent=selectedMode==='reel'?'Video only · Vertical format recommended':'JPG, PNG, GIF or video · Preview before posting';
 };
 window.creatorAudioPreviewUrl='';
 window.previewCreatorAudio=(input)=>{
@@ -5844,6 +5849,11 @@ window.previewVideo=(input)=>{
         if(videoEditor)videoEditor.style.display='none';klyroPhotoImage=null;return;
     }
     const file=input.files[0],mime=String(file.type||'').toLowerCase();
+    if(window.klyroCreateMode==='reel'&&!mime.startsWith('video/')){
+        input.value='';pb.style.display='none';meta.style.display='none';pv.style.display='none';pi.style.display='none';
+        if(videoEditor)videoEditor.style.display='none';
+        toast('Reels need a video. Choose a video clip to continue.');return;
+    }
     const isImage=mime.startsWith('image/'),isVideo=mime.startsWith('video/');
     if(!isImage&&!isVideo){input.value='';pb.style.display='none';meta.style.display='none';if(videoEditor)videoEditor.style.display='none';klyroPhotoImage=null;toast('This file format cannot be previewed. Choose a JPG, PNG or supported video.');return;}
     let url='';
