@@ -7435,6 +7435,14 @@ window.toggleCameraRecord=async function(){
   catch(optionsError){studioRecorder=new MediaRecorder(canvasStream,mime?{mimeType:mime}:undefined);}
   const recorder=studioRecorder;
   let recordingTimer=null;
+  const activeCameraTrack=studioStream?.getVideoTracks?.()[0];
+  if(!activeCameraTrack||activeCameraTrack.readyState!=='live')throw new Error('Camera video track is no longer active');
+  activeCameraTrack.addEventListener('ended',()=>{
+   if(session!==studioCameraSession||recorder!==studioRecorder||recorder.state==='inactive')return;
+   const activeHint=document.getElementById('klyroCameraCaptureHint');
+   if(activeHint)activeHint.textContent='Camera disconnected — saving the video captured so far…';
+   try{recorder.stop();}catch(stopError){console.warn('Could not stop recording after camera disconnect:',stopError);}
+  },{once:true});
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)recordingChunks.push(e.data);};
   recorder.onerror=e=>{console.error('Klyro recording error:',e);if(session===studioCameraSession)toast('Recording error. Saving any captured video…');try{if(recorder.state!=='inactive')recorder.stop();}catch(stopError){if(session===studioCameraSession)console.error('Klyro recorder recovery failed:',stopError);}};
   recorder.onstop=()=>{
